@@ -106,12 +106,10 @@ extern u8 g_treasure_picture_sets[];
 extern u32 g_brave_story_land_discovery_date_bits[5];
 extern u32 g_brave_story_treasure_acquisition_date_bits[14];
 
-void brave_story_open_unexplored_land_list(void);
 void brave_story_suspend_unexplored_land_list(menu_stack_record_t* unused_level);
 void brave_story_update_unexplored_land_list_input(menu_stack_record_t* level);
 void brave_story_resume_unexplored_land_list(menu_stack_record_t* level);
 void brave_story_update_unexplored_land_detail(menu_stack_record_t* level);
-void brave_story_open_treasure_list(void);
 void brave_story_open_treasure_detail(s32 value);
 void brave_story_update_treasure_list_input(menu_stack_record_t* level);
 void brave_story_suspend_treasure_list(menu_stack_record_t* level);
@@ -119,7 +117,7 @@ void brave_story_resume_treasure_list(menu_stack_record_t* level);
 void brave_story_update_treasure_detail(menu_stack_record_t* level);
 
 /* propositions */
-/* Row kinds of the Brave Story's proposition category list (brave_story_open_propositions_level). */
+/* Row kinds of the Brave Story's proposition category list (open_propositions_level). */
 typedef enum brave_story_proposition_row {
     BRAVE_STORY_PROPOSITION_ROW_ADVANCING = 0,
     BRAVE_STORY_PROPOSITION_ROW_WORK_HISTORY = 1,
@@ -186,7 +184,6 @@ typedef struct brave_story_participant_level {
     s32 participant;  /* 0x14; slot in participant_indices */
 } brave_story_participant_level_t;
 
-void brave_story_open_propositions_level(void);
 void brave_story_resume_propositions_level(menu_stack_record_t* level);
 void brave_story_suspend_propositions_level(menu_stack_record_t* level);
 void brave_story_update_propositions_input(menu_stack_record_t* level);

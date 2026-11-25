@@ -854,7 +854,7 @@ written that way.
 - Alias labels inside another object: `g_controller_selected_options` is
   `g_controller_records` + 0x1c, read with a hand-computed 25-word stride
   (OPEN); `g_formation_sort_order` is the `formation`
-  member of `g_menu_sort_orders` (+12, MAIN); `s_world_map_fade_color` is
+  member of `g_menu_sort_orders` (+12, MAIN); `g_world_map_fade_color` is
   `g_world_map_fade` + 36, `g_world_map_pan_target_x` is
   `g_world_map_pan` + 28, `g_novel_state` (a biased view from the
   instruction on), `g_novel_counter_delta` and `g_novel_history_0`, `_1`, `_2`

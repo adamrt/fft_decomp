@@ -25,12 +25,7 @@ units:
   - {name: bar, source: src/wldcore/bar.c, data: [{addr: 0x800d09a0, size: 12, hash: 15ec7bf0b50732b4}], bss: [{addr: 0x800d457c, size: 4, hash: df3f619804a92fdb}]}
   - {name: bar_reports, source: src/wldcore/bar_reports.c}
   - {name: bar_results, source: src/wldcore/bar_results.c, data: [{addr: 0x8009eb34, size: 8, hash: 8fa5f1b1c1b875fa}, {addr: 0x8009eb3c, size: 8, hash: 9785aa74f03e66b7}]}
-  - {name: novel_menus, source: src/wldcore/novel/menus.c, bss: [{addr: 0x800d4900, size: 8, hash: af5570f5a1810b7a}]}
-  - {name: brave_story_collections, source: src/wldcore/brave_story/collections.c, data: [{addr: 0x800d098c, size: 16, hash: 374708fff7719dd5}]}
-  - {name: event_transition, source: src/wldcore/map/event_transition.c, data: [{addr: 0x8009f288, size: 36, hash: 6db65fd59fd356f6}], bss: [{addr: 0x800d0adc, size: 4, hash: df3f619804a92fdb}]}
-  - {name: brave_story, source: src/wldcore/brave_story/menu.c, data: [{addr: 0x800971b0, size: 128, hash: 6fb86c0f90df7048}]}
-  - {name: tutorial_topics, source: src/wldcore/tutorial_topics.c}
-  - {name: brave_story_propositions, source: src/wldcore/brave_story/propositions.c, bss: [{addr: 0x800d467c, size: 448, hash: 5c55c8f4db4010ba}]}
+  - {name: brave_story, source: src/wldcore/brave_story.c, data: [{addr: 0x8009eb44, size: 4, hash: f899fc8788032267}, {addr: 0x8009eb48, size: 16, hash: 72055d73b96127de}, {addr: 0x8009eb58, size: 48, hash: 5793344d5546046e}, {addr: 0x8009eb88, size: 48, hash: e943df5c7ac46e73}, {addr: 0x8009ebb8, size: 8, hash: f228981313e86422}, {addr: 0x8009ebc0, size: 20, hash: de47c9b27eb8d300}, {addr: 0x8009ebd4, size: 20, hash: de47c9b27eb8d300}, {addr: 0x8009ebe8, size: 20, hash: de47c9b27eb8d300}], bss: [{addr: 0x800d467c, size: 448, hash: 5c55c8f4db4010ba}]}
   - {name: tutorial, source: src/wldcore/tutorial.c, data: [{addr: 0x8009ebfc, size: 32, hash: 493af45bc1a8a1a1}]}
   - {name: novel, source: src/wldcore/novel/script.c, data: [{addr: 0x8009ec1c, size: 224, hash: a7da17621ade6ee1}, {addr: 0x8009ecfc, size: 216, hash: 300c3cf483875ffa}], bss: [{addr: 0x800d099c, size: 4, hash: df3f619804a92fdb}]}
   - {name: map_routes, source: src/wldcore/map/routes.c, data: [{addr: 0x80094df4, size: 524, hash: 4bda74adc3be0abe}, {addr: 0x80095000, size: 8, hash: 5c609baa7c039742}], bss: [{addr: 0x800d483c, size: 4, hash: df3f619804a92fdb}]}
@@ -222,36 +217,36 @@ functions:
   - {addr: 0x8007af9c, size: 1348, name: open_recall, hash: c9b62e341b9e42a3, unit: bar_results}
   - {addr: 0x8007b4e0, size: 756, name: proposition_build_detail_panel, hash: 71b14415a1da4b72, unit: bar_results}
   - {addr: 0x8007b7d4, size: 740, name: proposition_update_recall, hash: ecedf486c1c63c54, unit: bar_results}
-  - {addr: 0x8007bab8, size: 1360, name: novel_open_reader, hash: a9b47b074e27ea14, unit: novel_menus}
-  - {addr: 0x8007c008, size: 292, name: novel_resume_reader, hash: 60796fceb233cfcb, unit: novel_menus}
-  - {addr: 0x8007c12c, size: 8, name: novel_suspend_reader, hash: 6d64edf91449c1b1, unit: novel_menus}
-  - {addr: 0x8007c134, size: 1880, name: novel_update_reader, hash: 38e6aa4b211d76d0, unit: novel_menus}
-  - {addr: 0x8007c88c, size: 1052, name: open_quit_menu, hash: 85d07d42edfefb9c, unit: novel_menus}
-  - {addr: 0x8007cca8, size: 208, name: novel_resume_quit_menu, hash: b5918d30a7aa2ca2, unit: novel_menus}
-  - {addr: 0x8007cd78, size: 224, name: novel_suspend_quit_menu, hash: 7b292ddd6e01673f, unit: novel_menus}
-  - {addr: 0x8007ce58, size: 1332, name: novel_update_quit_menu, hash: fd7f34ad68cc922f, unit: novel_menus}
-  - {addr: 0x8007d38c, size: 132, name: restore_hud, hash: 133f43f6ea4a69d0, unit: novel_menus}
-  - {addr: 0x8007d410, size: 1336, name: open_history, hash: e6d72d860bf58c21, unit: novel_menus}
-  - {addr: 0x8007d948, size: 1596, name: novel_update_history, hash: 67c60f0dcfe436af, unit: novel_menus}
-  - {addr: 0x8007df84, size: 72, name: draw_history_entry, hash: 4045135c6ffd37ae, unit: novel_menus}
-  - {addr: 0x8007dfcc, size: 372, name: brave_story_open_unexplored_land_list, hash: 189cdddb19bf616a, unit: brave_story_collections}
-  - {addr: 0x8007e140, size: 56, name: brave_story_resume_unexplored_land_list, hash: ebfa76d520ec41f0, unit: brave_story_collections}
-  - {addr: 0x8007e178, size: 20, name: brave_story_suspend_unexplored_land_list, hash: 11034aa27eaa3095, unit: brave_story_collections}
-  - {addr: 0x8007e18c, size: 468, name: brave_story_update_unexplored_land_list_input, hash: d4fecba5e2467a68, unit: brave_story_collections}
-  - {addr: 0x8007e360, size: 916, name: open_land_detail, hash: e48c5a605fed2590, unit: brave_story_collections}
-  - {addr: 0x8007e6f4, size: 1288, name: brave_story_update_unexplored_land_detail, hash: 5d5777d15b601fa0, unit: brave_story_collections}
-  - {addr: 0x8007ebfc, size: 372, name: brave_story_open_treasure_list, hash: fc2b22fd94af9bb3, unit: brave_story_collections}
-  - {addr: 0x8007ed70, size: 56, name: brave_story_resume_treasure_list, hash: ebfa76d520ec41f0, unit: brave_story_collections}
-  - {addr: 0x8007eda8, size: 20, name: brave_story_suspend_treasure_list, hash: 11034aa27eaa3095, unit: brave_story_collections}
-  - {addr: 0x8007edbc, size: 484, name: brave_story_update_treasure_list_input, hash: 5d21f044d9b79fef, unit: brave_story_collections}
-  - {addr: 0x8007efa0, size: 908, name: brave_story_open_treasure_detail, hash: 318a0fe5694cdb34, unit: brave_story_collections}
-  - {addr: 0x8007f32c, size: 1644, name: brave_story_update_treasure_detail, hash: 58c1101f8880101f, unit: brave_story_collections}
-  - {addr: 0x8007f998, size: 600, name: update_picture_dissolve, hash: 96cd26d84c2c77e2, unit: brave_story_collections}
-  - {addr: 0x8007fbf0, size: 1396, name: open_reading_choice, hash: f616e5abec5df5d4, unit: brave_story_collections}
-  - {addr: 0x80080164, size: 792, name: novel_update_reading_choice, hash: 6773d16d8df13897, unit: brave_story_collections}
-  - {addr: 0x8008047c, size: 732, name: world_map_open_event_transition, hash: a00914902b5a7a1d, unit: event_transition}
-  - {addr: 0x80080758, size: 132, name: world_map_draw_event_transition_sprite, hash: f8623b007ab10664, unit: event_transition}
-  - {addr: 0x800807dc, size: 1656, name: world_map_update_event_transition, hash: 1cd46cc6d961f5e1, unit: event_transition}
+  - {addr: 0x8007bab8, size: 1360, name: open_novel_reader, hash: a9b47b074e27ea14, unit: brave_story}
+  - {addr: 0x8007c008, size: 292, name: novel_resume_reader, hash: 60796fceb233cfcb, unit: brave_story}
+  - {addr: 0x8007c12c, size: 8, name: novel_suspend_reader, hash: 6d64edf91449c1b1, unit: brave_story}
+  - {addr: 0x8007c134, size: 1880, name: novel_update_reader, hash: 38e6aa4b211d76d0, unit: brave_story}
+  - {addr: 0x8007c88c, size: 1052, name: open_quit_menu, hash: 85d07d42edfefb9c, unit: brave_story}
+  - {addr: 0x8007cca8, size: 208, name: novel_resume_quit_menu, hash: b5918d30a7aa2ca2, unit: brave_story}
+  - {addr: 0x8007cd78, size: 224, name: novel_suspend_quit_menu, hash: 7b292ddd6e01673f, unit: brave_story}
+  - {addr: 0x8007ce58, size: 1332, name: novel_update_quit_menu, hash: fd7f34ad68cc922f, unit: brave_story}
+  - {addr: 0x8007d38c, size: 132, name: restore_hud, hash: 133f43f6ea4a69d0, unit: brave_story}
+  - {addr: 0x8007d410, size: 1336, name: open_history, hash: e6d72d860bf58c21, unit: brave_story}
+  - {addr: 0x8007d948, size: 1596, name: novel_update_history, hash: 67c60f0dcfe436af, unit: brave_story}
+  - {addr: 0x8007df84, size: 72, name: draw_history_entry, hash: 4045135c6ffd37ae, unit: brave_story}
+  - {addr: 0x8007dfcc, size: 372, name: open_unexplored_land_list, hash: 189cdddb19bf616a, unit: brave_story}
+  - {addr: 0x8007e140, size: 56, name: brave_story_resume_unexplored_land_list, hash: ebfa76d520ec41f0, unit: brave_story}
+  - {addr: 0x8007e178, size: 20, name: brave_story_suspend_unexplored_land_list, hash: 11034aa27eaa3095, unit: brave_story}
+  - {addr: 0x8007e18c, size: 468, name: brave_story_update_unexplored_land_list_input, hash: d4fecba5e2467a68, unit: brave_story}
+  - {addr: 0x8007e360, size: 916, name: open_land_detail, hash: e48c5a605fed2590, unit: brave_story}
+  - {addr: 0x8007e6f4, size: 1288, name: brave_story_update_unexplored_land_detail, hash: 5d5777d15b601fa0, unit: brave_story}
+  - {addr: 0x8007ebfc, size: 372, name: open_treasure_list, hash: fc2b22fd94af9bb3, unit: brave_story}
+  - {addr: 0x8007ed70, size: 56, name: brave_story_resume_treasure_list, hash: ebfa76d520ec41f0, unit: brave_story}
+  - {addr: 0x8007eda8, size: 20, name: brave_story_suspend_treasure_list, hash: 11034aa27eaa3095, unit: brave_story}
+  - {addr: 0x8007edbc, size: 484, name: brave_story_update_treasure_list_input, hash: 5d21f044d9b79fef, unit: brave_story}
+  - {addr: 0x8007efa0, size: 908, name: brave_story_open_treasure_detail, hash: 318a0fe5694cdb34, unit: brave_story}
+  - {addr: 0x8007f32c, size: 1644, name: brave_story_update_treasure_detail, hash: 58c1101f8880101f, unit: brave_story}
+  - {addr: 0x8007f998, size: 600, name: update_picture_dissolve, hash: 96cd26d84c2c77e2, unit: brave_story}
+  - {addr: 0x8007fbf0, size: 1396, name: open_reading_choice, hash: f616e5abec5df5d4, unit: brave_story}
+  - {addr: 0x80080164, size: 792, name: novel_update_reading_choice, hash: 6773d16d8df13897, unit: brave_story}
+  - {addr: 0x8008047c, size: 732, name: world_map_open_event_transition, hash: a00914902b5a7a1d, unit: brave_story}
+  - {addr: 0x80080758, size: 132, name: world_map_draw_event_transition_sprite, hash: f8623b007ab10664, unit: brave_story}
+  - {addr: 0x800807dc, size: 1656, name: world_map_update_event_transition, hash: 1cd46cc6d961f5e1, unit: brave_story}
   - {addr: 0x80080e54, size: 2288, name: brave_story_open_menu, hash: 4050bf601980cdcc, unit: brave_story}
   - {addr: 0x80081744, size: 1572, name: build_menu_rows, hash: cefca88b09384215, unit: brave_story}
   - {addr: 0x80081d68, size: 948, name: brave_story_resume_menu, hash: f18117aca5ca9e1b, unit: brave_story}
@@ -269,33 +264,33 @@ functions:
   - {addr: 0x8008368c, size: 528, name: brave_story_update_person_list_input, hash: 484d14b345a99210, unit: brave_story}
   - {addr: 0x8008389c, size: 808, name: open_person_detail, hash: d3a3f0e072dc202d, unit: brave_story}
   - {addr: 0x80083bc4, size: 1644, name: brave_story_update_person_detail, hash: 4e228c7ab54b932c, unit: brave_story}
-  - {addr: 0x80084230, size: 316, name: tutorial_open_topic_list, hash: d524d48690bf9b58, unit: tutorial_topics}
-  - {addr: 0x8008436c, size: 20, name: tutorial_resume_topic_list, hash: 7e9ed99f23ab0769, unit: tutorial_topics}
-  - {addr: 0x80084380, size: 20, name: tutorial_suspend_topic_list, hash: 11034aa27eaa3095, unit: tutorial_topics}
-  - {addr: 0x80084394, size: 484, name: tutorial_update_topic_list_input, hash: 41e87af5616e63b2, unit: tutorial_topics}
-  - {addr: 0x80084578, size: 464, name: open_topic, hash: d3eb739109f36a71, unit: tutorial_topics}
-  - {addr: 0x80084748, size: 464, name: tutorial_update_topic, hash: ab93bfbf8a70025c, unit: tutorial_topics}
-  - {addr: 0x80084918, size: 1632, name: brave_story_open_propositions_level, hash: 294521be6d51b514, unit: brave_story_propositions}
-  - {addr: 0x80084f78, size: 436, name: brave_story_resume_propositions_level, hash: aeb697ee4118713d, unit: brave_story_propositions}
-  - {addr: 0x8008512c, size: 312, name: brave_story_suspend_propositions_level, hash: 9aa7ea7a95f05506, unit: brave_story_propositions}
-  - {addr: 0x80085264, size: 1276, name: brave_story_update_propositions_input, hash: 5f451f04dd3940e9, unit: brave_story_propositions}
-  - {addr: 0x80085760, size: 2892, name: open_advancing_list, hash: 44d17ec7165bc9b2, unit: brave_story_propositions}
-  - {addr: 0x800862ac, size: 244, name: brave_story_resume_advancing_list, hash: 8476379b042930b7, unit: brave_story_propositions}
-  - {addr: 0x800863a0, size: 184, name: brave_story_suspend_advancing_list, hash: 74507bccd8f8cf53, unit: brave_story_propositions}
-  - {addr: 0x80086458, size: 920, name: brave_story_update_advancing_list_input, hash: d31063603fc58170, unit: brave_story_propositions}
-  - {addr: 0x800867f0, size: 940, name: open_participant_list, hash: 1821d1a3751b9881, unit: brave_story_propositions}
-  - {addr: 0x80086b9c, size: 896, name: brave_story_update_participant_list_input, hash: eaf9dc02d5716ec3, unit: brave_story_propositions}
-  - {addr: 0x80086f1c, size: 824, name: open_participant_detail, hash: e15c1dbc046fa045, unit: brave_story_propositions}
-  - {addr: 0x80087254, size: 1028, name: unit_panel_prepare_party_unit, hash: 796f68c885a6523d, unit: brave_story_propositions}
-  - {addr: 0x80087658, size: 76, name: brave_story_resume_participant_detail, hash: f2b1173af70ed5f4, unit: brave_story_propositions}
-  - {addr: 0x800876a4, size: 8, name: brave_story_suspend_participant_detail, hash: 6d64edf91449c1b1, unit: brave_story_propositions}
-  - {addr: 0x800876ac, size: 1256, name: brave_story_update_participant_detail_input, hash: f8be7dedd4e53a7c, unit: brave_story_propositions}
-  - {addr: 0x80087b94, size: 508, name: open_work_history, hash: 74076060530601d2, unit: brave_story_propositions}
-  - {addr: 0x80087d90, size: 8, name: brave_story_resume_work_history, hash: 6d64edf91449c1b1, unit: brave_story_propositions}
-  - {addr: 0x80087d98, size: 8, name: brave_story_suspend_work_history, hash: 6d64edf91449c1b1, unit: brave_story_propositions}
-  - {addr: 0x80087da0, size: 516, name: brave_story_update_work_history_input, hash: d0220aeec018bc1e, unit: brave_story_propositions}
-  - {addr: 0x80087fa4, size: 476, name: open_work_history_entry, hash: c9cc9c865ac2e396, unit: brave_story_propositions}
-  - {addr: 0x80088180, size: 392, name: brave_story_update_work_history_entry, hash: b3f0c6a8cf2e5f9d, unit: brave_story_propositions}
+  - {addr: 0x80084230, size: 316, name: tutorial_open_topic_list, hash: d524d48690bf9b58, unit: brave_story}
+  - {addr: 0x8008436c, size: 20, name: tutorial_resume_topic_list, hash: 7e9ed99f23ab0769, unit: brave_story}
+  - {addr: 0x80084380, size: 20, name: tutorial_suspend_topic_list, hash: 11034aa27eaa3095, unit: brave_story}
+  - {addr: 0x80084394, size: 484, name: tutorial_update_topic_list_input, hash: 41e87af5616e63b2, unit: brave_story}
+  - {addr: 0x80084578, size: 464, name: open_topic, hash: d3eb739109f36a71, unit: brave_story}
+  - {addr: 0x80084748, size: 464, name: tutorial_update_topic, hash: ab93bfbf8a70025c, unit: brave_story}
+  - {addr: 0x80084918, size: 1632, name: open_propositions_level, hash: 294521be6d51b514, unit: brave_story}
+  - {addr: 0x80084f78, size: 436, name: brave_story_resume_propositions_level, hash: aeb697ee4118713d, unit: brave_story}
+  - {addr: 0x8008512c, size: 312, name: brave_story_suspend_propositions_level, hash: 9aa7ea7a95f05506, unit: brave_story}
+  - {addr: 0x80085264, size: 1276, name: brave_story_update_propositions_input, hash: 5f451f04dd3940e9, unit: brave_story}
+  - {addr: 0x80085760, size: 2892, name: open_advancing_list, hash: 44d17ec7165bc9b2, unit: brave_story}
+  - {addr: 0x800862ac, size: 244, name: brave_story_resume_advancing_list, hash: 8476379b042930b7, unit: brave_story}
+  - {addr: 0x800863a0, size: 184, name: brave_story_suspend_advancing_list, hash: 74507bccd8f8cf53, unit: brave_story}
+  - {addr: 0x80086458, size: 920, name: brave_story_update_advancing_list_input, hash: d31063603fc58170, unit: brave_story}
+  - {addr: 0x800867f0, size: 940, name: open_participant_list, hash: 1821d1a3751b9881, unit: brave_story}
+  - {addr: 0x80086b9c, size: 896, name: brave_story_update_participant_list_input, hash: eaf9dc02d5716ec3, unit: brave_story}
+  - {addr: 0x80086f1c, size: 824, name: open_participant_detail, hash: e15c1dbc046fa045, unit: brave_story}
+  - {addr: 0x80087254, size: 1028, name: unit_panel_prepare_party_unit, hash: 796f68c885a6523d, unit: brave_story}
+  - {addr: 0x80087658, size: 76, name: brave_story_resume_participant_detail, hash: f2b1173af70ed5f4, unit: brave_story}
+  - {addr: 0x800876a4, size: 8, name: brave_story_suspend_participant_detail, hash: 6d64edf91449c1b1, unit: brave_story}
+  - {addr: 0x800876ac, size: 1256, name: brave_story_update_participant_detail_input, hash: f8be7dedd4e53a7c, unit: brave_story}
+  - {addr: 0x80087b94, size: 508, name: open_work_history, hash: 74076060530601d2, unit: brave_story}
+  - {addr: 0x80087d90, size: 8, name: brave_story_resume_work_history, hash: 6d64edf91449c1b1, unit: brave_story}
+  - {addr: 0x80087d98, size: 8, name: brave_story_suspend_work_history, hash: 6d64edf91449c1b1, unit: brave_story}
+  - {addr: 0x80087da0, size: 516, name: brave_story_update_work_history_input, hash: d0220aeec018bc1e, unit: brave_story}
+  - {addr: 0x80087fa4, size: 476, name: open_work_history_entry, hash: c9cc9c865ac2e396, unit: brave_story}
+  - {addr: 0x80088180, size: 392, name: brave_story_update_work_history_entry, hash: b3f0c6a8cf2e5f9d, unit: brave_story}
   - {addr: 0x80088308, size: 988, name: world_map_open_screen_transition, hash: a54f6808fc360853, unit: tutorial, rodata: [{addr: 0x80067210, size: 76, hash: 6c899961871ac5b9}]}
   - {addr: 0x800886e4, size: 916, name: hide_parent_brave_story_menu, hash: 70bf9f0c22a63d0e, unit: tutorial}
   - {addr: 0x80088a78, size: 536, name: hide_parent_tutorial_menu, hash: e3ce1fa1e0ef9392, unit: tutorial}
@@ -502,7 +497,7 @@ data:
   - {addr: 0x80096a5c, name: g_world_map_tile_descriptors}
   - {addr: 0x80096a60, name: g_picture_dissolve_band_order}
   - {addr: 0x80097028, name: g_brave_story_birthday_table}
-  - {addr: 0x800971b0, name: s_brave_story_replay_event_table}
+  - {addr: 0x800971b0, name: g_brave_story_replay_event_table}
   - {addr: 0x8009d340, name: g_proposition_data}
   - {addr: 0x8009e0ec, name: s_picture_sector_offsets}
   - {addr: 0x8009e260, name: s_picture_background_sector_offsets}
@@ -548,7 +543,7 @@ data:
   - {addr: 0x8009f244, name: g_display_object_image_count}
   - {addr: 0x8009f248, name: g_random_battle_squad_id}
   - {addr: 0x8009f24c, name: g_world_map_marker_state}
-  - {addr: 0x8009f288, name: s_event_transition_sprite}
+  - {addr: 0x8009f288, name: g_event_transition_sprite}
   - {addr: 0x8009f2ac, name: g_hud_color}
   - {addr: 0x8009f2b0, name: g_hud_value_position}
   - {addr: 0x8009f2b8, name: g_world_map_dot_pulse_direction}
@@ -591,7 +586,7 @@ data:
   - {addr: 0x800d0980, name: g_proposition_gil_amount}
   - {addr: 0x800d0984, name: g_hud_value_mode}
   - {addr: 0x800d0988, name: g_novel_countdown_section}
-  - {addr: 0x800d098c, name: s_dissolve_progress}
+  - {addr: 0x800d098c, name: g_dissolve_progress}
   - {addr: 0x800d099c, name: s_novel_countdown_elapsed}
   - {addr: 0x800d09a0, name: s_proposition_send_units}
   - {addr: 0x800d09ac, name: g_hud_value}
@@ -599,7 +594,7 @@ data:
   - {addr: 0x800d09b4, name: g_hud_value_tertiary}
   - {addr: 0x800d09b8, name: g_proposition_candidate_levels}
   - {addr: 0x800d0ab8, name: g_world_map_fade}
-  - {addr: 0x800d0adc, name: s_world_map_fade_color}
+  - {addr: 0x800d0adc, name: g_world_map_fade_color}
   - {addr: 0x800d0af0, name: g_picture_loaded_set}
   - {addr: 0x800d0af4, name: g_message_block_loaded}
   - {addr: 0x800d0af8, name: g_world_map_pan}
@@ -637,7 +632,7 @@ data:
   - {addr: 0x800d4878, name: g_world_map_window_index}
   - {addr: 0x800d487c, name: g_world_map_ot_tags}
   - {addr: 0x800d48fc, name: g_novel_wait_frames}
-  - {addr: 0x800d4900, name: s_hud_saved_value_position}
+  - {addr: 0x800d4900, name: g_hud_saved_value_position}
   - {addr: 0x800d4908, name: s_world_map_aux_ot_tags}
 
 regions:

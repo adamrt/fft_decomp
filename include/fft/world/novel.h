@@ -105,7 +105,7 @@ typedef enum novel_phase {
     NOVEL_PHASE_END = 3           /* the script ended: waits for thread 14, then leaves */
 } novel_phase_e;
 
-/* The NOVEL level pushed by novel_open_reader and stepped by
+/* The NOVEL level pushed by open_novel_reader and stepped by
  * novel_update_reader while the script runs: the Start and Square button prompts, and the
  * brightness bar with its overlay, shown for a while after L1 or R1 changes the brightness. */
 typedef struct novel_level {
@@ -168,7 +168,6 @@ typedef struct novel_restart_level {
     s32 mode; /* 0x20; argument of the push */
 } novel_restart_level_t;
 
-void novel_open_reader(s32 argument);
 void novel_resume_reader(menu_stack_record_t* level);
 void novel_update_reader(menu_stack_record_t* level);
 void novel_suspend_reader(menu_stack_record_t* level);

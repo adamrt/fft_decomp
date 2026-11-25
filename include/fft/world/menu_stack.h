@@ -121,7 +121,7 @@ typedef struct menu_stack_scrollable_text_level {
 
 /* Panel levels: the number panels (open_days_panel, open_variable_edit and
  * open_party_number) and the list
- * panels (brave_story_open_unexplored_land_list, tutorial_open_topic_list and
+ * panels (open_unexplored_land_list, tutorial_open_topic_list and
  * leave_menu). */
 typedef struct menu_stack_panel_level {
     /* 0x00; number panel: 0 running, 1 confirmed, 2 canceled; list panels
