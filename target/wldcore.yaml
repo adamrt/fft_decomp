@@ -24,7 +24,7 @@ units:
   - {name: menu_levels, source: src/wldcore/menu_levels.c, data: [{addr: 0x8009e690, size: 228, hash: 27c8987b677b000d}, {addr: 0x8009e774, size: 228, hash: 17ce379e6bacf734}, {addr: 0x8009e858, size: 228, hash: 7a22627279b735fa}], bss: [{addr: 0x800d4584, size: 32, hash: 66687aadf862bd77}]}
   - {name: bar, source: src/wldcore/bar.c, data: [{addr: 0x800d09a0, size: 12, hash: 15ec7bf0b50732b4}], bss: [{addr: 0x800d457c, size: 4, hash: df3f619804a92fdb}]}
   - {name: bar_reports, source: src/wldcore/bar_reports.c}
-  - {name: proposition_results, source: src/wldcore/proposition/results.c, data: [{addr: 0x8009eb34, size: 8, hash: 8fa5f1b1c1b875fa}, {addr: 0x8009eb3c, size: 8, hash: 9785aa74f03e66b7}]}
+  - {name: bar_results, source: src/wldcore/bar_results.c, data: [{addr: 0x8009eb34, size: 8, hash: 8fa5f1b1c1b875fa}, {addr: 0x8009eb3c, size: 8, hash: 9785aa74f03e66b7}]}
   - {name: novel_menus, source: src/wldcore/novel/menus.c, bss: [{addr: 0x800d4900, size: 8, hash: af5570f5a1810b7a}]}
   - {name: brave_story_collections, source: src/wldcore/brave_story/collections.c, data: [{addr: 0x800d098c, size: 16, hash: 374708fff7719dd5}]}
   - {name: event_transition, source: src/wldcore/map/event_transition.c, data: [{addr: 0x8009f288, size: 36, hash: 6db65fd59fd356f6}], bss: [{addr: 0x800d0adc, size: 4, hash: df3f619804a92fdb}]}
@@ -205,24 +205,24 @@ functions:
   - {addr: 0x8007920c, size: 484, name: select_reporter, hash: f7f721319ea832aa, unit: bar_reports}
   - {addr: 0x800793f0, size: 224, name: proposition_adjust_message, hash: a81520df4d010d6e, unit: bar_reports}
   - {addr: 0x800794d0, size: 244, name: update_report_message, hash: 4b01d85a59ee4969, unit: bar_reports}
-  - {addr: 0x800795c4, size: 604, name: proposition_update_participant_message, hash: ab80ad9223197797, unit: proposition_results, rodata: [{addr: 0x800671dc, size: 24, hash: f9c589d3d0cc9d4b}]}
-  - {addr: 0x80079820, size: 36, name: get_job_category, hash: 2ff3de5323a524e3, unit: proposition_results}
-  - {addr: 0x80079844, size: 1064, name: proposition_determine_success, hash: cf4e732c8358bf29, unit: proposition_results}
-  - {addr: 0x80079c6c, size: 424, name: proposition_calculate_jp_and_gil, hash: b052592ae6d24bc4, unit: proposition_results}
-  - {addr: 0x80079e14, size: 820, name: proposition_roll_bonus_reward, hash: 70675445a9d2b128, unit: proposition_results}
-  - {addr: 0x8007a148, size: 352, name: proposition_apply_extra_days, hash: a82e6cd89335801f, unit: proposition_results}
-  - {addr: 0x8007a2a8, size: 608, name: proposition_find_preferred_job_unit, hash: 5e765cfa218d3e60, unit: proposition_results}
-  - {addr: 0x8007a508, size: 432, name: proposition_open_discovery, hash: e8c894c9b1fb458c, unit: proposition_results}
-  - {addr: 0x8007a6b8, size: 116, name: advance_milestone_message, hash: 4e07db2299c982d2, unit: proposition_results}
-  - {addr: 0x8007a72c, size: 320, name: proposition_get_milestone_rank, hash: 5ad9215823f4dc39, unit: proposition_results}
-  - {addr: 0x8007a86c, size: 384, name: proposition_update_discovery, hash: 54a732cf9dd5fa87, unit: proposition_results}
-  - {addr: 0x8007a9ec, size: 952, name: proposition_open_active_list, hash: ca9e63ec64900d30, unit: proposition_results}
-  - {addr: 0x8007ada4, size: 56, name: proposition_resume_active_list, hash: e5af538714087be6, unit: proposition_results}
-  - {addr: 0x8007addc, size: 20, name: proposition_suspend_active_list, hash: 11034aa27eaa3095, unit: proposition_results}
-  - {addr: 0x8007adf0, size: 428, name: proposition_update_active_list_input, hash: 2467307cd01d6a60, unit: proposition_results}
-  - {addr: 0x8007af9c, size: 1348, name: open_recall, hash: c9b62e341b9e42a3, unit: proposition_results}
-  - {addr: 0x8007b4e0, size: 756, name: proposition_build_detail_panel, hash: 71b14415a1da4b72, unit: proposition_results}
-  - {addr: 0x8007b7d4, size: 740, name: proposition_update_recall, hash: ecedf486c1c63c54, unit: proposition_results}
+  - {addr: 0x800795c4, size: 604, name: proposition_update_participant_message, hash: ab80ad9223197797, unit: bar_results, rodata: [{addr: 0x800671dc, size: 24, hash: f9c589d3d0cc9d4b}]}
+  - {addr: 0x80079820, size: 36, name: get_job_category, hash: 2ff3de5323a524e3, unit: bar_results}
+  - {addr: 0x80079844, size: 1064, name: proposition_determine_success, hash: cf4e732c8358bf29, unit: bar_results}
+  - {addr: 0x80079c6c, size: 424, name: proposition_calculate_jp_and_gil, hash: b052592ae6d24bc4, unit: bar_results}
+  - {addr: 0x80079e14, size: 820, name: proposition_roll_bonus_reward, hash: 70675445a9d2b128, unit: bar_results}
+  - {addr: 0x8007a148, size: 352, name: proposition_apply_extra_days, hash: a82e6cd89335801f, unit: bar_results}
+  - {addr: 0x8007a2a8, size: 608, name: proposition_find_preferred_job_unit, hash: 5e765cfa218d3e60, unit: bar_results}
+  - {addr: 0x8007a508, size: 432, name: proposition_open_discovery, hash: e8c894c9b1fb458c, unit: bar_results}
+  - {addr: 0x8007a6b8, size: 116, name: advance_milestone_message, hash: 4e07db2299c982d2, unit: bar_results}
+  - {addr: 0x8007a72c, size: 320, name: proposition_get_milestone_rank, hash: 5ad9215823f4dc39, unit: bar_results}
+  - {addr: 0x8007a86c, size: 384, name: proposition_update_discovery, hash: 54a732cf9dd5fa87, unit: bar_results}
+  - {addr: 0x8007a9ec, size: 952, name: proposition_open_active_list, hash: ca9e63ec64900d30, unit: bar_results}
+  - {addr: 0x8007ada4, size: 56, name: proposition_resume_active_list, hash: e5af538714087be6, unit: bar_results}
+  - {addr: 0x8007addc, size: 20, name: proposition_suspend_active_list, hash: 11034aa27eaa3095, unit: bar_results}
+  - {addr: 0x8007adf0, size: 428, name: proposition_update_active_list_input, hash: 2467307cd01d6a60, unit: bar_results}
+  - {addr: 0x8007af9c, size: 1348, name: open_recall, hash: c9b62e341b9e42a3, unit: bar_results}
+  - {addr: 0x8007b4e0, size: 756, name: proposition_build_detail_panel, hash: 71b14415a1da4b72, unit: bar_results}
+  - {addr: 0x8007b7d4, size: 740, name: proposition_update_recall, hash: ecedf486c1c63c54, unit: bar_results}
   - {addr: 0x8007bab8, size: 1360, name: novel_open_reader, hash: a9b47b074e27ea14, unit: novel_menus}
   - {addr: 0x8007c008, size: 292, name: novel_resume_reader, hash: 60796fceb233cfcb, unit: novel_menus}
   - {addr: 0x8007c12c, size: 8, name: novel_suspend_reader, hash: 6d64edf91449c1b1, unit: novel_menus}
