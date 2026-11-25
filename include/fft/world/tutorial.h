@@ -9,7 +9,7 @@
 #include "psx/types.h"
 
 /* tutorial menu */
-/* Row kinds of the tutorial category list (tutorial_open_menu). */
+/* Row kinds of the tutorial category list (open_tutorial_menu). */
 typedef enum tutorial_menu_row {
     TUTORIAL_MENU_ROW_FORMATION = 0,
     TUTORIAL_MENU_ROW_BATTLE = 1,
@@ -37,10 +37,6 @@ typedef struct tutorial_menu_level {
 typedef char tutorial_menu_level_size_must_be_68[sizeof(tutorial_menu_level_t) == 68 ? 1 : -1];
 
 void tutorial_open_topic_list(void);
-void tutorial_open_menu(s32 selected_entry, s32 reset);
-void tutorial_build_menu_panel(tutorial_menu_level_t* panel);
-void tutorial_open_formation_list(void);
-void tutorial_open_battle_list(void);
 void tutorial_update_topic_list_input(menu_stack_record_t* level);
 void tutorial_resume_topic_list(menu_stack_record_t* level);
 void tutorial_update_topic(menu_stack_record_t* level);
