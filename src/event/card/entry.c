@@ -60,51 +60,181 @@ extern u8 g_save_menu_state; /* menu_state_e */
 extern DIRENTRY* g_save_menu_work_buffer;
 extern clut_t g_save_menu_clut;
 extern s32 g_save_menu_script_callback;
-extern s16 g_save_menu_selection_index;
-extern s8 g_save_completed;
 
 /* prompts */
-/* The g_save_*_descriptor menu-thread descriptors are 0x3c-byte menu_entry_t menu records.
- * menu_managed_thread_start_or_poll and its delayed twin start descriptor->thread_entry (+0x28). The yes/no prompts are
- * a message record followed by a choice record whose text_id is 0xd810; the choice's selected_index (+0x74 of the
- * prompt) is the default answer, and the message window.y (+0x0a) places the prompt. */
-extern menu_entry_t g_save_initial_prompt_descriptor[2];
-extern menu_entry_t g_save_card_slot_selection_descriptor[2];
-extern menu_entry_t g_save_checking_message_descriptor;
-extern menu_entry_t g_save_card_error_prompt_descriptor;
-extern menu_entry_t g_save_no_data_prompt_descriptor;
-extern menu_entry_t g_save_format_prompt_descriptor[2];
-extern menu_entry_t g_save_formatting_message_descriptor;
-extern menu_entry_t g_save_overwrite_prompt_descriptor[2];
-extern menu_entry_t g_save_in_progress_thread_descriptor;
-extern menu_entry_t g_save_failure_thread_descriptor;
-
-/* update_scan_result clears this pointer, then points it at the
- * no-data prompt when every save slot is empty. */
-extern menu_entry_t* g_save_slot_scan_prompt_descriptor;
-extern s16 g_save_initial_prompt_timer;
-extern u8 g_save_initial_prompt_thread_state;
-extern u8 g_save_slot_selection_thread_state;
-extern s8 g_save_error_prompt_closing;
 extern s8 g_save_format_prompt_active;
 extern u8 g_save_overwrite_prompt_active;
 
 /* scan and write */
 extern s8 g_save_listed_slot_count;
 extern s8 g_save_scan_setup_step;
-extern u8 g_save_write_phase;
 extern u8 g_save_unread_flag; /* cleared with g_save_write_failed when a save starts; never read */
 
 /* slot list */
-extern s16 g_save_slot_index;
-extern s16 g_save_list_selected_slot;
-extern s16 g_save_list_top_row;
-extern u8 g_save_list_cursor_index;
-extern s16 g_save_list_scroll_anim_offset;
-extern s16 g_save_list_scroll_base_y;
 extern u16 g_save_slot_cursor_animation;
 extern point16_t g_save_slot_cursor_position;
-s16 g_save_slot_text_row_ids[] = { 0, 1, -1, 0 };
+
+/* The save screen's data, in its original order. */
+static u8 s_save_slot_cursor_row = 0;
+static s16 s_save_list_scroll_offset = 0;
+static s16 s_save_list_scroll_y = 24;
+static s16 s_save_active_slot = 0;
+static s16 s_save_list_first_visible_row = 0;
+/* row_actions of the messages: no linked window. */
+static s16 s_save_message_row_action = -1;
+static s16 s_save_initial_prompt_timer = 0;
+/* row_actions of a yes/no prompt's message window: its choice window is entry 1. */
+static s16 s_save_prompt_row_action = 1;
+/* The prompts' selections: the message windows' (never read) and the choice window's row. */
+static s16 s_save_message_selection = -1;
+static s16 s_save_prompt_choice = -1;
+static s8 s_save_completed = 0;
+static RECT s_save_screen_background_tile = { 0, 0, 256, 240 };
+static rgb24_t s_save_background_tile_color = { 0, 0, 0 };
+
+/* prompts */
+/* The yes/no prompts are a message record followed by a choice record whose text_id is 0xd810; the choice's
+ * selected_index is the default answer, and the message window.y places the prompt. A choice record's row_actions of
+ * -2 and every record's context of -1 are values the menu threads test, not addresses. */
+// clang-format off
+static menu_entry_t s_save_initial_prompt[2] = {
+    {
+        .vram_origin = { 384, 0 }, .inner_width = 0, .inner_height = 0,
+        .window = { 0, 84, 0, 0 }, .text_image = { { 0, 0, 0, 0 }, 0, 0 },
+        .text_id = (s16)0xc01e, .max_row_index = 0, .thread_count = 0,
+        .row_actions = &s_save_prompt_row_action, .thread_entry = menu_icon_linked_entry_thread,
+        .header_id = MENU_ICON_HEADER_CHECK,
+        .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+    },
+    {
+        .vram_origin = { 384, 48 }, .inner_width = 40, .inner_height = 48,
+        .window = { 248, 120, 40, 48 }, .text_image = { { 0, 0, 40, 48 }, 0, 0 },
+        .text_id = (s16)0xd810, .max_row_index = 1, .thread_count = 2,
+        .row_actions = (s16*)-2, .thread_entry = menu_icon_selection_thread,
+        .header_id = MENU_ICON_HEADER_NONE,
+        .context = (void*)-1, .value = &s_save_prompt_choice, .selected_index = 0, .select_text_table = 0,
+    },
+};
+static u8 s_save_initial_prompt_running = 0;
+static menu_entry_t s_save_slot_select_menu[2] = {
+    {
+        .vram_origin = { 384, 0 }, .inner_width = 0, .inner_height = 0,
+        .window = { 0, 84, 0, 0 }, .text_image = { { 0, 0, 0, 0 }, 0, 0 },
+        .text_id = (s16)0xd819, .max_row_index = 0, .thread_count = 0,
+        .row_actions = &s_save_prompt_row_action, .thread_entry = menu_icon_linked_entry_thread,
+        .header_id = MENU_ICON_HEADER_CHECK,
+        .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+    },
+    {
+        .vram_origin = { 430, 0 }, .inner_width = 52, .inner_height = 48,
+        .window = { 248, 120, 52, 48 }, .text_image = { { 0, 0, 52, 48 }, 0, 0 },
+        .text_id = (s16)0xd816, .max_row_index = 1, .thread_count = 2,
+        .row_actions = (s16*)-2, .thread_entry = menu_icon_selection_thread,
+        .header_id = MENU_ICON_HEADER_NONE,
+        .context = (void*)-1, .value = &s_save_prompt_choice, .selected_index = 0, .select_text_table = 0,
+    },
+};
+static u8 s_save_slot_select_running = 0;
+static menu_entry_t s_save_unavailable_message = {
+    .vram_origin = { 384, 0 }, .inner_width = 0, .inner_height = 0,
+    .window = { 0, 104, 0, 0 }, .text_image = { { 0, 0, 0, 0 }, 0, 0 },
+    .text_id = (s16)0xc010, .max_row_index = 0, .thread_count = 2,
+    .row_actions = &s_save_message_row_action, .thread_entry = menu_icon_linked_entry_thread,
+    .header_id = MENU_ICON_HEADER_CHECK,
+    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+};
+
+/* The notice update_scan_result shows before slot selection: the unavailable
+ * notice when no save slot can be written, else none. */
+static menu_entry_t* s_save_pending_message = 0;
+static menu_entry_t s_save_saving_message = {
+    .vram_origin = { 384, 0 }, .inner_width = 0, .inner_height = 0,
+    .window = { 0, 128, 0, 0 }, .text_image = { { 0, 0, 0, 0 }, 0, 0 },
+    .text_id = (s16)0xd812, .max_row_index = 0, .thread_count = 0,
+    .row_actions = &s_save_message_row_action, .thread_entry = menu_icon_linked_entry_thread,
+    .header_id = MENU_ICON_HEADER_CHECK,
+    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+};
+static menu_entry_t s_save_checking_message = {
+    .vram_origin = { 384, 0 }, .inner_width = 0, .inner_height = 0,
+    .window = { 0, 104, 0, 0 }, .text_image = { { 0, 0, 0, 0 }, 0, 0 },
+    .text_id = (s16)0xd815, .max_row_index = 0, .thread_count = 0,
+    .row_actions = &s_save_message_row_action, .thread_entry = menu_icon_linked_entry_thread,
+    .header_id = MENU_ICON_HEADER_CHECK,
+    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+};
+static menu_entry_t s_save_write_error_message = {
+    .vram_origin = { 384, 0 }, .inner_width = 0, .inner_height = 0,
+    .window = { 0, 96, 0, 0 }, .text_image = { { 0, 0, 0, 0 }, 0, 0 },
+    .text_id = (s16)0xc01c, .max_row_index = 0, .thread_count = 0,
+    .row_actions = &s_save_message_row_action, .thread_entry = menu_icon_linked_entry_thread,
+    .header_id = MENU_ICON_HEADER_CHECK,
+    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+};
+static u8 s_save_write_step_state = 0;
+static menu_entry_t s_save_format_prompt[2] = {
+    {
+        .vram_origin = { 384, 0 }, .inner_width = 0, .inner_height = 0,
+        .window = { 0, 84, 0, 0 }, .text_image = { { 0, 0, 0, 0 }, 0, 0 },
+        .text_id = (s16)0xc013, .max_row_index = 0, .thread_count = 0,
+        .row_actions = &s_save_prompt_row_action, .thread_entry = menu_icon_linked_entry_thread,
+        .header_id = MENU_ICON_HEADER_CHECK,
+        .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+    },
+    {
+        .vram_origin = { 384, 48 }, .inner_width = 40, .inner_height = 48,
+        .window = { 248, 120, 40, 48 }, .text_image = { { 0, 0, 40, 48 }, 0, 0 },
+        .text_id = (s16)0xd810, .max_row_index = 1, .thread_count = 2,
+        .row_actions = (s16*)-2, .thread_entry = menu_icon_selection_thread,
+        .header_id = MENU_ICON_HEADER_NONE,
+        .context = (void*)-1, .value = &s_save_prompt_choice, .selected_index = 0, .select_text_table = 0,
+    },
+};
+static menu_entry_t s_save_overwrite_confirm_prompt[2] = {
+    {
+        .vram_origin = { 384, 0 }, .inner_width = 0, .inner_height = 0,
+        .window = { 0, 84, 0, 0 }, .text_image = { { 0, 0, 0, 0 }, 0, 0 },
+        .text_id = (s16)0xc011, .max_row_index = 0, .thread_count = 0,
+        .row_actions = &s_save_prompt_row_action, .thread_entry = menu_icon_linked_entry_thread,
+        .header_id = MENU_ICON_HEADER_CHECK,
+        .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+    },
+    {
+        .vram_origin = { 430, 0 }, .inner_width = 40, .inner_height = 48,
+        .window = { 248, 120, 40, 48 }, .text_image = { { 0, 0, 40, 48 }, 0, 0 },
+        .text_id = (s16)0xd810, .max_row_index = 1, .thread_count = 2,
+        .row_actions = (s16*)-2, .thread_entry = menu_icon_selection_thread,
+        .header_id = MENU_ICON_HEADER_NONE,
+        .context = (void*)-1, .value = &s_save_prompt_choice, .selected_index = 0, .select_text_table = 0,
+    },
+};
+static menu_entry_t s_save_formatting_message = {
+    .vram_origin = { 384, 0 }, .inner_width = 0, .inner_height = 0,
+    .window = { 0, 104, 0, 0 }, .text_image = { { 0, 0, 0, 0 }, 0, 0 },
+    .text_id = (s16)0xd814, .max_row_index = 0, .thread_count = 0,
+    .row_actions = &s_save_message_row_action, .thread_entry = menu_icon_linked_entry_thread,
+    .header_id = MENU_ICON_HEADER_CHECK,
+    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+};
+static menu_entry_t s_save_access_error_message = {
+    .vram_origin = { 384, 0 }, .inner_width = 0, .inner_height = 0,
+    .window = { 0, 96, 0, 0 }, .text_image = { { 0, 0, 0, 0 }, 0, 0 },
+    .text_id = (s16)0xc00e, .max_row_index = 0, .thread_count = 0,
+    .row_actions = &s_save_message_row_action, .thread_entry = menu_icon_linked_entry_thread,
+    .header_id = MENU_ICON_HEADER_CHECK,
+    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+};
+// clang-format on
+
+s8 g_save_slot_scan_active = 0;
+/* WORLD keeps the same unread byte after g_save_slot_scan_active. */
+static s8 s_unknown_801c98ed = 0;
+s8 g_save_format_delay_counter = 0;
+static s8 s_save_error_message_closing = 0;
+menu_window_command_t g_save_slot_window_command = { 0, 7, 2, 0x1c, 0, 0xc8, 0x18 };
+menu_window_rect_source_t g_save_slot_window = { { 0, 0, 7, 0, 2, 0 }, { 28, 0, 200, 24 } };
+
+static s16 s_save_slot_description_row_ids[] = { 0, 1, -1, 0 };
 static menu_draw_number_command_t s_save_slot_number_command = { 0x12, 10, 0, 0, 2, 5, 2, 47, 0, 0 };
 static menu_draw_number_command_t s_save_playtime_hours_command = { 0x12, 10, 0, 0, 2, 5, 2, 89, 0, 0 };
 static menu_draw_number_command_t s_save_playtime_minutes_command = { 0x12, 10, 0, 0, 2, 5, 2, 104, 0, 0 };
@@ -112,8 +242,6 @@ static menu_draw_number_command_t s_save_playtime_seconds_command = { 0x12, 10, 
 extern oriented_quad_t g_save_slot_quads[5];
 
 /* fade and queued sound */
-extern rgb24_t g_save_gfx_fade_overlay_color;
-extern RECT g_save_gfx_fullscreen_fade_rect;
 extern u8 g_save_list_input_armed;
 extern u8 g_save_sound_queued_effect_id; /* sound_sfx_e */
 
@@ -147,11 +275,10 @@ static void update_scan_result(void);
 static void update_slot_scroll(s32 selection);
 static void update_write(s32 slot);
 
-/* Mark no card menu row and no save slot as selected (-1 each). Nothing on the disc
- * calls it. */
+/* Clear both prompt selections to -1. Nothing on the disc calls it. */
 void save_selection_clear(void) {
-    g_save_menu_selection_index = -1;
-    g_save_slot_index = -1;
+    s_save_message_selection = -1;
+    s_save_prompt_choice = -1;
 }
 
 /*
@@ -270,13 +397,13 @@ void card_entrypoint(s32 unused) {
     save_init_screen();
     thread_start(THREAD_BORROWED_SLOT_CARD_BACKDROP, zodiac_backdrop_thread);
     thread_set_parameters(THREAD_BORROWED_SLOT_CARD_BACKDROP, 0, 0, 0);
-    g_save_initial_prompt_timer = 0;
+    s_save_initial_prompt_timer = 0;
 
     while (fade_menu_update_out() != 0) {
         menu_gfx_present_frame(0, 0);
         save_update_input();
         fade_menu_update_in();
-        gfx_enqueue_tile(&g_save_gfx_fullscreen_fade_rect, &g_save_gfx_fade_overlay_color, 0, 0);
+        gfx_enqueue_tile(&s_save_screen_background_tile, &s_save_background_tile_color, 0, 0);
 
         menu_input = g_save_menu_state == SAVE_MENU_SELECT_SAVE && thread_is_running(THREAD_SCREEN_SLOT_MENU_CHILD) == 0
             ? g_menu_input_primary_repeat
@@ -294,7 +421,7 @@ void card_entrypoint(s32 unused) {
         } else if (g_save_menu_state == SAVE_MENU_SCAN_RESULT) {
             update_scan_result();
         } else if (g_save_menu_state == SAVE_MENU_WRITING) {
-            update_write(g_save_list_selected_slot);
+            update_write(s_save_active_slot);
         } else if (g_save_menu_state == SAVE_MENU_LEAVE || g_save_menu_state == SAVE_MENU_LEAVE_ALT) {
             music_set_target_volume(0, 0xf0);
             while (memcard_poll_info() == MEMCARD_RESULT_PENDING) { }
@@ -336,20 +463,20 @@ void card_entrypoint(s32 unused) {
  * "save the game?" menu. Choosing row 0 goes on to card selection; anything
  * else leaves the screen. */
 static void update_initial_prompt(void) {
-    if (g_save_initial_prompt_thread_state == 0) {
-        if (g_save_initial_prompt_timer < 40) {
-            g_save_initial_prompt_timer++;
+    if (s_save_initial_prompt_running == 0) {
+        if (s_save_initial_prompt_timer < 40) {
+            s_save_initial_prompt_timer++;
         } else {
-            g_save_initial_prompt_thread_state = 1;
-            g_save_list_cursor_index = 0;
-            g_save_initial_prompt_descriptor[1].selected_index = 0;
-            g_save_slot_index = -1;
+            s_save_initial_prompt_running = 1;
+            s_save_slot_cursor_row = 0;
+            s_save_initial_prompt[1].selected_index = 0;
+            s_save_prompt_choice = -1;
         }
     } else {
-        g_save_initial_prompt_thread_state
-            = menu_managed_thread_start_or_poll(THREAD_SCREEN_SLOT_MENU, g_save_initial_prompt_descriptor);
-        if (g_save_initial_prompt_thread_state == 0) {
-            if (g_save_slot_index != 0) {
+        s_save_initial_prompt_running
+            = menu_managed_thread_start_or_poll(THREAD_SCREEN_SLOT_MENU, s_save_initial_prompt);
+        if (s_save_initial_prompt_running == 0) {
+            if (s_save_prompt_choice != 0) {
                 g_save_menu_state = SAVE_MENU_LEAVE;
             } else {
                 g_save_menu_state = SAVE_MENU_SELECT_CARD;
@@ -367,29 +494,28 @@ static void update_initial_prompt(void) {
  * scan.
  */
 static void update_card_selection(void) {
-    if (g_save_slot_selection_thread_state == 0) {
-        g_save_slot_selection_thread_state = 1;
-        g_save_list_cursor_index = 0;
-        g_save_card_slot_selection_descriptor[1].selected_index = g_save_selected_slot;
-        g_save_slot_index = -1;
+    if (s_save_slot_select_running == 0) {
+        s_save_slot_select_running = 1;
+        s_save_slot_cursor_row = 0;
+        s_save_slot_select_menu[1].selected_index = g_save_selected_slot;
+        s_save_prompt_choice = -1;
     }
 
-    g_save_slot_selection_thread_state
-        = menu_managed_thread_start_or_poll(THREAD_SCREEN_SLOT_MENU, g_save_card_slot_selection_descriptor);
-    if (g_save_slot_selection_thread_state == 0) {
-        if (g_save_slot_index == -1) {
-            if (g_save_completed != 0) {
+    s_save_slot_select_running = menu_managed_thread_start_or_poll(THREAD_SCREEN_SLOT_MENU, s_save_slot_select_menu);
+    if (s_save_slot_select_running == 0) {
+        if (s_save_prompt_choice == -1) {
+            if (s_save_completed != 0) {
                 g_save_menu_state = SAVE_MENU_LEAVE;
             } else {
                 g_save_menu_state = SAVE_MENU_INITIAL_PROMPT;
             }
         } else {
-            g_text_substitution_values[0] = g_save_slot_index + 1;
-            if (g_save_selected_slot != g_save_slot_index) {
+            g_text_substitution_values[0] = s_save_prompt_choice + 1;
+            if (g_save_selected_slot != s_save_prompt_choice) {
                 g_save_last_used_slot = SAVE_LAST_USED_SLOT_NONE;
             }
-            g_save_selected_slot = g_save_slot_index;
-            memcard_set_slot(g_save_slot_index);
+            g_save_selected_slot = s_save_prompt_choice;
+            memcard_set_slot(s_save_prompt_choice);
             g_save_menu_state = SAVE_MENU_SCANNING;
         }
     }
@@ -399,7 +525,7 @@ static void update_card_selection(void) {
  * Save-menu state SAVE_MENU_SCAN_RESULT: acts on what the card scan found.
  *
  * A card error or removal stops the notices and rescans. A pending notice
- * (set by the scan, or the "no data" notice when all 15 slots are
+ * (set by the scan, or the "unavailable" notice when all 15 slots are
  * unavailable) is shown until Circle or Cross, which returns to card
  * selection. With no notice the slot list is reset to its first row and the
  * menu moves on to slot selection.
@@ -409,15 +535,15 @@ static void update_scan_result(void) {
     s32 all_empty;
 
     if (memcard_poll_info() > MEMCARD_RESULT_COMPLETE) {
-        g_save_slot_scan_prompt_descriptor = 0;
+        s_save_pending_message = 0;
         g_save_last_used_slot = SAVE_LAST_USED_SLOT_NONE;
         menu_thread_stop_and_wait(14);
         menu_thread_stop_and_wait(THREAD_SCREEN_SLOT_MENU);
         g_save_menu_state = SAVE_MENU_SCANNING;
-    } else if (g_save_slot_scan_prompt_descriptor != 0) {
-        menu_managed_thread_replace_or_poll(THREAD_SCREEN_SLOT_MENU, g_save_slot_scan_prompt_descriptor);
+    } else if (s_save_pending_message != 0) {
+        menu_managed_thread_replace_or_poll(THREAD_SCREEN_SLOT_MENU, s_save_pending_message);
         if ((g_menu_input_primary_repeat & PSX_PAD_CROSS) != 0 || (g_menu_input_primary_repeat & PSX_PAD_CIRCLE) != 0) {
-            g_save_slot_scan_prompt_descriptor = 0;
+            s_save_pending_message = 0;
             g_save_last_used_slot = SAVE_LAST_USED_SLOT_NONE;
             menu_thread_stop_and_wait(THREAD_SCREEN_SLOT_MENU);
             g_save_menu_state = SAVE_MENU_SELECT_CARD;
@@ -433,14 +559,14 @@ static void update_scan_result(void) {
         }
 
         if (all_empty != 0) {
-            g_save_slot_scan_prompt_descriptor = &g_save_no_data_prompt_descriptor;
+            s_save_pending_message = &s_save_unavailable_message;
         }
-        if (g_save_slot_scan_prompt_descriptor == 0) {
-            g_save_list_scroll_base_y = 24;
-            g_save_list_scroll_anim_offset = 0;
-            g_save_list_top_row = 0;
-            g_save_list_selected_slot = 0;
-            g_save_list_cursor_index = 0;
+        if (s_save_pending_message == 0) {
+            s_save_list_scroll_y = 24;
+            s_save_list_scroll_offset = 0;
+            s_save_list_first_visible_row = 0;
+            s_save_active_slot = 0;
+            s_save_slot_cursor_row = 0;
             g_save_listed_slot_count = init_slot_list();
             g_save_menu_state = SAVE_MENU_SELECT_SAVE;
         } else {
@@ -473,27 +599,27 @@ static void update_write(s32 slot) {
     s32 unused_38;
     s32 unused_3c;
 
-    if (g_save_write_phase == 0) {
-        g_save_write_phase = 1;
+    if (s_save_write_step_state == 0) {
+        s_save_write_step_state = 1;
         g_save_write_failed = 0;
         g_save_unread_flag = 0;
         save_image_build(slot);
-        menu_managed_thread_replace_or_poll(THREAD_SCREEN_SLOT_MENU, &g_save_in_progress_thread_descriptor);
+        menu_managed_thread_replace_or_poll(THREAD_SCREEN_SLOT_MENU, &s_save_saving_message);
         g_sound_suppressed = 1;
         return;
     } else {
-        if (g_save_write_phase < 2) {
-            g_save_write_phase++;
+        if (s_save_write_step_state < 2) {
+            s_save_write_step_state++;
             return;
         }
     }
 
     g_sound_suppressed = 0;
     if (g_save_write_failed != 0) {
-        menu_managed_thread_replace_or_poll(THREAD_SCREEN_SLOT_MENU, &g_save_failure_thread_descriptor);
+        menu_managed_thread_replace_or_poll(THREAD_SCREEN_SLOT_MENU, &s_save_write_error_message);
         if ((g_menu_input_primary_repeat & PSX_PAD_CIRCLE) != 0 || (g_menu_input_primary_repeat & PSX_PAD_CROSS) != 0) {
             menu_thread_stop_and_wait(THREAD_SCREEN_SLOT_MENU);
-            g_save_write_phase = 0;
+            s_save_write_step_state = 0;
             g_save_menu_state = SAVE_MENU_SCANNING;
         }
         return;
@@ -525,8 +651,8 @@ static void update_write(s32 slot) {
         bcopy(&g_save_buffer_pointer->summary, &g_save_slot_metadata[slot], sizeof(save_summary_t));
         set_slot_playtime(slot);
         g_save_sound_queued_effect_id = SOUND_SFX_COMPLETE;
-        g_save_write_phase = 0;
-        g_save_completed = 1;
+        s_save_write_step_state = 0;
+        s_save_completed = 1;
         g_save_last_used_slot = slot;
         return;
     }
@@ -639,12 +765,12 @@ void save_image_build(s32 slot) {
 /* Reset the save list's scroll and cursor state and fill the 0x1e80-byte
  * save buffer with 0xff. */
 void save_init_screen(void) {
-    g_save_list_scroll_base_y = 0x18;
-    g_save_list_scroll_anim_offset = 0;
-    g_save_list_top_row = 0;
-    g_save_list_selected_slot = 0;
-    g_save_list_cursor_index = 0;
-    g_save_initial_prompt_timer = 0;
+    s_save_list_scroll_y = 0x18;
+    s_save_list_scroll_offset = 0;
+    s_save_list_first_visible_row = 0;
+    s_save_active_slot = 0;
+    s_save_slot_cursor_row = 0;
+    s_save_initial_prompt_timer = 0;
     g_save_buffer_pointer = (save_image_t*)s_save_buffer;
     memset(g_save_buffer_pointer, 0xff, SAVE_WORK_BUFFER_BYTES);
 }
@@ -705,11 +831,11 @@ static void update_card_scan(void) {
     s32 unused_34;
     RECT rect;
 
-    if (g_save_error_prompt_closing != 0) {
+    if (s_save_error_message_closing != 0) {
         if (thread_is_running(THREAD_SCREEN_SLOT_MENU) == 0) {
             g_save_slot_scan_active = 0;
             g_save_menu_state = SAVE_MENU_SELECT_CARD;
-            g_save_error_prompt_closing = 0;
+            s_save_error_message_closing = 0;
         }
         return;
     }
@@ -762,7 +888,7 @@ static void update_card_scan(void) {
                 ClearImage(&rect, 0, 0, 0);
             }
             if (g_save_scan_setup_step == 1) {
-                menu_managed_thread_replace_or_poll(THREAD_SCREEN_SLOT_MENU, &g_save_checking_message_descriptor);
+                menu_managed_thread_replace_or_poll(THREAD_SCREEN_SLOT_MENU, &s_save_checking_message);
             }
             g_save_scan_setup_step++;
             return;
@@ -795,8 +921,8 @@ static void update_card_scan(void) {
             g_save_slot_file_states[result] = SAVE_SLOT_UNSCANNED;
             result++;
         }
-        g_save_slot_index = -1;
-        g_save_format_prompt_descriptor[1].selected_index = 1;
+        s_save_prompt_choice = -1;
+        s_save_format_prompt[1].selected_index = 1;
         g_save_last_used_slot = SAVE_LAST_USED_SLOT_NONE;
         g_save_format_prompt_active = 1;
         g_save_slot_scan_index = 0;
@@ -812,7 +938,7 @@ static void update_card_scan(void) {
             menu_thread_stop_and_wait(THREAD_SCREEN_SLOT_MENU_CHILD);
             g_save_slot_scan_active = 0;
         } else if (g_save_format_prompt_active == 0) {
-            if (g_save_slot_index == 0) {
+            if (s_save_prompt_choice == 0) {
                 g_save_format_delay_counter = 1;
             } else {
                 g_save_menu_state = SAVE_MENU_SELECT_CARD;
@@ -820,9 +946,9 @@ static void update_card_scan(void) {
             g_save_slot_scan_active = 0;
         } else {
             g_save_format_prompt_active
-                = menu_managed_thread_start_or_poll(THREAD_SCREEN_SLOT_MENU, g_save_format_prompt_descriptor);
-            if (g_save_format_prompt_active == 0 && g_save_slot_index == 0) {
-                menu_managed_thread_replace_or_poll(THREAD_SCREEN_SLOT_MENU, &g_save_formatting_message_descriptor);
+                = menu_managed_thread_start_or_poll(THREAD_SCREEN_SLOT_MENU, s_save_format_prompt);
+            if (g_save_format_prompt_active == 0 && s_save_prompt_choice == 0) {
+                menu_managed_thread_replace_or_poll(THREAD_SCREEN_SLOT_MENU, &s_save_formatting_message);
             }
         }
         return;
@@ -830,11 +956,11 @@ static void update_card_scan(void) {
 
     if (s_save_open_result == MEMCARD_RESULT_ERROR || s_save_open_result == MEMCARD_RESULT_TIMEOUT) {
         result = memcard_poll_info();
-        menu_managed_thread_replace_or_poll(THREAD_SCREEN_SLOT_MENU, &g_save_card_error_prompt_descriptor);
+        menu_managed_thread_replace_or_poll(THREAD_SCREEN_SLOT_MENU, &s_save_access_error_message);
         if ((g_menu_input_primary_repeat & PSX_PAD_CROSS) != 0 || (g_menu_input_primary_repeat & PSX_PAD_CIRCLE) != 0) {
             menu_managed_thread_stop(THREAD_SCREEN_SLOT_MENU);
             g_save_sound_queued_effect_id = SOUND_SFX_CANCEL;
-            g_save_error_prompt_closing = 1;
+            s_save_error_message_closing = 1;
         } else if (result == MEMCARD_RESULT_NEW_CARD || result == MEMCARD_RESULT_COMPLETE) {
             menu_thread_stop_and_wait(THREAD_SCREEN_SLOT_MENU);
             g_save_slot_scan_active = 0;
@@ -1001,7 +1127,7 @@ static void render_slot_text(s32 slot) {
         rect.w = 50;
         rect.h = 32;
     }
-    text_render_id_rows_to_vram(g_save_slot_descriptions[slot], g_save_slot_text_row_ids, &rect, 0);
+    text_render_id_rows_to_vram(g_save_slot_descriptions[slot], s_save_slot_description_row_ids, &rect, 0);
 }
 
 /* Put the save list cursor on the last used slot and return the number of listed
@@ -1017,8 +1143,8 @@ static s32 init_slot_list(void) {
     listed_count = 0;
     while (slot < 15) {
         if (slot == g_save_last_used_slot) {
-            g_save_list_selected_slot = slot;
-            g_save_list_cursor_index = listed_count;
+            s_save_active_slot = slot;
+            s_save_slot_cursor_row = listed_count;
         }
         if (g_save_slot_file_states[slot] != SAVE_SLOT_UNAVAILABLE) {
             listed_count++;
@@ -1029,8 +1155,8 @@ static s32 init_slot_list(void) {
     /* `slot` now counts consecutive calls at rest. */
     slot = 0;
     while (slot < 10) {
-        update_slot_scroll(g_save_list_cursor_index);
-        if (g_save_list_scroll_anim_offset == 0) {
+        update_slot_scroll(s_save_slot_cursor_row);
+        if (s_save_list_scroll_offset == 0) {
             slot++;
         } else {
             slot = 0;
@@ -1086,15 +1212,15 @@ static void update_slot_list(u16 input) {
             }
         } else if (g_save_overwrite_prompt_active != 0) {
             g_save_overwrite_prompt_active
-                = menu_managed_thread_start_or_poll(THREAD_SCREEN_SLOT_MENU, g_save_overwrite_prompt_descriptor);
-            if (g_save_overwrite_prompt_active == 0 && g_save_slot_index == 0) {
+                = menu_managed_thread_start_or_poll(THREAD_SCREEN_SLOT_MENU, s_save_overwrite_confirm_prompt);
+            if (g_save_overwrite_prompt_active == 0 && s_save_prompt_choice == 0) {
                 g_save_menu_state = SAVE_MENU_WRITING;
             }
         } else {
-            if ((input & PSX_PAD_CIRCLE) && g_save_list_scroll_anim_offset == 0) {
+            if ((input & PSX_PAD_CIRCLE) && s_save_list_scroll_offset == 0) {
                 sound_play_sfx(SOUND_SFX_CONFIRM);
                 /* The cursor counts listed slots only; find the slot index it points at. */
-                remaining = g_save_list_cursor_index;
+                remaining = s_save_slot_cursor_row;
                 index = 0;
                 for (index = 0; index < SAVE_SLOT_COUNT; index++) {
                     if (g_save_slot_file_states[index] != SAVE_SLOT_UNAVAILABLE) {
@@ -1104,10 +1230,10 @@ static void update_slot_list(u16 input) {
                         break;
                     }
                 }
-                g_save_list_selected_slot = index;
-                if (g_save_slot_file_states[g_save_list_selected_slot] == SAVE_SLOT_OCCUPIED) {
+                s_save_active_slot = index;
+                if (g_save_slot_file_states[s_save_active_slot] == SAVE_SLOT_OCCUPIED) {
                     /* Overwriting asks first; the prompt window's y depends on the cursor's visible row. */
-                    index = g_save_list_cursor_index - g_save_list_top_row;
+                    index = s_save_slot_cursor_row - s_save_list_first_visible_row;
                     switch (index) {
                     case 0:
                         index = 0x5a;
@@ -1122,29 +1248,29 @@ static void update_slot_list(u16 input) {
                         index = 0x3a;
                         break;
                     }
-                    g_save_overwrite_prompt_descriptor[0].window.y = index;
-                    g_save_overwrite_prompt_descriptor[1].selected_index = 1;
-                    g_save_slot_index = -1;
+                    s_save_overwrite_confirm_prompt[0].window.y = index;
+                    s_save_overwrite_confirm_prompt[1].selected_index = 1;
+                    s_save_prompt_choice = -1;
                     g_save_overwrite_prompt_active = 1;
                 } else {
                     g_save_menu_state = SAVE_MENU_WRITING;
                 }
             }
 
-            if ((input & PSX_PAD_CROSS) && g_save_list_scroll_anim_offset == 0) {
+            if ((input & PSX_PAD_CROSS) && s_save_list_scroll_offset == 0) {
                 g_save_sound_queued_effect_id = SOUND_SFX_CANCEL;
                 g_save_menu_state = SAVE_MENU_SELECT_CARD;
-            } else if (g_save_list_scroll_anim_offset == 0) {
-                index = g_save_list_cursor_index;
+            } else if (s_save_list_scroll_offset == 0) {
+                index = s_save_slot_cursor_row;
                 if (input & PSX_PAD_DOWN) {
-                    g_save_list_cursor_index++;
-                    if (g_save_list_cursor_index >= g_save_listed_slot_count) {
-                        g_save_list_cursor_index = g_save_listed_slot_count - 1;
+                    s_save_slot_cursor_row++;
+                    if (s_save_slot_cursor_row >= g_save_listed_slot_count) {
+                        s_save_slot_cursor_row = g_save_listed_slot_count - 1;
                     }
-                } else if ((input & PSX_PAD_UP) && g_save_list_cursor_index != 0) {
-                    g_save_list_cursor_index--;
+                } else if ((input & PSX_PAD_UP) && s_save_slot_cursor_row != 0) {
+                    s_save_slot_cursor_row--;
                 }
-                if (index != g_save_list_cursor_index) {
+                if (index != s_save_slot_cursor_row) {
                     g_save_sound_queued_effect_id = SOUND_SFX_CURSOR_MOVE;
                 }
             }
@@ -1157,7 +1283,7 @@ static void update_slot_list(u16 input) {
         }
     }
 
-    update_slot_scroll(g_save_list_cursor_index);
+    update_slot_scroll(s_save_slot_cursor_row);
     g_menu_window_rect_source = &g_save_slot_window;
     scrolling = g_save_menu_state != SAVE_MENU_SELECT_SAVE;
     for (index = 0, row = 0; index < SAVE_SLOT_COUNT; index++, row++) {
@@ -1172,13 +1298,13 @@ static void update_slot_list(u16 input) {
             break;
         }
 
-        g_save_slot_window.rect.y = g_save_list_scroll_base_y + g_save_list_scroll_anim_offset + row * 48 + 12;
+        g_save_slot_window.rect.y = s_save_list_scroll_y + s_save_list_scroll_offset + row * 48 + 12;
         if (g_save_slot_window.rect.y < -48 || g_save_slot_window.rect.y >= 241) {
             continue;
         }
 
         gfx_set_otag_index(10);
-        value = row != g_save_list_cursor_index || scrolling != 0;
+        value = row != s_save_slot_cursor_row || scrolling != 0;
         menu_palette_set_mode(value);
         menu_opcode_draw_window_frame((menu_instruction_t*)&g_save_slot_window_command);
 
@@ -1247,7 +1373,7 @@ static void update_slot_list(u16 input) {
 
     gfx_set_otag_index(15);
     /* The cursor stays on one of the four visible rows. */
-    value = g_save_list_cursor_index - g_save_list_top_row;
+    value = s_save_slot_cursor_row - s_save_list_first_visible_row;
     if (value < 0) {
         value = 0;
     }
@@ -1265,7 +1391,7 @@ static void update_slot_list(u16 input) {
     }
 
     /* Scroll arrows: up once the list has scrolled, down while rows remain below the visible four. */
-    if (g_save_list_top_row != 0) {
+    if (s_save_list_first_visible_row != 0) {
         rect.x = 227;
         rect.y = 32;
         rect.w = 8;
@@ -1273,7 +1399,7 @@ static void update_slot_list(u16 input) {
         menu_gfx_enqueue_textured_quad(
             &rect, 0xd8, 0, 0, 0, g_menu_cursor_texture_page, g_menu_cursor_mode0_foreground_clut, 15);
     }
-    if (g_save_listed_slot_count - g_save_list_top_row >= 5) {
+    if (g_save_listed_slot_count - s_save_list_first_visible_row >= 5) {
         rect.x = 227;
         rect.y = 186;
         rect.w = 8;
@@ -1290,29 +1416,29 @@ static void update_slot_list(u16 input) {
  * At rest, a row above or below the window moves the top row by one and
  * starts a scroll. The animation offset then holds the signed pixels covered
  * so far, growing by 4 a call; after one row height (48) it folds into
- * g_save_list_scroll_base_y and returns to 0.
+ * s_save_list_scroll_y and returns to 0.
  */
 static void update_slot_scroll(s32 selection) {
-    if (g_save_list_scroll_anim_offset == 0) {
-        if (selection < g_save_list_top_row) {
-            g_save_list_scroll_anim_offset = 4;
-            g_save_list_top_row--;
+    if (s_save_list_scroll_offset == 0) {
+        if (selection < s_save_list_first_visible_row) {
+            s_save_list_scroll_offset = 4;
+            s_save_list_first_visible_row--;
         }
-        if (selection >= g_save_list_top_row + 4) {
-            g_save_list_scroll_anim_offset = -4;
-            g_save_list_top_row++;
+        if (selection >= s_save_list_first_visible_row + 4) {
+            s_save_list_scroll_offset = -4;
+            s_save_list_first_visible_row++;
         }
-    } else if (g_save_list_scroll_anim_offset < 0) {
-        g_save_list_scroll_anim_offset -= 4;
-        if (g_save_list_scroll_anim_offset < -47) {
-            g_save_list_scroll_anim_offset = 0;
-            g_save_list_scroll_base_y -= 48;
+    } else if (s_save_list_scroll_offset < 0) {
+        s_save_list_scroll_offset -= 4;
+        if (s_save_list_scroll_offset < -47) {
+            s_save_list_scroll_offset = 0;
+            s_save_list_scroll_y -= 48;
         }
-    } else if (g_save_list_scroll_anim_offset > 0) {
-        g_save_list_scroll_anim_offset += 4;
-        if (g_save_list_scroll_anim_offset >= 48) {
-            g_save_list_scroll_anim_offset = 0;
-            g_save_list_scroll_base_y += 48;
+    } else if (s_save_list_scroll_offset > 0) {
+        s_save_list_scroll_offset += 4;
+        if (s_save_list_scroll_offset >= 48) {
+            s_save_list_scroll_offset = 0;
+            s_save_list_scroll_y += 48;
         }
     }
 }

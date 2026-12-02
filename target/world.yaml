@@ -2247,7 +2247,7 @@ data:
   - {addr: 0x801cc804, name: g_save_mode}
   - {addr: 0x801cc808, name: g_save_menu_result}
   - {addr: 0x801cc80c, name: g_save_slot_cursor_row}
-  - {addr: 0x801cc810, name: g_save_list_scroll_velocity}
+  - {addr: 0x801cc810, name: g_save_list_scroll_offset}
   - {addr: 0x801cc814, name: g_save_mode_select_enabled}
   - {addr: 0x801cc818, name: g_save_list_scroll_y}
   - {addr: 0x801cc81c, name: s_save_active_slot}

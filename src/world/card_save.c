@@ -129,7 +129,7 @@ extern point16_t g_save_slot_cursor_point;
 extern u16 g_save_slot_cursor_anim;
 extern u8 g_save_slot_list_input_ready;
 extern s16 g_save_list_scroll_y;
-extern s16 g_save_list_scroll_velocity;
+extern s16 g_save_list_scroll_offset;
 extern s16 g_save_list_first_visible_row;
 
 /* Views of the individual menu sort orders for the WORLD save-image
@@ -441,7 +441,7 @@ static void update_mode_select(void) {
         g_save_menu_step = SAVE_STEP_SELECT_SAVE;
         if (i != g_save_mode) {
             g_save_list_scroll_y = 0x18;
-            g_save_list_scroll_velocity = 0;
+            g_save_list_scroll_offset = 0;
             g_save_list_first_visible_row = 0;
             s_save_active_slot = 0;
             g_save_slot_cursor_row = 0;
@@ -843,7 +843,7 @@ void save_init_screen(void) {
     save_image_t* buffer;
 
     g_save_list_scroll_y = 0x18;
-    g_save_list_scroll_velocity = 0;
+    g_save_list_scroll_offset = 0;
     g_save_list_first_visible_row = 0;
     s_save_active_slot = 0;
     g_save_slot_cursor_row = 0;
@@ -1228,7 +1228,7 @@ static s32 init_slot_list(void) {
     i = 0;
     while (i < 10) {
         update_slot_scroll(g_save_slot_cursor_row);
-        if (g_save_list_scroll_velocity != 0) {
+        if (g_save_list_scroll_offset != 0) {
             i = 0;
         } else {
             i++;
@@ -1290,7 +1290,7 @@ static void update_slot_list(s32 input) {
             if (g_save_load_prompt_running == 0 && g_menu_screen_selection_results[5] == 0) {
                 g_save_menu_step = SAVE_STEP_LOADING;
             }
-        } else if ((input & PSX_PAD_CIRCLE) && g_save_list_scroll_velocity == 0) {
+        } else if ((input & PSX_PAD_CIRCLE) && g_save_list_scroll_offset == 0) {
             sound_play_sfx(SOUND_SFX_CONFIRM);
             /* The cursor counts listed slots only; find the slot index it points at. */
             remaining = g_save_slot_cursor_row;
@@ -1351,11 +1351,11 @@ static void update_slot_list(s32 input) {
                 g_save_load_prompt_running = 1;
             }
         } else if (input & PSX_PAD_CROSS) {
-            if (g_save_list_scroll_velocity == 0) {
+            if (g_save_list_scroll_offset == 0) {
                 g_sound_queued_effect_id = SOUND_SFX_CANCEL;
                 g_save_menu_step = SAVE_STEP_SELECT_CARD;
             }
-        } else if (g_save_list_scroll_velocity == 0) {
+        } else if (g_save_list_scroll_offset == 0) {
             i = g_save_slot_cursor_row;
             if (input & PSX_PAD_DOWN) {
                 g_save_slot_cursor_row = i + 1;
@@ -1401,7 +1401,7 @@ static void update_slot_list(s32 input) {
             break;
         }
 
-        g_save_slot_window.rect.y = g_save_list_scroll_y + g_save_list_scroll_velocity + row * 48 + 12;
+        g_save_slot_window.rect.y = g_save_list_scroll_y + g_save_list_scroll_offset + row * 48 + 12;
         if (g_save_slot_window.rect.y < -48 || g_save_slot_window.rect.y >= 241) {
             continue;
         }
@@ -1513,37 +1513,37 @@ static void update_slot_list(s32 input) {
  * the list's scroll.
  *
  * At rest, a row above or below the window moves the first visible row by
- * one and starts a scroll. The signed 16-bit velocity then holds the pixels
+ * one and starts a scroll. The signed scroll offset then holds the pixels
  * covered so far, growing by 4 a call; after one row height (0x30) it folds
  * into g_save_list_scroll_y and returns to 0.
  */
 static void update_slot_scroll(s32 row) {
-    s16 velocity = g_save_list_scroll_velocity;
+    s16 offset = g_save_list_scroll_offset;
     s16 first;
 
-    if (velocity == 0) {
+    if (offset == 0) {
         first = g_save_list_first_visible_row;
         if (row < first) {
             first -= 1;
-            g_save_list_scroll_velocity = 4;
+            g_save_list_scroll_offset = 4;
             g_save_list_first_visible_row = first;
         }
         first = g_save_list_first_visible_row;
         if (row >= first + 4) {
             first += 1;
-            g_save_list_scroll_velocity = -4;
+            g_save_list_scroll_offset = -4;
             g_save_list_first_visible_row = first;
         }
-    } else if (velocity < 0) {
-        g_save_list_scroll_velocity = velocity - 4;
-        if (g_save_list_scroll_velocity < -0x2F) {
-            g_save_list_scroll_velocity = 0;
+    } else if (offset < 0) {
+        g_save_list_scroll_offset = offset - 4;
+        if (g_save_list_scroll_offset < -0x2F) {
+            g_save_list_scroll_offset = 0;
             g_save_list_scroll_y -= 0x30;
         }
-    } else if (velocity > 0) {
-        g_save_list_scroll_velocity = velocity + 4;
-        if (g_save_list_scroll_velocity >= 0x30) {
-            g_save_list_scroll_velocity = 0;
+    } else if (offset > 0) {
+        g_save_list_scroll_offset = offset + 4;
+        if (g_save_list_scroll_offset >= 0x30) {
+            g_save_list_scroll_offset = 0;
             g_save_list_scroll_y += 0x30;
         }
     }

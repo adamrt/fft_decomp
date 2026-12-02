@@ -1775,7 +1775,7 @@ profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
 
 units:
-  - {name: save_screen, source: src/event/card/entry.c, profile: gcc-2.6.3_O0_aspsx-2.34, data: [{addr: 0x801c9908, size: 8, hash: cfe613ddf7ac996b}, {addr: 0x801c9910, size: 46, hash: 072f2816247853a7}], bss: [{addr: 0x801ca968, size: 7808, hash: b77ee6575e6146ff}, {addr: 0x801cc7e8, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: save_screen, source: src/event/card/entry.c, profile: gcc-2.6.3_O0_aspsx-2.34, data: [{addr: 0x801c9570, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c9572, size: 2, hash: 96a296d224f285c6}, {addr: 0x801c9574, size: 2, hash: 78a23af8da46b1b3}, {addr: 0x801c9576, size: 2, hash: 96a296d224f285c6}, {addr: 0x801c9578, size: 2, hash: 96a296d224f285c6}, {addr: 0x801c957a, size: 2, hash: ca2fd00fa0011907}, {addr: 0x801c957c, size: 2, hash: 96a296d224f285c6}, {addr: 0x801c957e, size: 2, hash: 47dc540c94ceb704}, {addr: 0x801c9580, size: 2, hash: ca2fd00fa0011907}, {addr: 0x801c9582, size: 2, hash: ca2fd00fa0011907}, {addr: 0x801c9584, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c9588, size: 8, hash: 311ffc6bfd5bdbb3}, {addr: 0x801c9590, size: 3, hash: 709e80c88487a241}, {addr: 0x801c9594, size: 120, hash: e0b38750aeeeaef9}, {addr: 0x801c960c, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c9610, size: 120, hash: 97f0dc7602baa824}, {addr: 0x801c9688, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c968c, size: 60, hash: 44304123ae4542d0}, {addr: 0x801c96c8, size: 4, hash: df3f619804a92fdb}, {addr: 0x801c96cc, size: 60, hash: c2fc5d3a9632cb21}, {addr: 0x801c9708, size: 60, hash: 1a5ed3c7a6fcbd01}, {addr: 0x801c9744, size: 60, hash: 15584e9bf2cf3549}, {addr: 0x801c9780, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c9784, size: 120, hash: 02480e53ade20bab}, {addr: 0x801c97fc, size: 120, hash: 1fb763e19c0d891e}, {addr: 0x801c9874, size: 60, hash: bf10fc3ee653d757}, {addr: 0x801c98b0, size: 60, hash: 90fc338685f5166e}, {addr: 0x801c98ec, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c98ed, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c98ee, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c98ef, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c98f0, size: 7, hash: 09dadf330492d72c}, {addr: 0x801c98f8, size: 14, hash: 6b06ea1be7f962e5}, {addr: 0x801c9908, size: 8, hash: cfe613ddf7ac996b}, {addr: 0x801c9910, size: 46, hash: 072f2816247853a7}], bss: [{addr: 0x801ca968, size: 7808, hash: b77ee6575e6146ff}, {addr: 0x801cc7e8, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: zodiac_primitives, source: src/lib/menu/unit_view/zodiac_primitives.c}
   - {name: graphic_thread, source: src/event/card/backdrop.c, data: [{addr: 0x801d8874, size: 2400, hash: a0ee989ed2a0a2e3}, {addr: 0x801d91d4, size: 4, hash: df3f619804a92fdb}]}
   - {name: memcard, source: src/lib/memcard.c, profile: gcc-2.6.3_O0_aspsx-2.34, data: [{addr: 0x801ca888, size: 4, hash: ad95131bc0b799c0}]}
@@ -1899,37 +1899,40 @@ data:
   - {addr: 0x801c8b3c, name: g_save_text_location_name}
   - {addr: 0x801c8dec, name: g_save_text_job_name}
   - {addr: 0x801c9370, name: g_save_menu_clut}
-  - {addr: 0x801c9570, name: g_save_list_cursor_index}
-  - {addr: 0x801c9572, name: g_save_list_scroll_anim_offset}
-  - {addr: 0x801c9574, name: g_save_list_scroll_base_y}
-  - {addr: 0x801c9576, name: g_save_list_selected_slot}
-  - {addr: 0x801c9578, name: g_save_list_top_row}
-  - {addr: 0x801c957c, name: g_save_initial_prompt_timer}
-  - {addr: 0x801c9580, name: g_save_menu_selection_index}
-  - {addr: 0x801c9582, name: g_save_slot_index}
-  - {addr: 0x801c9584, name: g_save_completed}
-  - {addr: 0x801c9588, name: g_save_gfx_fullscreen_fade_rect}
-  - {addr: 0x801c9590, name: g_save_gfx_fade_overlay_color}
-  - {addr: 0x801c9594, name: g_save_initial_prompt_descriptor}
-  - {addr: 0x801c960c, name: g_save_initial_prompt_thread_state}
-  - {addr: 0x801c9610, name: g_save_card_slot_selection_descriptor}
-  - {addr: 0x801c9688, name: g_save_slot_selection_thread_state}
-  - {addr: 0x801c968c, name: g_save_no_data_prompt_descriptor}
-  - {addr: 0x801c96c8, name: g_save_slot_scan_prompt_descriptor}
-  - {addr: 0x801c96cc, name: g_save_in_progress_thread_descriptor}
-  - {addr: 0x801c9708, name: g_save_checking_message_descriptor}
-  - {addr: 0x801c9744, name: g_save_failure_thread_descriptor}
-  - {addr: 0x801c9780, name: g_save_write_phase}
-  - {addr: 0x801c9784, name: g_save_format_prompt_descriptor}
-  - {addr: 0x801c97fc, name: g_save_overwrite_prompt_descriptor}
-  - {addr: 0x801c9874, name: g_save_formatting_message_descriptor}
-  - {addr: 0x801c98b0, name: g_save_card_error_prompt_descriptor}
+  - {addr: 0x801c9570, name: s_save_slot_cursor_row}
+  - {addr: 0x801c9572, name: s_save_list_scroll_offset}
+  - {addr: 0x801c9574, name: s_save_list_scroll_y}
+  - {addr: 0x801c9576, name: s_save_active_slot}
+  - {addr: 0x801c9578, name: s_save_list_first_visible_row}
+  - {addr: 0x801c957a, name: s_save_message_row_action}
+  - {addr: 0x801c957c, name: s_save_initial_prompt_timer}
+  - {addr: 0x801c957e, name: s_save_prompt_row_action}
+  - {addr: 0x801c9580, name: s_save_message_selection}
+  - {addr: 0x801c9582, name: s_save_prompt_choice}
+  - {addr: 0x801c9584, name: s_save_completed}
+  - {addr: 0x801c9588, name: s_save_screen_background_tile}
+  - {addr: 0x801c9590, name: s_save_background_tile_color}
+  - {addr: 0x801c9594, name: s_save_initial_prompt}
+  - {addr: 0x801c960c, name: s_save_initial_prompt_running}
+  - {addr: 0x801c9610, name: s_save_slot_select_menu}
+  - {addr: 0x801c9688, name: s_save_slot_select_running}
+  - {addr: 0x801c968c, name: s_save_unavailable_message}
+  - {addr: 0x801c96c8, name: s_save_pending_message}
+  - {addr: 0x801c96cc, name: s_save_saving_message}
+  - {addr: 0x801c9708, name: s_save_checking_message}
+  - {addr: 0x801c9744, name: s_save_write_error_message}
+  - {addr: 0x801c9780, name: s_save_write_step_state}
+  - {addr: 0x801c9784, name: s_save_format_prompt}
+  - {addr: 0x801c97fc, name: s_save_overwrite_confirm_prompt}
+  - {addr: 0x801c9874, name: s_save_formatting_message}
+  - {addr: 0x801c98b0, name: s_save_access_error_message}
   - {addr: 0x801c98ec, name: g_save_slot_scan_active}
+  - {addr: 0x801c98ed, name: s_unknown_801c98ed}
   - {addr: 0x801c98ee, name: g_save_format_delay_counter}
-  - {addr: 0x801c98ef, name: g_save_error_prompt_closing}
+  - {addr: 0x801c98ef, name: s_save_error_message_closing}
   - {addr: 0x801c98f0, name: g_save_slot_window_command}
   - {addr: 0x801c98f8, name: g_save_slot_window}
-  - {addr: 0x801c9908, name: g_save_slot_text_row_ids}
+  - {addr: 0x801c9908, name: s_save_slot_description_row_ids}
   - {addr: 0x801c9910, name: s_save_slot_number_command}
   - {addr: 0x801c991c, name: s_save_playtime_hours_command}
   - {addr: 0x801c9928, name: s_save_playtime_minutes_command}
