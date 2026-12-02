@@ -13,8 +13,6 @@
 #include "fft/map/map.h"
 #include "psx/types.h"
 
-extern u8 g_ability_calculator_primes[CALCULATOR_PRIME_COUNT];
-
 s32 g_target_sort_nearest_first = 0;
 
 static void apply_unit_team_eligibility(s32 raw_unit_id, u8 allow_allies, u8 allow_enemies, u8 aoe_whole_map);

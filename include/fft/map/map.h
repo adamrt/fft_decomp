@@ -381,7 +381,11 @@ enum {
     TERRAIN_COST_BLOCKED = 0xff /* stays so under Any Ground */
 };
 
-extern const u8 g_terrain_geomancy_abilities[];
+/* Two bytes per map_surface_type_e; all 64 pairs are 25, 25. */
+extern u8 g_terrain_tile_info_pairs[64][2];
+extern u8 g_terrain_geomancy_abilities[64];
+extern u8 g_terrain_status_flags[64];
+extern u8 g_terrain_movement_cost_tables[6][64]; /* one row per terrain_cost_table_e */
 
 /* selected tile */
 /* Provisional 0xa-byte selected-tile record, filled by

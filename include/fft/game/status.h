@@ -182,7 +182,7 @@ typedef struct status_infliction_data {
 } status_infliction_data_t;
 typedef char status_infliction_data_size_must_be_6[(sizeof(status_infliction_data_t) == 6) ? 1 : -1];
 
-extern const status_effect_data_t g_status_effect_data[STATUS_COUNT];
+extern status_effect_data_t g_status_effect_data[STATUS_COUNT];
 extern status_infliction_data_t g_status_infliction_data[];
 
 /* Built status masks, indexed by status_check_set_e. */

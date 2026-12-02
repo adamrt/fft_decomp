@@ -712,7 +712,7 @@ extern ability_charge_record_t g_ability_charge_data[8];
 extern u8 g_ability_math_rsm_data[ABILITY_ID_COUNT - ABILITY_ID_MATH_FIRST];
 
 /* Indexed by reaction ability id - ABILITY_ID_REACTION_FIRST. */
-extern const u8 g_ability_reaction_behavior_flags[ABILITY_ID_SUPPORT_FIRST - ABILITY_ID_REACTION_FIRST];
+extern u8 g_ability_reaction_behavior_flags[ABILITY_ID_SUPPORT_FIRST - ABILITY_ID_REACTION_FIRST];
 
 ability_type_e ability_get_records(
     s32 id, const ability_data_t** out_ability_data, ability_secondary_pointer_t* out_secondary_data);
@@ -753,6 +753,8 @@ enum {
     CALCULATOR_ABILITY_COUNT = CALCULATOR_ATTRIBUTE_ABILITY_COUNT + CALCULATOR_MULTIPLE_ABILITY_COUNT,
     CALCULATOR_PRIME_COUNT = 54
 };
+
+extern u8 g_ability_calculator_primes[CALCULATOR_PRIME_COUNT];
 
 /* elements */
 /* Element bits shared by abilities, equipment, jobs and unit affinity sets. */

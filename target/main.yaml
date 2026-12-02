@@ -29,7 +29,7 @@ units:
   - {name: frame_graphics, source: src/main/frame_graphics.c, data: [{addr: 0x80047598, size: 8, hash: 37cd35309c7e000f}, {addr: 0x800475a0, size: 8, hash: 6590074fb72aab6f}, {addr: 0x800475a8, size: 8, hash: 1c46d0293ec224c0}]}
   - {name: world_overlay, source: src/main/world_overlay.c, profile: gcc-2.6.3_O2_aspsx-2.21, data: [{addr: 0x80059594, size: 280, hash: 1f6c9de2e555d5d5}]}
   - {name: open_overlay, source: src/main/open_overlay.c}
-  - {name: units, source: src/main/units.c, data: [{addr: 0x80066200, size: 4, hash: df3f619804a92fdb}, {addr: 0x80066204, size: 48, hash: 17b0761f87b081d5}], bss: [{addr: 0x80066308, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: units, source: src/main/units.c, data: [{addr: 0x8005e90c, size: 48, hash: fa15aa697115678d}, {addr: 0x8005e93c, size: 20, hash: 1c5a5a506162150e}, {addr: 0x8005e950, size: 128, hash: 987fd14ceb38d66b}, {addr: 0x8005e9d0, size: 64, hash: 43d8f9edec7febdb}, {addr: 0x8005ea10, size: 64, hash: 1a2acf4e303865b9}, {addr: 0x8005ea50, size: 384, hash: c168614ecdeaeb1d}, {addr: 0x8005ebd0, size: 32, hash: 8449338bf11b6773}, {addr: 0x8005ebf0, size: 4096, hash: 4d1a8639d679899f}, {addr: 0x8005fbf0, size: 5152, hash: 48ec409de6be56a4}, {addr: 0x80061010, size: 14, hash: 9e9b879cc10d2185}, {addr: 0x80061020, size: 12, hash: e0ea1313a61b625c}, {addr: 0x8006102c, size: 24, hash: 91f6e3f3c8927b36}, {addr: 0x80061044, size: 16, hash: b82d71fb99e0ad50}, {addr: 0x80061054, size: 98, hash: a8c8dfd7003a3497}, {addr: 0x800610b8, size: 7680, hash: f866ff962a97bfcb}, {addr: 0x80062eb8, size: 3072, hash: be8d840317365982}, {addr: 0x80063ab8, size: 1024, hash: a9266ecb9c1de9ec}, {addr: 0x80063eb8, size: 32, hash: b75ef2d40faa809c}, {addr: 0x80063ed8, size: 128, hash: d558ec9bcfe20d0c}, {addr: 0x80063f58, size: 64, hash: 8a2f60a2744d5868}, {addr: 0x80063f98, size: 42, hash: b406d963ad500b69}, {addr: 0x80063fc4, size: 768, hash: 238ab890d7bcfe67}, {addr: 0x800642c4, size: 2000, hash: 91857046bfc5b291}, {addr: 0x80064a94, size: 4400, hash: 05b4ccfb6242c6d5}, {addr: 0x80065bc4, size: 240, hash: d12c349db1bb7c1a}, {addr: 0x80065cb4, size: 224, hash: fa9aba5fad1599f0}, {addr: 0x80065d94, size: 80, hash: a228431ba7698420}, {addr: 0x80065de4, size: 640, hash: 8fb32c7548c877c6}, {addr: 0x80066064, size: 96, hash: 0a93f0a94e4d54ac}, {addr: 0x800660c4, size: 190, hash: 88e371053a001cfc}, {addr: 0x80066184, size: 16, hash: 77825766d812ccab}, {addr: 0x80066194, size: 4, hash: 7ba8c7ab11c381e6}, {addr: 0x80066198, size: 54, hash: 811d76396133ec77}, {addr: 0x800661d0, size: 24, hash: e80f37e6c62be966}, {addr: 0x800661e8, size: 24, hash: aa67e8257969a367}, {addr: 0x80066200, size: 4, hash: df3f619804a92fdb}, {addr: 0x80066204, size: 48, hash: 17b0761f87b081d5}], bss: [{addr: 0x80066308, size: 1, hash: 6e340b9cffb37a98}]}
 
 libraries:
   - {id: crt_startup, addr: 0x80010a30, end: 0x80010ba8, kind: c-runtime, library: "Psy-Q C startup"}
@@ -1368,13 +1368,14 @@ data:
   - {addr: 0x80064a94, name: g_ability_human_skillset_abilities}
   - {addr: 0x80065bc4, name: g_ability_monster_skillset_abilities}
   - {addr: 0x80065cb4, name: g_command_menu_types_by_skillset}
+  - {addr: 0x80065d94, name: s_unknown_80065d94}
   - {addr: 0x80065de4, name: g_status_effect_data}
   - {addr: 0x80066064, name: g_item_poach_table}
   - {addr: 0x800660c4, name: g_job_unlock_requirements}
-  - {addr: 0x80066182, name: g_job_jp_requirements_by_level}
+  - {addr: 0x80066184, name: g_job_jp_requirements_by_level}
   - {addr: 0x80066194, name: g_job_data_pointer}
   - {addr: 0x80066198, name: g_ability_calculator_primes}
-  - {addr: 0x800661ce, name: g_calendar_month_start_day_offsets}
+  - {addr: 0x800661d0, name: g_calendar_month_start_day_offsets}
   - {addr: 0x800661e8, name: g_zodiac_day_limits}
   - {addr: 0x80066200, name: s_names_use_world_text}
   - {addr: 0x80066204, name: s_skillset_abilities}

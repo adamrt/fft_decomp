@@ -26,9 +26,6 @@
 #include "psx/libgte.h"
 #include "psx/types.h"
 
-/* Two bytes per map_surface_type_e; all 64 pairs are 0x19, 0x19. */
-extern u8 g_terrain_tile_info_pairs[64][2];
-
 /* Set while a menu thread forces event speed 2; the previous speed is saved. */
 extern u16 g_menu_vsync_interval_forced;
 extern u16 g_menu_saved_vsync_interval;

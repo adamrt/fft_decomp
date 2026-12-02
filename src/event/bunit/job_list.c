@@ -62,7 +62,7 @@ static s32 calculate_next_level_jp(s32 index) {
     if (level >= UNIT_JOB_LEVEL_MAX) {
         g_job_list_job_next_level_jp_requirement |= MENU_NUMBER_VALUE_DASHES;
     } else {
-        g_job_list_job_next_level_jp_requirement = g_job_jp_requirements_by_level[level + 1];
+        g_job_list_job_next_level_jp_requirement = g_job_jp_requirements_by_level[level];
     }
     return g_job_list_job_next_level_jp_requirement;
 }

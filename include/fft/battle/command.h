@@ -6,6 +6,7 @@
  * Status screen selection. */
 
 #include "fft/battle/turn.h"
+#include "fft/game/skillset.h"
 #include "fft/menu/menu.h"
 #include "psx/types.h"
 
@@ -136,7 +137,7 @@ typedef struct command_action_type_mode {
 } command_action_type_mode_t;
 typedef char command_action_type_mode_size_must_be_4[(sizeof(command_action_type_mode_t) == 4) ? 1 : -1];
 
-extern u8 g_command_menu_types_by_skillset[0xe0];
+extern u8 g_command_menu_types_by_skillset[SKILLSET_ID_END];
 extern u8 g_command_skillsets[];   /* SKILLSET_ID_NONE terminates the rows. */
 extern u8 g_menu_skillset_types[]; /* per-row skillset kind; 13 keeps the row active */
 extern s32 g_command_selected_skill_ct;
