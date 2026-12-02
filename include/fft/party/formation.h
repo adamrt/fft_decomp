@@ -126,7 +126,7 @@ s32 formation_has_items(s32 mode);
 
 /* formation screen */
 /* The formation screen's state: the index of its handler in
- * g_formation_menu_handlers. */
+ * s_formation_menu_handlers. */
 typedef enum formation_menu {
     FORMATION_MENU_UNIT_GRID = 0, /* unit grid and its triangle menu */
     FORMATION_MENU_ITEM = 1,      /* item icon list */

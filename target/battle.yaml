@@ -90,7 +90,7 @@ units:
   - {name: ai_commands, source: src/battle/ai/turn.c, data: [{addr: 0x8019f368, size: 20, hash: de47c9b27eb8d300}, {addr: 0x8019f37c, size: 4, hash: df3f619804a92fdb}, {addr: 0x8019f380, size: 4, hash: df3f619804a92fdb}, {addr: 0x8019f384, size: 4, hash: df3f619804a92fdb}, {addr: 0x8019f388, size: 4, hash: df3f619804a92fdb}, {addr: 0x8019f38c, size: 4, hash: df3f619804a92fdb}, {addr: 0x8019f390, size: 4, hash: df3f619804a92fdb}, {addr: 0x8019f394, size: 4, hash: df3f619804a92fdb}], bss: [{addr: 0x801a0d94, size: 48, hash: 17b0761f87b081d5}]}
   - {name: ai_abilities, source: src/battle/ai/abilities.c}
   - {name: ai_origins, source: src/battle/ai/evaluation.c, data: [{addr: 0x8019f2f8, size: 16, hash: 8a352b5f0c84f16a}, {addr: 0x8019f308, size: 80, hash: 296c781af2dde231}, {addr: 0x8019f358, size: 8, hash: f331c25044999bf9}], bss: [{addr: 0x8019f398, size: 4, hash: df3f619804a92fdb}, {addr: 0x8019f39c, size: 4, hash: df3f619804a92fdb}, {addr: 0x8019f3a0, size: 4, hash: df3f619804a92fdb}, {addr: 0x8019f3a4, size: 4, hash: df3f619804a92fdb}, {addr: 0x8019f3a8, size: 4, hash: df3f619804a92fdb}]}
-  - {name: effect_playback, source: src/battle/effects/playback.c, data: [{addr: 0x801b53e8, size: 4096, hash: c0ef3379bda21409}, {addr: 0x801b63e8, size: 4, hash: df3f619804a92fdb}], bss: [{addr: 0x801bad0c, size: 200, hash: 6d9c54dee5660c46}, {addr: 0x801badd4, size: 4, hash: df3f619804a92fdb}]}
+  - {name: effect_playback, source: src/battle/effects/playback.c, data: [{addr: 0x801b53e8, size: 4096, hash: c0ef3379bda21409}, {addr: 0x801b63e8, size: 4, hash: df3f619804a92fdb}, {addr: 0x801b63ec, size: 4, hash: df3f619804a92fdb}, {addr: 0x801b63f0, size: 982, hash: 6213a6e561d91910}, {addr: 0x801b67c8, size: 480, hash: a7618105fc717de0}], bss: [{addr: 0x801bad0c, size: 200, hash: 6d9c54dee5660c46}, {addr: 0x801badd4, size: 4, hash: df3f619804a92fdb}]}
   - {name: effect_heap, source: src/battle/effects/heap.c, rodata: [{addr: 0x801a0df8, size: 60, hash: bd310980baa06c2e}], data: [{addr: 0x801b8968, size: 136, hash: b707241545a34626}, {addr: 0x801b89f0, size: 6, hash: b0f66adc83641586}], bss: [{addr: 0x801b69a8, size: 4, hash: df3f619804a92fdb}, {addr: 0x801b69ac, size: 4, hash: df3f619804a92fdb}]}
   - {name: effect_runtime, source: src/battle/effects/runtime.c, data: [{addr: 0x801b69b0, size: 12, hash: 87026771f70658d8}, {addr: 0x801b69bc, size: 16, hash: d9c265329e338700}], bss: [{addr: 0x801b89fc, size: 4, hash: df3f619804a92fdb}, {addr: 0x801b8a00, size: 4, hash: df3f619804a92fdb}, {addr: 0x801b8a04, size: 4, hash: df3f619804a92fdb}, {addr: 0x801b8a08, size: 4, hash: df3f619804a92fdb}, {addr: 0x801b8a0c, size: 32, hash: 66687aadf862bd77}, {addr: 0x801b8a2c, size: 4, hash: df3f619804a92fdb}, {addr: 0x801b8a30, size: 4, hash: df3f619804a92fdb}, {addr: 0x801b8a34, size: 4, hash: df3f619804a92fdb}, {addr: 0x801b8a38, size: 4, hash: df3f619804a92fdb}, {addr: 0x801b8a3c, size: 4, hash: df3f619804a92fdb}, {addr: 0x801b8a40, size: 12, hash: 15ec7bf0b50732b4}, {addr: 0x801b8a4c, size: 4, hash: df3f619804a92fdb}, {addr: 0x801b8a50, size: 12, hash: 15ec7bf0b50732b4}, {addr: 0x801b8a5c, size: 4, hash: df3f619804a92fdb}]}
   - {name: effect_camera_tracks, source: src/battle/effects/camera.c, bss: [{addr: 0x801b8a88, size: 4, hash: df3f619804a92fdb}, {addr: 0x801b8a8c, size: 4, hash: df3f619804a92fdb}]}
@@ -98,6 +98,7 @@ units:
   - {name: effect_model_draw, source: src/battle/effects/model.c}
   - {name: projectile, source: src/battle/effects/projectile.c, data: [{addr: 0x801b8874, size: 8, hash: eba59b7f825300a4}], bss: [{addr: 0x801b8b70, size: 2, hash: 96a296d224f285c6}]}
   - {name: effect_secondary, source: src/battle/effects/secondary.c, data: [{addr: 0x801b8564, size: 782, hash: 16fe36168f4498dd}], bss: [{addr: 0x801b8b2c, size: 2, hash: 96a296d224f285c6}]}
+  - {name: effect_secondary_tables, source: src/battle/effects/secondary_tables.c, data: [{addr: 0x801b8880, size: 28, hash: 35d25b7a52dd3c39}, {addr: 0x801b889c, size: 36, hash: 9239a4e580155f71}, {addr: 0x801b88c0, size: 28, hash: feb4657ae9317992}, {addr: 0x801b88dc, size: 24, hash: 9e55a247859bb58b}, {addr: 0x801b88f4, size: 10, hash: d6c7bbce236e93d1}, {addr: 0x801b8900, size: 92, hash: 6d6349e2d505bab9}]}
 
 functions:
   - {addr: 0x800683c0, size: 20, name: cursor_show, hash: 8a8a6eec590a8201, unit: cursor_selection}
@@ -2808,8 +2809,9 @@ data:
   - {addr: 0x801b50d0, name: g_effect_native_callbacks}
   - {addr: 0x801b53e8, name: s_disc_extents}
   - {addr: 0x801b63e8, name: s_effect_playback_phase}
-  - {addr: 0x801b63f0, name: g_effect_ability_files}
-  - {addr: 0x801b67c8, name: g_effect_script_instructions}
+  - {addr: 0x801b63ec, name: s_unknown_801b63ec}
+  - {addr: 0x801b63f0, name: s_ability_effect_files}
+  - {addr: 0x801b67c8, name: s_effect_opcode_handlers}
   - {addr: 0x801b69a8, name: s_rover}
   - {addr: 0x801b69ac, name: s_min_largest_free_block}
   - {addr: 0x801b69b0, name: s_primitive_sizes}

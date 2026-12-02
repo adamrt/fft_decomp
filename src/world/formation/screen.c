@@ -4,6 +4,7 @@
 
 #include "fft/game/battle_unit.h"
 #include "fft/game/item.h"
+#include "fft/game/job.h"
 #include "fft/game/party.h"
 #include "fft/gfx/fade.h"
 #include "fft/gfx/gfx.h"
@@ -41,6 +42,39 @@
 #include "psx/types.h"
 
 extern clut_t g_formation_menu_palettes;
+
+static void update_unit_grid_menu(void);
+
+/* The update handler of each formation_menu_e state. */
+// clang-format off
+static void (*s_formation_menu_handlers[25])(void) = {
+    [FORMATION_MENU_UNIT_GRID]                  = update_unit_grid_menu,
+    [FORMATION_MENU_ITEM]                       = formation_item_update_menu,
+    [FORMATION_MENU_ABILITY]                    = formation_ability_update_menu,
+    [FORMATION_MENU_JOB_WHEEL]                  = formation_job_update_menu,
+    [FORMATION_MENU_DISMISS_UNIT]               = update_unit_grid_menu,
+    [FORMATION_MENU_ORDER_UNIT]                 = update_unit_grid_menu,
+    [FORMATION_MENU_ITEM_EQUIP]                 = formation_item_update_menu,
+    [FORMATION_MENU_ITEM_BEST_FIT]              = formation_item_update_menu,
+    [FORMATION_MENU_ITEM_REMOVE]                = formation_item_update_menu,
+    [FORMATION_MENU_ITEM_LIST]                  = formation_item_update_menu,
+    [FORMATION_MENU_ABILITY_SET]                = formation_ability_update_menu,
+    [FORMATION_MENU_ABILITY_REMOVE]             = formation_ability_update_menu,
+    [FORMATION_MENU_ABILITY_LEARN]              = formation_ability_update_menu,
+    [FORMATION_MENU_VIEW_ABILITIES]             = job_page_update,
+    [FORMATION_MENU_JOB_WHEEL_ENTER]            = formation_job_update_menu,
+    [FORMATION_MENU_JOB_WHEEL_LEAVE]            = formation_job_update_menu,
+    [FORMATION_MENU_ITEM_ENTER]                 = formation_item_update_menu,
+    [FORMATION_MENU_ITEM_LEAVE]                 = formation_item_update_menu,
+    [FORMATION_MENU_ABILITY_ENTER]              = formation_ability_update_menu,
+    [FORMATION_MENU_ABILITY_LEAVE]              = formation_ability_update_menu,
+    [FORMATION_MENU_JOB_WHEEL_CLOSING]          = formation_job_update_menu,
+    [FORMATION_MENU_JOB_WHEEL_OPENING]          = formation_job_update_menu,
+    [FORMATION_MENU_ABILITY_ENTER_SPRITE_SLIDE] = formation_ability_update_menu,
+    [FORMATION_MENU_ITEM_ENTER_NO_SLIDE]        = formation_item_update_menu,
+    [FORMATION_MENU_JOB_CHANGE]                 = formation_job_update_menu,
+};
+// clang-format on
 
 static u32 s_status_label_image[352] = { 0x111, 0, 0x111, 0x11111110, 0, 0x10000000, 0x111110, 0x11100000, 0,
     0x10000000, 17, 0x111111, 0x11100000, 0x10000000, 17, 0, 0x11100011, 1, 0x111, 0, 0x11100, 0x111110, 0, 0, 0, 0, 0,
@@ -230,7 +264,6 @@ s32 menu_screen_get_input_lockout(void) {
 }
 
 /* screen dispatch state */
-extern void (*g_formation_menu_handlers[])(void);
 static s8 s_formation_main_menu_initialized;
 extern menu_entry_t g_formation_egg_triangle_menu;
 
@@ -356,7 +389,7 @@ void formation_run_screen(s32 tutorial, s32 unused) {
         }
         menu_palette_set_mode(g_menu_input_lock_mode);
 
-        g_formation_menu_handlers[g_formation_current_menu]();
+        s_formation_menu_handlers[g_formation_current_menu]();
         if (g_formation_current_menu == FORMATION_MENU_UNIT_GRID
             || g_formation_current_menu == FORMATION_MENU_DISMISS_UNIT
             || g_formation_current_menu == FORMATION_MENU_ORDER_UNIT) {
@@ -568,7 +601,7 @@ void menu_screen_reset_selection_results(void) {
  * fades out, and the screen ends once the fade completes. The order and
  * dismiss menus run their own steps.
  */
-void update_unit_grid_menu(void) {
+static void update_unit_grid_menu(void) {
     u32 input = g_menu_input_primary_repeat;
 
     if (g_formation_current_menu == FORMATION_MENU_UNIT_GRID) {

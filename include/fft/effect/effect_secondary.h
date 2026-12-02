@@ -248,4 +248,65 @@ void effect_secondary_start_fall_dust(struct map_unit* unit);
 void effect_secondary_start_teleport(struct map_unit* unit);
 s32 effect_secondary_map_unit_start_teleport(u32 map_unit_id);
 
+/* secondary effect tables */
+/* A secondary effect's handler, run once a frame for its slot; selected by function_id. */
+typedef s32 (*effect_secondary_callback_t)(void);
+
+/* One 14-byte parameter row for the spell-charge secondary effect. */
+typedef struct charge_params {
+    s16 speed;
+    s16 spread_range;
+    s16 spread_offset;
+    s16 duration;
+    s16 radius;
+    u8 spawn_interval;
+    u8 _unused_0b;
+    u8 max_trails;
+    u8 fade_row;
+} charge_params_t;
+typedef char charge_params_size_must_be_14[sizeof(charge_params_t) == 14 ? 1 : -1];
+
+/* g_effect_charge_line_fade_levels holds rows of seven fade steps,
+ * indexed flat (row * 7 + step) as the original does. */
+enum { EFFECT_CHARGE_LINE_FADE_STEPS = 7 };
+
+extern charge_params_t g_effect_charge_line_params[2];
+
+/* Interleaved x/y offsets for eight direction sectors, then the first pair again. */
+extern s16 g_effect_charge_line_direction_offsets[18];
+extern u8 g_effect_charge_line_fade_levels[4 * EFFECT_CHARGE_LINE_FADE_STEPS];
+
+/* CLUT of the zodiac poof's particles, an index in the weapons row, for each
+ * sprite palette (the secondary effect's parameter). */
+extern u8 g_effect_zodiac_poof_clut_indices[24];
+
+/* Brightness (out of 128) of each of a summon-charge ring's ten slots, newest point first. */
+extern u8 g_effect_summon_ring_brightness[10];
+
+extern effect_secondary_callback_t g_effect_secondary_handlers[23];
+
+s32 effect_secondary_none_handler(void);
+s32 effect_secondary_arrow_arc_handler(void);
+s32 effect_secondary_weapon_hit_handler(void);
+s32 effect_secondary_golem_handler(void);
+s32 effect_secondary_spell_charge_handler(void);
+s32 effect_secondary_ending_handler(void);
+s32 effect_secondary_red_orbs_handler(void);
+s32 effect_secondary_unused_07_handler(void);
+s32 effect_secondary_fall_dust_handler(void);
+s32 effect_secondary_splash_handler(void);
+s32 effect_secondary_unused_0a_handler(void);
+s32 effect_secondary_unused_0b_handler(void);
+s32 effect_secondary_trap_handler(void);
+s32 effect_secondary_level_up_handler(void);
+s32 effect_secondary_unused_0e_handler(void);
+s32 effect_secondary_death_poof_handler(void);
+s32 effect_secondary_unused_10_handler(void);
+s32 effect_secondary_zodiac_poof_handler(void);
+s32 effect_secondary_reflect_handler(void);
+s32 effect_secondary_teleport_handler(void);
+s32 effect_secondary_linear_projectile_handler(void);
+s32 effect_secondary_equip_break_handler(void);
+s32 effect_secondary_summon_charge_handler(void);
+
 #endif

@@ -27,8 +27,6 @@
 #include "psx/libgte.h"
 #include "psx/types.h"
 
-typedef s32 (*effect_secondary_callback_t)(void);
-
 /* Index into s_secondary_particle_configs: the particle groups of the secondary effect
  * handlers, named after the handler that spawns each. */
 typedef enum effect_particle_group {
@@ -50,10 +48,6 @@ typedef enum effect_particle_group {
     EFFECT_PARTICLE_GROUP_TELEPORT = 15,
     EFFECT_PARTICLE_GROUP_GOLEM = 16
 } effect_particle_group_e;
-
-/* CLUT of the zodiac poof's particles, an index in the weapons row, for each
- * sprite palette (the secondary effect's parameter). */
-extern u8 g_effect_zodiac_poof_clut_indices[];
 
 /* Per-group resident particle emitter records (stride 0x2e). The secondary-effect
  * handlers spawn while spawn_start_frame <= timer < spawn_end_frame and finish
@@ -170,24 +164,6 @@ typedef struct spell_charge_state {
     s32 done;           /* 0x1158 */
 } spell_charge_state_t;
 
-/* One 14-byte parameter row for the spell-charge secondary effect. */
-typedef struct charge_params {
-    s16 speed;
-    s16 spread_range;
-    s16 spread_offset;
-    s16 duration;
-    s16 radius;
-    u8 spawn_interval;
-    u8 _unused_0b;
-    u8 max_trails;
-    u8 fade_row;
-} charge_params_t;
-typedef char charge_params_size_must_be_14[sizeof(charge_params_t) == 14 ? 1 : -1];
-
-/* g_effect_charge_line_fade_levels holds rows of seven fade steps,
- * indexed flat (row * 7 + step) as the original does. */
-enum { EFFECT_CHARGE_LINE_FADE_STEPS = 7 };
-
 /* Summon-charge state: three rings of ten trailing points. */
 typedef struct summon_ring_state {
     s32 index;             /* 0x00; newest trail column, 0..9 */
@@ -218,17 +194,9 @@ typedef char secondary_state_size_must_be_4444[sizeof(secondary_state_t) == 4444
 
 extern secondary_state_t g_effect_secondary_state;
 extern death_poof_state_t g_effect_death_poof_states[EFFECT_SECONDARY_RECORD_COUNT];
-extern charge_params_t g_effect_charge_line_params[2];
-
-/* Interleaved x/y offsets for eight direction sectors, then the first pair again. */
-extern s16 g_effect_charge_line_direction_offsets[18];
-extern u8 g_effect_charge_line_fade_levels[4 * EFFECT_CHARGE_LINE_FADE_STEPS];
 
 /* Spell-charge trail color of each effect_element_index_e. */
 extern rgb24_t g_effect_charge_trail_colors[EFFECT_ELEMENT_INDEX_COUNT];
-
-/* Brightness (out of 128) of each of a summon-charge ring's ten slots, newest point first. */
-extern u8 g_effect_summon_ring_brightness[10];
 
 /* Six RGB byte triples, packed into both CLUT images as 15-bit colors. */
 extern rgb24_t g_effect_reflect_palette_colors[6];
@@ -237,7 +205,6 @@ extern rgb24_t g_effect_reflect_palette_colors[6];
 extern effect_secondary_data_t g_effect_secondary_data[EFFECT_SECONDARY_RECORD_COUNT];
 extern u16 g_effect_secondary_active_tail;
 extern u32 g_effect_secondary_current_id;
-extern effect_secondary_callback_t g_effect_secondary_handlers[23];
 
 /* arrow arc */
 /* Flight state of effect_secondary_arrow_arc_handler, set in its first phase from the traced trajectory

@@ -88,9 +88,6 @@ extern s16 g_effect_id;
 /* Cleared when an ability effect is requested; nothing reads it. */
 extern s32 g_effect_request_unread;
 
-/* Action/reaction ability IDs index directly; event IDs map after those rows. */
-extern s16 g_effect_ability_files[];
-
 /* Disc extents for ability effects; sizes include the final sector.
  * Entry 0 deliberately uses the same file as Cure (entry 1). */
 static file_extent_t s_disc_extents[EFFECT_FILE_ID_COUNT] = {
@@ -609,6 +606,507 @@ static file_extent_t s_disc_extents[EFFECT_FILE_ID_COUNT] = {
 };
 static s32 s_effect_playback_phase = 0; /* effect_playback_phase_e */
 
+/* Four zero bytes nothing references. */
+static s32 s_unknown_801b63ec = 0;
+
+/* The effect file (EFFECT/E###.BIN) of each action and reaction ability, then of each of the 37 event effects at
+ * ABILITY_ID_SUPPORT_FIRST + (id - ABILITY_ID_COUNT); -1 for none. Item abilities carry EFFECT_ABILITY_FLAG_ITEM. */
+// clang-format off
+static s16 s_ability_effect_files[ABILITY_ID_SUPPORT_FIRST + 37] = {
+    [0]                                               = 0,
+    [ABILITY_ID_WHITE_MAGIC_CURE]                     = 1,
+    [ABILITY_ID_WHITE_MAGIC_CURE_2]                   = 2,
+    [ABILITY_ID_WHITE_MAGIC_CURE_3]                   = 3,
+    [ABILITY_ID_WHITE_MAGIC_CURE_4]                   = 4,
+    [ABILITY_ID_WHITE_MAGIC_RAISE]                    = 5,
+    [ABILITY_ID_WHITE_MAGIC_RAISE_2]                  = 6,
+    [ABILITY_ID_WHITE_MAGIC_RERAISE]                  = 7,
+    [ABILITY_ID_WHITE_MAGIC_REGEN]                    = 8,
+    [ABILITY_ID_WHITE_MAGIC_PROTECT]                  = 9,
+    [ABILITY_ID_WHITE_MAGIC_PROTECT_2]                = 10,
+    [ABILITY_ID_WHITE_MAGIC_SHELL]                    = 11,
+    [ABILITY_ID_WHITE_MAGIC_SHELL_2]                  = 12,
+    [ABILITY_ID_WHITE_MAGIC_WALL]                     = 13,
+    [ABILITY_ID_WHITE_MAGIC_ESUNA]                    = 14,
+    [ABILITY_ID_WHITE_MAGIC_HOLY]                     = 15,
+    [ABILITY_ID_BLACK_MAGIC_FIRE]                     = 16,
+    [ABILITY_ID_BLACK_MAGIC_FIRE_2]                   = 17,
+    [ABILITY_ID_BLACK_MAGIC_FIRE_3]                   = 18,
+    [ABILITY_ID_BLACK_MAGIC_FIRE_4]                   = 19,
+    [ABILITY_ID_BLACK_MAGIC_BOLT]                     = 20,
+    [ABILITY_ID_BLACK_MAGIC_BOLT_2]                   = 21,
+    [ABILITY_ID_BLACK_MAGIC_BOLT_3]                   = 22,
+    [ABILITY_ID_BLACK_MAGIC_BOLT_4]                   = 23,
+    [ABILITY_ID_BLACK_MAGIC_ICE]                      = 24,
+    [ABILITY_ID_BLACK_MAGIC_ICE_2]                    = 25,
+    [ABILITY_ID_BLACK_MAGIC_ICE_3]                    = 26,
+    [ABILITY_ID_BLACK_MAGIC_ICE_4]                    = 27,
+    [ABILITY_ID_BLACK_MAGIC_POISON]                   = 28,
+    [ABILITY_ID_BLACK_MAGIC_FROG]                     = 29,
+    [ABILITY_ID_BLACK_MAGIC_DEATH]                    = 30,
+    [ABILITY_ID_BLACK_MAGIC_FLARE]                    = 31,
+    [ABILITY_ID_TIME_MAGIC_HASTE]                     = 32,
+    [ABILITY_ID_TIME_MAGIC_HASTE_2]                   = 33,
+    [ABILITY_ID_TIME_MAGIC_SLOW]                      = 34,
+    [ABILITY_ID_TIME_MAGIC_SLOW_2]                    = 35,
+    [ABILITY_ID_TIME_MAGIC_STOP]                      = 36,
+    [ABILITY_ID_TIME_MAGIC_DONT_MOVE]                 = 39,
+    [ABILITY_ID_TIME_MAGIC_FLOAT]                     = 40,
+    [ABILITY_ID_TIME_MAGIC_REFLECT]                   = 41,
+    [ABILITY_ID_ALTIMA_ARCH_ANGEL_TELEPORT_ARRIVAL]   = 43,
+    [ABILITY_ID_TIME_MAGIC_QUICK]                     = 44,
+    [ABILITY_ID_TIME_MAGIC_DEMI]                      = 45,
+    [ABILITY_ID_TIME_MAGIC_DEMI_2]                    = 46,
+    [ABILITY_ID_TIME_MAGIC_METEOR]                    = 47,
+    [45]                                              = 287,
+    [ABILITY_ID_YIN_YANG_MAGIC_BLIND]                 = 288,
+    [ABILITY_ID_YIN_YANG_MAGIC_SPELL_ABSORB]          = 289,
+    [ABILITY_ID_YIN_YANG_MAGIC_LIFE_DRAIN]            = 290,
+    [ABILITY_ID_YIN_YANG_MAGIC_PRAY_FAITH]            = 291,
+    [ABILITY_ID_YIN_YANG_MAGIC_DOUBT_FAITH]           = 292,
+    [ABILITY_ID_YIN_YANG_MAGIC_ZOMBIE]                = 293,
+    [ABILITY_ID_YIN_YANG_MAGIC_SILENCE_SONG]          = 294,
+    [ABILITY_ID_YIN_YANG_MAGIC_BLIND_RAGE]            = 295,
+    [ABILITY_ID_YIN_YANG_MAGIC_FOXBIRD]               = 396,
+    [ABILITY_ID_YIN_YANG_MAGIC_CONFUSION_SONG]        = 397,
+    [ABILITY_ID_YIN_YANG_MAGIC_DISPEL_MAGIC]          = 400,
+    [ABILITY_ID_YIN_YANG_MAGIC_PARALYZE]              = 404,
+    [ABILITY_ID_YIN_YANG_MAGIC_SLEEP]                 = 405,
+    [ABILITY_ID_YIN_YANG_MAGIC_PETRIFY]               = 406,
+    [ABILITY_ID_SUMMON_MAGIC_MOOGLE]                  = 63,
+    [ABILITY_ID_SUMMON_MAGIC_SHIVA]                   = 65,
+    [ABILITY_ID_SUMMON_MAGIC_RAMUH]                   = 66,
+    [ABILITY_ID_SUMMON_MAGIC_IFRIT]                   = 67,
+    [ABILITY_ID_SUMMON_MAGIC_TITAN]                   = 68,
+    [ABILITY_ID_SUMMON_MAGIC_GOLEM]                   = 69,
+    [ABILITY_ID_SUMMON_MAGIC_CARBUNKLE]               = 70,
+    [ABILITY_ID_SUMMON_MAGIC_BAHAMUT]                 = 71,
+    [ABILITY_ID_SUMMON_MAGIC_ODIN]                    = 72,
+    [ABILITY_ID_SUMMON_MAGIC_LEVIATHAN]               = 73,
+    [ABILITY_ID_SUMMON_MAGIC_SALAMANDER]              = 74,
+    [ABILITY_ID_SUMMON_MAGIC_SILF]                    = 76,
+    [ABILITY_ID_SUMMON_MAGIC_FAIRY]                   = 77,
+    [ABILITY_ID_SUMMON_MAGIC_LICH]                    = 78,
+    [ABILITY_ID_SUMMON_MAGIC_CYCLOPS]                 = 79,
+    [ABILITY_ID_SUMMON_MAGIC_ZODIAC]                  = 80,
+    [ABILITY_ID_DRAW_OUT_ASURA]                       = 133,
+    [ABILITY_ID_DRAW_OUT_KOUTETSU]                    = 134,
+    [ABILITY_ID_DRAW_OUT_BIZEN_BOAT]                  = 135,
+    [ABILITY_ID_DRAW_OUT_MURASAME]                    = 136,
+    [ABILITY_ID_DRAW_OUT_HEAVENS_CLOUD]               = 137,
+    [ABILITY_ID_DRAW_OUT_KIYOMORI]                    = 138,
+    [ABILITY_ID_DRAW_OUT_MURAMASA]                    = 139,
+    [ABILITY_ID_DRAW_OUT_KIKUICHIMOJI]                = 140,
+    [ABILITY_ID_DRAW_OUT_MASAMUNE]                    = 141,
+    [ABILITY_ID_DRAW_OUT_CHIRIJIRADEN]                = 142,
+    [ABILITY_ID_SONG_ANGEL_SONG]                      = 81,
+    [ABILITY_ID_SONG_LIFE_SONG]                       = 82,
+    [ABILITY_ID_SONG_CHEER_SONG]                      = 83,
+    [ABILITY_ID_SONG_BATTLE_SONG]                     = 84,
+    [ABILITY_ID_SONG_MAGIC_SONG]                      = 85,
+    [ABILITY_ID_SONG_NAMELESS_SONG]                   = 86,
+    [ABILITY_ID_SONG_LAST_SONG]                       = 87,
+    [ABILITY_ID_DANCE_WITCH_HUNT]                     = 88,
+    [ABILITY_ID_DANCE_WIZNAIBUS]                      = 89,
+    [ABILITY_ID_DANCE_SLOW_DANCE]                     = 90,
+    [ABILITY_ID_DANCE_POLKA_POLKA]                    = 91,
+    [ABILITY_ID_DANCE_DISILLUSION]                    = 92,
+    [ABILITY_ID_DANCE_NAMELESS_DANCE]                 = 93,
+    [ABILITY_ID_DANCE_LAST_DANCE]                     = 94,
+    [ABILITY_ID_PUNCH_ART_SPIN_FIST]                  = 95,
+    [ABILITY_ID_PUNCH_ART_REPEATING_FIST]             = 96,
+    [ABILITY_ID_PUNCH_ART_WAVE_FIST]                  = 97,
+    [ABILITY_ID_PUNCH_ART_EARTH_SLASH]                = 98,
+    [ABILITY_ID_PUNCH_ART_SECRET_FIST]                = 99,
+    [ABILITY_ID_PUNCH_ART_STIGMA_MAGIC]               = 100,
+    [ABILITY_ID_PUNCH_ART_CHAKRA]                     = 101,
+    [ABILITY_ID_PUNCH_ART_REVIVE]                     = 102,
+    [ABILITY_ID_STEAL_GIL_TAKING]                     = 103,
+    [ABILITY_ID_STEAL_HEART]                          = 104,
+    [ABILITY_ID_STEAL_HELMET]                         = 105,
+    [ABILITY_ID_STEAL_ARMOR]                          = 106,
+    [ABILITY_ID_STEAL_SHIELD]                         = 107,
+    [ABILITY_ID_STEAL_WEAPON]                         = 108,
+    [ABILITY_ID_STEAL_ACCESSORY]                      = 109,
+    [ABILITY_ID_STEAL_EXP]                            = 110,
+    [ABILITY_ID_TALK_INVITATION]                      = 111,
+    [ABILITY_ID_TALK_PERSUADE]                        = 112,
+    [ABILITY_ID_TALK_PRAISE]                          = 113,
+    [ABILITY_ID_TALK_THREATEN]                        = 114,
+    [ABILITY_ID_TALK_PREACH]                          = 115,
+    [ABILITY_ID_TALK_SOLUTION]                        = 116,
+    [ABILITY_ID_TALK_DEATH_SENTENCE]                  = 117,
+    [ABILITY_ID_TALK_NEGOTIATE]                       = 118,
+    [ABILITY_ID_TALK_INSULT]                          = 119,
+    [ABILITY_ID_TALK_MIMIC_DARAVON]                   = 120,
+    [ABILITY_ID_ELEMENTAL_PITFALL]                    = 121,
+    [ABILITY_ID_ELEMENTAL_WATER_BALL]                 = 122,
+    [ABILITY_ID_ELEMENTAL_HELL_IVY]                   = 123,
+    [ABILITY_ID_ELEMENTAL_CARVE_MODEL]                = 124,
+    [ABILITY_ID_ELEMENTAL_LOCAL_QUAKE]                = 125,
+    [ABILITY_ID_ELEMENTAL_KAMAITACHI]                 = 126,
+    [ABILITY_ID_ELEMENTAL_DEMON_FIRE]                 = 127,
+    [ABILITY_ID_ELEMENTAL_QUICKSAND]                  = 128,
+    [ABILITY_ID_ELEMENTAL_SAND_STORM]                 = 129,
+    [ABILITY_ID_ELEMENTAL_BLIZZARD]                   = 130,
+    [ABILITY_ID_ELEMENTAL_GUSTY_WIND]                 = 131,
+    [ABILITY_ID_ELEMENTAL_LAVA_BALL]                  = 132,
+    [ABILITY_ID_BATTLE_SKILL_HEAD_BREAK]              = -1,
+    [ABILITY_ID_BATTLE_SKILL_ARMOR_BREAK]             = -1,
+    [ABILITY_ID_BATTLE_SKILL_SHIELD_BREAK]            = -1,
+    [ABILITY_ID_BATTLE_SKILL_WEAPON_BREAK]            = -1,
+    [ABILITY_ID_BATTLE_SKILL_MAGIC_BREAK]             = -1,
+    [ABILITY_ID_BATTLE_SKILL_SPEED_BREAK]             = -1,
+    [ABILITY_ID_BATTLE_SKILL_POWER_BREAK]             = -1,
+    [ABILITY_ID_BATTLE_SKILL_MIND_BREAK]              = -1,
+    [ABILITY_ID_BASIC_SKILL_ACCUMULATE]               = -1,
+    [ABILITY_ID_BASIC_SKILL_DASH]                     = 154,
+    [ABILITY_ID_BASIC_SKILL_THROW_STONE]              = -1,
+    [ABILITY_ID_BASIC_SKILL_HEAL]                     = 156,
+    [ABILITY_ID_GUTS_YELL]                            = 157,
+    [ABILITY_ID_GUTS_CHEER_UP]                        = 158,
+    [ABILITY_ID_GUTS_WISH]                            = 161,
+    [ABILITY_ID_GUTS_SCREAM]                          = 159,
+    [ABILITY_ID_GUTS_ULTIMA]                          = 160,
+    [ABILITY_ID_HOLY_SWORD_STASIS_SWORD]              = 163,
+    [ABILITY_ID_HOLY_SWORD_SPLIT_PUNCH]               = 164,
+    [ABILITY_ID_HOLY_SWORD_CRUSH_PUNCH]               = 165,
+    [ABILITY_ID_HOLY_SWORD_LIGHTNING_STAB]            = 166,
+    [ABILITY_ID_HOLY_SWORD_HOLY_EXPLOSION]            = 167,
+    [ABILITY_ID_MIGHTY_SWORD_SHELLBUST_STAB]          = 168,
+    [ABILITY_ID_MIGHTY_SWORD_BLASTAR_PUNCH]           = 169,
+    [ABILITY_ID_MIGHTY_SWORD_HELLCRY_PUNCH]           = 170,
+    [ABILITY_ID_MIGHTY_SWORD_ICEWOLF_BITE]            = 171,
+    [ABILITY_ID_DARK_SWORD]                           = 172,
+    [ABILITY_ID_DARK_SWORD_NIGHT_SWORD]               = 173,
+    [ABILITY_ID_ALL_MAGIC_DARK_HOLY]                  = 174,
+    [ABILITY_ID_HOLY_MAGIC_DEATHSPELL_2]              = 175,
+    [ABILITY_ID_STARRY_HEAVEN_GALAXY_STOP]            = 176,
+    [ABILITY_ID_TRUTH_HEAVEN_THUNDER]                 = 177,
+    [ABILITY_ID_TRUTH_ASURA]                          = 178,
+    [ABILITY_ID_TRUTH_DIAMOND_SWORD]                  = 179,
+    [ABILITY_ID_TRUTH_HYDRAGON_PIT]                   = 180,
+    [ABILITY_ID_TRUTH_SPACE_STORAGE]                  = 181,
+    [ABILITY_ID_TRUTH_SKY_DEMON]                      = 182,
+    [ABILITY_ID_UN_TRUTH_HEAVEN_BOLTBACK]             = 183,
+    [ABILITY_ID_UN_TRUTH_ASURA_BACK]                  = 184,
+    [ABILITY_ID_UN_TRUTH_DIAMOND_SWORD_BACK]          = 185,
+    [ABILITY_ID_UN_TRUTH_DRAGON_PIT_BACK]             = 186,
+    [ABILITY_ID_UN_TRUTH_SPACE_STORAGE_BACK]          = 187,
+    [ABILITY_ID_UN_TRUTH_SKY_DEMON_BACK]              = 188,
+    [ABILITY_ID_USE_HAND_SEAL]                        = 189,
+    [ABILITY_ID_USE_HAND_SHADOW_STITCH]               = 190,
+    [ABILITY_ID_USE_HAND_STOP_BRACELET]               = 191,
+    [ABILITY_ID_ALTIMA_HOLY_ANGEL_TELEPORT_ARRIVAL]   = 192,
+    [ABILITY_ID_BYBLOS_SHOCK]                         = 193,
+    [ABILITY_ID_BYBLOS_DIFFERENCE]                    = 194,
+    [ABILITY_ID_FEAR_SEAL]                            = 195,
+    [ABILITY_ID_FEAR_CHICKEN_RACE]                    = 196,
+    [ABILITY_ID_HOLD_TIGHT]                           = 197,
+    [ABILITY_ID_FEAR_DARKNESS]                        = 198,
+    [ABILITY_ID_FEAR_LOSE_VOICE]                      = 199,
+    [ABILITY_ID_FEAR_LOSS]                            = 200,
+    [ABILITY_ID_FEAR_SPELL]                           = 201,
+    [ABILITY_ID_FEAR_NIGHTMARE]                       = 202,
+    [ABILITY_ID_FEAR_DEATH_COLD]                      = 203,
+    [ABILITY_ID_DESTROY_SWORD_MAGIC_RUIN]             = 204,
+    [ABILITY_ID_DESTROY_SWORD_SPEED_RUIN]             = 205,
+    [ABILITY_ID_DESTROY_SWORD_POWER_RUIN]             = 206,
+    [ABILITY_ID_DESTROY_SWORD_MIND_RUIN]              = 208,
+    [ABILITY_ID_BLOOD_SUCK]                           = 210,
+    [ABILITY_ID_USE_HAND_ALLURE]                      = 211,
+    [ABILITY_ID_IMPURE_BIO_DARKNESS]                  = 212,
+    [ABILITY_ID_IMPURE_BIO_POISON]                    = 213,
+    [ABILITY_ID_IMPURE_BIO_OIL]                       = 214,
+    [ABILITY_ID_IMPURE_BIO_2_FROG]                    = 215,
+    [ABILITY_ID_IMPURE_BIO_2_SLOW]                    = 216,
+    [ABILITY_ID_IMPURE_BIO_2_SILENCE]                 = 217,
+    [ABILITY_ID_IMPURE_BIO_2_PETRIFY]                 = 218,
+    [ABILITY_ID_IMPURE_BIO_3_UNDEAD]                  = 219,
+    [ABILITY_ID_ALL_MAGIC_BIO_3_DEAD]                 = 220,
+    [ABILITY_ID_IMPURE_BIO_3_PETRIFY]                 = 221,
+    [ABILITY_ID_HOLY_MAGIC_MBARRIER]                  = 222,
+    [ABILITY_ID_SNIPE_LEG_AIM]                        = -1,
+    [ABILITY_ID_SNIPE_ARM_AIM]                        = -1,
+    [ABILITY_ID_SNIPE_SEAL_EVIL]                      = -1,
+    [ABILITY_ID_DIMENSION_MAGIC_MELT]                 = 228,
+    [ABILITY_ID_DIMENSION_MAGIC_TORNADO]              = 229,
+    [ABILITY_ID_ALL_MAGIC_QUAKE]                      = 230,
+    [ABILITY_ID_ALTIMA_HOLY_ANGEL_TELEPORT_DEPARTURE] = 231,
+    [ABILITY_ID_ALTIMA_ARCH_ANGEL_TELEPORT_DEPARTURE] = 232,
+    [ABILITY_ID_JA_MAGIC_TOAD_2]                      = 233,
+    [ABILITY_ID_JA_MAGIC_GRAVI_2]                     = 234,
+    [ABILITY_ID_JA_MAGIC_FLARE_2]                     = 235,
+    [ABILITY_ID_JA_MAGIC_BLIND_2]                     = 236,
+    [ABILITY_ID_MONSTER_GRENADE_SMALL_BOMB]           = 237,
+    [ABILITY_ID_MONSTER_EXPLOSIVE_SMALL_BOMB]         = 238,
+    [ABILITY_ID_JA_MAGIC_CONFUSE_2]                   = 239,
+    [ABILITY_ID_JA_MAGIC_SLEEP_2]                     = 240,
+    [ABILITY_ID_ULTIMATE_MAGIC_ULTIMA]                = 241,
+    [ABILITY_ID_COMPLETE_MAGIC_ALL_ULTIMA]            = 242,
+    [ABILITY_ID_SATURATION_MUTE]                      = 243,
+    [ABILITY_ID_SATURATION_DESPAIR_2]                 = 244,
+    [ABILITY_ID_SATURATION_RETURN_2]                  = 245,
+    [ABILITY_ID_MAGIC_SWORD_BLIND]                    = 49,
+    [ABILITY_ID_MAGIC_SWORD_ASPEL]                    = 50,
+    [ABILITY_ID_WHITE_AID_DRAIN]                      = 51,
+    [ABILITY_ID_MAGIC_SWORD_FAITH]                    = 52,
+    [ABILITY_ID_MAGIC_SWORD_INNOCENT]                 = 53,
+    [ABILITY_ID_MAGIC_SWORD_ZOMBIE]                   = 54,
+    [ABILITY_ID_WHITE_AID_SILENCE]                    = 55,
+    [ABILITY_ID_MAGIC_SWORD_BERSERK]                  = 56,
+    [ABILITY_ID_MAGIC_SWORD_CHICKEN]                  = 57,
+    [ABILITY_ID_WHITE_AID_CONFUSE]                    = 58,
+    [ABILITY_ID_MAGIC_SWORD_DESPAIR]                  = 59,
+    [ABILITY_ID_WHITE_AID_DONT_ACT]                   = 60,
+    [ABILITY_ID_WHITE_AID_SLEEP]                      = 61,
+    [ABILITY_ID_MAGIC_SWORD_BREAK]                    = 62,
+    [ABILITY_ID_DRAGON_ICE_BRACELET]                  = 388,
+    [ABILITY_ID_DRAGON_FIRE_BRACELET]                 = 389,
+    [ABILITY_ID_DRAGON_THUNDER_BRACELET]              = 390,
+    [ABILITY_ID_DRAGON_TAME]                          = 310,
+    [ABILITY_ID_DRAGON_CARE]                          = 311,
+    [ABILITY_ID_DRAGON_POWER_UP]                      = 312,
+    [ABILITY_ID_DRAGON_LEVEL_UP]                      = 313,
+    [ABILITY_ID_DRAGON_HOLY_BRACELET]                 = 314,
+    [ABILITY_ID_MAGIC_SWORD_SHOCK]                    = 246,
+    [ABILITY_ID_LIMIT_BRAVER]                         = 247,
+    [ABILITY_ID_LIMIT_CROSS_SLASH]                    = 249,
+    [ABILITY_ID_LIMIT_BLADE_BEAM]                     = 248,
+    [ABILITY_ID_LIMIT_CLIMHAZZARD]                    = 255,
+    [ABILITY_ID_LIMIT_METEORAIN]                      = 256,
+    [ABILITY_ID_LIMIT_FINISH_TOUCH]                   = 257,
+    [ABILITY_ID_LIMIT_OMNISLASH]                      = 259,
+    [ABILITY_ID_LIMIT_CHERRY_BLOSSOM]                 = 258,
+    [ABILITY_ID_MONSTER_CHOCOBO_CHOCO_ATTACK]         = 316,
+    [ABILITY_ID_MONSTER_BLACK_CHOCOBO_CHOCO_BALL]     = 317,
+    [ABILITY_ID_MONSTER_BLACK_CHOCOBO_CHOCO_METEOR]   = 318,
+    [ABILITY_ID_MONSTER_CHOCOBO_CHOCO_ESUNA]          = 319,
+    [ABILITY_ID_MONSTER_CHOCOBO_CHOCO_CURE]           = 320,
+    [ABILITY_ID_MONSTER_GOBLIN_TACKLE]                = 321,
+    [ABILITY_ID_MONSTER_GOBLIN_PUNCH]                 = 322,
+    [ABILITY_ID_MONSTER_BLACK_GOBLIN_TURN_PUNCH]      = 323,
+    [ABILITY_ID_MONSTER_GOBLIN_EYE_GOUGE]             = 324,
+    [ABILITY_ID_MONSTER_GOBBLEDEGUCK_MUTILATE]        = 325,
+    [ABILITY_ID_MONSTER_BOMB_BITE]                    = 326,
+    [ABILITY_ID_MONSTER_BOMB_SMALL_BOMB]              = 327,
+    [ABILITY_ID_MONSTER_BOMB_SELF_DESTRUCT]           = 328,
+    [ABILITY_ID_MONSTER_GRENADE_FLAME_ATTACK]         = 329,
+    [ABILITY_ID_MONSTER_EXPLOSIVE_SPARK]              = 330,
+    [ABILITY_ID_MONSTER_RED_PANTHER_SCRATCH]          = 331,
+    [ABILITY_ID_MONSTER_RED_PANTHER_CAT_KICK]         = 332,
+    [ABILITY_ID_MONSTER_CUAR_BLASTER]                 = 333,
+    [ABILITY_ID_MONSTER_RED_PANTHER_POISON_NAIL]      = 334,
+    [ABILITY_ID_MONSTER_VAMPIRE_BLOOD_SUCK]           = 335,
+    [ABILITY_ID_MONSTER_PISCO_DEMON_TENTACLE]         = 336,
+    [ABILITY_ID_MONSTER_PISCO_DEMON_BLACK_INK]        = 337,
+    [ABILITY_ID_MONSTER_SQUIDLARKIN_ODD_SOUNDWAVE]    = 338,
+    [ABILITY_ID_MONSTER_SQUIDLARKIN_MIND_BLAST]       = 339,
+    [ABILITY_ID_MONSTER_MINDFLARE_LEVEL_BLAST]        = 340,
+    [ABILITY_ID_MONSTER_SKELETON_KNIFE_HAND]          = 341,
+    [ABILITY_ID_MONSTER_SKELETON_THUNDER_SOUL]        = 342,
+    [ABILITY_ID_MONSTER_SKELETON_AQUA_SOUL]           = 343,
+    [ABILITY_ID_MONSTER_BONE_SNATCH_ICE_SOUL]         = 344,
+    [ABILITY_ID_MONSTER_LIVING_BONE_WIND_SOUL]        = 345,
+    [ABILITY_ID_MONSTER_GHOUL_THROW_SPIRIT]           = 346,
+    [ABILITY_ID_MONSTER_REVNANT_ZOMBIE_TOUCH]         = 347,
+    [ABILITY_ID_MONSTER_GHOUL_SLEEP_TOUCH]            = 348,
+    [ABILITY_ID_MONSTER_GUST_DRAIN_TOUCH]             = 349,
+    [ABILITY_ID_MONSTER_GHOUL_GREASE_TOUCH]           = 350,
+    [ABILITY_ID_MONSTER_FLOTIBALL_WING_ATTACK]        = 154,
+    [ABILITY_ID_MONSTER_AHRIMAN_LOOK_OF_DEVIL]        = 352,
+    [ABILITY_ID_MONSTER_FLOTIBALL_LOOK_OF_FRIGHT]     = 353,
+    [ABILITY_ID_MONSTER_PLAGUE_CIRCLE]                = 354,
+    [ABILITY_ID_MONSTER_AHRIMAN_DEATH_SENTENCE]       = 355,
+    [ABILITY_ID_MONSTER_JURAVIS_SCRATCH_UP]           = 356,
+    [ABILITY_ID_MONSTER_STEEL_HAWK_BEAK]              = 357,
+    [ABILITY_ID_MONSTER_STEEL_HAWK_SHINE_LOVER]       = 358,
+    [ABILITY_ID_MONSTER_JURAVIS_FEATHER_BOMB]         = 359,
+    [ABILITY_ID_MONSTER_COCATORIS_BEAKING]            = 360,
+    [ABILITY_ID_MONSTER_URIBO_STRAIGHT_DASH]          = 361,
+    [ABILITY_ID_MONSTER_PORKY_NOSE_BRACELET]          = 362,
+    [ABILITY_ID_MONSTER_URIBO_OINK]                   = 363,
+    [ABILITY_ID_MONSTER_PORKY_POOH]                   = 364,
+    [ABILITY_ID_MONSTER_WILDBOW_PLEASE_EAT]           = 365,
+    [ABILITY_ID_MONSTER_WOODMAN_LEAF_DANCE]           = 366,
+    [ABILITY_ID_MONSTER_WOODMAN_PROTECT_SPIRIT]       = 367,
+    [ABILITY_ID_MONSTER_TRENT_CLAM_SPIRIT]            = 368,
+    [ABILITY_ID_MONSTER_TRENT_SPIRIT_OF_LIFE]         = 369,
+    [ABILITY_ID_MONSTER_TAIJU_MAGIC_SPIRIT]           = 370,
+    [ABILITY_ID_MONSTER_BULL_DEMON_SHAKE_OFF]         = 371,
+    [ABILITY_ID_MONSTER_MINITAURUS_WAVE_AROUND]       = 372,
+    [ABILITY_ID_MONSTER_SACRED_MIMIC_TITAN]           = 373,
+    [ABILITY_ID_MONSTER_BULL_DEMON_GATHER_POWER]      = 374,
+    [ABILITY_ID_MONSTER_MINITAURUS_BLOW_FIRE]         = 375,
+    [ABILITY_ID_MONSTER_MORBOL_TENTACLE]              = 376,
+    [ABILITY_ID_MONSTER_MORBOL_LICK]                  = 377,
+    [ABILITY_ID_MONSTER_OCHU_GOO]                     = 378,
+    [ABILITY_ID_MONSTER_MORBOL_BAD_BRACELET]          = 379,
+    [ABILITY_ID_MONSTER_GREAT_MORBOL_MOLDBALL_VIRUS]  = 380,
+    [ABILITY_ID_MONSTER_BEHEMOTH_STAB_UP]             = 381,
+    [ABILITY_ID_MONSTER_BEHEMOTH_SUDDEN_CRY]          = 382,
+    [ABILITY_ID_NIGHT_MAGIC_HURRICANE]                = 383,
+    [ABILITY_ID_NIGHT_MAGIC_ULMAGUEST]                = 384,
+    [ABILITY_ID_DARK_MAGIC_GIGA_FLARE]                = 385,
+    [ABILITY_ID_MONSTER_DRAGON_DASH]                  = 386,
+    [ABILITY_ID_MONSTER_DRAGON_TAIL_SWING]            = 387,
+    [ABILITY_ID_BREATH_ICE_BRACELET]                  = 388,
+    [ABILITY_ID_BREATH_FIRE_BRACELET]                 = 389,
+    [ABILITY_ID_BREATH_THUNDER_BRACELET]              = 390,
+    [ABILITY_ID_MONSTER_HYUDRA_TRIPLE_ATTACK]         = 391,
+    [ABILITY_ID_MONSTER_HYUDRA_TRIPLE_BRACELET]       = 392,
+    [ABILITY_ID_MONSTER_HYDRA_TRIPLE_THUNDER]         = 393,
+    [ABILITY_ID_MONSTER_HYDRA_TRIPLE_FLAME]           = 394,
+    [ABILITY_ID_MONSTER_TIAMAT_DARK_WHISPER]          = 395,
+    [ABILITY_ID_DARK_CLOUD_SNAKE_CARRIER]             = 401,
+    [ABILITY_ID_DARK_CLOUD_POISON_FROG]               = 402,
+    [ABILITY_ID_PHANTOM_MIDGAR_SWARM]                 = 403,
+    [ABILITY_ID_DARK_MAGIC_LIFEBREAK]                 = 407,
+    [ABILITY_ID_NIGHT_MAGIC_NANOFLARE]                = 408,
+    [ABILITY_ID_CHAOS_GRAND_CROSS]                    = 409,
+    [ABILITY_ID_WORK_DESTROY]                         = 410,
+    [ABILITY_ID_WORK_COMPRESS]                        = 411,
+    [ABILITY_ID_WORK_DISPOSE]                         = 412,
+    [ABILITY_ID_WORK_CRUSH]                           = 413,
+    [ABILITY_ID_BYBLOS_ENERGY]                        = 398,
+    [ABILITY_ID_BYBLOS_PARASITE]                      = 399,
+    [357]                                             = 510,
+    [358]                                             = 510,
+    [359]                                             = 510,
+    [360]                                             = 510,
+    [361]                                             = 510,
+    [362]                                             = 510,
+    [363]                                             = 510,
+    [364]                                             = 510,
+    [365]                                             = 510,
+    [366]                                             = 510,
+    [ABILITY_ID_FROG_ATTACK]                          = -1,
+    [ABILITY_ID_ITEM_POTION]                          = EFFECT_ABILITY_FLAG_ITEM | 260,
+    [ABILITY_ID_ITEM_HI_POTION]                       = EFFECT_ABILITY_FLAG_ITEM | 263,
+    [ABILITY_ID_ITEM_X_POTION]                        = EFFECT_ABILITY_FLAG_ITEM | 266,
+    [ABILITY_ID_ITEM_ETHER]                           = EFFECT_ABILITY_FLAG_ITEM | 269,
+    [ABILITY_ID_ITEM_HI_ETHER]                        = EFFECT_ABILITY_FLAG_ITEM | 272,
+    [ABILITY_ID_ITEM_ELIXIR]                          = EFFECT_ABILITY_FLAG_ITEM | 273,
+    [ABILITY_ID_ITEM_ANTIDOTE]                        = EFFECT_ABILITY_FLAG_ITEM | 261,
+    [ABILITY_ID_ITEM_EYE_DROP]                        = EFFECT_ABILITY_FLAG_ITEM | 262,
+    [ABILITY_ID_ITEM_ECHO_GRASS]                      = EFFECT_ABILITY_FLAG_ITEM | 265,
+    [ABILITY_ID_ITEM_MAIDENS_KISS]                    = EFFECT_ABILITY_FLAG_ITEM | 271,
+    [ABILITY_ID_ITEM_SOFT]                            = EFFECT_ABILITY_FLAG_ITEM | 267,
+    [ABILITY_ID_ITEM_HOLY_WATER]                      = EFFECT_ABILITY_FLAG_ITEM | 270,
+    [ABILITY_ID_ITEM_REMEDY]                          = EFFECT_ABILITY_FLAG_ITEM | 264,
+    [ABILITY_ID_ITEM_PHOENIX_DOWN]                    = EFFECT_ABILITY_FLAG_ITEM | 268,
+    [ABILITY_ID_THROW_SHURIKEN]                       = -1,
+    [ABILITY_ID_THROW_KNIFE]                          = -1,
+    [ABILITY_ID_THROW_SWORD]                          = -1,
+    [ABILITY_ID_THROW_HAMMER]                         = -1,
+    [ABILITY_ID_THROW_KATANA]                         = -1,
+    [ABILITY_ID_THROW_NINJA_SWORD]                    = -1,
+    [ABILITY_ID_THROW_AXE]                            = -1,
+    [ABILITY_ID_THROW_SPEAR]                          = -1,
+    [ABILITY_ID_THROW_STICK]                          = -1,
+    [ABILITY_ID_THROW_KNIGHT_SWORD]                   = -1,
+    [ABILITY_ID_THROW_DICTIONARY]                     = -1,
+    [ABILITY_ID_THROW_BALL]                           = EFFECT_ABILITY_FLAG_ITEM | 285,
+    [ABILITY_ID_JUMP_LEVEL_2]                         = -1,
+    [ABILITY_ID_JUMP_LEVEL_3]                         = -1,
+    [ABILITY_ID_JUMP_LEVEL_4]                         = -1,
+    [ABILITY_ID_JUMP_LEVEL_5]                         = -1,
+    [ABILITY_ID_JUMP_LEVEL_8]                         = -1,
+    [ABILITY_ID_JUMP_VERTICAL_2]                      = -1,
+    [ABILITY_ID_JUMP_VERTICAL_3]                      = -1,
+    [ABILITY_ID_JUMP_VERTICAL_4]                      = -1,
+    [ABILITY_ID_JUMP_VERTICAL_5]                      = -1,
+    [ABILITY_ID_JUMP_VERTICAL_6]                      = -1,
+    [ABILITY_ID_JUMP_VERTICAL_7]                      = -1,
+    [ABILITY_ID_JUMP_VERTICAL_8]                      = -1,
+    [ABILITY_ID_CHARGE_PLUS_1]                        = -1,
+    [ABILITY_ID_CHARGE_PLUS_2]                        = -1,
+    [ABILITY_ID_CHARGE_PLUS_3]                        = -1,
+    [ABILITY_ID_CHARGE_PLUS_4]                        = -1,
+    [ABILITY_ID_CHARGE_PLUS_5]                        = -1,
+    [ABILITY_ID_CHARGE_PLUS_7]                        = -1,
+    [ABILITY_ID_CHARGE_PLUS_10]                       = -1,
+    [ABILITY_ID_CHARGE_PLUS_20]                       = -1,
+    [ABILITY_ID_MATH_CT]                              = 1,
+    [ABILITY_ID_MATH_LEVEL]                           = 1,
+    [ABILITY_ID_MATH_EXP]                             = 1,
+    [ABILITY_ID_MATH_HEIGHT]                          = 1,
+    [ABILITY_ID_MATH_PRIME_NUMBER]                    = 1,
+    [ABILITY_ID_MATH_5]                               = 1,
+    [ABILITY_ID_MATH_4]                               = 1,
+    [ABILITY_ID_MATH_3]                               = 1,
+    [ABILITY_ID_REACTION_PA_SAVE]                     = -1,
+    [ABILITY_ID_REACTION_MA_SAVE]                     = -1,
+    [ABILITY_ID_REACTION_SPEED_SAVE]                  = -1,
+    [ABILITY_ID_REACTION_SUNKEN_STATE]                = 189,
+    [ABILITY_ID_REACTION_CAUTION]                     = 374,
+    [ABILITY_ID_REACTION_DRAGON_SPIRIT]               = 273,
+    [ABILITY_ID_REACTION_REGENERATOR]                 = 8,
+    [ABILITY_ID_REACTION_BRAVE_UP]                    = 56,
+    [ABILITY_ID_REACTION_FAITH_UP]                    = 52,
+    [ABILITY_ID_REACTION_HP_RESTORE]                  = 263,
+    [ABILITY_ID_REACTION_MP_RESTORE]                  = 272,
+    [ABILITY_ID_REACTION_CRITICAL_QUICK]              = 44,
+    [ABILITY_ID_REACTION_MEATBONE_SLASH]              = -1,
+    [ABILITY_ID_REACTION_COUNTER_MAGIC]               = -1,
+    [ABILITY_ID_REACTION_COUNTER_TACKLE]              = -1,
+    [ABILITY_ID_REACTION_COUNTER_FLOOD]               = -1,
+    [ABILITY_ID_REACTION_ABSORB_USED_MP]              = 269,
+    [ABILITY_ID_REACTION_GILGAME_HEART]               = 103,
+    [ABILITY_ID_REACTION_REFLECT]                     = -1,
+    [ABILITY_ID_REACTION_AUTO_POTION]                 = 260,
+    [ABILITY_ID_REACTION_COUNTER]                     = -1,
+    [443]                                             = -1,
+    [ABILITY_ID_REACTION_DISTRIBUTE]                  = 260,
+    [ABILITY_ID_REACTION_MP_SWITCH]                   = -1,
+    [ABILITY_ID_REACTION_DAMAGE_SPLIT]                = 341,
+    [ABILITY_ID_REACTION_WEAPON_GUARD]                = -1,
+    [ABILITY_ID_REACTION_FINGER_GUARD]                = -1,
+    [ABILITY_ID_REACTION_ABANDON]                     = -1,
+    [ABILITY_ID_REACTION_CATCH]                       = -1,
+    [ABILITY_ID_REACTION_BLADE_GRASP]                 = -1,
+    [ABILITY_ID_REACTION_ARROW_GUARD]                 = -1,
+    [ABILITY_ID_REACTION_HAMEDO]                      = -1,
+    [ABILITY_ID_SUPPORT_FIRST + 0]                    = 457,
+    [ABILITY_ID_SUPPORT_FIRST + 1]                    = 458,
+    [ABILITY_ID_SUPPORT_FIRST + 2]                    = 459,
+    [ABILITY_ID_SUPPORT_FIRST + 3]                    = 456,
+    [ABILITY_ID_SUPPORT_FIRST + 4]                    = 461,
+    [ABILITY_ID_SUPPORT_FIRST + 5]                    = 462,
+    [ABILITY_ID_SUPPORT_FIRST + 6]                    = 463,
+    [ABILITY_ID_SUPPORT_FIRST + 7]                    = 465,
+    [ABILITY_ID_SUPPORT_FIRST + 8]                    = 466,
+    [ABILITY_ID_SUPPORT_FIRST + 9]                    = 452,
+    [ABILITY_ID_SUPPORT_FIRST + 10]                   = 474,
+    [ABILITY_ID_SUPPORT_FIRST + 11]                   = 475,
+    [ABILITY_ID_SUPPORT_FIRST + 12]                   = 476,
+    [ABILITY_ID_SUPPORT_FIRST + 13]                   = 477,
+    [ABILITY_ID_SUPPORT_FIRST + 14]                   = 478,
+    [ABILITY_ID_SUPPORT_FIRST + 15]                   = 455,
+    [ABILITY_ID_SUPPORT_FIRST + 16]                   = 467,
+    [ABILITY_ID_SUPPORT_FIRST + 17]                   = 468,
+    [ABILITY_ID_SUPPORT_FIRST + 18]                   = 469,
+    [ABILITY_ID_SUPPORT_FIRST + 19]                   = 470,
+    [ABILITY_ID_SUPPORT_FIRST + 20]                   = 471,
+    [ABILITY_ID_SUPPORT_FIRST + 21]                   = 472,
+    [ABILITY_ID_SUPPORT_FIRST + 22]                   = 460,
+    [ABILITY_ID_SUPPORT_FIRST + 23]                   = 479,
+    [ABILITY_ID_SUPPORT_FIRST + 24]                   = 450,
+    [ABILITY_ID_SUPPORT_FIRST + 25]                   = 454,
+    [ABILITY_ID_SUPPORT_FIRST + 26]                   = 464,
+    [ABILITY_ID_SUPPORT_FIRST + 27]                   = 473,
+    [ABILITY_ID_SUPPORT_FIRST + 28]                   = 483,
+    [ABILITY_ID_SUPPORT_FIRST + 29]                   = 451,
+    [ABILITY_ID_SUPPORT_FIRST + 30]                   = 481,
+    [ABILITY_ID_SUPPORT_FIRST + 31]                   = 482,
+    [ABILITY_ID_SUPPORT_FIRST + 32]                   = 480,
+    [ABILITY_ID_SUPPORT_FIRST + 33]                   = 453,
+    [ABILITY_ID_SUPPORT_FIRST + 34]                   = 486,
+    [ABILITY_ID_SUPPORT_FIRST + 35]                   = 484,
+    [ABILITY_ID_SUPPORT_FIRST + 36]                   = 485,
+};
+// clang-format on
+
 extern effect_file_header_t* g_effect_file_data_ptrs[EFFECT_FILE_ID_COUNT];
 extern u8 g_effect_load_state; /* playback_load_state_e */
 extern s16 g_effect_load_countdown;
@@ -621,7 +1119,6 @@ extern s16 g_effect_root_record_index;
  * The available head is unsigned; the allocated head matches retail only when declared s16. */
 extern s16 g_effect_allocated_record_head;
 extern u16 g_effect_available_record_head;
-extern effect_script_result_e (*g_effect_script_instructions[120])(effect_record_t*);
 extern effect_callback_t g_effect_native_callbacks[EFFECT_NATIVE_CALLBACK_COUNT];
 extern effect_callback_t g_effect_callback_slots[];
 
@@ -952,11 +1449,11 @@ void effect_playback_request(u32 packed, s32 ability, const effect_context_t* so
             else if (ball == EFFECT_ELEMENT_INDEX_LIGHTNING)
                 g_effect_id = EFFECT_FILE_BOLT;
         } else {
-            g_effect_id = g_effect_ability_files[ability];
+            g_effect_id = s_ability_effect_files[ability];
         }
     } else {
         /* Event IDs continue after the action/reaction ability rows. */
-        g_effect_id = g_effect_ability_files[ability - ABILITY_ID_COUNT + ABILITY_ID_SUPPORT_FIRST];
+        g_effect_id = s_ability_effect_files[ability - ABILITY_ID_COUNT + ABILITY_ID_SUPPORT_FIRST];
     }
 
     if (g_effect_id >= 0) {
@@ -996,16 +1493,16 @@ u32 effect_ability_has_no_effect(s32 ability_id) {
     if (ability_id == ABILITY_ID_BASIC_SKILL_ACCUMULATE) {
         result = 0;
     } else {
-        result = g_effect_ability_files[ability_id] < 0;
+        result = s_ability_effect_files[ability_id] < 0;
     }
     return result;
 }
 
-/* 1 when the ability's entry in g_effect_ability_files carries
+/* 1 when the ability's entry in s_ability_effect_files carries
  * EFFECT_ABILITY_FLAG_ITEM. A negative entry (an ability without an effect
  * file) is complemented before the test. */
 s32 effect_is_item_ability(s32 ability_id) {
-    s32 entry = g_effect_ability_files[ability_id];
+    s32 entry = s_ability_effect_files[ability_id];
     if (entry < 0) {
         entry = ~entry;
     }
@@ -1310,7 +1807,7 @@ static s16 start_script_instance(const u8* script, s16 start_pc, s16 parent_inde
  * Also every opcode after it through 0x77: calls the empty stub reporter and returns no defined value. In retail
  * $v0 still holds this handler's address, which run_script_instance treats as 'continue'
  * without the pc moving, so an invalid opcode hangs the script loop. */
-effect_script_result_e effect_opcode_invalid(effect_record_t* unused_record) {
+static effect_script_result_e effect_opcode_invalid(effect_record_t* unused_record) {
     system_report(1, 0x22);
     /* Retail leaves the dispatch result undefined after an invalid opcode. */
 }
@@ -1318,14 +1815,14 @@ effect_script_result_e effect_opcode_invalid(effect_record_t* unused_record) {
 /* EFFECT_OPCODE_JUMP_AND_YIELD (0x00)
  * Jump to the script offset in the second 16-bit value and end the
  * record's run for this frame. */
-effect_script_result_e effect_opcode_jump_and_yield(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump_and_yield(effect_record_t* record) {
     record->pc = get_current_script_instruction(record)->immediate.value;
     return EFFECT_SCRIPT_RESULT_YIELD;
 }
 
 /* EFFECT_OPCODE_JUMP (0x01)
  * Jump to the script offset in the second 16-bit value. */
-effect_script_result_e effect_opcode_jump(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump(effect_record_t* record) {
     record->pc = get_current_script_instruction(record)->immediate.value;
     return EFFECT_SCRIPT_RESULT_CONTINUE;
 }
@@ -1334,7 +1831,7 @@ effect_script_result_e effect_opcode_jump(effect_record_t* record) {
  * Start a child record at the script offset in the second 16-bit value, parented to the
  * running record, and keep its index in the child slot named by the high nibble of the second
  * byte; slots above 3 are not kept. */
-effect_script_result_e effect_opcode_spawn_child(effect_record_t* record) {
+static effect_script_result_e effect_opcode_spawn_child(effect_record_t* record) {
     effect_script_parameters_t parameters;
     s16 slot;
     s16 child;
@@ -1353,7 +1850,7 @@ effect_script_result_e effect_opcode_spawn_child(effect_record_t* record) {
 /* EFFECT_OPCODE_FREE_CHILD (0x03)
  * Free the child record in the child slot named by bits 4-5 of
  * the instruction's second byte. */
-effect_script_result_e effect_opcode_free_child(effect_record_t* record) {
+static effect_script_result_e effect_opcode_free_child(effect_record_t* record) {
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
     effect_script_parameters_t parameters = instruction->header.parameters;
     s16 child = record->child_indices[parameters.free_child.slot];
@@ -1366,14 +1863,14 @@ effect_script_result_e effect_opcode_free_child(effect_record_t* record) {
 /* EFFECT_OPCODE_END (0x04)
  * End the script; run_script_instance's caller then frees the
  * record. */
-effect_script_result_e effect_opcode_end(effect_record_t* unused_record) {
+static effect_script_result_e effect_opcode_end(effect_record_t* unused_record) {
     return EFFECT_SCRIPT_RESULT_ABORT;
 }
 
 /* EFFECT_OPCODE_STORE_HIGH_NIBBLE (0x05)
  * Store the high nibble of the instruction's second byte.
  * Retail clears this global before the script runs but never reads it. */
-effect_script_result_e effect_opcode_store_high_nibble(effect_record_t* record) {
+static effect_script_result_e effect_opcode_store_high_nibble(effect_record_t* record) {
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
 
     effect_script_parameters_t parameters = instruction->header.parameters;
@@ -1386,7 +1883,7 @@ effect_script_result_e effect_opcode_store_high_nibble(effect_record_t* record) 
  * Put the native callback whose catalog id is the second 16-bit value in the
  * callback slot named by the top six bits of the instruction's second byte.
  * A particle keyframe whose action names the slot binds it to the record. */
-effect_script_result_e effect_opcode_register_native_callback(effect_record_t* record) {
+static effect_script_result_e effect_opcode_register_native_callback(effect_record_t* record) {
     const effect_script_instruction_t* command = get_current_script_instruction(record);
     effect_script_parameters_t parameters = command->header.parameters;
     u32 slot = parameters.callback.slot;
@@ -1399,7 +1896,7 @@ effect_script_result_e effect_opcode_register_native_callback(effect_record_t* r
  * Call the native callback whose catalog id is the second 16-bit value with
  * the record index and the top six bits of the instruction's second byte as
  * its callback slot, and remember it in the record. */
-effect_script_result_e effect_opcode_call_native_callback(effect_record_t* record) {
+static effect_script_result_e effect_opcode_call_native_callback(effect_record_t* record) {
     const effect_script_instruction_t* command = get_current_script_instruction(record);
     effect_script_parameters_t parameters = command->header.parameters;
     u32 slot = parameters.callback.slot;
@@ -1413,7 +1910,7 @@ effect_script_result_e effect_opcode_call_native_callback(effect_record_t* recor
 /* EFFECT_OPCODE_SET_CAMERA_POSITION (0x08)
  * Move the camera to the position in the three 16-bit values that
  * follow (x, y, z in world units). */
-effect_script_result_e effect_opcode_set_camera_position(effect_record_t* record) {
+static effect_script_result_e effect_opcode_set_camera_position(effect_record_t* record) {
     VECTOR coords;
 
     /* Opcodes 08, 0b and 0e find the instruction again for each component: the bytes reload it. */
@@ -1426,7 +1923,7 @@ effect_script_result_e effect_opcode_set_camera_position(effect_record_t* record
 
 /* EFFECT_OPCODE_SAVE_CAMERA_POSITION (0x09)
  * Save the camera position (opcode 0a restores it). */
-effect_script_result_e effect_opcode_save_camera_position(effect_record_t* record) {
+static effect_script_result_e effect_opcode_save_camera_position(effect_record_t* record) {
     camera_save_real_coords();
     record->pc += 2;
     return EFFECT_SCRIPT_RESULT_CONTINUE;
@@ -1434,7 +1931,7 @@ effect_script_result_e effect_opcode_save_camera_position(effect_record_t* recor
 
 /* EFFECT_OPCODE_RESTORE_CAMERA_POSITION (0x0a)
  * Restore the camera position opcode 09 saved. */
-effect_script_result_e effect_opcode_restore_camera_position(effect_record_t* record) {
+static effect_script_result_e effect_opcode_restore_camera_position(effect_record_t* record) {
     camera_restore_real_coords();
     record->pc += 2;
     return EFFECT_SCRIPT_RESULT_CONTINUE;
@@ -1442,7 +1939,7 @@ effect_script_result_e effect_opcode_restore_camera_position(effect_record_t* re
 
 /* EFFECT_OPCODE_SET_CAMERA_ROTATION (0x0b)
  * Set the camera rotation from the three 16-bit values that follow. */
-effect_script_result_e effect_opcode_set_camera_rotation(effect_record_t* record) {
+static effect_script_result_e effect_opcode_set_camera_rotation(effect_record_t* record) {
     SVECTOR rotation;
 
     setVector(&rotation, get_current_script_instruction(record)->vector.x,
@@ -1454,7 +1951,7 @@ effect_script_result_e effect_opcode_set_camera_rotation(effect_record_t* record
 
 /* EFFECT_OPCODE_SAVE_CAMERA_ROTATION (0x0c)
  * Save the camera rotation (opcode 0d restores it). */
-effect_script_result_e effect_opcode_save_camera_rotation(effect_record_t* record) {
+static effect_script_result_e effect_opcode_save_camera_rotation(effect_record_t* record) {
     camera_save_rotation();
     record->pc += 2;
     return EFFECT_SCRIPT_RESULT_CONTINUE;
@@ -1462,7 +1959,7 @@ effect_script_result_e effect_opcode_save_camera_rotation(effect_record_t* recor
 
 /* EFFECT_OPCODE_RESTORE_CAMERA_ROTATION (0x0d)
  * Restore the camera rotation opcode 0c saved. */
-effect_script_result_e effect_opcode_restore_camera_rotation(effect_record_t* record) {
+static effect_script_result_e effect_opcode_restore_camera_rotation(effect_record_t* record) {
     camera_restore_rotation();
     record->pc += 2;
     return EFFECT_SCRIPT_RESULT_CONTINUE;
@@ -1471,7 +1968,7 @@ effect_script_result_e effect_opcode_restore_camera_rotation(effect_record_t* re
 /* EFFECT_OPCODE_SET_CAMERA_ZOOM (0x0e)
  * Set the camera zoom from the three 16-bit values that follow (ONE is
  * no zoom). */
-effect_script_result_e effect_opcode_set_camera_zoom(effect_record_t* record) {
+static effect_script_result_e effect_opcode_set_camera_zoom(effect_record_t* record) {
     VECTOR zoom;
 
     setVector(&zoom, get_current_script_instruction(record)->vector.x, get_current_script_instruction(record)->vector.y,
@@ -1483,7 +1980,7 @@ effect_script_result_e effect_opcode_set_camera_zoom(effect_record_t* record) {
 
 /* EFFECT_OPCODE_SAVE_CAMERA_ZOOM (0x0f)
  * Save the camera zoom (opcode 24 restores it). */
-effect_script_result_e effect_opcode_save_camera_zoom(effect_record_t* record) {
+static effect_script_result_e effect_opcode_save_camera_zoom(effect_record_t* record) {
     camera_save_zoom();
     record->pc += 2;
     return EFFECT_SCRIPT_RESULT_CONTINUE;
@@ -1492,7 +1989,7 @@ effect_script_result_e effect_opcode_save_camera_zoom(effect_record_t* record) {
 /* EFFECT_OPCODE_SET_SELECTED_COUNTER (0x10)
  * Set the counter selected by the top two bits of the
  * instruction's second byte to the second 16-bit value. */
-effect_script_result_e effect_opcode_set_selected_counter(effect_record_t* record) {
+static effect_script_result_e effect_opcode_set_selected_counter(effect_record_t* record) {
     effect_script_parameters_t parameters;
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
 
@@ -1506,7 +2003,7 @@ effect_script_result_e effect_opcode_set_selected_counter(effect_record_t* recor
  * Jump to the offset in the third 16-bit value when the counter
  * selected by the top two bits of the second byte equals the second 16-bit value;
  * otherwise step over the 6-byte instruction. */
-effect_script_result_e effect_opcode_jump_if_counter_equal(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump_if_counter_equal(effect_record_t* record) {
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
     effect_script_parameters_t parameters = instruction->header.parameters;
     if (record->counters[parameters.counter.slot] == instruction->branch.comparison) {
@@ -1521,7 +2018,7 @@ effect_script_result_e effect_opcode_jump_if_counter_equal(effect_record_t* reco
  * Jump to the offset in the third 16-bit value when the counter selected by the top two
  * bits of the second byte is at least the second 16-bit value; otherwise step over the 6-byte
  * instruction. */
-effect_script_result_e effect_opcode_jump_if_counter_at_least(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump_if_counter_at_least(effect_record_t* record) {
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
     effect_script_parameters_t parameters = instruction->header.parameters;
     if (record->counters[parameters.counter.slot] >= instruction->branch.comparison) {
@@ -1536,7 +2033,7 @@ effect_script_result_e effect_opcode_jump_if_counter_at_least(effect_record_t* r
  * Jump to the offset in the third 16-bit value when the counter
  * selected by the top two bits of the second byte exceeds the second
  * 16-bit value; otherwise step over the 6-byte instruction. */
-effect_script_result_e effect_opcode_jump_if_counter_greater(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump_if_counter_greater(effect_record_t* record) {
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
     effect_script_parameters_t parameters = instruction->header.parameters;
     if (record->counters[parameters.counter.slot] > instruction->branch.comparison) {
@@ -1551,7 +2048,7 @@ effect_script_result_e effect_opcode_jump_if_counter_greater(effect_record_t* re
  * Jump to the offset in the third 16-bit value when the counter
  * selected by the top two bits of the second byte is at most the second
  * 16-bit value; otherwise step over the 6-byte instruction. */
-effect_script_result_e effect_opcode_jump_if_counter_at_most(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump_if_counter_at_most(effect_record_t* record) {
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
     effect_script_parameters_t parameters = instruction->header.parameters;
     if (record->counters[parameters.counter.slot] <= instruction->branch.comparison) {
@@ -1566,7 +2063,7 @@ effect_script_result_e effect_opcode_jump_if_counter_at_most(effect_record_t* re
  * Jump to the offset in the third 16-bit value when the counter
  * selected by the top two bits of the second byte is below the second
  * 16-bit value; otherwise step over the 6-byte instruction. */
-effect_script_result_e effect_opcode_jump_if_counter_less(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump_if_counter_less(effect_record_t* record) {
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
     effect_script_parameters_t parameters = instruction->header.parameters;
     if (record->counters[parameters.counter.slot] < instruction->branch.comparison) {
@@ -1581,7 +2078,7 @@ effect_script_result_e effect_opcode_jump_if_counter_less(effect_record_t* recor
  * Jump to the offset in the third 16-bit value when the record has exactly as many
  * particles as the second 16-bit value; otherwise step over the 6-byte instruction. Retail scripts
  * test 0 to end once the last particle is gone. */
-effect_script_result_e effect_opcode_jump_if_particle_count_equal(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump_if_particle_count_equal(effect_record_t* record) {
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
     if (record->work_count == instruction->branch.comparison) {
         record->pc = instruction->branch.target_offset;
@@ -1595,7 +2092,7 @@ effect_script_result_e effect_opcode_jump_if_particle_count_equal(effect_record_
  * Jump to the offset in the third 16-bit value when the record has
  * more particles than the second 16-bit value says; otherwise step over the
  * 6-byte instruction. */
-effect_script_result_e effect_opcode_jump_if_particle_count_greater(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump_if_particle_count_greater(effect_record_t* record) {
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
     if (instruction->branch.comparison < record->work_count) {
         record->pc = instruction->branch.target_offset;
@@ -1609,7 +2106,7 @@ effect_script_result_e effect_opcode_jump_if_particle_count_greater(effect_recor
  * Jump to the offset in the third 16-bit value when the record has
  * fewer particles than the second 16-bit value says; otherwise step over the
  * 6-byte instruction. */
-effect_script_result_e effect_opcode_jump_if_particle_count_less(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump_if_particle_count_less(effect_record_t* record) {
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
     if (record->work_count < instruction->branch.comparison) {
         record->pc = instruction->branch.target_offset;
@@ -1623,7 +2120,7 @@ effect_script_result_e effect_opcode_jump_if_particle_count_less(effect_record_t
  * Jump to the offset in the third 16-bit value when the number of
  * occupied child slots equals the second 16-bit value; otherwise step over the
  * 6-byte instruction. */
-effect_script_result_e effect_opcode_jump_if_child_count_equal(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump_if_child_count_equal(effect_record_t* record) {
     s16 i;
     s16 count;
     s16 target = get_current_script_instruction(record)->branch.comparison;
@@ -1645,7 +2142,7 @@ effect_script_result_e effect_opcode_jump_if_child_count_equal(effect_record_t* 
 /* EFFECT_OPCODE_JUMP_IF_CHILD_ACTIVE (0x1a)
  * Jump to the offset in the second 16-bit value when the child slot named by the second
  * byte's high nibble holds a record; otherwise step over the 4-byte instruction. */
-effect_script_result_e effect_opcode_jump_if_child_active(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump_if_child_active(effect_record_t* record) {
     effect_script_parameters_t parameters;
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
 
@@ -1662,7 +2159,7 @@ effect_script_result_e effect_opcode_jump_if_child_active(effect_record_t* recor
  * Jump to the offset in the second 16-bit value when the child slot
  * named by the second byte's high nibble is empty; otherwise step over the
  * 4-byte instruction. */
-effect_script_result_e effect_opcode_jump_if_child_inactive(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump_if_child_inactive(effect_record_t* record) {
     effect_script_parameters_t parameters;
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
 
@@ -1679,7 +2176,7 @@ effect_script_result_e effect_opcode_jump_if_child_inactive(effect_record_t* rec
  * Jump to the offset in the third 16-bit value when the counter
  * selected by the second byte's top two bits differs from the second
  * 16-bit value; otherwise step over the 6-byte instruction. */
-effect_script_result_e effect_opcode_jump_if_counter_not_equal(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump_if_counter_not_equal(effect_record_t* record) {
     effect_script_parameters_t parameters;
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
 
@@ -1696,7 +2193,7 @@ effect_script_result_e effect_opcode_jump_if_counter_not_equal(effect_record_t* 
  * Jump to the offset in the second 16-bit value once the record's
  * timeline frame reaches the child timeline's duration; otherwise step over
  * the 4-byte instruction. */
-effect_script_result_e effect_opcode_jump_after_child_timeline_duration(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump_after_child_timeline_duration(effect_record_t* record) {
     if (record->timeline.frame >= g_effect_child_timeline->duration) {
         const effect_script_instruction_t* instruction = get_current_script_instruction(record);
 
@@ -1712,7 +2209,7 @@ effect_script_result_e effect_opcode_jump_after_child_timeline_duration(effect_r
  * timeline frame reaches the end of the parent timeline (phase 1, a spawn
  * delay for each target after the first, the last child's duration and phase
  * 2); otherwise step over the 4-byte instruction. */
-effect_script_result_e effect_opcode_jump_after_total_duration(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump_after_total_duration(effect_record_t* record) {
     effect_timeline_t* timing = g_effect_timeline;
 
     if (record->timeline.frame >= timing->phase1_duration + timing->phase2_duration
@@ -1729,7 +2226,7 @@ effect_script_result_e effect_opcode_jump_after_total_duration(effect_record_t* 
 /* EFFECT_OPCODE_JUMP_IF_TARGET_COUNT_EQUAL (0x1f)
  * Jump when the target count equals the header's six-bit selector.
  * Retail scripts use zero to end an effect with no targets. */
-effect_script_result_e effect_opcode_jump_if_target_count_equal(effect_record_t* record) {
+static effect_script_result_e effect_opcode_jump_if_target_count_equal(effect_record_t* record) {
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
     effect_script_parameters_t parameters = instruction->header.parameters;
     if (g_effect_context.target_count == parameters.targets.count) {
@@ -1743,7 +2240,7 @@ effect_script_result_e effect_opcode_jump_if_target_count_equal(effect_record_t*
 /* EFFECT_OPCODE_INCREMENT_SELECTED_COUNTER (0x20)
  * Add 1 to the counter selected by the top two bits of the
  * instruction's second byte. */
-effect_script_result_e effect_opcode_increment_selected_counter(effect_record_t* record) {
+static effect_script_result_e effect_opcode_increment_selected_counter(effect_record_t* record) {
     effect_script_parameters_t parameters;
 
     parameters = get_current_script_instruction(record)->header.parameters;
@@ -1755,7 +2252,7 @@ effect_script_result_e effect_opcode_increment_selected_counter(effect_record_t*
 /* EFFECT_OPCODE_DECREMENT_SELECTED_COUNTER (0x21)
  * Subtract 1 from the counter selected by the top two bits of the
  * instruction's second byte. */
-effect_script_result_e effect_opcode_decrement_selected_counter(effect_record_t* record) {
+static effect_script_result_e effect_opcode_decrement_selected_counter(effect_record_t* record) {
     effect_script_parameters_t parameters;
 
     parameters = get_current_script_instruction(record)->header.parameters;
@@ -1767,7 +2264,7 @@ effect_script_result_e effect_opcode_decrement_selected_counter(effect_record_t*
 /* EFFECT_OPCODE_ADD_IMMEDIATE_TO_SELECTED_COUNTER (0x22)
  * Add the second 16-bit value to the counter selected by the top two
  * bits of the instruction's second byte. */
-effect_script_result_e effect_opcode_add_immediate_to_selected_counter(effect_record_t* record) {
+static effect_script_result_e effect_opcode_add_immediate_to_selected_counter(effect_record_t* record) {
     effect_script_parameters_t parameters;
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
     u16 amount;
@@ -1782,7 +2279,7 @@ effect_script_result_e effect_opcode_add_immediate_to_selected_counter(effect_re
 /* EFFECT_OPCODE_SUBTRACT_IMMEDIATE_FROM_SELECTED_COUNTER (0x23)
  * Subtract the second 16-bit value from the counter selected by the
  * top two bits of the instruction's second byte. */
-effect_script_result_e effect_opcode_subtract_immediate_from_selected_counter(effect_record_t* record) {
+static effect_script_result_e effect_opcode_subtract_immediate_from_selected_counter(effect_record_t* record) {
     effect_script_parameters_t parameters;
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
     u16 amount;
@@ -1796,7 +2293,7 @@ effect_script_result_e effect_opcode_subtract_immediate_from_selected_counter(ef
 
 /* EFFECT_OPCODE_RESTORE_CAMERA_ZOOM (0x24)
  * Restore the camera zoom opcode 0f saved. */
-effect_script_result_e effect_opcode_restore_camera_zoom(effect_record_t* record) {
+static effect_script_result_e effect_opcode_restore_camera_zoom(effect_record_t* record) {
     camera_restore_zoom();
     record->pc += 2;
     return EFFECT_SCRIPT_RESULT_CONTINUE;
@@ -1818,7 +2315,7 @@ effect_script_result_e effect_opcode_restore_camera_zoom(effect_record_t* record
  * whose arms are identical (cross-jumping merges them): `mode == 1 || mode ==
  * 2` is folded into an unsigned range test that the target does not contain.
  */
-effect_script_result_e effect_opcode_update_all_particles(effect_record_t* record) {
+static effect_script_result_e effect_opcode_update_all_particles(effect_record_t* record) {
     effect_work_record_t* work = record->work_head;
 
     gte_SetRotMatrix(&g_camera_matrix);
@@ -1889,7 +2386,7 @@ effect_script_result_e effect_opcode_update_all_particles(effect_record_t* recor
 /* EFFECT_OPCODE_SPAWN_EMITTER_PARTICLES (0x26)
  * Spawn this frame's particles of the emitter named by bits 10-13
  * of the 16-bit instruction header, at the record's frame counter. */
-effect_script_result_e effect_opcode_spawn_emitter_particles(effect_record_t* record) {
+static effect_script_result_e effect_opcode_spawn_emitter_particles(effect_record_t* record) {
     /* A 16-bit header cache preserves the address operands; a direct field read changes them. */
     u16 header;
 
@@ -1903,7 +2400,7 @@ effect_script_result_e effect_opcode_spawn_emitter_particles(effect_record_t* re
 /* EFFECT_OPCODE_INIT_PARTICLE_PHYSICS (0x27)
  * Take the gravity vector and the inertia threshold from the
  * effect file's particle-system section. */
-effect_script_result_e effect_opcode_init_particle_physics(effect_record_t* record) {
+static effect_script_result_e effect_opcode_init_particle_physics(effect_record_t* record) {
     effect_set_gravity(&g_effect_geometry_table->gravity);
     effect_set_inertia_threshold(g_effect_geometry_table->inertia_threshold);
     record->pc += 2;
@@ -1992,7 +2489,7 @@ static s32 select_sound_id(s32 channel) {
  * also drives the camera keyframes, and EFFECT_FLAG_TIMING_CURVE_CHILD sets the time scale. A
  * reflected hit instead starts the Reflect animation on a unit target and jumps to the child
  * timeline's end. */
-effect_script_result_e effect_opcode_step_child_timeline(effect_record_t* record) {
+static effect_script_result_e effect_opcode_step_child_timeline(effect_record_t* record) {
     map_background_gradient_colors_t colors;
     effect_context_t init;
     effect_record_timeline_t* timeline;
@@ -2596,7 +3093,7 @@ static void advance_parent_sound_track(
  * target is started, spawn_delay frames apart. Phase 2 runs from
  * phase1_duration + (target_count - 1) * spawn_delay + child_duration. The
  * camera tracks advance every frame. */
-effect_script_result_e effect_opcode_step_parent_timeline(effect_record_t* record) {
+static effect_script_result_e effect_opcode_step_parent_timeline(effect_record_t* record) {
     effect_record_timeline_t* timeline;
     s32 i;
     s16 child;
@@ -2685,7 +3182,7 @@ effect_script_result_e effect_opcode_step_parent_timeline(effect_record_t* recor
 
 /* EFFECT_OPCODE_RESET_CHILD_TIMELINE (0x2a)
  * Clear the child-timeline state that opcode 28 steps and select effect target 0. */
-effect_script_result_e effect_opcode_reset_child_timeline(effect_record_t* record) {
+static effect_script_result_e effect_opcode_reset_child_timeline(effect_record_t* record) {
     reset_child_timeline(record, 0);
     record->pc += 2;
     return EFFECT_SCRIPT_RESULT_CONTINUE;
@@ -2694,7 +3191,7 @@ effect_script_result_e effect_opcode_reset_child_timeline(effect_record_t* recor
 /* EFFECT_OPCODE_RESET_PARENT_TIMELINE (0x2b)
  * Clear the parent-timeline state (frame, spawn counters and
  * keyframe tracks) that opcode 29 steps. */
-effect_script_result_e effect_opcode_reset_parent_timeline(effect_record_t* record) {
+static effect_script_result_e effect_opcode_reset_parent_timeline(effect_record_t* record) {
     reset_parent_timeline(record);
     record->pc += 2;
     return EFFECT_SCRIPT_RESULT_CONTINUE;
@@ -2702,17 +3199,90 @@ effect_script_result_e effect_opcode_reset_parent_timeline(effect_record_t* reco
 
 /* EFFECT_OPCODE_NOP_2C (0x2c)
  * Nothing. */
-effect_script_result_e effect_opcode_nop_2c(effect_record_t* record) {
+static effect_script_result_e effect_opcode_nop_2c(effect_record_t* record) {
     record->pc += 2;
     return EFFECT_SCRIPT_RESULT_CONTINUE;
 }
 
 /* EFFECT_OPCODE_NOP_2D (0x2d)
  * Nothing. */
-effect_script_result_e effect_opcode_nop_2d(effect_record_t* record) {
+static effect_script_result_e effect_opcode_nop_2d(effect_record_t* record) {
     record->pc += 2;
     return EFFECT_SCRIPT_RESULT_CONTINUE;
 }
+
+/* Handlers by opcode; EFFECT_OPCODE_INVALID's handler also fills every slot after it. */
+// clang-format off
+static effect_script_result_e (*s_effect_opcode_handlers[120])(effect_record_t*) = {
+    [EFFECT_OPCODE_JUMP_AND_YIELD]                           = effect_opcode_jump_and_yield,
+    [EFFECT_OPCODE_JUMP]                                     = effect_opcode_jump,
+    [EFFECT_OPCODE_SPAWN_CHILD]                              = effect_opcode_spawn_child,
+    [EFFECT_OPCODE_FREE_CHILD]                               = effect_opcode_free_child,
+    [EFFECT_OPCODE_END]                                      = effect_opcode_end,
+    [EFFECT_OPCODE_STORE_HIGH_NIBBLE]                        = effect_opcode_store_high_nibble,
+    [EFFECT_OPCODE_REGISTER_NATIVE_CALLBACK]                 = effect_opcode_register_native_callback,
+    [EFFECT_OPCODE_CALL_NATIVE_CALLBACK]                     = effect_opcode_call_native_callback,
+    [EFFECT_OPCODE_SET_CAMERA_POSITION]                      = effect_opcode_set_camera_position,
+    [EFFECT_OPCODE_SAVE_CAMERA_POSITION]                     = effect_opcode_save_camera_position,
+    [EFFECT_OPCODE_RESTORE_CAMERA_POSITION]                  = effect_opcode_restore_camera_position,
+    [EFFECT_OPCODE_SET_CAMERA_ROTATION]                      = effect_opcode_set_camera_rotation,
+    [EFFECT_OPCODE_SAVE_CAMERA_ROTATION]                     = effect_opcode_save_camera_rotation,
+    [EFFECT_OPCODE_RESTORE_CAMERA_ROTATION]                  = effect_opcode_restore_camera_rotation,
+    [EFFECT_OPCODE_SET_CAMERA_ZOOM]                          = effect_opcode_set_camera_zoom,
+    [EFFECT_OPCODE_SAVE_CAMERA_ZOOM]                         = effect_opcode_save_camera_zoom,
+    [EFFECT_OPCODE_SET_SELECTED_COUNTER]                     = effect_opcode_set_selected_counter,
+    [EFFECT_OPCODE_JUMP_IF_COUNTER_EQUAL]                    = effect_opcode_jump_if_counter_equal,
+    [EFFECT_OPCODE_JUMP_IF_COUNTER_AT_LEAST]                 = effect_opcode_jump_if_counter_at_least,
+    [EFFECT_OPCODE_JUMP_IF_COUNTER_GREATER]                  = effect_opcode_jump_if_counter_greater,
+    [EFFECT_OPCODE_JUMP_IF_COUNTER_AT_MOST]                  = effect_opcode_jump_if_counter_at_most,
+    [EFFECT_OPCODE_JUMP_IF_COUNTER_LESS]                     = effect_opcode_jump_if_counter_less,
+    [EFFECT_OPCODE_JUMP_IF_PARTICLE_COUNT_EQUAL]             = effect_opcode_jump_if_particle_count_equal,
+    [EFFECT_OPCODE_JUMP_IF_PARTICLE_COUNT_GREATER]           = effect_opcode_jump_if_particle_count_greater,
+    [EFFECT_OPCODE_JUMP_IF_PARTICLE_COUNT_LESS]              = effect_opcode_jump_if_particle_count_less,
+    [EFFECT_OPCODE_JUMP_IF_CHILD_COUNT_EQUAL]                = effect_opcode_jump_if_child_count_equal,
+    [EFFECT_OPCODE_JUMP_IF_CHILD_ACTIVE]                     = effect_opcode_jump_if_child_active,
+    [EFFECT_OPCODE_JUMP_IF_CHILD_INACTIVE]                   = effect_opcode_jump_if_child_inactive,
+    [EFFECT_OPCODE_JUMP_IF_COUNTER_NOT_EQUAL]                = effect_opcode_jump_if_counter_not_equal,
+    [EFFECT_OPCODE_JUMP_AFTER_CHILD_TIMELINE_DURATION]       = effect_opcode_jump_after_child_timeline_duration,
+    [EFFECT_OPCODE_JUMP_AFTER_TOTAL_DURATION]                = effect_opcode_jump_after_total_duration,
+    [EFFECT_OPCODE_JUMP_IF_TARGET_COUNT_EQUAL]               = effect_opcode_jump_if_target_count_equal,
+    [EFFECT_OPCODE_INCREMENT_SELECTED_COUNTER]               = effect_opcode_increment_selected_counter,
+    [EFFECT_OPCODE_DECREMENT_SELECTED_COUNTER]               = effect_opcode_decrement_selected_counter,
+    [EFFECT_OPCODE_ADD_IMMEDIATE_TO_SELECTED_COUNTER]        = effect_opcode_add_immediate_to_selected_counter,
+    [EFFECT_OPCODE_SUBTRACT_IMMEDIATE_FROM_SELECTED_COUNTER] = effect_opcode_subtract_immediate_from_selected_counter,
+    [EFFECT_OPCODE_RESTORE_CAMERA_ZOOM]                      = effect_opcode_restore_camera_zoom,
+    [EFFECT_OPCODE_UPDATE_ALL_PARTICLES]                     = effect_opcode_update_all_particles,
+    [EFFECT_OPCODE_SPAWN_EMITTER_PARTICLES]                  = effect_opcode_spawn_emitter_particles,
+    [EFFECT_OPCODE_INIT_PARTICLE_PHYSICS]                    = effect_opcode_init_particle_physics,
+    [EFFECT_OPCODE_STEP_CHILD_TIMELINE]                      = effect_opcode_step_child_timeline,
+    [EFFECT_OPCODE_STEP_PARENT_TIMELINE]                     = effect_opcode_step_parent_timeline,
+    [EFFECT_OPCODE_RESET_CHILD_TIMELINE]                     = effect_opcode_reset_child_timeline,
+    [EFFECT_OPCODE_RESET_PARENT_TIMELINE]                    = effect_opcode_reset_parent_timeline,
+    [EFFECT_OPCODE_NOP_2C]                                   = effect_opcode_nop_2c,
+    [EFFECT_OPCODE_NOP_2D]                                   = effect_opcode_nop_2d,
+    [EFFECT_OPCODE_INVALID]                                  = effect_opcode_invalid,
+    /* 0x2f through 0x77 */
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid, effect_opcode_invalid,
+    effect_opcode_invalid,
+};
+// clang-format on
 
 /* Run record `index`'s script from its pc, one opcode handler after another,
  * until a handler returns YIELD or ABORT. This runner returns 1 on YIELD
@@ -2724,7 +3294,7 @@ static s32 run_script_instance(s16 index) {
 
     rec = &g_effect_state_records[index];
     for (;;) {
-        result = g_effect_script_instructions[get_current_script_header(rec) & EFFECT_SCRIPT_OPCODE_MASK](rec);
+        result = s_effect_opcode_handlers[get_current_script_header(rec) & EFFECT_SCRIPT_OPCODE_MASK](rec);
         if (result == EFFECT_SCRIPT_RESULT_ABORT) {
             return 0;
         }

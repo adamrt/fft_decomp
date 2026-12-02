@@ -272,7 +272,7 @@ and mark code that a cleanup must not "fix". Details live in the named file.
   it has no caller.
 - Formation menu states `FORMATION_MENU_ABILITY_ENTER_SPRITE_SLIDE` (22) and
   `FORMATION_MENU_ITEM_ENTER_NO_SLIDE` (23) have entries in
-  `g_formation_menu_handlers` and code paths, and no code stores them,
+  `s_formation_menu_handlers` and code paths, and no code stores them,
   so `formation_sprite_update_slide` never runs. `g_menu_input_mode`
   `MENU_INPUT_BLOCKED` (1) is tested in four places and never stored.
 - `command_wait_thread` stores -2 over the
@@ -1115,7 +1115,7 @@ bindings. Distinct entrypoints and genuinely different implementations remain.
   `MAP_CLUT(MAP_CLUT_ROW_SPRITES, 7)`, the status bubble CLUT.
 - The effect interpreter indexes fixed tables with wider fields and no check:
   the opcode is masked to nine bits over the 120 entries of
-  `g_effect_script_instructions` (0x2e-0x77 all run `effect_opcode_invalid`,
+  `s_effect_opcode_handlers` (0x2e-0x77 all run `effect_opcode_invalid`,
   which reports an error without returning a result: `run_script_instance`
   narrows the leftover `$v0` to `s16` and tests it while the script position
   stays unchanged);

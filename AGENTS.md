@@ -27,10 +27,14 @@ preserving every original byte.
   `build/`. Never commit game assets (graphics, sound, movies, text and script
   dumps) or text copied from outside references (wikis, guides, SDK sources).
   Data tables recovered while decompiling belong in source; write a table as
-  the rule that produces it when one reproduces every byte. A table outside
-  its unit's one data block (BATTLE pools some tables with other files')
-  stays an address label. A zero-filled
-  buffer the original kept in `.data` needs an explicit `= {0}`.
+  the rule that produces it when one reproduces every byte. A table goes into
+  C with the object that holds it: the file whose data block it sits in, or,
+  for a run of tables between other objects' data, a data-only table unit
+  covering that run. A table stays an address label only when its run cannot
+  be expressed yet (it holds assets or bytecode that stay out of C, or its
+  labels are wrong) or when it would have to move into a file whose data it
+  does not adjoin. A zero-filled buffer the original kept in `.data` needs an
+  explicit `= {0}`.
 - Stage explicit paths and inspect the staged diff. Preserve pushed history;
   make coherent commits with short subject lines when the user authorizes them.
 

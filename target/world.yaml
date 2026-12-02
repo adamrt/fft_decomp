@@ -78,7 +78,7 @@ units:
   - {name: menu_window_threads, source: src/lib/menu/menu_window_threads.c}
   - {name: thread_state, source: src/world/event/input.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, bss: [{addr: 0x801c0528, size: 24, hash: 9d908ecfb6b256de}]}
   - {name: menu_panel_backdrops, source: src/lib/menu/unit_view/backdrops.c, data: [{addr: 0x8018aa68, size: 32, hash: 66687aadf862bd77}], bss: [{addr: 0x801c0030, size: 1264, hash: e448b18d634ce66c}]}
-  - {name: formation_screen, source: src/world/formation/screen.c, profile: gcc-2.6.3_O1_aspsx-2.34, data: [{addr: 0x8018bb50, size: 1408, hash: d277279fc1b0c76a}, {addr: 0x8018c0d0, size: 8, hash: e2d93ece070c6ba5}], bss: [{addr: 0x8018bad4, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: formation_screen, source: src/world/formation/screen.c, profile: gcc-2.6.3_O1_aspsx-2.34, data: [{addr: 0x8018baec, size: 100, hash: ccc040424c737f47}, {addr: 0x8018bb50, size: 1408, hash: d277279fc1b0c76a}, {addr: 0x8018c0d0, size: 8, hash: e2d93ece070c6ba5}], bss: [{addr: 0x8018bad4, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: banner_toggles, source: src/lib/menu/unit_view/banner_toggles.c, profile: gcc-2.6.3_O1_aspsx-2.34}
   - {name: panel_toggles, source: src/world/formation/panel_control.c, profile: gcc-2.6.3_O1_aspsx-2.34}
   - {name: formation_grid, source: src/world/formation/grid.c, profile: gcc-2.6.3_O1_aspsx-2.34, data: [{addr: 0x8018c704, size: 60, hash: c095164e74c2ecf1}, {addr: 0x8018c740, size: 4, hash: c379451c75a2813d}, {addr: 0x8018c744, size: 12, hash: 1d20c89ea5a44018}, {addr: 0x8018c750, size: 12, hash: 5861b9bcdd5acbd6}, {addr: 0x8018c75c, size: 12, hash: 2ff0fd78112d9482}, {addr: 0x8018c768, size: 20, hash: ba872646a4176ce7}, {addr: 0x8018c77c, size: 20, hash: 135cdf93c7edfc76}], bss: [{addr: 0x801c8338, size: 4, hash: df3f619804a92fdb}, {addr: 0x801c833c, size: 1, hash: 6e340b9cffb37a98}]}
@@ -1605,7 +1605,7 @@ data:
   - {addr: 0x8018bae8, name: g_formation_order_open}
   - {addr: 0x8018bae9, name: g_formation_saved_banner_enabled}
   - {addr: 0x8018baea, name: g_formation_screen_running}
-  - {addr: 0x8018baec, name: g_formation_menu_handlers}
+  - {addr: 0x8018baec, name: s_formation_menu_handlers}
   - {addr: 0x8018bb50, name: s_status_label_image}
   - {addr: 0x8018c0d0, name: s_status_label_rect}
   - {addr: 0x8018c0d8, name: g_formation_triangle_menu}
