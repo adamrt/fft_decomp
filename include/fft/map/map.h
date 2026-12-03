@@ -215,6 +215,8 @@ typedef enum map_surface_type {
     MAP_SURFACE_CROSS_SECTION = 0x3f
 } map_surface_type_e;
 
+enum { MAP_SURFACE_TYPE_COUNT = 64 }; /* the six bits of map_tile_surface_t.type */
+
 typedef struct map_tile_surface {
     u8 type : 6;       /* map_surface_type_e */
     u8 depth_bias : 1; /* camera depth offset 5 instead of 1 for the cursor, units and shadows on this tile */
@@ -253,8 +255,9 @@ typedef struct map_tile_flags {
     u8 blocked : 1;
     u8 untargetable : 1;
     u8 shading : 2;
-    /* Values 0-5 in the terrain files; copied to the unread trajectory obstacle result. */
-    u8 _unread_00 : 3;
+    /* Values 0-5 in the terrain files; map_get_tile_value returns it and a projectile
+     * trace keeps the blocking tile's in g_projectile_obstacle_tile_bits. */
+    u8 _unknown_00 : 3;
     u8 cannot_stop : 1; /* set by no terrain file */
 } map_tile_flags_t;
 
@@ -373,7 +376,8 @@ typedef enum terrain_cost_table {
     TERRAIN_COST_TABLE_FLOAT = 2,        /* every surface costs 1 */
     TERRAIN_COST_TABLE_WATER = 3,        /* Move in Water and Walk on Water */
     TERRAIN_COST_TABLE_UNDERWATER = 4,
-    TERRAIN_COST_TABLE_LAVA = 5
+    TERRAIN_COST_TABLE_LAVA = 5,
+    TERRAIN_COST_TABLE_COUNT = 6
 } terrain_cost_table_e;
 
 /* Costs in those rows that are not a number of Move points. */
@@ -383,10 +387,10 @@ enum {
 };
 
 /* Two bytes per map_surface_type_e; all 64 pairs are 25, 25. */
-extern u8 g_terrain_tile_info_pairs[64][2];
-extern u8 g_terrain_geomancy_abilities[64];
-extern u8 g_terrain_status_flags[64];
-extern u8 g_terrain_movement_cost_tables[6][64]; /* one row per terrain_cost_table_e */
+extern u8 g_terrain_tile_info_pairs[MAP_SURFACE_TYPE_COUNT][2];
+extern u8 g_terrain_elemental_abilities[MAP_SURFACE_TYPE_COUNT];
+extern u8 g_terrain_status_flags[MAP_SURFACE_TYPE_COUNT];
+extern u8 g_terrain_movement_cost_tables[TERRAIN_COST_TABLE_COUNT][MAP_SURFACE_TYPE_COUNT];
 
 /* selected tile */
 /* Provisional 0xa-byte selected-tile record, filled by
@@ -486,6 +490,13 @@ typedef enum map_load_command {
 
 /* Other returns are the GNS phase: 0 idle, 1 loading resources, 15 starting. */
 enum { MAP_LOAD_RESULT_HELD = 0x9b };
+
+/* The step map_update_init_sequence and map_update_deployment_init_sequence return when done. */
+enum { MAP_INIT_STEP_DONE = 13 };
+
+/* The four random-battle music tracks map initialization picks from. */
+extern u8 g_map_random_battle_music_tracks[4];
+extern s32 g_map_deep_dungeon_load_in_progress;
 
 s32 map_update_load(s32 map_id, map_load_command_e command);
 s32 map_start_load(void);

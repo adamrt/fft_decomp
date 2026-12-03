@@ -55,12 +55,12 @@ struct map_unit {
     u8 _padding_016[2]; /* aligns real */
     VECTOR real;        /* 0x018; world coordinates in 20.12 */
     /* Per-frame real-coordinate velocity; the jump-start distortion animation
-     * (distortion_jump_takeoff) copies all four 32-bit values as one block. */
+     * (distortion_jump_start) copies all four 32-bit values as one block. */
     VECTOR velocity; /* 0x028 */
     /* Movement interpolation speed, stored and passed as a signed 32-bit value. */
-    s32 walk_speed;       /* 0x038 */
-    s32 step_speed;       /* 0x03c; interpolation speed of the current step; 0x2000 when a move/climb starts, raised by
-                             jump gravity */
+    s32 walk_speed; /* 0x038 */
+    s32 step_speed; /* 0x03c; interpolation speed of the current step; MAP_UNIT_MOVE_SPEED_NORMAL when a move/climb
+                       starts, raised by jump gravity */
     SVECTOR world_coords; /* 0x040; integer world coordinates: x, height, map depth */
     u8 _unused_048[8];
     /* The sprite is drawn at world_coords + event_offset + seq_offset
@@ -120,10 +120,10 @@ struct map_unit {
     battle_unit_t* battle_unit;            /* 0x134; null for an event ghost */
     u16 used_ability_id;                   /* 0x138 */
     u8 used_item_or_weapon_id;             /* 0x13a; the item the weapon and effect blocks draw */
-    u8 equipped_weapon_type;               /* 0x13b; its item type, or 0x15 thrown: the frame set of the weapon SHP */
+    u8 equipped_weapon_type;               /* 0x13b; item_type_e or MAP_UNIT_WEAPON_TYPE_THROWN */
     u8 turn_action_flags;                  /* 0x13c; |= 1 moved, |= 2 acted this turn */
     u8 team_flags;                         /* 0x13d */
-    u8 fade_out_phase;                     /* 0x13e; 0 none, 1 flash, 2 darken, 3 removed */
+    u8 fade_out_phase;                     /* 0x13e; unit_fade_out_phase_e */
     u8 horizontal_flip_flag;               /* 0x13f; SPRITE_DISPLAY_HORIZONTAL_FLIP or 0: the event MirrorSprite */
     u32 status_flags_1_4;                  /* 0x140; unit_status_flags_1_4_e */
     u32 status_flags_5_6;                  /* 0x144; unit_status_flags_5_6_e */
@@ -136,9 +136,8 @@ struct map_unit {
     unit_command_state_t command_state;    /* 0x158..0x16f */
     s32 sp2_ability_id;                    /* 0x170: ability whose SP2 file sprite_request_sp2_read loads */
     target_panels_e ability_preview_phase; /* 0x174 */
-    /* 0x178; target_set_area_for_action result stored by
-     * enter_ability_preview: 0/1 preview, 2 stop, -1 back to the menu. */
-    s32 target_select_result;
+    /* 0x178; target_set_area_for_action result stored by enter_ability_preview. */
+    target_area_e target_select_result;
     action_preparation_e attack_phase_state; /* 0x17c */
     s32 pending_attack_result;               /* 0x180: attack result code; -1 signals death */
     /* Death-by-dismount destination (map unit record 0x184/0x186/
@@ -202,6 +201,10 @@ struct map_unit {
 };
 typedef char map_unit_size_must_be_1084[(sizeof(map_unit_t) == 1084) ? 1 : -1];
 
+/* map_unit_t.equipped_weapon_type, the frame set of the weapon SHP, for a thrown weapon,
+ * any Throw ability and Throw Stone; the other sets follow the item types. */
+enum { MAP_UNIT_WEAPON_TYPE_THROWN = 21 };
+
 /* map_unit_t.fade_out_phase: the fade-out removal's progress. */
 typedef enum unit_fade_out_phase {
     UNIT_FADE_OUT_NONE = 0,
@@ -216,6 +219,12 @@ typedef enum unit_mount_state {
     UNIT_MOUNT_STATE_RIDER = 1,
     UNIT_MOUNT_STATE_MOUNT = 2
 } unit_mount_state_e;
+
+/* World units a rider sits above its mount. */
+enum { MAP_UNIT_RIDER_HEIGHT = 10 };
+
+/* The walk_speed of an ordinary move and the step_speed each move or climb starts at. */
+enum { MAP_UNIT_MOVE_SPEED_NORMAL = 2 * ONE };
 
 /* Renderer-side map unit status mirror. These packed masks do not use the
  * canonical status_id_e byte order. */
@@ -290,10 +299,13 @@ typedef struct map_unit_slot {
 } map_unit_slot_t;
 typedef char map_unit_slot_size_must_be_1088[(sizeof(map_unit_slot_t) == 1088) ? 1 : -1];
 
+/* No map unit; a unit graphics load requesting it takes the first free slot. */
+enum { MAP_UNIT_ID_NONE = 0xff };
+
 /* The live units, chained through map_unit_t.previous. */
 extern map_unit_t* g_map_unit_list_head;
 extern map_unit_slot_t g_map_unit_slots[MAP_UNIT_SLOT_COUNT];
-extern s32 g_unit_source_map_unit_id; /* the acting unit, which map_unit_get_source finds; 0xff for none */
+extern s32 g_unit_source_map_unit_id; /* the acting unit, which map_unit_get_source finds, or MAP_UNIT_ID_NONE */
 extern s32 g_unit_casting_map_unit_id;
 
 map_unit_t* map_unit_get(u16 map_unit_id);
@@ -349,7 +361,14 @@ typedef enum unit_facing {
     UNIT_FACING_SOUTH_EAST = 0xe00
 } unit_facing_e;
 
-enum { UNIT_FACING_QUARTER_TURN = 0x400, UNIT_FACING_MASK = 0x0fff };
+/* UNIT_FACING_QUADRANT_MASK keeps the quarter-turn bits of a facing; a sixteenth
+ * turn is one step of the sixteen sprite directions. */
+enum {
+    UNIT_FACING_QUARTER_TURN = 0x400,
+    UNIT_FACING_SIXTEENTH_TURN = 0x100,
+    UNIT_FACING_MASK = 0x0fff,
+    UNIT_FACING_QUADRANT_MASK = 0x0c00
+};
 
 /* Facing values shifted to position bit 8 for the evasion comparisons. */
 enum {
@@ -363,7 +382,7 @@ void map_unit_facing_turn_to_target(map_unit_t* unit, map_unit_t* target);
 s16 map_unit_get_facing_quadrant(u32 map_unit_id);
 s16 map_unit_get_camera_facing_quadrant_by_battle_unit_id(u32 battle_unit_id);
 s32 map_unit_get_facing_sixteenth(u32 map_unit_id);
-s32 map_unit_set_facing_sixteenth(u32 map_unit_id, s32 facing_nibble);
+s32 map_unit_set_facing_sixteenth(u32 map_unit_id, s32 facing_sixteenth);
 void map_unit_facing_snap_to_quadrants(void);
 void map_unit_facing_draw_wait_direction(void);
 void map_unit_set_event_facing(s32 map_unit_id, s32 facing);

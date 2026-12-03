@@ -198,7 +198,7 @@ map_unit_t* map_unit_find_overlapping_at_tile(map_unit_t* self, s32 x, s32 y, s3
     return 0;
 }
 
-/* The runtime (display) record whose map_unit_id matches the requested ID, or 0. */
+/* The map unit record whose map_unit_id matches the requested ID, or 0. */
 map_unit_t* map_unit_get(u16 map_unit_id) {
     map_unit_t* unit = g_map_unit_list_head;
 
@@ -211,7 +211,7 @@ map_unit_t* map_unit_get(u16 map_unit_id) {
     return 0;
 }
 
-/* The runtime (display) record whose battle stats occupy unit slot battle_unit_id, or 0. */
+/* The map unit record whose battle unit occupies slot battle_unit_id, or 0. */
 map_unit_t* map_unit_get_by_battle_unit_id(u16 battle_unit_id) {
     map_unit_t* unit = g_map_unit_list_head;
 

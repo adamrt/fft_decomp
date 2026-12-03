@@ -22,11 +22,9 @@ extern u8 g_move_step_current_edge_height;
 extern u8 g_move_step_destination_edge_height;
 extern s16 g_move_step_target_world_y;
 
-/* move_step_phase_e by step direction: the phase each kind of step enters. */
-
 /* The two map tiles of the step in progress, refreshed by get_step_tiles
  * from the unit's movement value. Step starters receive the tile pointers; the geometry readers use the
- * tile fields (height at 0x02, depth_half_height at 0x03, slope_type, flags). */
+ * tile fields (height, depth_half_height, slope_type, flags). */
 extern map_tile_t* g_move_step_current_tile;
 extern map_tile_t* g_move_step_destination_tile;
 
@@ -36,7 +34,10 @@ extern map_unit_t* g_move_step_tile_occupant;
 extern unit_height_data_t g_move_step_tile_occupant_height;
 static s32 s_move_displacement_direction;
 
-static u8 s_move_step_float_to_center_phases[4] = { 0x2c, 0x30, 0x34, 0x38 };
+/* move_step_phase_e by travel direction (move_direction_e, from get_step_direction): the phase each kind of
+ * step enters. */
+static u8 s_float_to_center_phases[4] = { MOVE_STEP_PHASE_FLOAT_TO_CENTER_SOUTH, MOVE_STEP_PHASE_FLOAT_TO_CENTER_EAST,
+    MOVE_STEP_PHASE_FLOAT_TO_CENTER_NORTH, MOVE_STEP_PHASE_FLOAT_TO_CENTER_WEST };
 static u8 s_walk_to_center_phases[4] = { MOVE_STEP_PHASE_WALK_TO_CENTER_SOUTH, MOVE_STEP_PHASE_WALK_TO_CENTER_EAST,
     MOVE_STEP_PHASE_WALK_TO_CENTER_NORTH, MOVE_STEP_PHASE_WALK_TO_CENTER_WEST };
 
@@ -55,7 +56,7 @@ static u8 s_jump_landing_phases[4] = { MOVE_STEP_PHASE_JUMP_LANDING_SOUTH, MOVE_
  * When the position's other layer is not blocked and its surface is higher, the
  * result is twice the gap between that layer's underside (its height less its
  * ceiling depth) and a point 3 levels above this tile's surface. Otherwise it is
- * 0x40. */
+ * 64. */
 static s32 get_tile_headroom(s32 x, s32 y, u32 layer) {
     map_tile_t* from = map_get_tile(x, y, layer);
     map_tile_t* to = map_get_tile(x, y, layer ^ 1);
@@ -71,18 +72,18 @@ static s32 get_tile_headroom(s32 x, s32 y, u32 layer) {
             return (to->height - (to->ceiling_depth_and_marks.ceiling_depth) - limit) * 2;
         }
     }
-    return 0x40;
+    return 64;
 }
 
 enum {
-    MOVE_STEP_HEIGHT_SCALE = 6 /* world units per half height unit; world y grows downward */
+    MOVE_STEP_HEIGHT_SCALE = MAP_HEIGHT_STEP / 2 /* world units per half height unit; world y grows downward */
 };
 
 /*
  * Clamp a world height (world_coords.vy) to a band above one tile. World y
  * grows downward, so the smaller bound is the higher one: `lo` is the tile
  * surface raised by the clearance of get_tile_headroom,
- * and `hi` is the surface raised by 0x30 world units (8 half heights). When the
+ * and `hi` is the surface raised by 48 world units (8 half heights). When the
  * band is empty the result is `lo`.
  */
 static s32 clamp_height_to_headroom(s32 value, s32 x, s32 y, u32 layer) {
@@ -98,7 +99,7 @@ static s32 clamp_height_to_headroom(s32 value, s32 x, s32 y, u32 layer) {
     if (value < lo) {
         return lo;
     }
-    hi = (-height * MOVE_STEP_HEIGHT_SCALE) - 0x30;
+    hi = (-height * MOVE_STEP_HEIGHT_SCALE) - 48;
     if (value >= hi) {
         if (hi < lo) {
             return lo;
@@ -108,7 +109,8 @@ static s32 clamp_height_to_headroom(s32 value, s32 x, s32 y, u32 layer) {
     return value;
 }
 
-enum { MOVE_STEP_HALF_WIDTH = MAP_TILE_SIZE / 2, MOVE_STEP_NEAR_EDGE = -7, MOVE_STEP_FAR_EDGE = 35 };
+/* How far inside a tile edge the edge stages stop (exit edge) and a jump's horizontal motion stops (entry edge). */
+enum { TILE_EDGE_MARGIN = 7 };
 
 /*
  * Build the per-frame velocity for a run of identical movement steps: walk
@@ -118,9 +120,8 @@ enum { MOVE_STEP_HALF_WIDTH = MAP_TILE_SIZE / 2, MOVE_STEP_NEAR_EDGE = -7, MOVE_
  * set_fly_to_center_velocity is the
  * same walk with the target tile's own surface height on the path's last step.
  *
- * The end point stops 7 world units short of the near edge of the run's last
- * tile (MOVE_STEP_NEAR_EDGE when x or y grows, MOVE_STEP_FAR_EDGE, a tile plus 7,
- * when it shrinks), on the center line of the other axis.
+ * The end point stops TILE_EDGE_MARGIN world units short of the near edge of the
+ * run's last tile, on the center line of the other axis.
  *
  * The step code is copied to a 16-bit value before the switch: read through the
  * byte again, cse reuses the direction test's load and the reload is lost.
@@ -157,23 +158,23 @@ static void set_fly_to_edge_velocity(map_unit_t* unit, const move_path_t* path, 
         switch (code >> 6) {
         case MOVE_STEP_DIRECTION_EAST:
             x += (code & 3) + 1;
-            end_x = (x * MAP_TILE_SIZE) + MOVE_STEP_NEAR_EDGE;
-            end_world_z = (y * MAP_TILE_SIZE) + MOVE_STEP_HALF_WIDTH;
+            end_x = (x * MAP_TILE_SIZE) - TILE_EDGE_MARGIN;
+            end_world_z = (y * MAP_TILE_SIZE) + (MAP_TILE_SIZE / 2);
             break;
         case MOVE_STEP_DIRECTION_WEST:
             x -= (code & 3) + 1;
-            end_x = (x * MAP_TILE_SIZE) + MOVE_STEP_FAR_EDGE;
-            end_world_z = (y * MAP_TILE_SIZE) + MOVE_STEP_HALF_WIDTH;
+            end_x = (x * MAP_TILE_SIZE) + (MAP_TILE_SIZE + TILE_EDGE_MARGIN);
+            end_world_z = (y * MAP_TILE_SIZE) + (MAP_TILE_SIZE / 2);
             break;
         case MOVE_STEP_DIRECTION_SOUTH:
             y -= (code & 3) + 1;
-            end_x = (x * MAP_TILE_SIZE) + MOVE_STEP_HALF_WIDTH;
-            end_world_z = (y * MAP_TILE_SIZE) + MOVE_STEP_FAR_EDGE;
+            end_x = (x * MAP_TILE_SIZE) + (MAP_TILE_SIZE / 2);
+            end_world_z = (y * MAP_TILE_SIZE) + (MAP_TILE_SIZE + TILE_EDGE_MARGIN);
             break;
         case MOVE_STEP_DIRECTION_NORTH:
             y += (code & 3) + 1;
-            end_x = (x * MAP_TILE_SIZE) + MOVE_STEP_HALF_WIDTH;
-            end_world_z = (y * MAP_TILE_SIZE) + MOVE_STEP_NEAR_EDGE;
+            end_x = (x * MAP_TILE_SIZE) + (MAP_TILE_SIZE / 2);
+            end_world_z = (y * MAP_TILE_SIZE) - TILE_EDGE_MARGIN;
             break;
         }
         end_height = clamp_height_to_headroom(start_height, x, y, current->higher);
@@ -236,21 +237,21 @@ static void set_fly_to_center_velocity(map_unit_t* unit, const move_path_t* path
         case MOVE_STEP_DIRECTION_EAST:
             x += (code & 3) + 1;
             end_x = (x * MAP_TILE_SIZE) + MAP_TILE_SIZE;
-            end_world_z = (y * MAP_TILE_SIZE) + MOVE_STEP_HALF_WIDTH;
+            end_world_z = (y * MAP_TILE_SIZE) + (MAP_TILE_SIZE / 2);
             break;
         case MOVE_STEP_DIRECTION_WEST:
             x -= (code & 3) + 1;
             end_x = x * MAP_TILE_SIZE;
-            end_world_z = (y * MAP_TILE_SIZE) + MOVE_STEP_HALF_WIDTH;
+            end_world_z = (y * MAP_TILE_SIZE) + (MAP_TILE_SIZE / 2);
             break;
         case MOVE_STEP_DIRECTION_SOUTH:
             y -= (code & 3) + 1;
-            end_x = (x * MAP_TILE_SIZE) + MOVE_STEP_HALF_WIDTH;
+            end_x = (x * MAP_TILE_SIZE) + (MAP_TILE_SIZE / 2);
             end_world_z = y * MAP_TILE_SIZE;
             break;
         case MOVE_STEP_DIRECTION_NORTH:
             y += (code & 3) + 1;
-            end_x = (x * MAP_TILE_SIZE) + MOVE_STEP_HALF_WIDTH;
+            end_x = (x * MAP_TILE_SIZE) + (MAP_TILE_SIZE / 2);
             end_world_z = (y * MAP_TILE_SIZE) + MAP_TILE_SIZE;
             break;
         }
@@ -763,11 +764,11 @@ static void start_jump_up(map_unit_t* unit, const map_tile_t* from, const map_ti
     }
     /* Grouping each constant with the gravity term keeps the target's order
      * (scale, then multiply by gravity); the flat spelling scales gravity first. */
-    speed
-        = SquareRoot12((height - -unit->world_coords.vy / 6 + (step->length + 1) * 2) * (6 * g_move_jump_gravity) * 2);
+    speed = SquareRoot12((height - -unit->world_coords.vy / MOVE_STEP_HEIGHT_SCALE + (step->length + 1) * 2)
+        * (MOVE_STEP_HEIGHT_SCALE * g_move_jump_gravity) * 2);
     time = speed / g_move_jump_gravity;
     unit->velocity.vy = -speed;
-    time += SquareRoot12((step->length + 1) * (12 * g_move_jump_gravity) * 2) / g_move_jump_gravity;
+    time += SquareRoot12((step->length + 1) * (MAP_HEIGHT_STEP * g_move_jump_gravity) * 2) / g_move_jump_gravity;
     switch (step->direction) {
     case MOVE_STEP_DIRECTION_EAST:
         unit->step_phase = MOVE_STEP_PHASE_JUMP_START_EAST;
@@ -833,7 +834,7 @@ static void start_hop_up(map_unit_t* unit, const map_tile_t* from, const map_til
     } else {
         height = to->height * 2 + to->depth_half_height.half_height * unit->destination_edge_scale;
     }
-    rise_height = (height - -unit->world_coords.vy / 6) * 6 + 1;
+    rise_height = (height - -unit->world_coords.vy / MOVE_STEP_HEIGHT_SCALE) * MOVE_STEP_HEIGHT_SCALE + 1;
     rise = SquareRoot12(rise_height * g_move_jump_gravity * 2);
     unit->velocity.vy = -rise;
     frames = rise / g_move_jump_gravity;
@@ -884,7 +885,7 @@ static void start_hop_up(map_unit_t* unit, const map_tile_t* from, const map_til
     unit->movement.destination_layer = step->higher;
 }
 
-/* Start a unit's climb jump from its current tile onto the higher tile `to`.
+/* Start a floating unit's jump (the FLOAT_JUMP phases) from its current tile onto the higher tile `to`.
  *
  * The rise velocity is sqrt(2 * gravity * height) for the height difference in
  * half-height steps (6 world units each) plus two half-steps per tile of jump
@@ -909,15 +910,15 @@ static void start_float_jump(map_unit_t* unit, const map_tile_t* from, const map
 
     step = &unit->current_path_step;
     height = to->height * 2 + to->depth_half_height.half_height * unit->destination_edge_scale + 2;
-    height -= -unit->world_coords.vy / 6;
+    height -= -unit->world_coords.vy / MOVE_STEP_HEIGHT_SCALE;
     current_step = unit->current_path_step;
     height += (current_step.length + 1) * 2;
-    rise_height = height * 6;
+    rise_height = height * MOVE_STEP_HEIGHT_SCALE;
     rise = SquareRoot12(rise_height * g_move_jump_gravity * 2);
     frames = rise / g_move_jump_gravity;
     unit->velocity.vy = -rise;
     current_step = unit->current_path_step;
-    apex = (current_step.length + 1) * 12;
+    apex = (current_step.length + 1) * MAP_HEIGHT_STEP;
     frames += SquareRoot12(apex * g_move_jump_gravity * 2) / g_move_jump_gravity;
     /* The byte copy prevents a wider direction load. */
     current_step = unit->current_path_step;
@@ -971,7 +972,7 @@ static void start_float_jump(map_unit_t* unit, const map_tile_t* from, const map
  *   snaps onto it and the horizontal delta is rebuilt for the slope (the climb
  *   stages first raise step_speed by g_move_jump_gravity, up to 0x7fff).
  *   Above the ground it snaps when less than 6 units up, otherwise it gains
- *   gravity; 0x2a units or more above the ground (the destination's ground in
+ *   gravity; 42 units or more above the ground (the destination's ground in
  *   the to-center stages) turns the step into a jump, with the fall animation
  *   outside action execution.
  * - jump ascent and descent, float jump: gravity, stopping at the ground while
@@ -1036,7 +1037,10 @@ static void apply_velocity(map_unit_t* unit) {
     ground_height = map_unit_calculate_height_from_world_coords(unit);
     destination_height = map_unit_calculate_height_from_move_destination(unit);
 
-    /* Vertical motion for the current stage; heights are negative upward. */
+    /* Vertical motion for the current stage; heights are negative upward. A unit within 6 world units
+     * (half a height step) above the ground snaps onto it; one 42 or more above it (the destination's
+     * ground once past the edge) starts falling in a jump phase. The fall always takes the NORTH
+     * phase: the jump handlers read the direction from the path step, never from the phase. */
     switch (unit->step_phase) {
     case MOVE_STEP_PHASE_WALK_TO_EDGE_SOUTH:
     case MOVE_STEP_PHASE_WALK_TO_EDGE_EAST:
@@ -1054,7 +1058,7 @@ static void apply_velocity(map_unit_t* unit) {
             } else if (unit->velocity.vy <= 0x7FFF) {
                 unit->velocity.vy += g_move_jump_gravity;
             }
-            if (-unit->real.vy / ONE >= -ground_height + 0x2A) {
+            if (-unit->real.vy / ONE >= -ground_height + 42) {
                 unit->step_phase = MOVE_STEP_PHASE_JUMP_ASCENT_NORTH;
                 if (g_battle_state != BATTLE_STATE_ACTION_EXECUTE) {
                     animation_request(ANIMATION_FALL, unit->facing, unit);
@@ -1082,7 +1086,7 @@ static void apply_velocity(map_unit_t* unit) {
             } else if (unit->velocity.vy <= 0x7FFF) {
                 unit->velocity.vy += g_move_jump_gravity;
             }
-            if (-unit->real.vy / ONE >= -ground_height + 0x2A) {
+            if (-unit->real.vy / ONE >= -ground_height + 42) {
                 unit->step_phase = MOVE_STEP_PHASE_JUMP_ASCENT_NORTH;
                 if (g_battle_state != BATTLE_STATE_ACTION_EXECUTE) {
                     animation_request(ANIMATION_FALL, unit->facing, unit);
@@ -1108,7 +1112,7 @@ static void apply_velocity(map_unit_t* unit) {
             } else if (unit->velocity.vy <= 0x7FFF) {
                 unit->velocity.vy += g_move_jump_gravity;
             }
-            if (-unit->real.vy / ONE >= -destination_height + 0x2A) {
+            if (-unit->real.vy / ONE >= -destination_height + 42) {
                 unit->step_phase = MOVE_STEP_PHASE_JUMP_DESCENT_NORTH;
                 if (g_battle_state != BATTLE_STATE_ACTION_EXECUTE) {
                     animation_request(ANIMATION_FALL, unit->facing, unit);
@@ -1137,7 +1141,7 @@ static void apply_velocity(map_unit_t* unit) {
             } else if (unit->velocity.vy <= 0x7FFF) {
                 unit->velocity.vy += g_move_jump_gravity;
             }
-            if (-unit->real.vy / ONE >= -destination_height + 0x2A) {
+            if (-unit->real.vy / ONE >= -destination_height + 42) {
                 unit->step_phase = MOVE_STEP_PHASE_JUMP_DESCENT_NORTH;
                 if (g_battle_state != BATTLE_STATE_ACTION_EXECUTE) {
                     animation_request(ANIMATION_FALL, unit->facing, unit);
@@ -1237,14 +1241,14 @@ static void apply_velocity(map_unit_t* unit) {
     }
 
     map_unit_set_world_coords_from_real_coords(unit);
-    /* A mount carries its rider 10 world units higher (0xA000 in Q12). */
+    /* A mount carries its rider. */
     if (unit->mount_state == UNIT_MOUNT_STATE_MOUNT) {
         rider = map_unit_get(unit->mount_partner_map_unit_id);
         if (rider != 0) {
             rider->world_coords = unit->world_coords;
-            rider->world_coords.vy -= 10;
+            rider->world_coords.vy -= MAP_UNIT_RIDER_HEIGHT;
             rider->real = unit->real;
-            rider->real.vy -= 0xA000;
+            rider->real.vy -= MAP_UNIT_RIDER_HEIGHT * ONE;
         }
     }
 }
@@ -1487,7 +1491,7 @@ static void mount_onto_pending(map_unit_t* unit) {
 }
 
 /* Place a unit that shares a tile with a mover delta world units from the point
- * (x, y) along g_move_displacement_direction, at the ground height there,
+ * (x, y) along s_move_displacement_direction, at the ground height there,
  * and mark its shadow for redrawing.
  *
  * y is the map depth axis (world_coords.vz). Dead, crystal, treasure and jumping units
@@ -1536,8 +1540,8 @@ static void displace_unit_in_direction(map_unit_t* unit, s32 x, s32 y, s32 delta
  * where d is how far the mover is past its tile center in `direction` (at most
  * 7), so the push fades out as the mover leaves. The push direction is
  * whatever displace_destination_tile_unit last left in
- * g_move_displacement_direction. Nothing is pushed while the mover's
- * step before last was onto a unit (the step's mount bit). The case order and
+ * s_move_displacement_direction. Nothing is pushed while the step before the
+ * one in progress ended on a unit (the step's mount bit). The case order and
  * per-case center temporaries reproduce the target's cross-jumped tails. */
 static void displace_overlapping_unit(map_unit_t* unit, s32 direction) {
     map_unit_t* other = map_unit_find_overlapping_at_tile(unit, unit->map_x, unit->map_y, unit->map_layer);
@@ -1585,7 +1589,7 @@ static void displace_overlapping_unit(map_unit_t* unit, s32 direction) {
 /* Pushes a unit sharing the mover's destination tile aside, mirroring
  * displace_overlapping_unit but keyed on the pending step's
  * destination tile instead of the unit's current map square. The trailing
- * loop picks the push direction in g_move_displacement_direction: the
+ * loop picks the push direction in s_move_displacement_direction: the
  * first direction off the path's axis on a straight step, or on a turn the
  * first one that reverses neither the current nor the next step.
  *
@@ -1713,19 +1717,19 @@ static void update_jump_landing_phase(map_unit_t* unit) {
     }
 }
 
-/* Whether a walking unit has reached the near edge of its movement destination
- * tile in the given direction.  Tiles are 28 world units wide and the test
- * keeps a 7-unit margin. */
+/* Whether a jumping unit has reached the near edge of its movement destination
+ * tile in the given direction. Tiles are 28 world units wide and the test
+ * keeps a TILE_EDGE_MARGIN margin. */
 static s32 has_reached_entry_edge(s32 direction, const map_unit_t* unit) {
     switch (direction) {
     case MOVE_DIRECTION_NORTH:
-        return unit->world_coords.vz >= ((unit->movement.destination_y * MAP_TILE_SIZE) + 7);
+        return unit->world_coords.vz >= ((unit->movement.destination_y * MAP_TILE_SIZE) + TILE_EDGE_MARGIN);
     case MOVE_DIRECTION_SOUTH:
-        return (((unit->movement.destination_y + 1) * MAP_TILE_SIZE) - 7) >= unit->world_coords.vz;
+        return (((unit->movement.destination_y + 1) * MAP_TILE_SIZE) - TILE_EDGE_MARGIN) >= unit->world_coords.vz;
     case MOVE_DIRECTION_WEST:
-        return (((unit->movement.destination_x + 1) * MAP_TILE_SIZE) - 7) >= unit->world_coords.vx;
+        return (((unit->movement.destination_x + 1) * MAP_TILE_SIZE) - TILE_EDGE_MARGIN) >= unit->world_coords.vx;
     case MOVE_DIRECTION_EAST:
-        return unit->world_coords.vx >= ((unit->movement.destination_x * MAP_TILE_SIZE) + 7);
+        return unit->world_coords.vx >= ((unit->movement.destination_x * MAP_TILE_SIZE) + TILE_EDGE_MARGIN);
     }
 }
 
@@ -1781,7 +1785,7 @@ static void update_jump_flight_phase(map_unit_t* unit) {
             if (tile->depth_half_height.depth == 0) {
                 return;
             }
-            if (-unit->world_coords.vy >= (tile->height + tile->depth_half_height.depth) * 12) {
+            if (-unit->world_coords.vy >= (tile->height + tile->depth_half_height.depth) * MAP_HEIGHT_STEP) {
                 return;
             }
             play_landing_sfx(unit);
@@ -1847,7 +1851,7 @@ static void update_jump_ascent_phase(map_unit_t* unit) {
 
 /*
  * Report whether a walking unit has reached the center of its destination tile
- * along the given facing.  Tile centers are 28 world units apart with a
+ * in the given direction (move_direction_e). Tile centers are 28 world units apart with a
  * half-tile offset of 14.
  */
 static s32 has_reached_center(s32 direction, const map_unit_t* unit) {
@@ -1863,8 +1867,6 @@ static s32 has_reached_center(s32 direction, const map_unit_t* unit) {
     }
 }
 
-enum { TILE_EDGE_MARGIN = 7, REAL_COORD_SHIFT = 12 };
-
 /*
  * Snaps the unit's world and real coordinate on the axis of travel to
  * TILE_EDGE_MARGIN inside the exit edge of its current tile, the point where
@@ -1878,27 +1880,25 @@ static void snap_axis_to_exit_edge(s32 direction, map_unit_t* unit) {
     case MOVE_DIRECTION_NORTH:
         coordinate = (unit->map_y + 1) * MAP_TILE_SIZE - TILE_EDGE_MARGIN;
         unit->world_coords.vz = coordinate;
-        unit->real.vz = coordinate << REAL_COORD_SHIFT;
+        unit->real.vz = coordinate * ONE;
         return;
     case MOVE_DIRECTION_SOUTH:
         coordinate = unit->map_y * MAP_TILE_SIZE + TILE_EDGE_MARGIN;
         unit->world_coords.vz = coordinate;
-        unit->real.vz = coordinate << REAL_COORD_SHIFT;
+        unit->real.vz = coordinate * ONE;
         return;
     case MOVE_DIRECTION_WEST:
         coordinate = unit->map_x * MAP_TILE_SIZE + TILE_EDGE_MARGIN;
         unit->world_coords.vx = coordinate;
-        unit->real.vx = coordinate << REAL_COORD_SHIFT;
+        unit->real.vx = coordinate * ONE;
         return;
     case MOVE_DIRECTION_EAST:
         coordinate = (unit->map_x + 1) * MAP_TILE_SIZE - TILE_EDGE_MARGIN;
         unit->world_coords.vx = coordinate;
-        unit->real.vx = coordinate << REAL_COORD_SHIFT;
+        unit->real.vx = coordinate * ONE;
         return;
     }
 }
-
-enum { TILE_CENTER_OFFSET = MAP_TILE_SIZE / 2 };
 
 /*
  * Snaps the unit's world and real coordinate on the axis of travel to the
@@ -1911,15 +1911,15 @@ static void snap_axis_to_center(s32 direction, map_unit_t* unit) {
     switch (direction) {
     case MOVE_DIRECTION_NORTH:
     case MOVE_DIRECTION_SOUTH:
-        coordinate = unit->movement.destination_y * MAP_TILE_SIZE + TILE_CENTER_OFFSET;
+        coordinate = unit->movement.destination_y * MAP_TILE_SIZE + (MAP_TILE_SIZE / 2);
         unit->world_coords.vz = coordinate;
-        unit->real.vz = coordinate << REAL_COORD_SHIFT;
+        unit->real.vz = coordinate * ONE;
         return;
     case MOVE_DIRECTION_EAST:
     case MOVE_DIRECTION_WEST:
-        coordinate = unit->movement.destination_x * MAP_TILE_SIZE + TILE_CENTER_OFFSET;
+        coordinate = unit->movement.destination_x * MAP_TILE_SIZE + (MAP_TILE_SIZE / 2);
         unit->world_coords.vx = coordinate;
-        unit->real.vx = coordinate << REAL_COORD_SHIFT;
+        unit->real.vx = coordinate * ONE;
         return;
     }
 }
@@ -1957,18 +1957,18 @@ static void update_walk_to_center_phase(map_unit_t* unit) {
     }
 }
 
-/* Whether a moving unit has come within 7 units of the far edge of the tile it occupies in
+/* Whether a moving unit has come within TILE_EDGE_MARGIN units of the far edge of the tile it occupies in
  * direction (move_direction_e). */
 static s32 has_reached_exit_edge(s32 direction, const map_unit_t* unit) {
     switch (direction) {
     case MOVE_DIRECTION_NORTH:
-        return unit->world_coords.vz >= (((unit->map_y + 1) * MAP_TILE_SIZE) - 7);
+        return unit->world_coords.vz >= (((unit->map_y + 1) * MAP_TILE_SIZE) - TILE_EDGE_MARGIN);
     case MOVE_DIRECTION_SOUTH:
-        return ((unit->map_y * MAP_TILE_SIZE) + 7) >= unit->world_coords.vz;
+        return ((unit->map_y * MAP_TILE_SIZE) + TILE_EDGE_MARGIN) >= unit->world_coords.vz;
     case MOVE_DIRECTION_WEST:
-        return ((unit->map_x * MAP_TILE_SIZE) + 7) >= unit->world_coords.vx;
+        return ((unit->map_x * MAP_TILE_SIZE) + TILE_EDGE_MARGIN) >= unit->world_coords.vx;
     case MOVE_DIRECTION_EAST:
-        return unit->world_coords.vx >= (((unit->map_x + 1) * MAP_TILE_SIZE) - 7);
+        return unit->world_coords.vx >= (((unit->map_x + 1) * MAP_TILE_SIZE) - TILE_EDGE_MARGIN);
     }
 }
 
@@ -2052,16 +2052,16 @@ static void update_walk_to_edge_phase(map_unit_t* unit) {
 
         if (g_move_step_current_edge_height + 7 >= g_move_step_destination_edge_height) {
             map_unit_rider_dismount(unit);
-            unit->step_speed = 0x2000;
+            unit->step_speed = MAP_UNIT_MOVE_SPEED_NORMAL;
             start_hop_up(unit, g_move_step_current_tile, g_move_step_destination_tile);
             unit->standing_on_battle_unit_id_plus_one = 0;
             return;
         }
-        unit->step_speed = 0x2000;
+        unit->step_speed = MAP_UNIT_MOVE_SPEED_NORMAL;
         start_jump_up(unit, g_move_step_current_tile, g_move_step_destination_tile);
         unit->standing_on_battle_unit_id_plus_one = 0;
     } else {
-        unit->step_speed = 0x2000;
+        unit->step_speed = MAP_UNIT_MOVE_SPEED_NORMAL;
         start_jump(unit, g_move_step_current_tile, g_move_step_destination_tile);
         unit->standing_on_battle_unit_id_plus_one = 0;
     }
@@ -2072,7 +2072,7 @@ static void update_walk_to_edge_phase(map_unit_t* unit) {
  * toward its current tile's exit edge. At the edge the two tiles' edge heights
  * decide: a rise of at most one half-step continues as a float step into the
  * FLOAT_TO_CENTER stage, anything higher starts a float jump
- * (start_float_jump) at step speed 0x2000.
+ * (start_float_jump) at step speed MAP_UNIT_MOVE_SPEED_NORMAL.
  */
 static void update_float_to_edge_phase(map_unit_t* unit) {
     s32 direction = get_step_direction(unit);
@@ -2090,9 +2090,9 @@ static void update_float_to_edge_phase(map_unit_t* unit) {
             + g_move_step_destination_tile->depth_half_height.half_height * unit->destination_edge_scale;
         if (g_move_step_current_edge_height + 1 >= g_move_step_destination_edge_height) {
             start_float(unit, g_move_step_current_tile, g_move_step_destination_tile);
-            unit->step_phase = s_move_step_float_to_center_phases[direction];
+            unit->step_phase = s_float_to_center_phases[direction];
         } else {
-            unit->step_speed = 0x2000;
+            unit->step_speed = MAP_UNIT_MOVE_SPEED_NORMAL;
             start_float_jump(unit, g_move_step_current_tile, g_move_step_destination_tile);
         }
     }
@@ -2149,7 +2149,7 @@ static void update_float_jump_phase(map_unit_t* unit) {
         if (unit->world_coords.vy >= (s16)map_unit_calculate_height_from_world_coords(unit)) {
             unit->velocity.vy = 0;
             start_float(unit, g_move_step_current_tile, g_move_step_destination_tile);
-            unit->step_phase = s_move_step_float_to_center_phases[direction];
+            unit->step_phase = s_float_to_center_phases[direction];
         }
     }
 }
@@ -2182,7 +2182,7 @@ static void update_fly_to_edge_phase(map_unit_t* unit) {
  * Step handler of the FLY_TO_CENTER stages: advance a flying unit onto its destination tile center.
  *
  * Once the tile center is reached, the target height is the tile's world Y,
- * or 10 above the mount's when the path is complete and pending_mount bit 0x80
+ * or MAP_UNIT_RIDER_HEIGHT above the mount's when the path is complete and pending_mount bit 0x80
  * names a mount. The step ends when the unit reaches that height in its
  * direction of vertical travel (velocity.vy) or when path steps remain; it
  * then snaps to the center, clears velocity, adopts the destination map
@@ -2201,7 +2201,7 @@ static void update_fly_to_center_phase(map_unit_t* unit) {
         if (unit->movement_path_offset == unit->path.count && (unit->path.pending_mount & MOVE_PENDING_MOUNT_SET)) {
             mount = map_unit_get_by_battle_unit_id(unit->path.pending_mount & MOVE_PENDING_MOUNT_ID_MASK);
             if (mount != 0) {
-                g_move_step_target_world_y = map_unit_calculate_height_from_world_coords(mount) - 10;
+                g_move_step_target_world_y = map_unit_calculate_height_from_world_coords(mount) - MAP_UNIT_RIDER_HEIGHT;
             }
         }
         if (unit->velocity.vy > 0) {
@@ -2433,7 +2433,7 @@ void move_update_step(map_unit_t* unit) {
             } else {
                 switch (g_move_step_value.slow) {
                 case 0:
-                    unit->step_speed = 0x2000;
+                    unit->step_speed = MAP_UNIT_MOVE_SPEED_NORMAL;
                     start_walk(unit, g_move_step_current_tile, g_move_step_destination_tile);
                     break;
                 case 1:
@@ -2506,7 +2506,7 @@ void move_update_knockback(map_unit_t* unit) {
             unit->movement_path_offset = offset + 1;
             unit->current_path_step = g_move_step_value = unit->path.data.steps[offset];
             set_slope_scales(unit);
-            unit->step_speed = 0x2000;
+            unit->step_speed = MAP_UNIT_MOVE_SPEED_NORMAL;
             start_walk(unit, g_move_step_current_tile, g_move_step_destination_tile);
         } else {
             settle_on_tile(unit);
@@ -2515,8 +2515,8 @@ void move_update_knockback(map_unit_t* unit) {
 }
 
 /* Give a knocked-back unit a one-step path to its destination: a plain step in the travel
- * direction with the destination level as its elevation bit, at walk speed 0x8000 (four times the
- * usual 0x2000), which move_update_knockback then slows. */
+ * direction with the destination level as its elevation bit, at four times the
+ * usual walk speed, which move_update_knockback then slows. */
 static void init_knockback(map_unit_t* unit) {
     s32 direction;
 
@@ -2546,7 +2546,7 @@ static void init_knockback(map_unit_t* unit) {
         break;
     }
 
-    unit->walk_speed = 0x8000;
+    unit->walk_speed = 4 * MAP_UNIT_MOVE_SPEED_NORMAL;
 }
 
 /* Knockback: copy the destination tile that the attacker's record (src) holds for

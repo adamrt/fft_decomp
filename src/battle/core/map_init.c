@@ -27,24 +27,20 @@
 #include "psx/libgte.h"
 #include "psx/types.h"
 
-extern u8 g_map_random_battle_music_tracks[4];
-
 static s32 s_sprite_unit_graphics_load_complete;
 
-extern palette_t g_weather_particle_palette;
-
-/* Resets the camera for a new map: screen offset (0x100, 0xa0, 0x280), zoom ONE,
- * pitch 0x12e (the low tilt), yaw 0xe00, position at the origin, cursor on tile
+/* Resets the camera for a new map: screen offset (256, 160, 640), zoom ONE,
+ * pitch CAMERA_PITCH_LOW, yaw 0xe00, position at the origin, cursor on tile
  * (0, 0), no acting or casting unit, no rotation, tilt or zoom in progress and
  * directional panning off. */
 static void init_camera_defaults(void) {
-    vector_set_long(&g_camera_screen_offset, 0x100, 0xA0, 0x280);
+    vector_set_long(&g_camera_screen_offset, 256, 160, 640);
     vector_set_long(&g_camera_zoom, ONE, ONE, ONE);
-    vector_set_short(&g_camera_render_state, 0x12E, 0xE00, 0);
+    vector_set_short(&g_camera_render_state, CAMERA_PITCH_LOW, 0xe00, 0);
     vector_set_long(&g_camera_real_coords, 0, 0, 0);
 
-    g_unit_casting_map_unit_id = 0xFF;
-    g_unit_source_map_unit_id = 0xFF;
+    g_unit_casting_map_unit_id = MAP_UNIT_ID_NONE;
+    g_unit_source_map_unit_id = MAP_UNIT_ID_NONE;
     g_cursor_y = 0;
     g_cursor_layer = 0;
     g_cursor_x = 0;
@@ -190,11 +186,11 @@ static void randomize_weather_from_calendar(void) {
 }
 
 /* Runs one step of the map initialization the MapInitialize game states run
- * behind a black screen, and returns the next step (13 when done); steps that
+ * behind a black screen, and returns the next step (MAP_INIT_STEP_DONE when done); steps that
  * poll a loader stay on the same step until it finishes. In order: reset the
  * camera and palettes and open SMALL, load the map, open and load the ENTD
  * units, load their graphics, build the deployed units, pick random battle
- * music for a random battle (world result 1) or a debug battle, then start the
+ * music for a random battle or a debug battle, then start the
  * weather sound and seed the color fades. `unused_18` reproduces the target's
  * unreferenced frame slot at sp+0x18.
  *
@@ -210,7 +206,7 @@ s32 map_update_init_sequence(s32 map_id, s32 step) {
         step++;
         init_camera_defaults();
         map_palette_init_state();
-        map_palette_load_data(&g_weather_particle_palette, MAP_CLUT_ROW_SPRITES, 0, 0);
+        map_palette_load_data(&g_weather_particle_palette, MAP_CLUT_ROW_SPRITES, MAP_SPRITE_CLUT_WEATHER, 0);
         g_unit_graphics_load_queue.count = 0;
         overlay_small_request();
         break;
@@ -246,8 +242,8 @@ s32 map_update_init_sequence(s32 map_id, s32 step) {
     case 7:
         do {
             result = sprite_update_queued_load();
-        } while (result == 2);
-        if (result == 0) {
+        } while (result == SPRITE_LOAD_STATUS_CONTINUE);
+        if (result == SPRITE_LOAD_STATUS_DONE) {
             step++;
         }
         break;
@@ -286,7 +282,7 @@ s32 map_update_init_sequence(s32 map_id, s32 step) {
 }
 
 /* Runs one step of the battle-entry map initialization, which the deployment
- * loop drives, and returns the next step (13 when done).
+ * loop drives, and returns the next step (MAP_INIT_STEP_DONE when done).
  *
  * Unlike map_update_init_sequence it randomizes a random battle's weather,
  * loads the shared SHP and SEQ data once (skipped when already loaded), waits
@@ -309,7 +305,7 @@ s32 map_update_deployment_init_sequence(s32 map_id, s32 step, s32 deployment_run
             randomize_weather_from_calendar();
         }
         step++;
-        map_palette_load_data(&g_weather_particle_palette, MAP_CLUT_ROW_SPRITES, 0, 0);
+        map_palette_load_data(&g_weather_particle_palette, MAP_CLUT_ROW_SPRITES, MAP_SPRITE_CLUT_WEATHER, 0);
         g_unit_graphics_load_queue.count = 0;
         break;
     case 1:
@@ -343,7 +339,7 @@ s32 map_update_deployment_init_sequence(s32 map_id, s32 step, s32 deployment_run
         }
         break;
     case 6:
-        if (sprite_update_shared_load() == 8) {
+        if (sprite_update_shared_load() == SPRITE_LOAD_SHARED_KIND_COUNT) {
             s_sprite_unit_graphics_load_complete = 1;
             sprite_clear_load_state(map_id);
             step++;
@@ -356,8 +352,8 @@ s32 map_update_deployment_init_sequence(s32 map_id, s32 step, s32 deployment_run
         }
         do {
             result = sprite_update_queued_load();
-        } while (result == 2);
-        if (result == 0) {
+        } while (result == SPRITE_LOAD_STATUS_CONTINUE);
+        if (result == SPRITE_LOAD_STATUS_DONE) {
             step++;
         }
         break;
@@ -371,14 +367,13 @@ s32 map_update_deployment_init_sequence(s32 map_id, s32 step, s32 deployment_run
     case 9:
         do {
             result = sprite_update_queued_load();
-        } while (result == 2);
-        if (result == 0) {
+        } while (result == SPRITE_LOAD_STATUS_CONTINUE);
+        if (result == SPRITE_LOAD_STATUS_DONE) {
             step++;
         }
         break;
     case 10:
         if (!deployment_running) {
-
             step++;
             scenario_restore_music_and_darkness();
         }

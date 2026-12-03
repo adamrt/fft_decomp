@@ -34,9 +34,10 @@
  * Why this is assembly, not C: across the 4627 game functions matched from C, gcc 2.x never
  * emits trapping add/addi/sub or a jr ra before a function's end. This routine has 19 trapping
  * instructions and returns at word 35 of 188, with its loop body after the return; the four
- * queues also share a call-counter word inside .text (g_map_queue_call_count), save s0/s1/s3
- * around an empty s2 slot and reuse argument registers as locals. PsyQ's hand-written library
- * routines show the same marks; Square wrote these four as one family, one per primitive type.
+ * queues also share a call-counter word inside .text (g_map_queue_call_count), the triangle
+ * queues save s0/s1/s3 around an empty s2 slot, and all four reuse argument registers as
+ * locals. PsyQ's hand-written library routines show the same marks; Square wrote these four
+ * as one family, one per primitive type.
  *
  * Registers across the loop:
  *   a0 otag (a0 + OTZ*4 while linking, t0 holds the base)

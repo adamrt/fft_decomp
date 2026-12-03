@@ -25,13 +25,13 @@ typedef struct tint_q8 {
 } tint_q8_t;
 typedef char tint_q8_size_must_be_6[sizeof(tint_q8_t) == 6 ? 1 : -1];
 
-/* Color-tint fade state. */
+/* Color-tint fade state. Measured: separate variables (one padded record changes 47 functions); gcc
+ * word-aligns each struct, which gives the 4- and 8-byte stride. */
 extern rgb24_t g_fade_tint;
 extern rgb24_t g_fade_tint_backup;
 extern rgb24_t g_fade_tint_target;
 extern tint_q8_t g_fade_tint_value;
 extern tint_q8_t g_fade_tint_step;
-extern u16 g_fade_tint_fade_frames;
 extern RECT g_fade_tint_tex_window;
 
 /* No retail code calls it. */
@@ -90,9 +90,10 @@ void fade_tint_start(u16 blend_mode, u16 red, u16 green, u16 blue, u16 duration)
  * accumulator takes its step and the color in effect its integer part, and the
  * last frame lands exactly on the target color.
  *
- * The fade state (0x800961c4..0x800961e1) holds the target color, the color in
- * effect, the Q8 accumulator and per-frame Q8 step per channel, and the frames
- * left. The bytes require the frame count and each channel's sum staged in
+ * The fade state holds the target color (g_fade_tint_target), the color in
+ * effect (g_fade_tint), the Q8 accumulator and per-frame Q8 step per channel
+ * (g_fade_tint_value, g_fade_tint_step), and the frames left
+ * (g_fade_tint_fade_frames). The bytes require the frame count and each channel's sum staged in
  * locals. */
 void fade_tint_update(void) {
     u16 count = g_fade_tint_fade_frames;
@@ -174,12 +175,12 @@ typedef struct gradient_transition {
     u8 period;
     u8 repeat;            /* 0x04; map_color_repeat_e */
     rgb24_t repeat_color; /* 0x05 */
-    color_transition_channels_t channels[2];
+    color_transition_channels_t channels[MAP_BACKGROUND_GRADIENT_COLOR_COUNT];
     CVECTOR colors[MAP_BACKGROUND_GRADIENT_COLOR_COUNT];
 } gradient_transition_t;
 typedef char gradient_transition_size_must_be_64[(sizeof(gradient_transition_t) == 64) ? 1 : -1];
 
-/* Eight map unit slots rotate a range of colors of a CLUT row for map texture animations.
+/* Eight slots rotate a range of colors of a CLUT row for map texture animations.
  * They are separate from the 32 serialized 0x14-byte animation instructions
  * a map's mesh file carries. */
 enum { MAP_CLUT_CYCLE_SLOT_COUNT = 8 };
@@ -332,7 +333,8 @@ void map_palette_set_colors(s32 mode, s32 clut_row, s32 clut_index, s32 update_a
 /* map_palette_set_colors, then copy the colors into the row's packed
  * mirror as well, which makes them the base colors that the MAP_COLOR_MODE_BASE
  * modes and RESTORE of map_palette_modify start from: all 256 when
- * update_all is 1, otherwise the 16 of CLUT clut_index. */
+ * update_all is 1, otherwise the 16 of CLUT clut_index. No retail code calls
+ * it. */
 void map_palette_set_and_store_colors(s32 mode, s32 clut_row, s32 clut_index, s32 update_all, const palette_t* colors) {
     s32 index;
     const palette_t* colors_reg = colors;
@@ -368,7 +370,7 @@ void map_palette_set_and_store_colors(s32 mode, s32 clut_row, s32 clut_index, s3
 
 /* Make the colors on display (the upload staging) the base colors of a CLUT row, which the
  * MAP_COLOR_MODE_BASE modes and RESTORE start from: all 256 when store_all is 1, otherwise CLUT
- * clut_index. Event instruction 0x66 stores the whole map row. */
+ * clut_index. SCRIPT_OPCODE_STORE_MODIFIED_MAP_PALETTE stores the whole map row. */
 void map_palette_store_modified_colors(s32 clut_row, s32 clut_index, s32 store_all) {
     if (store_all == 1) {
         u16* destination;
@@ -398,8 +400,8 @@ void map_palette_store_modified_colors(s32 clut_row, s32 clut_index, s32 store_a
  *
  * all_colors == 1 rewrites all 256 colors of the row; otherwise only the
  * CLUT `clut_index`. Commands 0-3 start from the decoded components,
- * 4-8 from the packed mirror: 0/4/9 add the bias, 1/5 halve each
- * component first, 2/6 and 3/7 add the bias to a weighted gray
+ * 4-9 from the packed mirror: 0/4/9 add the offsets, 1/5 halve each
+ * component first, 2/6 and 3/7 add the offsets to a weighted gray
  * ((2R + 3G + B) / 6 or / 12), 8 copies the packed color, and 10 clears the
  * repeat record and returns. Black components are left alone (their deltas
  * become neutral), and a result that would be black takes blue 1, since the
@@ -525,7 +527,6 @@ void map_palette_modify(
                     out_blue = 0;
                 }
                 if (!(out_red | out_green | out_blue)) {
-
                     out_blue = 1;
                 }
                 if (amount != 0) {
@@ -702,7 +703,6 @@ void map_palette_modify(
                     out_blue = 0;
                 }
                 if (!(out_red | out_green | out_blue)) {
-
                     out_blue = 1;
                 }
                 if (amount != 0) {
@@ -760,7 +760,7 @@ static void transition_background(s32 frame_duration, const map_background_gradi
 
     base = s_map_background_transition.channels;
     color = colors->colors;
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < MAP_BACKGROUND_GRADIENT_COLOR_COUNT; i++) {
         red = color[i].r << 16;
         target_red = red;
         green = color[i].g << 16;
@@ -784,12 +784,12 @@ static void transition_background(s32 frame_duration, const map_background_gradi
         s_map_background_transition.period = frame_duration;
     } else {
         s_map_background_transition.active = 0;
-        current.colors[MAP_BACKGROUND_GRADIENT_TOP].r = base[0].red / 0x10000;
-        current.colors[MAP_BACKGROUND_GRADIENT_TOP].g = base[0].green / 0x10000;
-        current.colors[MAP_BACKGROUND_GRADIENT_TOP].b = base[0].blue / 0x10000;
-        current.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].r = base[1].red / 0x10000;
-        current.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].g = base[1].green / 0x10000;
-        current.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].b = base[1].blue / 0x10000;
+        current.colors[MAP_BACKGROUND_GRADIENT_TOP].r = base[MAP_BACKGROUND_GRADIENT_TOP].red / 0x10000;
+        current.colors[MAP_BACKGROUND_GRADIENT_TOP].g = base[MAP_BACKGROUND_GRADIENT_TOP].green / 0x10000;
+        current.colors[MAP_BACKGROUND_GRADIENT_TOP].b = base[MAP_BACKGROUND_GRADIENT_TOP].blue / 0x10000;
+        current.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].r = base[MAP_BACKGROUND_GRADIENT_BOTTOM].red / 0x10000;
+        current.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].g = base[MAP_BACKGROUND_GRADIENT_BOTTOM].green / 0x10000;
+        current.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].b = base[MAP_BACKGROUND_GRADIENT_BOTTOM].blue / 0x10000;
         map_light_dispatch_command(MAP_LIGHT_COMMAND_SET_BACKGROUND_GRADIENT, &current);
     }
 }
@@ -798,8 +798,8 @@ static void transition_background(s32 frame_duration, const map_background_gradi
  * MAP_COLOR_MODE_BASE modes and RESTORE start from. */
 void map_light_transition_and_store_background(s32 frame_duration, const map_background_gradient_colors_t* colors) {
     transition_background(frame_duration, colors);
-    s_map_background_transition.colors[0] = colors->colors[MAP_BACKGROUND_GRADIENT_TOP];
-    s_map_background_transition.colors[1] = colors->colors[MAP_BACKGROUND_GRADIENT_BOTTOM];
+    s_map_background_transition.colors[MAP_BACKGROUND_GRADIENT_TOP] = colors->colors[MAP_BACKGROUND_GRADIENT_TOP];
+    s_map_background_transition.colors[MAP_BACKGROUND_GRADIENT_BOTTOM] = colors->colors[MAP_BACKGROUND_GRADIENT_BOTTOM];
 }
 
 /* Fade both background gradient colors toward a target that mode (map_color_mode_e) builds from
@@ -818,7 +818,7 @@ static void blend_background_color(s32 mode, s32 frame_duration, s32 red, s32 gr
     s32 i;
 
     channels = s_map_background_transition.channels;
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < MAP_BACKGROUND_GRADIENT_COLOR_COUNT; i++) {
         switch (mode) {
         case MAP_COLOR_MODE_CURRENT:
             target_red = (red << 16) + channels[i].red;
@@ -934,12 +934,12 @@ static void blend_background_color(s32 mode, s32 frame_duration, s32 red, s32 gr
         }
     } else {
         s_map_background_transition.active = 0;
-        current.colors[MAP_BACKGROUND_GRADIENT_TOP].r = channels[0].red / 0x10000;
-        current.colors[MAP_BACKGROUND_GRADIENT_TOP].g = channels[0].green / 0x10000;
-        current.colors[MAP_BACKGROUND_GRADIENT_TOP].b = channels[0].blue / 0x10000;
-        current.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].r = channels[1].red / 0x10000;
-        current.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].g = channels[1].green / 0x10000;
-        current.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].b = channels[1].blue / 0x10000;
+        current.colors[MAP_BACKGROUND_GRADIENT_TOP].r = channels[MAP_BACKGROUND_GRADIENT_TOP].red / 0x10000;
+        current.colors[MAP_BACKGROUND_GRADIENT_TOP].g = channels[MAP_BACKGROUND_GRADIENT_TOP].green / 0x10000;
+        current.colors[MAP_BACKGROUND_GRADIENT_TOP].b = channels[MAP_BACKGROUND_GRADIENT_TOP].blue / 0x10000;
+        current.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].r = channels[MAP_BACKGROUND_GRADIENT_BOTTOM].red / 0x10000;
+        current.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].g = channels[MAP_BACKGROUND_GRADIENT_BOTTOM].green / 0x10000;
+        current.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].b = channels[MAP_BACKGROUND_GRADIENT_BOTTOM].blue / 0x10000;
         map_light_dispatch_command(MAP_LIGHT_COMMAND_SET_BACKGROUND_GRADIENT, &current);
     }
 }
@@ -989,13 +989,13 @@ static void transition_ambient(s32 frame_duration, const CVECTOR* color) {
 }
 
 /* Fade the ambient light to `color` and make it the base color that the
- * MAP_COLOR_MODE_BASE modes and RESTORE start from. */
+ * MAP_COLOR_MODE_BASE modes and RESTORE start from. No retail code calls it. */
 void map_light_transition_and_store_ambient(s32 frame_duration, const CVECTOR* color) {
     transition_ambient(frame_duration, color);
     s_map_ambient_base_color = *color;
 }
 
-/* As blend_background_color, for the ambient light color. Event MapDarkness
+/* As blend_background_color, for the ambient light color. SCRIPT_OPCODE_MAP_DARKNESS
  * reaches it through map_light_start_ambient_blend. */
 static void blend_ambient_color(s32 mode, s32 frame_duration, s32 red, s32 green, s32 blue) {
     color_transition_channels_t* channels;
@@ -1168,7 +1168,7 @@ static void transition_darkness(s32 frame_duration, const CVECTOR* color) {
 }
 
 /* Fade the map darkness to `color` and make it the base color that the
- * MAP_COLOR_MODE_BASE modes and RESTORE start from. */
+ * MAP_COLOR_MODE_BASE modes and RESTORE start from. No retail code calls it. */
 void map_light_transition_and_store_darkness(s32 frame_duration, const CVECTOR* color) {
     transition_darkness(frame_duration, color);
     s_map_darkness_base_color = *color;
@@ -1418,18 +1418,18 @@ void map_palette_update_color_animations(void) {
         color_transition_channels_t* channels;
 
         channels = s_map_background_transition.channels;
-        for (i = 0; i < 2; i++) {
+        for (i = 0; i < MAP_BACKGROUND_GRADIENT_COLOR_COUNT; i++) {
             channels[i].red += channels[i].red_step;
             channels[i].green += channels[i].green_step;
             channels[i].blue += channels[i].blue_step;
         }
 
-        gradient.colors[MAP_BACKGROUND_GRADIENT_TOP].r = channels[0].red / 0x10000;
-        gradient.colors[MAP_BACKGROUND_GRADIENT_TOP].g = channels[0].green / 0x10000;
-        gradient.colors[MAP_BACKGROUND_GRADIENT_TOP].b = channels[0].blue / 0x10000;
-        gradient.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].r = channels[1].red / 0x10000;
-        gradient.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].g = channels[1].green / 0x10000;
-        gradient.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].b = channels[1].blue / 0x10000;
+        gradient.colors[MAP_BACKGROUND_GRADIENT_TOP].r = channels[MAP_BACKGROUND_GRADIENT_TOP].red / 0x10000;
+        gradient.colors[MAP_BACKGROUND_GRADIENT_TOP].g = channels[MAP_BACKGROUND_GRADIENT_TOP].green / 0x10000;
+        gradient.colors[MAP_BACKGROUND_GRADIENT_TOP].b = channels[MAP_BACKGROUND_GRADIENT_TOP].blue / 0x10000;
+        gradient.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].r = channels[MAP_BACKGROUND_GRADIENT_BOTTOM].red / 0x10000;
+        gradient.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].g = channels[MAP_BACKGROUND_GRADIENT_BOTTOM].green / 0x10000;
+        gradient.colors[MAP_BACKGROUND_GRADIENT_BOTTOM].b = channels[MAP_BACKGROUND_GRADIENT_BOTTOM].blue / 0x10000;
         map_light_dispatch_command(MAP_LIGHT_COMMAND_SET_BACKGROUND_GRADIENT, &gradient);
 
         /* A period of 4 or more advances 32 phases, one every period / 4 frames; a shorter one
@@ -1437,7 +1437,7 @@ void map_palette_update_color_animations(void) {
         if (s_map_background_transition.period >= 4) {
             if (++s_map_background_transition.tick >= s_map_background_transition.period >> 2) {
                 s_map_background_transition.tick = 0;
-                if (++s_map_background_transition.phase >= 0x20) {
+                if (++s_map_background_transition.phase >= 32) {
                     /* At the end a repeating blend swaps between its tint and the restored colors; others stop. */
                     if (s_map_background_transition.repeat == MAP_COLOR_REPEAT_TINTED) {
                         blend_background_color(MAP_COLOR_MODE_RESTORE, s_map_background_transition.period, 0, 0, 0);
@@ -1484,7 +1484,7 @@ void map_palette_update_color_animations(void) {
         if (s_map_ambient_transition.period >= 4) {
             if (++s_map_ambient_transition.tick >= s_map_ambient_transition.period >> 2) {
                 s_map_ambient_transition.tick = 0;
-                if (++s_map_ambient_transition.phase >= 0x20) {
+                if (++s_map_ambient_transition.phase >= 32) {
                     if (s_map_ambient_transition.repeat == MAP_COLOR_REPEAT_TINTED) {
                         blend_ambient_color(MAP_COLOR_MODE_RESTORE, s_map_ambient_transition.period, 0, 0, 0);
                         s_map_ambient_transition.repeat = MAP_COLOR_REPEAT_RESTORED;
@@ -1530,7 +1530,7 @@ void map_palette_update_color_animations(void) {
         if (s_map_darkness_transition.period >= 4) {
             if (++s_map_darkness_transition.tick >= s_map_darkness_transition.period >> 2) {
                 s_map_darkness_transition.tick = 0;
-                if (++s_map_darkness_transition.phase >= 0x20) {
+                if (++s_map_darkness_transition.phase >= 32) {
                     if (s_map_darkness_transition.repeat == MAP_COLOR_REPEAT_TINTED) {
                         blend_darkness_color(MAP_COLOR_MODE_RESTORE, s_map_darkness_transition.period, 0, 0, 0);
                         s_map_darkness_transition.repeat = MAP_COLOR_REPEAT_RESTORED;
@@ -1761,7 +1761,7 @@ void map_palette_update_color_animations(void) {
 }
 
 /* Stop the blend of CLUT clut_index of a row, or of all sixteen when stop_all is
- * 1. The colors stay as blended so far. */
+ * 1. The colors stay as blended so far. No retail code calls it. */
 void map_palette_stop_animation(s32 clut_row, s32 clut_index, s32 stop_all) {
     s32 index;
 
@@ -1776,7 +1776,7 @@ void map_palette_stop_animation(s32 clut_row, s32 clut_index, s32 stop_all) {
 
 /* Load the sixteen colors of one CLUT into a map CLUT row: the upload staging
  * (g_map_palette_modified_colors), the row's packed mirror, and its
- * decoded 5-bit components and alpha bit. */
+ * decoded 5-bit components and semi-transparency bit. */
 static void extract_palette_colors(const palette_t palette, s32 clut_row, s32 clut_index) {
     s32 color_index;
     s32 selected_clut = clut_index;
@@ -2043,14 +2043,20 @@ void map_light_init_background(void) {
     map_background_gradient_colors_t* colors;
 
     colors = map_light_dispatch_command(MAP_LIGHT_COMMAND_GET_BACKGROUND_GRADIENT, colors);
-    s_map_background_transition.colors[0] = colors->colors[MAP_BACKGROUND_GRADIENT_TOP];
-    s_map_background_transition.colors[1] = colors->colors[MAP_BACKGROUND_GRADIENT_BOTTOM];
-    s_map_background_transition.channels[0].red = colors->colors[MAP_BACKGROUND_GRADIENT_TOP].r << 16;
-    s_map_background_transition.channels[0].green = colors->colors[MAP_BACKGROUND_GRADIENT_TOP].g << 16;
-    s_map_background_transition.channels[0].blue = colors->colors[MAP_BACKGROUND_GRADIENT_TOP].b << 16;
-    s_map_background_transition.channels[1].red = colors->colors[MAP_BACKGROUND_GRADIENT_BOTTOM].r << 16;
-    s_map_background_transition.channels[1].green = colors->colors[MAP_BACKGROUND_GRADIENT_BOTTOM].g << 16;
-    s_map_background_transition.channels[1].blue = colors->colors[MAP_BACKGROUND_GRADIENT_BOTTOM].b << 16;
+    s_map_background_transition.colors[MAP_BACKGROUND_GRADIENT_TOP] = colors->colors[MAP_BACKGROUND_GRADIENT_TOP];
+    s_map_background_transition.colors[MAP_BACKGROUND_GRADIENT_BOTTOM] = colors->colors[MAP_BACKGROUND_GRADIENT_BOTTOM];
+    s_map_background_transition.channels[MAP_BACKGROUND_GRADIENT_TOP].red
+        = colors->colors[MAP_BACKGROUND_GRADIENT_TOP].r << 16;
+    s_map_background_transition.channels[MAP_BACKGROUND_GRADIENT_TOP].green
+        = colors->colors[MAP_BACKGROUND_GRADIENT_TOP].g << 16;
+    s_map_background_transition.channels[MAP_BACKGROUND_GRADIENT_TOP].blue
+        = colors->colors[MAP_BACKGROUND_GRADIENT_TOP].b << 16;
+    s_map_background_transition.channels[MAP_BACKGROUND_GRADIENT_BOTTOM].red
+        = colors->colors[MAP_BACKGROUND_GRADIENT_BOTTOM].r << 16;
+    s_map_background_transition.channels[MAP_BACKGROUND_GRADIENT_BOTTOM].green
+        = colors->colors[MAP_BACKGROUND_GRADIENT_BOTTOM].g << 16;
+    s_map_background_transition.channels[MAP_BACKGROUND_GRADIENT_BOTTOM].blue
+        = colors->colors[MAP_BACKGROUND_GRADIENT_BOTTOM].b << 16;
 }
 
 /* Seed the ambient light fade from the color the map loaded: the base color and
@@ -2146,7 +2152,7 @@ void map_palette_init_state(void) {
     reset_clut_cycles();
 }
 
-/* Pause every map texture animation (event MapFreeze 0x89, also effect scripts);
+/* Pause every map texture animation (SCRIPT_OPCODE_MAP_FREEZE, also effect scripts);
  * map_unfreeze resumes them. */
 void map_freeze(void) {
     map_dispatch_data_command(MAP_DATA_COMMAND_DISABLE_ALL_TEXTURE_ANIMATIONS, 0, 0, 0);
@@ -2157,7 +2163,7 @@ void map_unfreeze(void) {
     map_dispatch_data_command(MAP_DATA_COMMAND_RESTORE_ALL_TEXTURE_ANIMATIONS, 0, 0, 0);
 }
 
-/* Event ColorField: tint or fade all 256 colors of the map CLUT row with
+/* SCRIPT_OPCODE_COLOR_FIELD: tint or fade all 256 colors of the map CLUT row with
  * map_palette_modify. `mode` is its color mode (map_color_mode_e) and
  * `amount` 0 applies the colors at once, another value fades to them. */
 void map_palette_color_field(s32 mode, s32 amount, s16 red, s16 green, s16 blue) {
@@ -2208,14 +2214,14 @@ void sprite_palette_apply_modulation_to_units(s32 mode, s32 amount, s32 map_unit
     }
 }
 
-/* Event ColorBGBeta (0x31): blend_background_color with the color offsets
+/* SCRIPT_OPCODE_COLOR_BG_BETA: blend_background_color with the color offsets
  * narrowed to s16. */
 void map_light_modify_background(s32 mode, s32 frame_duration, s16 red, s16 green, s16 blue) {
     blend_background_color(mode, frame_duration, red, green, blue);
 }
 
 /* blend_ambient_color with the color offsets narrowed to s16:
- * the entry event MapDarkness calls. */
+ * the entry SCRIPT_OPCODE_MAP_DARKNESS calls. */
 void map_light_start_ambient_blend(s32 mode, s32 frame_duration, s16 red, s16 green, s16 blue) {
     blend_ambient_color(mode, frame_duration, red, green, blue);
 }
@@ -2225,13 +2231,15 @@ void map_light_start_darkness_blend(s32 mode, s32 frame_duration, s16 red, s16 g
     blend_darkness_color(mode, frame_duration, red, green, blue);
 }
 
-/* map_palette_set_colors for all sixteen CLUTs of the map row. */
+/* map_palette_set_colors for all sixteen CLUTs of the map row. No retail code
+ * calls it. */
 void map_palette_set_map_colors(s32 mode, const clut_t color_data) {
     map_palette_set_colors(mode, MAP_CLUT_ROW_MAP, 0, 1, color_data);
 }
 
 /* map_palette_set_colors for one CLUT of the unit row. A clut_index of
- * 16 or more applies the same sixteen colors to every unit CLUT. */
+ * 16 or more applies the same sixteen colors to every unit CLUT. No retail code
+ * calls it. */
 void map_palette_set_unit_colors(s32 mode, s32 clut_index, const palette_t* color_data) {
     s32 index;
 
@@ -2251,7 +2259,7 @@ void map_light_set_background(s32 frame_duration, const map_background_gradient_
 }
 
 /* Fade the ambient light to `color` without changing the base color, unlike
- * map_light_transition_and_store_ambient. */
+ * map_light_transition_and_store_ambient. No retail code calls it. */
 void map_light_set_ambient(s32 frame_duration, const CVECTOR* color) {
     transition_ambient(frame_duration, color);
 }

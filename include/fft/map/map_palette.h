@@ -62,6 +62,16 @@ enum {
  * GetClut(clut_index * 16, MAP_CLUT_ROWS_Y + clut_row), as a constant. */
 #define MAP_CLUT(clut_row, clut_index) (((MAP_CLUT_ROWS_Y + (clut_row)) << 6) | (clut_index))
 
+/* The CLUTs of MAP_CLUT_ROW_SPRITES. */
+typedef enum map_sprite_clut {
+    MAP_SPRITE_CLUT_WEATHER = 0,
+    MAP_SPRITE_CLUT_TILE_GLOW = 1, /* and 2: the cursor tile glow's two palettes */
+    MAP_SPRITE_CLUT_WAIT_ARROW = 3,
+    MAP_SPRITE_CLUT_CURSOR = 4,
+    MAP_SPRITE_CLUT_SHADOW = 5,
+    MAP_SPRITE_CLUT_STATUS_BUBBLE = 7 /* also the item display's until a held item sets its own */
+} map_sprite_clut_e;
+
 /* palette state */
 /* A signed five-bit channel delta (-31..31), biased for table indexing. */
 enum {
@@ -115,6 +125,8 @@ typedef struct map_palette_state {
 typedef char map_palette_state_size_must_be_34084[(sizeof(map_palette_state_t) == 34084) ? 1 : -1];
 
 extern map_palette_state_t g_map_palette_state;
+/* The weather particles' palette in the map sprite CLUT row. */
+extern palette_t g_weather_particle_palette;
 
 void map_palette_init_state(void);
 void map_palette_load_data(const palette_t* palettes, s32 clut_row, s32 clut_index, s32 load_all);

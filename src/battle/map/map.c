@@ -23,6 +23,17 @@
 #include "psx/libgte.h"
 #include "psx/types.h"
 
+/* The source number and codes this file passes to the empty system_report_error. */
+enum {
+    MAP_ERROR_SOURCE = 2,
+    MAP_ERROR_LOAD_BUFFER_ALLOC = 0x3c2,
+    MAP_ERROR_MESH_BUFFER_ALLOC = 0x3c9,
+    MAP_ERROR_UNSUPPORTED_RESOURCE_DISPATCH = 0x3ca, /* GNS_RESOURCE_UNSUPPORTED_12 handed to the dispatcher */
+    MAP_ERROR_UNSUPPORTED_RESOURCE_LOAD = 0x3cb,     /* GNS_RESOURCE_UNSUPPORTED_12 selected for loading */
+    MAP_ERROR_NO_CLUT_CYCLE_SLOT = 0x3cc,
+    MAP_ERROR_UNKNOWN_TEXTURE_ANIMATION_MODE = 0x3cd
+};
+
 /* Serialized GNS primary/animated mesh geometry. Counts are unsigned; the
  * variable tail stores unpadded XYZ 16-bit values, normals, materials and terrain
  * coordinates. Native renderer position/normal records have different strides. */
@@ -52,7 +63,7 @@ typedef struct map_mesh_part {
     SVECTOR translation_start; /* 0x18 */
     SVECTOR translation;       /* 0x20 */
     SVECTOR translation_step;  /* 0x28 */
-    VECTOR scale_start;        /* 0x30; the scales reset to {0x1000, 0x1000, 0x1000} */
+    VECTOR scale_start;        /* 0x30; the scales reset to {ONE, ONE, ONE} */
     VECTOR scale;              /* 0x40 */
     VECTOR scale_step;         /* 0x50 */
     MATRIX matrix;             /* 0x60 */
@@ -196,10 +207,10 @@ typedef enum gns_resource_type {
     /* Primary mesh data. */
     GNS_RESOURCE_GEOMETRY_PRIMARY = 0x10,
     GNS_RESOURCE_PALETTES = 0x11,       /* kept pending until GNS_RESOURCE_APPLY_PALETTES */
-    GNS_RESOURCE_UNSUPPORTED_12 = 0x12, /* raises exception 0x3ca */
+    GNS_RESOURCE_UNSUPPORTED_12 = 0x12, /* reported to the empty system_report_error and ignored */
 
     /* Texture chunks and the complete external texture file. */
-    GNS_RESOURCE_TEXTURE_QUARTER_0 = 0x13, /* 64x256 texture strip at VRAM x 0x300 */
+    GNS_RESOURCE_TEXTURE_QUARTER_0 = 0x13, /* 64x256 texture strip at VRAM x 768 */
     GNS_RESOURCE_TEXTURE_QUARTER_1 = 0x14,
     GNS_RESOURCE_TEXTURE_QUARTER_2 = 0x15,
     GNS_RESOURCE_TEXTURE_QUARTER_3 = 0x16,
@@ -211,7 +222,7 @@ typedef enum gns_resource_type {
     GNS_RESOURCE_TEXTURE_ANIMATIONS = 0x1b,
     GNS_RESOURCE_PALETTE_ANIMATION_FRAMES = 0x1c,
     GNS_RESOURCE_MARKED_TILE_PALETTES = 0x1f, /* the sixteen CLUTs of MAP_CLUT_ROW_MARKED_TILES */
-    GNS_RESOURCE_STATE_RECORDS = 0x23,        /* map_state_record_t list */
+    GNS_RESOURCE_MESH_ANIMATIONS = 0x23,      /* map_mesh_animation_record_t list */
 
     /* Additional mesh parts and polygon flags. */
     GNS_RESOURCE_GEOMETRY_PART_1 = 0x24, /* geometry of mesh parts 1-8 */
@@ -280,6 +291,22 @@ typedef struct map_gns_record {
 } map_gns_record_t;
 typedef char map_gns_record_size_must_be_20[(sizeof(map_gns_record_t) == 20) ? 1 : -1];
 
+/* Rows of the GNS table a map's GNS file fills. */
+enum { MAP_GNS_RECORD_COUNT = 150 };
+
+/* The requested map state a mesh row's map_state is compared with: layout in bits 0-11, weather in 12-14, time of
+ * day in 15. */
+enum {
+    MAP_STATE_LAYOUT_MASK = 0xfff,
+    MAP_STATE_WEATHER_MASK = 0x7,
+    MAP_STATE_WEATHER_SHIFT = 12,
+    MAP_STATE_TIME_OF_DAY_MASK = 0x1,
+    MAP_STATE_TIME_OF_DAY_SHIFT = 15
+};
+
+/* The GNS load buffer, and one 64x256 16-bit texture quarter. */
+enum { MAP_LOAD_BUFFER_BYTES = 0x20000, MAP_TEXTURE_QUARTER_BYTES = 0x8000 };
+
 /* Command rows after the 0x80 separator reuse the 20-byte prefix, but +0x08
  * is a byte stride (0x14 or 0x1c), not a disc LBA. The 0x1c rows have eight
  * more payload bytes after this prefix. +0x06/+0x09..+0x0b are zero in the
@@ -306,13 +333,14 @@ typedef char map_mesh_file_header_size_must_be_196[(sizeof(map_mesh_file_header_
 
 /* Terrain chunk: two dimensions followed by two fixed 256-tile layers. */
 typedef struct map_terrain_resource {
-    u8 width;                   /* 0x0000; map x dimension */
-    u8 depth;                   /* 0x0001; map y dimension */
-    map_tile_t tiles[2][0x100]; /* 0x0002; tile levels 0 and 1 */
+    u8 width;                                                       /* 0x0000; map x dimension */
+    u8 depth;                                                       /* 0x0001; map y dimension */
+    map_tile_t tiles[MAP_TERRAIN_LAYER_COUNT][MAP_TILES_PER_LAYER]; /* 0x0002; tile levels 0 and 1 */
 } map_terrain_resource_t;
 typedef char map_terrain_resource_size_must_be_4098[sizeof(map_terrain_resource_t) == 4098 ? 1 : -1];
 
-/* Packed lighting: two matrices of nine 16-bit entries followed by three RGB colors. */
+/* Packed lighting: two matrices of nine 16-bit entries followed by three RGB colors, 45 bytes in the
+ * file; the struct pads to 46. */
 typedef struct map_light_resource {
     s16 color[3][3];         /* 0x00 */
     s16 direction[3][3];     /* 0x12 */
@@ -331,7 +359,7 @@ typedef struct map_polygon_flags_resource {
 } map_polygon_flags_resource_t;
 typedef char map_polygon_flags_resource_size_must_be_4096[sizeof(map_polygon_flags_resource_t) == 4096 ? 1 : -1];
 
-/* Nested records in GNS_RESOURCE_STATE_RECORDS, a mesh-file chunk at slot 0x23. */
+/* Nested records in GNS_RESOURCE_MESH_ANIMATIONS, a mesh-file chunk at slot 0x23. */
 typedef enum map_mesh_animation_record_type {
     MAP_MESH_ANIMATION_RECORD_END = 0,
     MAP_MESH_ANIMATION_RECORD_KEYFRAMES = 1,
@@ -339,7 +367,7 @@ typedef enum map_mesh_animation_record_type {
     MAP_MESH_ANIMATION_RECORD_PART_PROPERTIES = 3
 } map_mesh_animation_record_type_e;
 
-/* One PART_PROPERTIES entry of a map state record. */
+/* One PART_PROPERTIES entry of a mesh animation record. */
 typedef struct map_mesh_part_property {
     u8 parent;
     u8 _unused_01[3];
@@ -348,12 +376,12 @@ typedef char map_mesh_part_property_size_must_be_4[sizeof(map_mesh_part_property
 
 /* Animation record header. END occupies only the four-byte type word; the other
  * types add a count or packed dimensions followed by a variable payload. */
-typedef struct map_state_record {
+typedef struct map_mesh_animation_record {
     u32 type;   /* map_mesh_animation_record_type_e */
     u32 count;  /* types 1/3: entry count; type 2: packed instruction/state dimensions */
     u8 data[0]; /* 0x08; variable-length payload selected by type */
-} map_state_record_t;
-typedef char map_state_record_size_must_be_8[sizeof(map_state_record_t) == 8 ? 1 : -1];
+} map_mesh_animation_record_t;
+typedef char map_mesh_animation_record_size_must_be_8[sizeof(map_mesh_animation_record_t) == 8 ? 1 : -1];
 
 /* resource_type selects a serialized prefix or block; file offsets locate
  * variable-length chunks within the loaded resource. */
@@ -364,8 +392,8 @@ typedef union map_resource {
     map_light_resource_t lighting;
     map_terrain_resource_t terrain;
     map_texture_animation_t texture_animations[MAP_TEXTURE_ANIMATION_COUNT];
-    map_state_record_t state_record;
-    map_gns_record_t gns_records[150];
+    map_mesh_animation_record_t mesh_animation_record;
+    map_gns_record_t gns_records[MAP_GNS_RECORD_COUNT];
     map_gns_command_record_prefix_t command;
     s16 command_halfwords[10]; /* 16-bit view of the 20-byte command prefix. */
     clut_t clut;
@@ -373,14 +401,19 @@ typedef union map_resource {
     u8 bytes[0];          /* Byte offsets in files and variable-length command payloads. */
 } map_resource_t;
 
+/* A rain streak uses two weather particles, its lower and upper ends, and two primitives, the streak
+ * and its splash, at i and i + WEATHER_RAIN_STREAK_COUNT. */
+enum { WEATHER_RAIN_STREAK_COUNT = RENDER_WEATHER_SPRITE_COUNT / 2 };
+
 /* Weather particles of g_weather_particles: snow
  * (WEATHER_COMMAND_INIT_SNOW_PARTICLES) uses all 64, rain
- * (WEATHER_COMMAND_INIT_RAIN_PARTICLES) fills two sets of 32. */
+ * (WEATHER_COMMAND_INIT_RAIN_PARTICLES) fills two sets of
+ * WEATHER_RAIN_STREAK_COUNT, the lower and upper ends of each streak. */
 typedef struct weather_particle {
     s16 x;
     s16 y;
     s16 z;
-    /* s_weather_fall_speed, plus the sprite index for 0x8f; rain
+    /* s_weather_fall_speed, plus the sprite index for WEATHER_COMMAND_INIT_SNOW_PARTICLES; rain
      * reuses it as splash state (0/1/2) and the splash set as a countdown. */
     s16 fall_speed;
 } weather_particle_t;
@@ -414,8 +447,8 @@ typedef struct mesh_instruction {
 } mesh_instruction_t;
 
 /* A mesh part's 8 animation states of 17 instructions (index 0 unused).
- * States are loaded state-major; row 0 is also the running copy that event
- * command 0x80 overwrites with the selected state. */
+ * States are loaded state-major; row 0 is also the running copy that
+ * MAP_DATA_COMMAND_SET_3D_OBJECT_STATE overwrites with the selected state. */
 typedef struct mesh_instruction_list {
     mesh_instruction_t states[8][17];
 } mesh_instruction_list_t;
@@ -430,11 +463,9 @@ extern u16 g_map_tile_mark_x;
 extern s16 g_map_tile_mark_y;
 extern map_tile_mark_layers_t g_map_tile_mark_modes;
 
-/* map_tile_mark_mode_e, one per tile mark */
-
 /* Weather particles and their transforms. */
-extern weather_particle_t g_weather_particles[64];
-extern weather_particle_t g_weather_rain_splash_particles[32];
+extern weather_particle_t g_weather_particles[RENDER_WEATHER_SPRITE_COUNT];
+extern weather_particle_t g_weather_rain_splash_particles[WEATHER_RAIN_STREAK_COUNT];
 extern u8 g_weather_primary_speed;
 extern u8 g_weather_rain_secondary_fall_speed;
 extern MATRIX g_weather_matrix;
@@ -445,7 +476,7 @@ extern VECTOR g_weather_translation;
 extern SVECTOR g_weather_timed_transform_rotation;
 extern s16 g_weather_effect_mode; /* weather_effect_mode_e */
 
-/* Frame and duration of E458's timed particle transform (WEATHER_EFFECT_TIMED_PARTICLE_TRANSFORM). */
+/* Duration of E458's timed particle transform (WEATHER_EFFECT_TIMED_PARTICLE_TRANSFORM). */
 extern s32 g_weather_timed_transform_duration;
 
 /* Sound IDs remembered so the weather sounds can be stopped; zero means no ID is stored.
@@ -467,15 +498,16 @@ extern MATRIX g_map_light_color_matrix;
 extern MATRIX g_map_light_matrix;
 extern SVECTOR g_map_light_rotation;
 extern MATRIX g_map_light_rotation_matrix;
-extern MATRIX g_map_saved_light_color_matrix;            /* saved color matrix (command 0x5f/0x60) */
-extern MATRIX g_map_saved_light_matrix;                  /* saved light matrix (command 0x5f/0x60) */
-extern u16 g_map_light_transition_command;               /* pending per-frame light command, 0 when idle */
-extern u16 g_map_light_transition_duration;              /* transition duration in frames */
-extern u16 g_map_light_transition_frame;                 /* transition frame counter */
+extern MATRIX g_map_saved_light_color_matrix; /* saved color matrix (MAP_LIGHT_MATRIX_COMMAND_SAVE/RESTORE) */
+extern MATRIX g_map_saved_light_matrix;       /* saved light matrix (MAP_LIGHT_MATRIX_COMMAND_SAVE/RESTORE) */
+extern u16 g_map_light_transition_command;    /* pending per-frame light command, 0 when idle */
+extern u16 g_map_light_transition_duration;   /* transition duration in frames */
+extern u16 g_map_light_transition_frame;      /* transition frame counter */
 extern MATRIX g_map_light_transition_start_color_matrix; /* transition start color matrix */
 extern MATRIX g_map_light_transition_start_light_matrix; /* transition start light matrix */
 
-/* The transition's target (command 0x66) or delta (0x68) color and light matrices. */
+/* The transition's target (MAP_LIGHT_MATRIX_COMMAND_START_BLEND) or delta (START_DELTA) color and light
+ * matrices. */
 extern MATRIX g_map_light_transition_target_color_matrix;
 extern MATRIX g_map_light_transition_target_light_matrix;
 
@@ -506,7 +538,7 @@ extern VECTOR g_map_camera_zoom;
 extern SVECTOR g_map_camera_rotation;
 
 /* Untextured map polygons go to OT slot (otz & mask) | fixed index: {0, 4}
- * normally, {-1, 0} while map effect data is active (command 0x88), so a
+ * normally, {-1, 0} while map effect data is active (MAP_EFFECT_DATA_BEGIN), so a
  * non-zero mask also marks that state. */
 extern s32 g_map_untextured_fixed_ot_index;
 extern s32 g_map_untextured_otz_mask;
@@ -516,7 +548,7 @@ static const SVECTOR s_zero_svector;
 
 static const VECTOR s_unit_scale_vector;
 
-extern u32 g_gfx_battle_otags[2][0x180];
+extern u32 g_gfx_battle_otags[2][RENDER_OTAG_LENGTH];
 
 /* The first rain endpoint reuses fall_speed as its splash phase. */
 typedef enum rain_phase {
@@ -568,10 +600,13 @@ extern mesh_load_state_e g_map_mesh_load_state;
 extern map_gns_record_t g_map_selected_mesh_record;
 extern s32 g_map_loaded_id;
 extern map_resource_t* g_map_data_load_buffer;
-extern map_gns_record_t g_map_gns_records[150];
+extern map_gns_record_t g_map_gns_records[MAP_GNS_RECORD_COUNT];
+/* Index into s_map_pending_gns_records while loading resources, then the address of the current command
+ * row. */
 extern u32 g_map_gns_record_cursor;
 
-/* GNS records selected for loading and the ones currently loaded, indexed by resource type. */
+/* GNS records currently loaded, indexed by resource type (s_map_pending_gns_records holds those
+ * selected for loading). */
 extern map_gns_record_t g_map_loaded_gns_records[GNS_RESOURCE_TABLE_COUNT];
 extern u8 g_map_gns_dispatch_held;
 
@@ -579,9 +614,10 @@ extern u8 g_map_gns_dispatch_held;
  * GNS_RESOURCE_APPLY_LIGHTING, and the texture flags mark the whole texture or the quarters read into the
  * load buffer, uploaded after the texture read completes. */
 extern u8 g_map_palette_pending;
-extern u8 g_map_pending_palette_data[0x200];
+extern u8 g_map_pending_palette_data[sizeof(clut_t)];
 extern u8 g_map_lighting_pending;
-extern u8 g_map_pending_lighting_data[0x2d];
+/* The 45 packed bytes of a map_light_resource_t, whose sizeof pads it to 46. */
+extern u8 g_map_pending_lighting_data[45];
 extern u8 g_map_texture_pending;
 extern u8 g_map_texture_quarter_0_pending;
 extern u8 g_map_texture_quarter_1_pending;
@@ -601,16 +637,16 @@ extern s32 g_map_untextured_triangle_count;
 
 static u8 s_map_texture_quarter_3_pending = 0;
 static s32 s_map_texture_animation_cycle_handles[MAP_TEXTURE_ANIMATION_COUNT] = { 0 };
-static u8 s_saved_texture_modes[72] = { 0 };
+static u8 s_saved_texture_modes[72] = { 0 }; /* only the first MAP_TEXTURE_ANIMATION_COUNT are used */
 
 static MATRIX s_map_camera_matrix = { 0 };
 
 static DR_MOVE s_texture_animation_moves[MAP_TEXTURE_ANIMATION_COUNT] = { 0 };
 
 /* Provisional: these two GNS work arrays are cleared but have no identified reader. */
-static map_gns_load_info_t s_unread_gns_load_infos[150] = { 0 };
+static map_gns_load_info_t s_unread_gns_load_infos[MAP_GNS_RECORD_COUNT] = { 0 };
 
-static u8 s_unread_gns_record_flags[150] = { 0 };
+static u8 s_unread_gns_record_flags[MAP_GNS_RECORD_COUNT] = { 0 };
 
 static render_buffer_t* s_last_render_buffer = 0;
 
@@ -622,7 +658,7 @@ static s32 s_untextured_triangle_count = 0;
 
 static s32 s_untextured_quad_count = 0;
 static const map_mesh_geometry_t* s_map_mesh_part_geometry[9] = { 0 };
-static render_buffer_t* s_map_tile_mark_color_buffer = { 0 };
+static render_buffer_t* s_map_tile_mark_color_buffer = 0;
 static s32 s_weather_lightning_mode = 0;
 static lightning_state_t s_weather_lightning_state = { 0 };
 static s32 s_weather_timed_transform_frame = 0;
@@ -638,7 +674,7 @@ static void set_light_matrices(MATRIX* first, MATRIX* second);
 static void init_weather_particles(weather_command_e command);
 static void update_mesh_animations(void);
 static void update_texture_animations(void);
-static map_state_record_t* load_mesh_animation_record(map_state_record_t* record);
+static map_mesh_animation_record_t* load_mesh_animation_record(map_mesh_animation_record_t* record);
 static void append_mesh_geometry(const map_mesh_geometry_t* geometry_data, map_mesh_part_t* metadata);
 static void init_mesh_render_records(const map_mesh_geometry_t* geometry_data);
 static s32 stop_weather_sfx(void);
@@ -753,7 +789,6 @@ static void set_light_matrices(MATRIX* first, MATRIX* second) {
  * DISABLE, RESTORE and a command with no case return the unset `result`. Every
  * caller issues SET and ignores the result. */
 s32* map_light_dispatch_back_color_command(s32 command, s32 r, s32 g, s32 b) {
-    /* Left unset on the DISABLE, RESTORE and default paths. */
     s32* result;
 
     switch (command) {
@@ -795,7 +830,8 @@ s32* map_light_dispatch_back_color_command(s32 command, s32 r, s32 g, s32 b) {
  * 0x69 adds a frame-scaled delta.
  *
  * The translation rows add the start matrix element m[i][3] (the loop index
- * after the inner loop) rather than the start translation, as in the target.
+ * after the inner loop) rather than the start translation t[i] that the
+ * target-matrix term uses.
  * Commands 0x5e-0x60 and 0x66-0x69 return the uninitialized result, like
  * map_light_dispatch_command.
  */
@@ -1008,10 +1044,10 @@ void map_draw(MATRIX* camera) {
     u16 frame;
     map_tile_t* ground_tile;
 
-    /* The backdrop gradient and its draw modes go in ordering-table slot 0x17F, the first drawn. */
-    AddPrim(g_render_current_buffer->otag + 0x17F, &g_render_current_buffer->overlay_modes[1]);
-    AddPrim(g_render_current_buffer->otag + 0x17F, &g_render_current_buffer->overlay);
-    AddPrim(g_render_current_buffer->otag + 0x17F, &g_render_current_buffer->overlay_modes[0]);
+    /* The backdrop gradient and its draw modes go in the last ordering-table slot, the first drawn. */
+    AddPrim(g_render_current_buffer->otag + (RENDER_OTAG_LENGTH - 1), &g_render_current_buffer->overlay_modes[1]);
+    AddPrim(g_render_current_buffer->otag + (RENDER_OTAG_LENGTH - 1), &g_render_current_buffer->overlay);
+    AddPrim(g_render_current_buffer->otag + (RENDER_OTAG_LENGTH - 1), &g_render_current_buffer->overlay_modes[0]);
 
     update_texture_animations();
     update_mesh_animations();
@@ -1056,11 +1092,11 @@ void map_draw(MATRIX* camera) {
 
         /* Flicker the map lighting: color matrix 1 with a blue back color on frames 58 and 56,
          * the normal matrix and back color on frames 57 and 51. */
-        if (s_weather_lightning_state.timer == 0x3A || s_weather_lightning_state.timer == 0x38) {
+        if (s_weather_lightning_state.timer == 58 || s_weather_lightning_state.timer == 56) {
             SetColorMatrix(&s_weather_lightning_state.color_matrices[1]);
             SetBackColor(0, 0, 0x40);
         }
-        if (s_weather_lightning_state.timer == 0x39 || s_weather_lightning_state.timer == 0x33) {
+        if (s_weather_lightning_state.timer == 57 || s_weather_lightning_state.timer == 51) {
             SetColorMatrix(&s_weather_lightning_state.color_matrices[0]);
             SetBackColor(g_map_back_color.r, g_map_back_color.g, g_map_back_color.b);
         }
@@ -1214,7 +1250,7 @@ void map_draw(MATRIX* camera) {
         SetTransMatrix(&g_weather_matrix);
 
         half_size = g_map_camera_zoom.vx * g_weather_sprite_scale / 0x100000;
-        for (i = 0; i < 64; i++) {
+        for (i = 0; i < RENDER_WEATHER_SPRITE_COUNT; i++) {
             /* The ground height below the flake is computed but never used in this mode. */
             g_map_tile_data_ptr = g_map_tile_data;
             tile = (g_weather_particles[i].z / MAP_TILE_SIZE) * g_map_tile_width
@@ -1224,7 +1260,7 @@ void map_draw(MATRIX* camera) {
 
             /* A flake whose last projected y (read from buffer 0) is below the screen respawns at the top
              * with a random sprite, speed, x and z. */
-            if (g_render_buffers[0].ft3[i].y0 >= 0x119) {
+            if (g_render_buffers[0].ft3[i].y0 >= 281) {
                 if (g_weather_scale.vy != 0) {
                     g_weather_particles[i].y = -0x100000 / g_weather_scale.vy;
                 }
@@ -1279,7 +1315,7 @@ void map_draw(MATRIX* camera) {
             g_weather_particles[i].y += g_weather_particles[i].fall_speed * g_system_vsync_interval;
             RotTrans((SVECTOR*)&g_weather_particles[i], &screen, &flag);
             depth = screen.vz / 4;
-            if (depth > 0 && depth < 0x180) {
+            if (depth > 0 && depth < RENDER_OTAG_LENGTH) {
                 sx = screen.vx;
                 sy = screen.vy;
                 g_render_current_buffer->ft3[i].x1 = sx + half_size;
@@ -1294,7 +1330,7 @@ void map_draw(MATRIX* camera) {
         PopMatrix();
     }
 
-    /* Map command 0x96 (E458): the volume swells and rolls over the duration;
+    /* WEATHER_EFFECT_TIMED_PARTICLE_TRANSFORM (E458): the volume swells and rolls over the duration;
      * particles fall during its first eighth and rise after. */
     if (g_weather_effect_mode == WEATHER_EFFECT_TIMED_PARTICLE_TRANSFORM) {
         s32 sine;
@@ -1315,21 +1351,22 @@ void map_draw(MATRIX* camera) {
         SetTransMatrix(&g_weather_matrix);
 
         half_size = g_map_camera_zoom.vx * g_weather_sprite_scale / 0x100000;
-        for (i = 0; i < 64; i++) {
+        for (i = 0; i < RENDER_WEATHER_SPRITE_COUNT; i++) {
             /* Both ground heights are computed and discarded, as in snow. */
             g_map_tile_data_ptr = g_map_tile_data;
             tile = (g_weather_particles[i].z / MAP_TILE_SIZE) * g_map_tile_width
                 + g_weather_particles[i].x / MAP_TILE_SIZE;
             ground_tile = &g_map_tile_data_ptr[tile];
             ground = -((ground_tile->height + ground_tile->depth_half_height.depth) * MAP_HEIGHT_STEP);
-            tile = (g_weather_particles[i + 32].z / MAP_TILE_SIZE) * g_map_tile_width
-                + g_weather_particles[i + 32].x / MAP_TILE_SIZE;
+            /* From i = 32 on this reads past the array (QUIRKS.md). */
+            tile = (g_weather_particles[i + WEATHER_RAIN_STREAK_COUNT].z / MAP_TILE_SIZE) * g_map_tile_width
+                + g_weather_particles[i + WEATHER_RAIN_STREAK_COUNT].x / MAP_TILE_SIZE;
             ground_tile = &g_map_tile_data_ptr[tile];
             ground = -((ground_tile->height + ground_tile->depth_half_height.depth) * MAP_HEIGHT_STEP);
 
             /* Respawn particles that leave the screen: at the top while falling, at the bottom while rising. */
             if ((s_weather_timed_transform_frame < g_weather_timed_transform_duration / 8
-                    && g_render_buffers[0].ft3[i].y0 >= 0x119)
+                    && g_render_buffers[0].ft3[i].y0 >= 281)
                 || (g_weather_timed_transform_duration / 8 < s_weather_timed_transform_frame
                     && g_render_buffers[0].ft3[i].y0 < 0)) {
                 if (g_weather_scale.vy != 0) {
@@ -1396,7 +1433,7 @@ void map_draw(MATRIX* camera) {
 
             RotTrans((SVECTOR*)&g_weather_particles[i], &screen, &flag);
             depth = screen.vz / 4;
-            if (depth > 0 && depth < 0x180) {
+            if (depth > 0 && depth < RENDER_OTAG_LENGTH) {
                 sx = screen.vx;
                 sy = screen.vy;
                 g_render_current_buffer->ft3[i].x1 = sx + half_size;
@@ -1418,20 +1455,20 @@ void map_draw(MATRIX* camera) {
             g_weather_scale.vz = ONE;
             g_weather_rotation.vx = 0x10;
             g_weather_rotation.vz = 0x10;
-            g_weather_translation.vx = 0x100;
-            g_weather_translation.vy = 0xF0;
+            g_weather_translation.vx = 256;
+            g_weather_translation.vy = 240;
             g_weather_rotation.vy = 0;
-            g_weather_translation.vz = 0x280;
+            g_weather_translation.vz = 640;
         }
         PopMatrix();
     }
 
-    /* Rain: streak i runs from particle i (lower end) up to particle i + 32. Its fall_speed
+    /* Rain: streak i runs from particle i (lower end) up to particle i + WEATHER_RAIN_STREAK_COUNT. Its fall_speed
      * holds rain_phase_e; the splash record uses that field as a frame countdown. */
     if (g_weather_effect_mode == WEATHER_EFFECT_RAIN) {
         half_size = g_map_camera_zoom.vx * 22;
         half_size /= 0x2000;
-        for (i = 0; i < 32; i++) {
+        for (i = 0; i < WEATHER_RAIN_STREAK_COUNT; i++) {
             g_map_tile_data_ptr = g_map_tile_data;
             tile = (g_weather_particles[i].z / MAP_TILE_SIZE) * g_map_tile_width
                 + g_weather_particles[i].x / MAP_TILE_SIZE;
@@ -1439,34 +1476,36 @@ void map_draw(MATRIX* camera) {
             ground = -((ground_tile->height + ground_tile->depth_half_height.depth) * MAP_HEIGHT_STEP);
 
             /* A streak whose upper end passed the ground respawns at a random spot high above the map. */
-            if (ground < g_weather_particles[i + 32].y) {
+            if (ground < g_weather_particles[i + WEATHER_RAIN_STREAK_COUNT].y) {
                 g_weather_particles[i].fall_speed = WEATHER_RAIN_FALLING;
                 g_weather_particles[i].x = rand() % (g_map_tile_width * MAP_TILE_SIZE);
                 g_weather_particles[i].z = rand() % (g_map_tile_depth * MAP_TILE_SIZE);
-                spawn_y = -0x180;
+                spawn_y = -384;
                 g_weather_particles[i].y = spawn_y;
-                g_weather_particles[i + 32].x = g_weather_particles[i].x;
-                g_weather_particles[i + 32].z = g_weather_particles[i].z;
-                g_weather_particles[i + 32].y
+                g_weather_particles[i + WEATHER_RAIN_STREAK_COUNT].x = g_weather_particles[i].x;
+                g_weather_particles[i + WEATHER_RAIN_STREAK_COUNT].z = g_weather_particles[i].z;
+                g_weather_particles[i + WEATHER_RAIN_STREAK_COUNT].y
                     = spawn_y - s_weather_fall_speed - rand() % (g_weather_primary_speed * 12);
             }
 
             g_weather_particles[i].y += s_weather_fall_speed * g_system_vsync_interval;
-            g_weather_particles[i + 32].y += s_weather_fall_speed * g_system_vsync_interval;
+            g_weather_particles[i + WEATHER_RAIN_STREAK_COUNT].y += s_weather_fall_speed * g_system_vsync_interval;
             if (i < 16) {
                 g_weather_particles[i].y += g_weather_primary_speed * g_system_vsync_interval;
-                g_weather_particles[i + 32].y += g_weather_primary_speed * g_system_vsync_interval;
+                g_weather_particles[i + WEATHER_RAIN_STREAK_COUNT].y
+                    += g_weather_primary_speed * g_system_vsync_interval;
             } else {
                 g_weather_particles[i].y += g_weather_rain_secondary_fall_speed * g_system_vsync_interval;
-                g_weather_particles[i + 32].y += g_weather_rain_secondary_fall_speed * g_system_vsync_interval;
+                g_weather_particles[i + WEATHER_RAIN_STREAK_COUNT].y
+                    += g_weather_rain_secondary_fall_speed * g_system_vsync_interval;
             }
 
             /* A lower end past the ground is parked at g_map_lowest_surface_y, which the splash test
              * below recognizes; a streak still above the ground is drawn as a thin triangle. */
-            if (g_weather_particles[i].y >= -0x17F) {
+            if (g_weather_particles[i].y >= -383) {
                 if (ground < g_weather_particles[i].y) {
                     g_weather_particles[i].y = g_map_lowest_surface_y;
-                } else if (g_weather_particles[i + 32].y < ground) {
+                } else if (g_weather_particles[i + WEATHER_RAIN_STREAK_COUNT].y < ground) {
                     RotTrans((SVECTOR*)&g_weather_particles[i], &screen, &flag);
                     sx = screen.vx;
                     sy = screen.vy;
@@ -1474,9 +1513,9 @@ void map_draw(MATRIX* camera) {
                     g_render_current_buffer->ft3[i].x0 = sx;
                     g_render_current_buffer->ft3[i].y0 = sy;
                     g_render_current_buffer->ft3[i].y2 = sy - 1;
-                    RotTrans((SVECTOR*)&g_weather_particles[i + 32], &screen, &flag);
+                    RotTrans((SVECTOR*)&g_weather_particles[i + WEATHER_RAIN_STREAK_COUNT], &screen, &flag);
                     depth = screen.vz / 4;
-                    if (depth > 0 && depth < 0x180) {
+                    if (depth > 0 && depth < RENDER_OTAG_LENGTH) {
                         sx = screen.vx;
                         sy = screen.vy;
                         g_render_current_buffer->ft3[i].x1 = sx;
@@ -1488,9 +1527,9 @@ void map_draw(MATRIX* camera) {
 
             /* A falling streak that reaches the ground starts a 16-frame splash, hidden on untargetable tiles. */
             if (g_weather_particles[i].fall_speed == WEATHER_RAIN_FALLING
-                && ((ground < g_weather_particles[i].y && g_weather_particles[i + 32].y < ground)
+                && ((ground < g_weather_particles[i].y && g_weather_particles[i + WEATHER_RAIN_STREAK_COUNT].y < ground)
                     || g_weather_particles[i].y == g_map_lowest_surface_y)) {
-                g_weather_rain_splash_particles[i].fall_speed = 0x10;
+                g_weather_rain_splash_particles[i].fall_speed = 16;
                 g_weather_rain_splash_particles[i].y = ground - 8;
                 g_weather_rain_splash_particles[i].x = g_weather_particles[i].x;
                 g_weather_rain_splash_particles[i].z = g_weather_particles[i].z;
@@ -1501,40 +1540,48 @@ void map_draw(MATRIX* camera) {
                 }
             }
 
-            /* The splash uses the streak's second primitive (i + 32) and changes sprite every fourth frame. */
+            /* The splash uses the streak's second primitive (i + WEATHER_RAIN_STREAK_COUNT) and changes sprite every
+             * fourth frame. */
             if (g_weather_rain_splash_particles[i].fall_speed != 0) {
                 RotTrans((SVECTOR*)&g_weather_rain_splash_particles[i], &screen, &flag);
                 depth = screen.vz / 4;
-                if (depth > 0 && depth < 0x180) {
+                if (depth > 0 && depth < RENDER_OTAG_LENGTH) {
                     sx = screen.vx;
                     sy = screen.vy;
                     splash_y = sy - 4;
-                    g_render_current_buffer->ft3[i + 32].x0 = sx - half_size;
-                    g_render_current_buffer->ft3[i + 32].y0 = splash_y - half_size;
-                    g_render_current_buffer->ft3[i + 32].x1 = sx + half_size;
-                    g_render_current_buffer->ft3[i + 32].y1 = splash_y + half_size;
-                    g_render_current_buffer->ft3[i + 32].x2 = sx - half_size;
-                    g_render_current_buffer->ft3[i + 32].y2 = splash_y + half_size;
+                    g_render_current_buffer->ft3[i + WEATHER_RAIN_STREAK_COUNT].x0 = sx - half_size;
+                    g_render_current_buffer->ft3[i + WEATHER_RAIN_STREAK_COUNT].y0 = splash_y - half_size;
+                    g_render_current_buffer->ft3[i + WEATHER_RAIN_STREAK_COUNT].x1 = sx + half_size;
+                    g_render_current_buffer->ft3[i + WEATHER_RAIN_STREAK_COUNT].y1 = splash_y + half_size;
+                    g_render_current_buffer->ft3[i + WEATHER_RAIN_STREAK_COUNT].x2 = sx - half_size;
+                    g_render_current_buffer->ft3[i + WEATHER_RAIN_STREAK_COUNT].y2 = splash_y + half_size;
                     if (g_weather_particles[i].fall_speed == WEATHER_RAIN_SPLASH_VISIBLE) {
-                        AddPrim(g_render_current_buffer->otag + depth, &g_render_current_buffer->ft3[i + 32]);
+                        AddPrim(g_render_current_buffer->otag + depth,
+                            &g_render_current_buffer->ft3[i + WEATHER_RAIN_STREAK_COUNT]);
                     }
                 }
 
                 g_weather_rain_splash_particles[i].fall_speed--;
                 frame = g_weather_rain_splash_particles[i].fall_speed;
                 if (!(frame & 3)) {
-                    g_render_buffers[0].ft3[i + 32].u0 = splash_uv[(frame >> 2) & 3].x;
-                    g_render_buffers[1].ft3[i + 32].u0 = splash_uv[(frame >> 2) & 3].x;
-                    g_render_buffers[0].ft3[i + 32].u1 = splash_uv[(frame >> 2) & 3].x + splash_uv[(frame >> 2) & 3].w;
-                    g_render_buffers[1].ft3[i + 32].u1 = splash_uv[(frame >> 2) & 3].x + splash_uv[(frame >> 2) & 3].w;
-                    g_render_buffers[0].ft3[i + 32].u2 = splash_uv[(frame >> 2) & 3].x;
-                    g_render_buffers[1].ft3[i + 32].u2 = splash_uv[(frame >> 2) & 3].x;
-                    g_render_buffers[0].ft3[i + 32].v0 = splash_uv[(frame >> 2) & 3].y;
-                    g_render_buffers[1].ft3[i + 32].v0 = splash_uv[(frame >> 2) & 3].y;
-                    g_render_buffers[0].ft3[i + 32].v1 = splash_uv[(frame >> 2) & 3].y + splash_uv[(frame >> 2) & 3].h;
-                    g_render_buffers[1].ft3[i + 32].v1 = splash_uv[(frame >> 2) & 3].y + splash_uv[(frame >> 2) & 3].h;
-                    g_render_buffers[0].ft3[i + 32].v2 = splash_uv[(frame >> 2) & 3].y + splash_uv[(frame >> 2) & 3].h;
-                    g_render_buffers[1].ft3[i + 32].v2 = splash_uv[(frame >> 2) & 3].y + splash_uv[(frame >> 2) & 3].h;
+                    g_render_buffers[0].ft3[i + WEATHER_RAIN_STREAK_COUNT].u0 = splash_uv[(frame >> 2) & 3].x;
+                    g_render_buffers[1].ft3[i + WEATHER_RAIN_STREAK_COUNT].u0 = splash_uv[(frame >> 2) & 3].x;
+                    g_render_buffers[0].ft3[i + WEATHER_RAIN_STREAK_COUNT].u1
+                        = splash_uv[(frame >> 2) & 3].x + splash_uv[(frame >> 2) & 3].w;
+                    g_render_buffers[1].ft3[i + WEATHER_RAIN_STREAK_COUNT].u1
+                        = splash_uv[(frame >> 2) & 3].x + splash_uv[(frame >> 2) & 3].w;
+                    g_render_buffers[0].ft3[i + WEATHER_RAIN_STREAK_COUNT].u2 = splash_uv[(frame >> 2) & 3].x;
+                    g_render_buffers[1].ft3[i + WEATHER_RAIN_STREAK_COUNT].u2 = splash_uv[(frame >> 2) & 3].x;
+                    g_render_buffers[0].ft3[i + WEATHER_RAIN_STREAK_COUNT].v0 = splash_uv[(frame >> 2) & 3].y;
+                    g_render_buffers[1].ft3[i + WEATHER_RAIN_STREAK_COUNT].v0 = splash_uv[(frame >> 2) & 3].y;
+                    g_render_buffers[0].ft3[i + WEATHER_RAIN_STREAK_COUNT].v1
+                        = splash_uv[(frame >> 2) & 3].y + splash_uv[(frame >> 2) & 3].h;
+                    g_render_buffers[1].ft3[i + WEATHER_RAIN_STREAK_COUNT].v1
+                        = splash_uv[(frame >> 2) & 3].y + splash_uv[(frame >> 2) & 3].h;
+                    g_render_buffers[0].ft3[i + WEATHER_RAIN_STREAK_COUNT].v2
+                        = splash_uv[(frame >> 2) & 3].y + splash_uv[(frame >> 2) & 3].h;
+                    g_render_buffers[1].ft3[i + WEATHER_RAIN_STREAK_COUNT].v2
+                        = splash_uv[(frame >> 2) & 3].y + splash_uv[(frame >> 2) & 3].h;
                 }
 
                 if (g_weather_rain_splash_particles[i].fall_speed == 0) {
@@ -1545,8 +1592,8 @@ void map_draw(MATRIX* camera) {
     }
 
     /* The ambient color restores use pointer arithmetic on the decayed arrays
-     * rather than g_render_current_buffer->gt3[i]/g_render_current_buffer->gt4[i] indexing: that keeps the target's
-     * `addu offset, base` operand order (as in target_set_tile_background_color). */
+     * rather than gt3[i]/gt4[i] indexing: that keeps the target's `addu offset, base`
+     * operand order (as in map_set_tile_mark_colors). */
     if (g_map_ambient_restored_buffer) {
         /* Ambient colors repainted in one render buffer are repeated once in the other. */
         if (g_map_ambient_restored_buffer != g_render_current_buffer) {
@@ -1589,17 +1636,18 @@ void map_draw(MATRIX* camera) {
     if (g_map_tile_mark_modes.move == MAP_TILE_MARK_SHOW_MOVE) {
         for (i = 0; i < g_map_mesh_parts[0].textured_triangle_count; i++) {
             if (g_map_textured_triangle_positions[i].terrain_tile != MAP_POLYGON_TILE_NONE) {
-                /* terrain_tile holds z in bits 1-7, x in bits 8-15 and the upper level in bit 0 (tiles 0x100 on). */
-                g_map_tile_mark_y = (g_map_textured_triangle_positions[i].terrain_tile >> 1) & 0x7F;
+                /* terrain_tile holds z in bits 1-7, x in bits 8-15 and the upper level in bit 0 (tiles from
+                 * MAP_TILES_PER_LAYER on). */
+                g_map_tile_mark_y = (g_map_textured_triangle_positions[i].terrain_tile >> 1) & 0x7f;
                 g_map_tile_mark_x = g_map_textured_triangle_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_triangle_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 if (g_map_tile_data_ptr[tile].ceiling_depth_and_marks.move_destination) {
                     /* Keep the CLUT's x and switch it to the marked-tiles palette row. */
                     g_render_current_buffer->gt3[i].clut
-                        = (g_render_current_buffer->gt3[i].clut & 0x803F) | MAP_CLUT(MAP_CLUT_ROW_MARKED_TILES, 0);
+                        = (g_render_current_buffer->gt3[i].clut & 0x803f) | MAP_CLUT(MAP_CLUT_ROW_MARKED_TILES, 0);
                     g_render_current_buffer->gt3[i].r0 = 0x20;
                     g_render_current_buffer->gt3[i].r1 = 0x20;
                     g_render_current_buffer->gt3[i].r2 = 0x20;
@@ -1615,15 +1663,15 @@ void map_draw(MATRIX* camera) {
 
         for (i = 0; i < g_map_mesh_parts[0].textured_quad_count; i++) {
             if (g_map_textured_quad_positions[i].terrain_tile != MAP_POLYGON_TILE_NONE) {
-                g_map_tile_mark_y = (g_map_textured_quad_positions[i].terrain_tile >> 1) & 0x7F;
+                g_map_tile_mark_y = (g_map_textured_quad_positions[i].terrain_tile >> 1) & 0x7f;
                 g_map_tile_mark_x = g_map_textured_quad_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_quad_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 if (g_map_tile_data_ptr[tile].ceiling_depth_and_marks.move_destination) {
                     g_render_current_buffer->gt4[i].clut
-                        = (g_render_current_buffer->gt4[i].clut & 0x803F) | MAP_CLUT(MAP_CLUT_ROW_MARKED_TILES, 0);
+                        = (g_render_current_buffer->gt4[i].clut & 0x803f) | MAP_CLUT(MAP_CLUT_ROW_MARKED_TILES, 0);
                     g_render_current_buffer->gt4[i].r0 = 0x20;
                     g_render_current_buffer->gt4[i].r1 = 0x20;
                     g_render_current_buffer->gt4[i].r2 = 0x20;
@@ -1646,15 +1694,15 @@ void map_draw(MATRIX* camera) {
     if (g_map_tile_mark_modes.range == MAP_TILE_MARK_SHOW_RANGE) {
         for (i = 0; i < g_map_mesh_parts[0].textured_triangle_count; i++) {
             if (g_map_textured_triangle_positions[i].terrain_tile != MAP_POLYGON_TILE_NONE) {
-                g_map_tile_mark_y = (g_map_textured_triangle_positions[i].terrain_tile >> 1) & 0x7F;
+                g_map_tile_mark_y = (g_map_textured_triangle_positions[i].terrain_tile >> 1) & 0x7f;
                 g_map_tile_mark_x = g_map_textured_triangle_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_triangle_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 if (g_map_tile_data_ptr[tile].ceiling_depth_and_marks.ability_range) {
                     g_render_current_buffer->gt3[i].clut
-                        = (g_render_current_buffer->gt3[i].clut & 0x803F) | MAP_CLUT(MAP_CLUT_ROW_MARKED_TILES, 0);
+                        = (g_render_current_buffer->gt3[i].clut & 0x803f) | MAP_CLUT(MAP_CLUT_ROW_MARKED_TILES, 0);
                     g_render_current_buffer->gt3[i].r0 = 0x60;
                     g_render_current_buffer->gt3[i].r1 = 0x60;
                     g_render_current_buffer->gt3[i].r2 = 0x60;
@@ -1670,15 +1718,15 @@ void map_draw(MATRIX* camera) {
 
         for (i = 0; i < g_map_mesh_parts[0].textured_quad_count; i++) {
             if (g_map_textured_quad_positions[i].terrain_tile != MAP_POLYGON_TILE_NONE) {
-                g_map_tile_mark_y = (g_map_textured_quad_positions[i].terrain_tile >> 1) & 0x7F;
+                g_map_tile_mark_y = (g_map_textured_quad_positions[i].terrain_tile >> 1) & 0x7f;
                 g_map_tile_mark_x = g_map_textured_quad_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_quad_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 if (g_map_tile_data_ptr[tile].ceiling_depth_and_marks.ability_range) {
                     g_render_current_buffer->gt4[i].clut
-                        = (g_render_current_buffer->gt4[i].clut & 0x803F) | MAP_CLUT(MAP_CLUT_ROW_MARKED_TILES, 0);
+                        = (g_render_current_buffer->gt4[i].clut & 0x803f) | MAP_CLUT(MAP_CLUT_ROW_MARKED_TILES, 0);
                     g_render_current_buffer->gt4[i].r0 = 0x60;
                     g_render_current_buffer->gt4[i].r1 = 0x60;
                     g_render_current_buffer->gt4[i].r2 = 0x60;
@@ -1701,15 +1749,15 @@ void map_draw(MATRIX* camera) {
     if (g_map_tile_mark_modes.targets == MAP_TILE_MARK_SHOW_TARGETS) {
         for (i = 0; i < g_map_mesh_parts[0].textured_triangle_count; i++) {
             if (g_map_textured_triangle_positions[i].terrain_tile != MAP_POLYGON_TILE_NONE) {
-                g_map_tile_mark_y = (g_map_textured_triangle_positions[i].terrain_tile >> 1) & 0x7F;
+                g_map_tile_mark_y = (g_map_textured_triangle_positions[i].terrain_tile >> 1) & 0x7f;
                 g_map_tile_mark_x = g_map_textured_triangle_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_triangle_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 if (g_map_tile_data_ptr[tile].ceiling_depth_and_marks.targeted) {
                     g_render_current_buffer->gt3[i].clut
-                        = (g_render_current_buffer->gt3[i].clut & 0x803F) | MAP_CLUT(MAP_CLUT_ROW_MARKED_TILES, 0);
+                        = (g_render_current_buffer->gt3[i].clut & 0x803f) | MAP_CLUT(MAP_CLUT_ROW_MARKED_TILES, 0);
                     g_render_current_buffer->gt3[i].r0 = 0x50;
                     g_render_current_buffer->gt3[i].r1 = 0x50;
                     g_render_current_buffer->gt3[i].r2 = 0x50;
@@ -1725,15 +1773,15 @@ void map_draw(MATRIX* camera) {
 
         for (i = 0; i < g_map_mesh_parts[0].textured_quad_count; i++) {
             if (g_map_textured_quad_positions[i].terrain_tile != MAP_POLYGON_TILE_NONE) {
-                g_map_tile_mark_y = (g_map_textured_quad_positions[i].terrain_tile >> 1) & 0x7F;
+                g_map_tile_mark_y = (g_map_textured_quad_positions[i].terrain_tile >> 1) & 0x7f;
                 g_map_tile_mark_x = g_map_textured_quad_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_quad_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 if (g_map_tile_data_ptr[tile].ceiling_depth_and_marks.targeted) {
                     g_render_current_buffer->gt4[i].clut
-                        = (g_render_current_buffer->gt4[i].clut & 0x803F) | MAP_CLUT(MAP_CLUT_ROW_MARKED_TILES, 0);
+                        = (g_render_current_buffer->gt4[i].clut & 0x803f) | MAP_CLUT(MAP_CLUT_ROW_MARKED_TILES, 0);
                     g_render_current_buffer->gt4[i].r0 = 0x50;
                     g_render_current_buffer->gt4[i].r1 = 0x50;
                     g_render_current_buffer->gt4[i].r2 = 0x50;
@@ -1875,7 +1923,7 @@ void map_set_tile_mark_colors(s32 mode, s32 unused) {
                 g_map_tile_mark_x = g_map_textured_triangle_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_triangle_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 if (g_map_tile_data_ptr[tile].ceiling_depth_and_marks.move_destination) {
                     g_render_current_buffer->gt3[i].clut
@@ -1901,7 +1949,7 @@ void map_set_tile_mark_colors(s32 mode, s32 unused) {
                 g_map_tile_mark_x = g_map_textured_quad_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_quad_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 if (g_map_tile_data_ptr[tile].ceiling_depth_and_marks.move_destination) {
                     g_render_current_buffer->gt4[i].clut
@@ -1939,7 +1987,7 @@ void map_set_tile_mark_colors(s32 mode, s32 unused) {
                 g_map_tile_mark_x = g_map_textured_triangle_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_triangle_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 if (g_map_tile_data_ptr[tile].ceiling_depth_and_marks.move_destination) {
                     g_render_current_buffer->gt3[i].clut
@@ -1968,7 +2016,7 @@ void map_set_tile_mark_colors(s32 mode, s32 unused) {
                 g_map_tile_mark_x = g_map_textured_quad_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_quad_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 if (g_map_tile_data_ptr[tile].ceiling_depth_and_marks.move_destination) {
                     g_render_current_buffer->gt4[i].clut
@@ -2003,7 +2051,7 @@ void map_set_tile_mark_colors(s32 mode, s32 unused) {
                 g_map_tile_mark_x = g_map_textured_triangle_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_triangle_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 if (g_map_tile_data_ptr[tile].ceiling_depth_and_marks.ability_range) {
                     g_render_current_buffer->gt3[i].clut
@@ -2028,7 +2076,7 @@ void map_set_tile_mark_colors(s32 mode, s32 unused) {
                 g_map_tile_mark_x = g_map_textured_quad_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_quad_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 if (g_map_tile_data_ptr[tile].ceiling_depth_and_marks.ability_range) {
                     g_render_current_buffer->gt4[i].clut
@@ -2065,7 +2113,7 @@ void map_set_tile_mark_colors(s32 mode, s32 unused) {
                 g_map_tile_mark_x = g_map_textured_triangle_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_triangle_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 if (g_map_tile_data_ptr[tile].ceiling_depth_and_marks.ability_range) {
                     g_render_current_buffer->gt3[i].clut
@@ -2093,7 +2141,7 @@ void map_set_tile_mark_colors(s32 mode, s32 unused) {
                 g_map_tile_mark_x = g_map_textured_quad_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_quad_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 if (g_map_tile_data_ptr[tile].ceiling_depth_and_marks.ability_range) {
                     g_render_current_buffer->gt4[i].clut
@@ -2128,7 +2176,7 @@ void map_set_tile_mark_colors(s32 mode, s32 unused) {
                 g_map_tile_mark_x = g_map_textured_triangle_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_triangle_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 if (g_map_tile_data_ptr[tile].ceiling_depth_and_marks.targeted) {
                     g_render_current_buffer->gt3[i].clut
@@ -2153,7 +2201,7 @@ void map_set_tile_mark_colors(s32 mode, s32 unused) {
                 g_map_tile_mark_x = g_map_textured_quad_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_quad_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 if (g_map_tile_data_ptr[tile].ceiling_depth_and_marks.targeted) {
                     g_render_current_buffer->gt4[i].clut
@@ -2190,7 +2238,7 @@ void map_set_tile_mark_colors(s32 mode, s32 unused) {
                 g_map_tile_mark_x = g_map_textured_triangle_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_triangle_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 marks = g_map_tile_data_ptr[tile].ceiling_depth_and_marks;
                 if (marks.targeted) {
@@ -2232,7 +2280,7 @@ void map_set_tile_mark_colors(s32 mode, s32 unused) {
                 g_map_tile_mark_x = g_map_textured_quad_positions[i].terrain_tile >> 8;
                 tile = g_map_tile_mark_y * g_map_tile_width + g_map_tile_mark_x;
                 if (g_map_textured_quad_positions[i].terrain_tile & 1) {
-                    tile += 0x100;
+                    tile += MAP_TILES_PER_LAYER;
                 }
                 marks = g_map_tile_data_ptr[tile].ceiling_depth_and_marks;
                 if (marks.targeted) {
@@ -2360,7 +2408,7 @@ static void reset_render_state(void) {
     g_map_untextured_otz_mask = 0;
     g_map_untextured_fixed_ot_index = 4;
     g_map_gns_dispatch_held = 0;
-    for (i = 0; i < 150; i++) {
+    for (i = 0; i < MAP_GNS_RECORD_COUNT; i++) {
         for (j = 0; j < 14; j++) {
             s_unread_gns_load_infos[i].bytes[j] = 0;
         }
@@ -2368,6 +2416,7 @@ static void reset_render_state(void) {
     }
     for (i = 0; i < GNS_RESOURCE_TABLE_COUNT; i++) {
         bzero(g_map_loaded_gns_records[i].load_info.bytes, sizeof(map_gns_load_info_t));
+        /* Clears bytes 5-18, not the load info at 6-19 (QUIRKS.md). */
         bzero(&s_map_pending_gns_records[i].resource_type, 14);
     }
     weather_dispatch_command(WEATHER_COMMAND_CLEAR);
@@ -2441,7 +2490,7 @@ static void reset_render_state(void) {
  *
  * The matrix is the rotation scaled by the zoom, with a translation that puts
  * g_camera_integer_coords (the negated camera position) at the screen
- * offset. It is stored in *camera_matrix, g_map_camera_matrix and map mesh
+ * offset. It is stored in *camera_matrix, s_map_camera_matrix and map mesh
  * part 0; the angles and zoom are kept in g_map_camera_rotation and
  * g_map_camera_zoom, and the light rotation matrix is rebuilt. The GTE is
  * left with the scaled rotation and the bare screen offset as its translation. */
@@ -2536,7 +2585,7 @@ void weather_dispatch_command(u8 command) {
      * frames only the blue back color lights the map. */
     case WEATHER_COMMAND_THUNDER:
         s_weather_lightning_mode = MAP_LIGHTNING_ONCE;
-        s_weather_lightning_state.timer = 0x3c;
+        s_weather_lightning_state.timer = 60;
         g_weather_rain_sfx_id = SUZUKI_SOUND_ID(SOUND_RESOURCE_ENV, SOUND_ENV_SFX_RAIN);
         if (g_weather_sfx_enabled) {
             sound_play_background(SUZUKI_SOUND_ID(SOUND_RESOURCE_ENV, SOUND_ENV_SFX_RAIN));
@@ -2554,7 +2603,7 @@ void weather_dispatch_command(u8 command) {
         break;
     case WEATHER_COMMAND_LIGHTNING:
         s_weather_lightning_mode = MAP_LIGHTNING_RANDOM;
-        s_weather_lightning_state.timer = 0x3c;
+        s_weather_lightning_state.timer = 60;
         s_weather_lightning_state.color_matrices[1].m[0][0] = 0;
         s_weather_lightning_state.color_matrices[1].m[0][1] = 0;
         s_weather_lightning_state.color_matrices[1].m[0][2] = 0;
@@ -2578,7 +2627,7 @@ void weather_dispatch_command(u8 command) {
         break;
     case WEATHER_COMMAND_HEAVY_SNOW:
         s_weather_fall_speed = 3;
-        g_weather_primary_speed = 0x10;
+        g_weather_primary_speed = 16;
         init_weather_particles(WEATHER_COMMAND_INIT_SNOW_PARTICLES);
         break;
     case WEATHER_COMMAND_RAIN:
@@ -2596,7 +2645,7 @@ void weather_dispatch_command(u8 command) {
     case WEATHER_COMMAND_HEAVY_RAIN:
         s_weather_fall_speed = 5;
         g_weather_primary_speed = 9;
-        g_weather_rain_secondary_fall_speed = 0x12;
+        g_weather_rain_secondary_fall_speed = 18;
         init_weather_particles(WEATHER_COMMAND_INIT_RAIN_PARTICLES);
         break;
     case WEATHER_COMMAND_CLEAR:
@@ -2628,7 +2677,7 @@ static void init_weather_particles(weather_command_e command) {
     switch (command & 0xff) {
     case WEATHER_COMMAND_INIT_SNOW_PARTICLES:
         g_weather_effect_mode = WEATHER_EFFECT_SNOW;
-        for (i = 0; i < 64; i++) {
+        for (i = 0; i < RENDER_WEATHER_SPRITE_COUNT; i++) {
             g_weather_particles[i].y = -rand() % 240 - 16;
             g_weather_particles[i].fall_speed = s_weather_fall_speed;
             sprite = rand() % 3;
@@ -2637,8 +2686,9 @@ static void init_weather_particles(weather_command_e command) {
                 g_render_buffers[j].ft3[i].r0 = 0x80;
                 g_render_buffers[j].ft3[i].g0 = 0x80;
                 g_render_buffers[j].ft3[i].b0 = 0x80;
-                g_render_buffers[j].ft3[i].clut = GetClut(0, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
-                g_render_buffers[j].ft3[i].tpage = GetTPage(0, 3, 0x3c0, 0x100);
+                g_render_buffers[j].ft3[i].clut
+                    = GetClut(MAP_SPRITE_CLUT_WEATHER * MAP_CLUT_COLOR_COUNT, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
+                g_render_buffers[j].ft3[i].tpage = GetTPage(0, 3, 960, 256);
                 g_render_buffers[j].ft3[i].u0 = rects[sprite].x;
                 g_render_buffers[j].ft3[i].u1 = rects[sprite].x + rects[sprite].w;
                 g_render_buffers[j].ft3[i].u2 = rects[sprite].x + rects[sprite].w;
@@ -2661,36 +2711,42 @@ static void init_weather_particles(weather_command_e command) {
         break;
     case WEATHER_COMMAND_INIT_RAIN_PARTICLES:
         g_weather_effect_mode = WEATHER_EFFECT_RAIN;
-        for (i = 0; i < 32; i++) {
+        for (i = 0; i < WEATHER_RAIN_STREAK_COUNT; i++) {
             g_weather_particles[i].x = rand() % (g_map_tile_width * MAP_TILE_SIZE);
             g_weather_particles[i].z = rand() % (g_map_tile_depth * MAP_TILE_SIZE);
             g_weather_particles[i].y = -(rand() % 384) - 384;
-            g_weather_particles[i + 32].x = g_weather_particles[i].x;
-            g_weather_particles[i + 32].z = g_weather_particles[i].z;
-            g_weather_particles[i + 32].y = g_weather_particles[i].y - rand() % 48;
+            g_weather_particles[i + WEATHER_RAIN_STREAK_COUNT].x = g_weather_particles[i].x;
+            g_weather_particles[i + WEATHER_RAIN_STREAK_COUNT].z = g_weather_particles[i].z;
+            g_weather_particles[i + WEATHER_RAIN_STREAK_COUNT].y = g_weather_particles[i].y - rand() % 48;
         }
+        /* The streak (ft3[i]) and its splash sprite (ft3[i + WEATHER_RAIN_STREAK_COUNT]) are
+         * semi-transparent with the 4-bit page's blend mode 3, adding a quarter of their color to the
+         * screen. */
         for (j = 0; j < 2; j++) {
-            for (i = 0; i < 32; i++) {
+            for (i = 0; i < WEATHER_RAIN_STREAK_COUNT; i++) {
                 SetSemiTrans(&g_render_buffers[j].ft3[i], 1);
                 g_render_buffers[j].ft3[i].r0 = 0x64;
                 g_render_buffers[j].ft3[i].g0 = 0x64;
                 g_render_buffers[j].ft3[i].b0 = 0x64;
-                g_render_buffers[j].ft3[i].clut = GetClut(0, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
-                g_render_buffers[j].ft3[i].tpage = GetTPage(0, 3, 0x3c0, 0x100);
+                g_render_buffers[j].ft3[i].clut
+                    = GetClut(MAP_SPRITE_CLUT_WEATHER * MAP_CLUT_COLOR_COUNT, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
+                g_render_buffers[j].ft3[i].tpage = GetTPage(0, 3, 960, 256);
+                /* A byte offset from buffer 0: &g_render_buffers[j].ft3[i] changes the bytes. */
                 prim = (POLY_FT3*)((u8*)g_render_buffers[0].ft3 + (j * sizeof(render_buffer_t) + i * sizeof(POLY_FT3)));
                 setUV3(prim, 216, 175, 247, 175, 216, 175);
-                SetSemiTrans(&g_render_buffers[j].ft3[i + 32], 1);
-                g_render_buffers[j].ft3[i + 32].r0 = 0x80;
-                g_render_buffers[j].ft3[i + 32].g0 = 0x80;
-                g_render_buffers[j].ft3[i + 32].b0 = 0x80;
-                g_render_buffers[j].ft3[i + 32].clut = GetClut(0, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
-                g_render_buffers[j].ft3[i + 32].tpage = GetTPage(0, 3, 0x3c0, 0x100);
-                g_render_buffers[j].ft3[i + 32].u0 = 0x10;
-                g_render_buffers[j].ft3[i + 32].u1 = 0x1f;
-                g_render_buffers[j].ft3[i + 32].v0 = 0xa0;
-                g_render_buffers[j].ft3[i + 32].u2 = 0x10;
-                g_render_buffers[j].ft3[i + 32].v1 = 0xaf;
-                g_render_buffers[j].ft3[i + 32].v2 = 0xaf;
+                SetSemiTrans(&g_render_buffers[j].ft3[i + WEATHER_RAIN_STREAK_COUNT], 1);
+                g_render_buffers[j].ft3[i + WEATHER_RAIN_STREAK_COUNT].r0 = 0x80;
+                g_render_buffers[j].ft3[i + WEATHER_RAIN_STREAK_COUNT].g0 = 0x80;
+                g_render_buffers[j].ft3[i + WEATHER_RAIN_STREAK_COUNT].b0 = 0x80;
+                g_render_buffers[j].ft3[i + WEATHER_RAIN_STREAK_COUNT].clut
+                    = GetClut(MAP_SPRITE_CLUT_WEATHER * MAP_CLUT_COLOR_COUNT, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
+                g_render_buffers[j].ft3[i + WEATHER_RAIN_STREAK_COUNT].tpage = GetTPage(0, 3, 960, 256);
+                g_render_buffers[j].ft3[i + WEATHER_RAIN_STREAK_COUNT].u0 = 16;
+                g_render_buffers[j].ft3[i + WEATHER_RAIN_STREAK_COUNT].u1 = 31;
+                g_render_buffers[j].ft3[i + WEATHER_RAIN_STREAK_COUNT].v0 = 160;
+                g_render_buffers[j].ft3[i + WEATHER_RAIN_STREAK_COUNT].u2 = 16;
+                g_render_buffers[j].ft3[i + WEATHER_RAIN_STREAK_COUNT].v1 = 175;
+                g_render_buffers[j].ft3[i + WEATHER_RAIN_STREAK_COUNT].v2 = 175;
             }
         }
         g_map_lowest_surface_y = 0x80000000;
@@ -2758,17 +2814,17 @@ s32 map_set_untextured_ot_mode(map_effect_data_command_e command) {
 static void update_mesh_animations(void) {
     s32 i;
     u8 next;
-    u8 anim;
+    u8 keyframe;
     s16 duration;
     s16 time;
-    SVECTOR* current_b;
-    SVECTOR* start_b;
+    SVECTOR* translation_base;
+    SVECTOR* translation_start;
 
     /* Copying translation through this invariant pointer to part 0, with the
      * destination taken first, matches the target: it hoists
      * &g_map_mesh_parts[0].translation and bases the strength-reduced pointers on
      * it. */
-    current_b = &g_map_mesh_parts[0].translation;
+    translation_base = &g_map_mesh_parts[0].translation;
 
     for (i = 1; i < 9; i++) {
         /* Advance the timer. A keyframe that has run its length asks for the
@@ -2789,287 +2845,314 @@ static void update_mesh_animations(void) {
              * values and each channel takes its delta. */
             if (g_map_mesh_parts[i].keyframe == 0) {
                 g_map_mesh_parts[i].keyframe = g_map_mesh_animation_instructions[i].states[0][next].keyframe;
-                anim = g_map_mesh_parts[i].keyframe;
+                keyframe = g_map_mesh_parts[i].keyframe;
                 g_map_mesh_parts[i].next_instruction = g_map_mesh_animation_instructions[i].states[0][next].next;
                 g_map_mesh_parts[i].duration = g_map_mesh_animation_instructions[i].states[0][next].duration;
 
                 g_map_mesh_parts[i].rotation_start = g_map_mesh_parts[i].rotation;
                 g_map_mesh_parts[i].scale_start = g_map_mesh_parts[i].scale;
-                start_b = &g_map_mesh_parts[i].translation_start;
-                *start_b = current_b[i * (sizeof(map_mesh_part_t) / sizeof(SVECTOR))];
+                translation_start = &g_map_mesh_parts[i].translation_start;
+                *translation_start = translation_base[i * (sizeof(map_mesh_part_t) / sizeof(SVECTOR))];
                 g_map_mesh_parts[i].elapsed = 1;
 
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_ROTATION_X] & MAP_MESH_TWEEN_TO) {
-                    g_map_mesh_parts[i].rotation_step.vx
-                        = s_map_mesh_animation_keyframes[anim].rotation.vx - g_map_mesh_parts[i].rotation_start.vx;
-                }
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_ROTATION_Y] & MAP_MESH_TWEEN_TO) {
-                    g_map_mesh_parts[i].rotation_step.vy
-                        = s_map_mesh_animation_keyframes[anim].rotation.vy - g_map_mesh_parts[i].rotation_start.vy;
-                }
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_ROTATION_Z] & MAP_MESH_TWEEN_TO) {
-                    g_map_mesh_parts[i].rotation_step.vz
-                        = s_map_mesh_animation_keyframes[anim].rotation.vz - g_map_mesh_parts[i].rotation_start.vz;
-                }
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_X]
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_ROTATION_X]
                     & MAP_MESH_TWEEN_TO) {
-                    g_map_mesh_parts[i].translation_step.vx = s_map_mesh_animation_keyframes[anim].translation.vx
+                    g_map_mesh_parts[i].rotation_step.vx
+                        = s_map_mesh_animation_keyframes[keyframe].rotation.vx - g_map_mesh_parts[i].rotation_start.vx;
+                }
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_ROTATION_Y]
+                    & MAP_MESH_TWEEN_TO) {
+                    g_map_mesh_parts[i].rotation_step.vy
+                        = s_map_mesh_animation_keyframes[keyframe].rotation.vy - g_map_mesh_parts[i].rotation_start.vy;
+                }
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_ROTATION_Z]
+                    & MAP_MESH_TWEEN_TO) {
+                    g_map_mesh_parts[i].rotation_step.vz
+                        = s_map_mesh_animation_keyframes[keyframe].rotation.vz - g_map_mesh_parts[i].rotation_start.vz;
+                }
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_X]
+                    & MAP_MESH_TWEEN_TO) {
+                    g_map_mesh_parts[i].translation_step.vx = s_map_mesh_animation_keyframes[keyframe].translation.vx
                         - g_map_mesh_parts[i].translation_start.vx;
                 }
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Y]
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Y]
                     & MAP_MESH_TWEEN_TO) {
-                    g_map_mesh_parts[i].translation_step.vy = s_map_mesh_animation_keyframes[anim].translation.vy
+                    g_map_mesh_parts[i].translation_step.vy = s_map_mesh_animation_keyframes[keyframe].translation.vy
                         - g_map_mesh_parts[i].translation_start.vy;
                 }
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Z]
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Z]
                     & MAP_MESH_TWEEN_TO) {
-                    g_map_mesh_parts[i].translation_step.vz = s_map_mesh_animation_keyframes[anim].translation.vz
+                    g_map_mesh_parts[i].translation_step.vz = s_map_mesh_animation_keyframes[keyframe].translation.vz
                         - g_map_mesh_parts[i].translation_start.vz;
                 }
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_SCALE_X] & MAP_MESH_TWEEN_TO) {
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_SCALE_X]
+                    & MAP_MESH_TWEEN_TO) {
                     g_map_mesh_parts[i].scale_step.vx
-                        = s_map_mesh_animation_keyframes[anim].scale.vx - g_map_mesh_parts[i].scale_start.vx;
+                        = s_map_mesh_animation_keyframes[keyframe].scale.vx - g_map_mesh_parts[i].scale_start.vx;
                 }
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_SCALE_Y] & MAP_MESH_TWEEN_TO) {
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_SCALE_Y]
+                    & MAP_MESH_TWEEN_TO) {
                     g_map_mesh_parts[i].scale_step.vy
-                        = s_map_mesh_animation_keyframes[anim].scale.vy - g_map_mesh_parts[i].scale_start.vy;
+                        = s_map_mesh_animation_keyframes[keyframe].scale.vy - g_map_mesh_parts[i].scale_start.vy;
                 }
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_SCALE_Z] & MAP_MESH_TWEEN_TO) {
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_SCALE_Z]
+                    & MAP_MESH_TWEEN_TO) {
                     g_map_mesh_parts[i].scale_step.vz
-                        = s_map_mesh_animation_keyframes[anim].scale.vz - g_map_mesh_parts[i].scale_start.vz;
+                        = s_map_mesh_animation_keyframes[keyframe].scale.vz - g_map_mesh_parts[i].scale_start.vz;
                 }
 
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_ROTATION_X] & MAP_MESH_TWEEN_BY) {
-                    g_map_mesh_parts[i].rotation_step.vx = s_map_mesh_animation_keyframes[anim].rotation.vx;
-                }
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_ROTATION_Y] & MAP_MESH_TWEEN_BY) {
-                    g_map_mesh_parts[i].rotation_step.vy = s_map_mesh_animation_keyframes[anim].rotation.vy;
-                }
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_ROTATION_Z] & MAP_MESH_TWEEN_BY) {
-                    g_map_mesh_parts[i].rotation_step.vz = s_map_mesh_animation_keyframes[anim].rotation.vz;
-                }
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_X]
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_ROTATION_X]
                     & MAP_MESH_TWEEN_BY) {
-                    g_map_mesh_parts[i].translation_step.vx = s_map_mesh_animation_keyframes[anim].translation.vx;
+                    g_map_mesh_parts[i].rotation_step.vx = s_map_mesh_animation_keyframes[keyframe].rotation.vx;
                 }
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Y]
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_ROTATION_Y]
                     & MAP_MESH_TWEEN_BY) {
-                    g_map_mesh_parts[i].translation_step.vy = s_map_mesh_animation_keyframes[anim].translation.vy;
+                    g_map_mesh_parts[i].rotation_step.vy = s_map_mesh_animation_keyframes[keyframe].rotation.vy;
                 }
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Z]
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_ROTATION_Z]
                     & MAP_MESH_TWEEN_BY) {
-                    g_map_mesh_parts[i].translation_step.vz = s_map_mesh_animation_keyframes[anim].translation.vz;
+                    g_map_mesh_parts[i].rotation_step.vz = s_map_mesh_animation_keyframes[keyframe].rotation.vz;
                 }
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_SCALE_X] & MAP_MESH_TWEEN_BY) {
-                    g_map_mesh_parts[i].scale_step.vx = s_map_mesh_animation_keyframes[anim].scale.vx;
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_X]
+                    & MAP_MESH_TWEEN_BY) {
+                    g_map_mesh_parts[i].translation_step.vx = s_map_mesh_animation_keyframes[keyframe].translation.vx;
                 }
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_SCALE_Y] & MAP_MESH_TWEEN_BY) {
-                    g_map_mesh_parts[i].scale_step.vy = s_map_mesh_animation_keyframes[anim].scale.vy;
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Y]
+                    & MAP_MESH_TWEEN_BY) {
+                    g_map_mesh_parts[i].translation_step.vy = s_map_mesh_animation_keyframes[keyframe].translation.vy;
                 }
-                if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_SCALE_Z] & MAP_MESH_TWEEN_BY) {
-                    g_map_mesh_parts[i].scale_step.vz = s_map_mesh_animation_keyframes[anim].scale.vz;
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Z]
+                    & MAP_MESH_TWEEN_BY) {
+                    g_map_mesh_parts[i].translation_step.vz = s_map_mesh_animation_keyframes[keyframe].translation.vz;
+                }
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_SCALE_X]
+                    & MAP_MESH_TWEEN_BY) {
+                    g_map_mesh_parts[i].scale_step.vx = s_map_mesh_animation_keyframes[keyframe].scale.vx;
+                }
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_SCALE_Y]
+                    & MAP_MESH_TWEEN_BY) {
+                    g_map_mesh_parts[i].scale_step.vy = s_map_mesh_animation_keyframes[keyframe].scale.vy;
+                }
+                if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_SCALE_Z]
+                    & MAP_MESH_TWEEN_BY) {
+                    g_map_mesh_parts[i].scale_step.vz = s_map_mesh_animation_keyframes[keyframe].scale.vz;
                 }
             }
 
             /* Evaluate each channel's delta at elapsed / duration on its
              * curve: linear, sine or raised sine. */
-            anim = g_map_mesh_parts[i].keyframe;
+            keyframe = g_map_mesh_parts[i].keyframe;
             duration = g_map_mesh_parts[i].duration;
             time = g_map_mesh_parts[i].elapsed;
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_ROTATION_X] & MAP_MESH_TWEEN_LINEAR) {
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_ROTATION_X]
+                & MAP_MESH_TWEEN_LINEAR) {
                 g_map_mesh_parts[i].rotation.vx = g_map_mesh_parts[i].rotation_step.vx * time / duration;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_ROTATION_Y] & MAP_MESH_TWEEN_LINEAR) {
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_ROTATION_Y]
+                & MAP_MESH_TWEEN_LINEAR) {
                 g_map_mesh_parts[i].rotation.vy = g_map_mesh_parts[i].rotation_step.vy * time / duration;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_ROTATION_Z] & MAP_MESH_TWEEN_LINEAR) {
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_ROTATION_Z]
+                & MAP_MESH_TWEEN_LINEAR) {
                 g_map_mesh_parts[i].rotation.vz = g_map_mesh_parts[i].rotation_step.vz * time / duration;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_X]
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_X]
                 & MAP_MESH_TWEEN_LINEAR) {
                 g_map_mesh_parts[i].translation.vx = g_map_mesh_parts[i].translation_step.vx * time / duration;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Y]
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Y]
                 & MAP_MESH_TWEEN_LINEAR) {
                 g_map_mesh_parts[i].translation.vy = g_map_mesh_parts[i].translation_step.vy * time / duration;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Z]
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Z]
                 & MAP_MESH_TWEEN_LINEAR) {
                 g_map_mesh_parts[i].translation.vz = g_map_mesh_parts[i].translation_step.vz * time / duration;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_SCALE_X] & MAP_MESH_TWEEN_LINEAR) {
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_SCALE_X]
+                & MAP_MESH_TWEEN_LINEAR) {
                 g_map_mesh_parts[i].scale.vx = g_map_mesh_parts[i].scale_step.vx * time / duration;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_SCALE_Y] & MAP_MESH_TWEEN_LINEAR) {
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_SCALE_Y]
+                & MAP_MESH_TWEEN_LINEAR) {
                 g_map_mesh_parts[i].scale.vy = g_map_mesh_parts[i].scale_step.vy * time / duration;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_SCALE_Z] & MAP_MESH_TWEEN_LINEAR) {
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_SCALE_Z]
+                & MAP_MESH_TWEEN_LINEAR) {
                 g_map_mesh_parts[i].scale.vz = g_map_mesh_parts[i].scale_step.vz * time / duration;
             }
 
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_ROTATION_X] & MAP_MESH_TWEEN_SINE) {
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_ROTATION_X]
+                & MAP_MESH_TWEEN_SINE) {
                 g_map_mesh_parts[i].rotation.vx = g_map_mesh_parts[i].rotation_step.vx
-                        * rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_ROTATION_X]
-                                   - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_ROTATION_X])
+                        * rsin((s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_ROTATION_X]
+                                   - s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_ROTATION_X])
                                 * time / duration
-                            + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_ROTATION_X])
+                            + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_ROTATION_X])
                     >> 12;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_ROTATION_Y] & MAP_MESH_TWEEN_SINE) {
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_ROTATION_Y]
+                & MAP_MESH_TWEEN_SINE) {
                 g_map_mesh_parts[i].rotation.vy = g_map_mesh_parts[i].rotation_step.vy
-                        * rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_ROTATION_Y]
-                                   - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_ROTATION_Y])
+                        * rsin((s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_ROTATION_Y]
+                                   - s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_ROTATION_Y])
                                 * time / duration
-                            + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_ROTATION_Y])
+                            + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_ROTATION_Y])
                     >> 12;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_ROTATION_Z] & MAP_MESH_TWEEN_SINE) {
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_ROTATION_Z]
+                & MAP_MESH_TWEEN_SINE) {
                 g_map_mesh_parts[i].rotation.vz = g_map_mesh_parts[i].rotation_step.vz
-                        * rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_ROTATION_Z]
-                                   - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_ROTATION_Z])
+                        * rsin((s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_ROTATION_Z]
+                                   - s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_ROTATION_Z])
                                 * time / duration
-                            + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_ROTATION_Z])
+                            + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_ROTATION_Z])
                     >> 12;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_X]
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_X]
                 & MAP_MESH_TWEEN_SINE) {
                 g_map_mesh_parts[i].translation.vx = g_map_mesh_parts[i].translation_step.vx
-                        * rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_TRANSLATION_X]
-                                   - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_TRANSLATION_X])
+                        * rsin(
+                            (s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_TRANSLATION_X]
+                                - s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_TRANSLATION_X])
                                 * time / duration
-                            + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_TRANSLATION_X])
+                            + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_TRANSLATION_X])
                     >> 12;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Y]
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Y]
                 & MAP_MESH_TWEEN_SINE) {
                 g_map_mesh_parts[i].translation.vy = g_map_mesh_parts[i].translation_step.vy
-                        * rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_TRANSLATION_Y]
-                                   - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_TRANSLATION_Y])
+                        * rsin(
+                            (s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_TRANSLATION_Y]
+                                - s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_TRANSLATION_Y])
                                 * time / duration
-                            + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_TRANSLATION_Y])
+                            + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_TRANSLATION_Y])
                     >> 12;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Z]
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Z]
                 & MAP_MESH_TWEEN_SINE) {
                 g_map_mesh_parts[i].translation.vz = g_map_mesh_parts[i].translation_step.vz
-                        * rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_TRANSLATION_Z]
-                                   - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_TRANSLATION_Z])
+                        * rsin(
+                            (s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_TRANSLATION_Z]
+                                - s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_TRANSLATION_Z])
                                 * time / duration
-                            + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_TRANSLATION_Z])
+                            + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_TRANSLATION_Z])
                     >> 12;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_SCALE_X] & MAP_MESH_TWEEN_SINE) {
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_SCALE_X] & MAP_MESH_TWEEN_SINE) {
                 g_map_mesh_parts[i].scale.vx = g_map_mesh_parts[i].scale_step.vx
-                        * rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_SCALE_X]
-                                   - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_SCALE_X])
+                        * rsin((s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_SCALE_X]
+                                   - s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_SCALE_X])
                                 * time / duration
-                            + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_SCALE_X])
+                            + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_SCALE_X])
                     >> 12;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_SCALE_Y] & MAP_MESH_TWEEN_SINE) {
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_SCALE_Y] & MAP_MESH_TWEEN_SINE) {
                 g_map_mesh_parts[i].scale.vy = g_map_mesh_parts[i].scale_step.vy
-                        * rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_SCALE_Y]
-                                   - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_SCALE_Y])
+                        * rsin((s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_SCALE_Y]
+                                   - s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_SCALE_Y])
                                 * time / duration
-                            + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_SCALE_Y])
+                            + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_SCALE_Y])
                     >> 12;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_SCALE_Z] & MAP_MESH_TWEEN_SINE) {
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_SCALE_Z] & MAP_MESH_TWEEN_SINE) {
                 g_map_mesh_parts[i].scale.vz = g_map_mesh_parts[i].scale_step.vz
-                        * rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_SCALE_Z]
-                                   - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_SCALE_Z])
+                        * rsin((s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_SCALE_Z]
+                                   - s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_SCALE_Z])
                                 * time / duration
-                            + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_SCALE_Z])
+                            + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_SCALE_Z])
                     >> 12;
             }
 
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_ROTATION_X]
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_ROTATION_X]
                 & MAP_MESH_TWEEN_RAISED_SINE) {
                 g_map_mesh_parts[i].rotation.vx = g_map_mesh_parts[i].rotation_step.vx
-                        * (rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_ROTATION_X]
-                                    - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_ROTATION_X])
+                        * (rsin((s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_ROTATION_X]
+                                    - s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_ROTATION_X])
                                    * time / duration
-                               + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_ROTATION_X])
+                               + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_ROTATION_X])
                             + ONE)
                     >> 12;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_ROTATION_Y]
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_ROTATION_Y]
                 & MAP_MESH_TWEEN_RAISED_SINE) {
                 g_map_mesh_parts[i].rotation.vy = g_map_mesh_parts[i].rotation_step.vy
-                        * (rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_ROTATION_Y]
-                                    - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_ROTATION_Y])
+                        * (rsin((s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_ROTATION_Y]
+                                    - s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_ROTATION_Y])
                                    * time / duration
-                               + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_ROTATION_Y])
+                               + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_ROTATION_Y])
                             + ONE)
                     >> 12;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_ROTATION_Z]
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_ROTATION_Z]
                 & MAP_MESH_TWEEN_RAISED_SINE) {
                 g_map_mesh_parts[i].rotation.vz = g_map_mesh_parts[i].rotation_step.vz
-                        * (rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_ROTATION_Z]
-                                    - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_ROTATION_Z])
+                        * (rsin((s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_ROTATION_Z]
+                                    - s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_ROTATION_Z])
                                    * time / duration
-                               + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_ROTATION_Z])
+                               + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_ROTATION_Z])
                             + ONE)
                     >> 12;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_X]
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_X]
                 & MAP_MESH_TWEEN_RAISED_SINE) {
                 g_map_mesh_parts[i].translation.vx = g_map_mesh_parts[i].translation_step.vx
-                        * (rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_TRANSLATION_X]
-                                    - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_TRANSLATION_X])
+                        * (rsin((s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_TRANSLATION_X]
+                                    - s_map_mesh_animation_keyframes[keyframe]
+                                        .angle_start[MAP_MESH_CHANNEL_TRANSLATION_X])
                                    * time / duration
-                               + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_TRANSLATION_X])
+                               + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_TRANSLATION_X])
                             + ONE)
                     >> 12;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Y]
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Y]
                 & MAP_MESH_TWEEN_RAISED_SINE) {
                 g_map_mesh_parts[i].translation.vy = g_map_mesh_parts[i].translation_step.vy
-                        * (rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_TRANSLATION_Y]
-                                    - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_TRANSLATION_Y])
+                        * (rsin((s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_TRANSLATION_Y]
+                                    - s_map_mesh_animation_keyframes[keyframe]
+                                        .angle_start[MAP_MESH_CHANNEL_TRANSLATION_Y])
                                    * time / duration
-                               + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_TRANSLATION_Y])
+                               + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_TRANSLATION_Y])
                             + ONE)
                     >> 12;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Z]
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_TRANSLATION_Z]
                 & MAP_MESH_TWEEN_RAISED_SINE) {
                 g_map_mesh_parts[i].translation.vz = g_map_mesh_parts[i].translation_step.vz
-                        * (rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_TRANSLATION_Z]
-                                    - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_TRANSLATION_Z])
+                        * (rsin((s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_TRANSLATION_Z]
+                                    - s_map_mesh_animation_keyframes[keyframe]
+                                        .angle_start[MAP_MESH_CHANNEL_TRANSLATION_Z])
                                    * time / duration
-                               + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_TRANSLATION_Z])
+                               + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_TRANSLATION_Z])
                             + ONE)
                     >> 12;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_SCALE_X]
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_SCALE_X]
                 & MAP_MESH_TWEEN_RAISED_SINE) {
                 g_map_mesh_parts[i].scale.vx = g_map_mesh_parts[i].scale_step.vx
-                        * (rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_SCALE_X]
-                                    - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_SCALE_X])
+                        * (rsin((s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_SCALE_X]
+                                    - s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_SCALE_X])
                                    * time / duration
-                               + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_SCALE_X])
+                               + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_SCALE_X])
                             + ONE)
                     >> 12;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_SCALE_Y]
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_SCALE_Y]
                 & MAP_MESH_TWEEN_RAISED_SINE) {
                 g_map_mesh_parts[i].scale.vy = g_map_mesh_parts[i].scale_step.vy
-                        * (rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_SCALE_Y]
-                                    - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_SCALE_Y])
+                        * (rsin((s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_SCALE_Y]
+                                    - s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_SCALE_Y])
                                    * time / duration
-                               + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_SCALE_Y])
+                               + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_SCALE_Y])
                             + ONE)
                     >> 12;
             }
-            if (s_map_mesh_animation_keyframes[anim].tween_flags[MAP_MESH_CHANNEL_SCALE_Z]
+            if (s_map_mesh_animation_keyframes[keyframe].tween_flags[MAP_MESH_CHANNEL_SCALE_Z]
                 & MAP_MESH_TWEEN_RAISED_SINE) {
                 g_map_mesh_parts[i].scale.vz = g_map_mesh_parts[i].scale_step.vz
-                        * (rsin((s_map_mesh_animation_keyframes[anim].angle_end[MAP_MESH_CHANNEL_SCALE_Z]
-                                    - s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_SCALE_Z])
+                        * (rsin((s_map_mesh_animation_keyframes[keyframe].angle_end[MAP_MESH_CHANNEL_SCALE_Z]
+                                    - s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_SCALE_Z])
                                    * time / duration
-                               + s_map_mesh_animation_keyframes[anim].angle_start[MAP_MESH_CHANNEL_SCALE_Z])
+                               + s_map_mesh_animation_keyframes[keyframe].angle_start[MAP_MESH_CHANNEL_SCALE_Z])
                             + ONE)
                     >> 12;
             }
@@ -3090,10 +3173,10 @@ static void update_mesh_animations(void) {
 
 /* Map-state command dispatcher.
  *
- * For event Use3DObject (0x80) `index` is the object id, `object_state` its
- * state row and `flag` is stored beside it; 0x9d reuses `object_state` as a
- * duration. Only the two GET commands set the result; the others return the
- * unset local. */
+ * For MAP_DATA_COMMAND_SET_3D_OBJECT_STATE (from event Use3DObject) `index` is the
+ * object id, `object_state` its state row and `flag` is stored beside it;
+ * MAP_DATA_COMMAND_SET_TEXTURE_ANIMATION_DURATION reuses `object_state` as a duration. Only the two GET commands set
+ * the result; the others return the unset local. */
 s32 map_dispatch_data_command(map_data_command_e command, u32 index, s32 object_state, s32 flag) {
     s32 result;
     s16 i;
@@ -3119,11 +3202,12 @@ s32 map_dispatch_data_command(map_data_command_e command, u32 index, s32 object_
             s_texture_animation_moves[index].x0 = g_map_texture_animations[index].canvas_x;
             s_texture_animation_moves[index].y0 = g_map_texture_animations[index].canvas_y;
             g_map_texture_animations[index].active = 1;
-            g_map_texture_animations[index].timer = 0x7e;
+            /* Past any shorter duration, so the first frame comes on the next update. */
+            g_map_texture_animations[index].timer = 126;
             g_map_texture_animations[index].frame = 0;
             break;
         default:
-            system_report_error(2, 0x3cd);
+            system_report_error(MAP_ERROR_SOURCE, MAP_ERROR_UNKNOWN_TEXTURE_ANIMATION_MODE);
             break;
         }
         break;
@@ -3210,7 +3294,8 @@ s32 map_dispatch_data_command(map_data_command_e command, u32 index, s32 object_
 /*
  * Advance the 32 map texture animations once per frame.
  *
- * UV modes step the frame across the canvas row by row (1 loops, 2/0x80
+ * UV modes step the source frame across the frame sheet at frame_x/frame_y, row by
+ * row within its 64-pixel texture page, onto the fixed canvas (1 loops, 2/0x80
  * ping-pong, 0x15-0x1C fast-forward to the last frame and then play 0x82 in
  * reverse, 5-0xC play once) and queue the DR_MOVE packet of the row;
  * palette modes (3 loops, 4/0x81 ping-pong, 0xD-0x14 play once) reload
@@ -3241,7 +3326,7 @@ static void update_texture_animations(void) {
             g_map_texture_animations[i].column++;
             /* Past the right edge of the 64-wide texture page, continue at the start of the next row. */
             if (s_texture_animation_moves[i].sx + g_map_texture_animations[i].width * 2
-                > g_map_texture_animations[i].frame_x / 64 * 64 + 0x3F) {
+                > g_map_texture_animations[i].frame_x / 64 * 64 + 63) {
                 g_map_texture_animations[i].column = 0;
                 g_map_texture_animations[i].row++;
                 s_texture_animation_moves[i].sx
@@ -3268,7 +3353,7 @@ static void update_texture_animations(void) {
                 g_map_texture_animations[i].frame++;
                 g_map_texture_animations[i].column++;
                 if (s_texture_animation_moves[i].sx + g_map_texture_animations[i].width * 2
-                    > g_map_texture_animations[i].frame_x / 64 * 64 + 0x3F) {
+                    > g_map_texture_animations[i].frame_x / 64 * 64 + 63) {
                     g_map_texture_animations[i].column = 0;
                     g_map_texture_animations[i].row++;
                     s_texture_animation_moves[i].sx
@@ -3294,7 +3379,7 @@ static void update_texture_animations(void) {
                 if (s_texture_animation_moves[i].sx - g_map_texture_animations[i].width
                     < g_map_texture_animations[i].frame_x / 64 * 64 + 2) {
                     g_map_texture_animations[i].column
-                        = (0x40 - (g_map_texture_animations[i].frame_x % 64)) / g_map_texture_animations[i].width;
+                        = (64 - (g_map_texture_animations[i].frame_x % 64)) / g_map_texture_animations[i].width;
                     g_map_texture_animations[i].row--;
                     s_texture_animation_moves[i].sx = g_map_texture_animations[i].frame_x
                         + g_map_texture_animations[i].column * g_map_texture_animations[i].width;
@@ -3366,7 +3451,7 @@ static void update_texture_animations(void) {
             while (g_map_texture_animations[i].frame < g_map_texture_animations[i].frame_count) {
                 g_map_texture_animations[i].column++;
                 if (s_texture_animation_moves[i].sx + g_map_texture_animations[i].width * 2
-                    > g_map_texture_animations[i].frame_x / 64 * 64 + 0x3F) {
+                    > g_map_texture_animations[i].frame_x / 64 * 64 + 63) {
                     g_map_texture_animations[i].column = 0;
                     g_map_texture_animations[i].row++;
                     s_texture_animation_moves[i].sx
@@ -3378,7 +3463,8 @@ static void update_texture_animations(void) {
                 g_map_texture_animations[i].frame++;
             }
 
-            g_map_texture_animations[i].timer = 0x7E;
+            /* Past any shorter duration, so the reverse play steps on the next update. */
+            g_map_texture_animations[i].timer = 126;
             g_map_texture_animations[i].mode = MAP_TEXTURE_ANIMATION_MODE_UV_REVERSE_ONCE_PLAYING;
             /* fall through */
         case MAP_TEXTURE_ANIMATION_MODE_UV_REVERSE_ONCE_PLAYING:
@@ -3390,7 +3476,7 @@ static void update_texture_animations(void) {
                 if (s_texture_animation_moves[i].sx - g_map_texture_animations[i].width
                     < g_map_texture_animations[i].frame_x / 64 * 64 + 2) {
                     g_map_texture_animations[i].column
-                        = (0x40 - (g_map_texture_animations[i].frame_x % 64)) / g_map_texture_animations[i].width - 1;
+                        = (64 - (g_map_texture_animations[i].frame_x % 64)) / g_map_texture_animations[i].width - 1;
                     g_map_texture_animations[i].row--;
                 }
                 if (g_map_texture_animations[i].frame == 0) {
@@ -3422,7 +3508,7 @@ static void update_texture_animations(void) {
                 g_map_texture_animations[i].frame++;
                 g_map_texture_animations[i].column++;
                 if (s_texture_animation_moves[i].sx + g_map_texture_animations[i].width
-                    > g_map_texture_animations[i].frame_x / 64 * 64 + 0x3F) {
+                    > g_map_texture_animations[i].frame_x / 64 * 64 + 63) {
                     g_map_texture_animations[i].column = 0;
                     g_map_texture_animations[i].row++;
                     s_texture_animation_moves[i].sx = g_map_texture_animations[i].frame_x / 64 * 64 + 2;
@@ -3470,7 +3556,7 @@ static void update_texture_animations(void) {
                     g_map_texture_animations[i].canvas_x + g_map_texture_animations[i].width - 1);
                 /* All eight rotation slots are in use. */
                 if (s_map_texture_animation_cycle_handles[i] == 0) {
-                    system_report_error(2, 0x3CC);
+                    system_report_error(MAP_ERROR_SOURCE, MAP_ERROR_NO_CLUT_CYCLE_SLOT);
                 }
             }
             break;
@@ -3480,7 +3566,7 @@ static void update_texture_animations(void) {
 
 /* GNS resources */
 
-/* Loads one record of the saved map state and returns the address just past it.
+/* Loads one mesh animation record and returns the address just past it.
  *
  * Type 1 fills entries 1..count of the 0x50-byte table, type 2 the 16 cells of
  * each of 8 rows for entries 1..8 of the 0x220-byte table, and type 3 sets up
@@ -3488,8 +3574,8 @@ static void update_texture_animations(void) {
  * entry, extra entries skipped). The caller stops at type 0 before calling.
  * An unknown nonzero type leaves `next` unset (the target returns $a1), yet
  * the caller uses that result to read the next record's type. */
-static map_state_record_t* load_mesh_animation_record(map_state_record_t* record) {
-    map_state_record_t* next;
+static map_mesh_animation_record_t* load_mesh_animation_record(map_mesh_animation_record_t* record) {
+    map_mesh_animation_record_t* next;
     u32 count;
     u32 i;
     u32 y;
@@ -3504,7 +3590,7 @@ static map_state_record_t* load_mesh_animation_record(map_state_record_t* record
         for (i = 1; i < count; i++) {
             s_map_mesh_animation_keyframes[i] = *src++;
         }
-        next = (map_state_record_t*)src;
+        next = (map_mesh_animation_record_t*)src;
         break;
     }
     case MAP_MESH_ANIMATION_RECORD_END:
@@ -3519,7 +3605,7 @@ static map_state_record_t* load_mesh_animation_record(map_state_record_t* record
                 }
             }
         }
-        next = (map_state_record_t*)src;
+        next = (map_mesh_animation_record_t*)src;
         break;
     }
     case MAP_MESH_ANIMATION_RECORD_PART_PROPERTIES: {
@@ -3555,7 +3641,7 @@ static map_state_record_t* load_mesh_animation_record(map_state_record_t* record
         for (; i < count; i++) {
             src++;
         }
-        next = (map_state_record_t*)src;
+        next = (map_mesh_animation_record_t*)src;
         break;
     }
     }
@@ -3592,7 +3678,7 @@ static s16 gns_record_matches_state(s32 comparison, s16 record_state, s16 reques
 }
 
 /* Apply one map resource by type: mesh parts, polygon flags, palettes,
- * textures, lighting, texture animations, terrain, saved state, camera and
+ * textures, lighting, texture animations, terrain, mesh animations, camera and
  * weather commands. The three mesh file types walk the file's table of chunk
  * offsets and dispatch each present entry as types 0x10-0x30. */
 static s32 dispatch_gns_resource(u8 resource_type, map_resource_t* data) {
@@ -3605,7 +3691,7 @@ static s32 dispatch_gns_resource(u8 resource_type, map_resource_t* data) {
     /* 16-bit cursor of the light, camera and weather-modifier cases.
      * Direct command payload-vector access removes four bytes from each arm. */
     s16* vector;
-    map_state_record_t* cursor;
+    map_mesh_animation_record_t* cursor;
     s32 result;
     s32 i;
     u16 flags;
@@ -3701,8 +3787,8 @@ static s32 dispatch_gns_resource(u8 resource_type, map_resource_t* data) {
             }
         }
 
-        /* The file reserves 0x200 triangle and 0x300 quad entries; skip those past the 360 and 710 used. */
-        for (; i < 0x200; i++) {
+        /* The file reserves 512 triangle and 768 quad entries; skip those past the 360 and 710 used. */
+        for (; i < 512; i++) {
             polygon_flags++;
         }
 
@@ -3737,7 +3823,7 @@ static s32 dispatch_gns_resource(u8 resource_type, map_resource_t* data) {
             }
         }
 
-        for (; i < 0x300; i++) {
+        for (; i < 768; i++) {
             polygon_flags++;
         }
 
@@ -3752,7 +3838,7 @@ static s32 dispatch_gns_resource(u8 resource_type, map_resource_t* data) {
         break;
     case GNS_RESOURCE_PALETTES:
         g_map_palette_pending = 1;
-        for (i = 0; i < 0x200; i++) {
+        for (i = 0; i < (s32)sizeof(clut_t); i++) {
             g_map_pending_palette_data[i] = data->bytes[i];
         }
         break;
@@ -3772,7 +3858,7 @@ static s32 dispatch_gns_resource(u8 resource_type, map_resource_t* data) {
         map_palette_load_data(data->clut, MAP_CLUT_ROW_MARKED_TILES, 0, 1);
         break;
     case GNS_RESOURCE_UNSUPPORTED_12:
-        system_report_error(2, 0x3ca);
+        system_report_error(MAP_ERROR_SOURCE, MAP_ERROR_UNSUPPORTED_RESOURCE_DISPATCH);
         break;
     case GNS_RESOURCE_TEXTURE_QUARTER_0:
         g_map_vram_load_rect.x = 768;
@@ -3807,18 +3893,21 @@ static s32 dispatch_gns_resource(u8 resource_type, map_resource_t* data) {
         while (DrawSync(1)) { }
         break;
     case GNS_RESOURCE_TEXTURE:
-        /* A full texture is four 0x8000-byte quarters, uploaded side by side from VRAM x 0x300. */
+        /* A full texture is four 0x8000-byte quarters, uploaded side by side from VRAM x 768. */
         if (g_map_texture_quarter_0_pending) {
             dispatch_gns_resource(GNS_RESOURCE_TEXTURE_QUARTER_0, data);
         }
         if (g_map_texture_quarter_1_pending) {
-            dispatch_gns_resource(GNS_RESOURCE_TEXTURE_QUARTER_1, (map_resource_t*)(data->bytes + 0x8000));
+            dispatch_gns_resource(
+                GNS_RESOURCE_TEXTURE_QUARTER_1, (map_resource_t*)(data->bytes + MAP_TEXTURE_QUARTER_BYTES));
         }
         if (g_map_texture_quarter_2_pending) {
-            dispatch_gns_resource(GNS_RESOURCE_TEXTURE_QUARTER_2, (map_resource_t*)(data->bytes + 0x10000));
+            dispatch_gns_resource(
+                GNS_RESOURCE_TEXTURE_QUARTER_2, (map_resource_t*)(data->bytes + MAP_TEXTURE_QUARTER_BYTES * 2));
         }
         if (s_map_texture_quarter_3_pending) {
-            dispatch_gns_resource(GNS_RESOURCE_TEXTURE_QUARTER_3, (map_resource_t*)(data->bytes + 0x18000));
+            dispatch_gns_resource(
+                GNS_RESOURCE_TEXTURE_QUARTER_3, (map_resource_t*)(data->bytes + MAP_TEXTURE_QUARTER_BYTES * 3));
         }
 
         g_map_texture_quarter_0_pending = 0;
@@ -3909,7 +3998,7 @@ static s32 dispatch_gns_resource(u8 resource_type, map_resource_t* data) {
         }
         break;
     case GNS_RESOURCE_PALETTE_ANIMATION_FRAMES:
-        for (i = 0; i < 0x100; i++) {
+        for (i = 0; i < 256; i++) {
             /* Palette-bank indexing changes the native 16-bit copy loop. */
             ((u16*)g_map_palette_animation_frames)[i] = ((u16*)data->clut)[i];
         }
@@ -3921,8 +4010,8 @@ static s32 dispatch_gns_resource(u8 resource_type, map_resource_t* data) {
         map_copy_tile_data(data->bytes);
         break;
     }
-    case GNS_RESOURCE_STATE_RECORDS:
-        cursor = &data->state_record;
+    case GNS_RESOURCE_MESH_ANIMATIONS:
+        cursor = &data->mesh_animation_record;
         while (cursor->type != MAP_MESH_ANIMATION_RECORD_END) {
             cursor = load_mesh_animation_record(cursor);
         }
@@ -4033,10 +4122,13 @@ static s32 apply_gns_command(s32 phase, map_resource_t* record) {
              * bits 0-11, weather in 12-14, time of day in 15. Retail truncates
              * the record's variable id and map state to their low bytes.
              */
-            requested_layout = script_variable_get((u8)selected->command.script_variable_id) & 0xfff;
-            requested_layout_and_weather = requested_layout | ((script_variable_get(SCRIPT_VAR_WEATHER) & 7) << 12);
+            requested_layout = script_variable_get((u8)selected->command.script_variable_id) & MAP_STATE_LAYOUT_MASK;
+            requested_layout_and_weather = requested_layout
+                | ((script_variable_get(SCRIPT_VAR_WEATHER) & MAP_STATE_WEATHER_MASK) << MAP_STATE_WEATHER_SHIFT);
             if (gns_record_matches_state(selected->command.map_state_comparison, (u8)selected->command.map_state,
-                    requested_layout_and_weather | ((script_variable_get(SCRIPT_VAR_TIME_OF_DAY) & 1) << 15))) {
+                    requested_layout_and_weather
+                        | ((script_variable_get(SCRIPT_VAR_TIME_OF_DAY) & MAP_STATE_TIME_OF_DAY_MASK)
+                            << MAP_STATE_TIME_OF_DAY_SHIFT))) {
                 dispatch_gns_resource(selected->command.resource_type, selected);
             }
         }
@@ -4045,7 +4137,7 @@ static s32 apply_gns_command(s32 phase, map_resource_t* record) {
     return 0;
 }
 
-enum { GNS_INITIAL_LOAD_BYTES = 0x1000, GNS_BUFFER_CLEAR_BYTES = 0xbb8 };
+enum { GNS_INITIAL_LOAD_BYTES = 0x1000, GNS_BUFFER_CLEAR_BYTES = MAP_GNS_RECORD_COUNT * sizeof(map_gns_record_t) };
 
 /* Make a map current for loading: copy its move-find item record, clear the
  * 150-row GNS table and start reading the first 0x1000 bytes of its GNS file into
@@ -4118,7 +4210,7 @@ static const char s_map_directory_path[] = "C:\\FFTIMG\\MAP\\GNS\\";
  *   every other row whose comparison holds.
  * - Resources: read the pending rows one file at a time in type order and hand
  *   each to dispatch_gns_resource. Types 0x12-0x17 come last: 0x12
- *   reports error 0x3cb (to the empty system_report_error), the texture
+ *   reports MAP_ERROR_UNSUPPORTED_RESOURCE_LOAD (to the empty system_report_error), the texture
  *   quarters load without being applied
  *   here, and the texture is followed by the pending lighting, the texture
  *   upload and the pending palettes.
@@ -4155,9 +4247,9 @@ s32 map_update_load(s32 map_id, map_load_command_e command) {
                 return 0;
             }
 
-            g_map_data_load_buffer = heap_alloc(0x20000);
+            g_map_data_load_buffer = heap_alloc(MAP_LOAD_BUFFER_BYTES);
             if (g_map_data_load_buffer == 0) {
-                system_report_error(2, 0x3c2);
+                system_report_error(MAP_ERROR_SOURCE, MAP_ERROR_LOAD_BUFFER_ALLOC);
             }
 
             start_gns_load(map_id & 0xffff);
@@ -4174,9 +4266,9 @@ s32 map_update_load(s32 map_id, map_load_command_e command) {
                 return 0;
             }
 
-            g_map_data_load_buffer = heap_alloc(0x20000);
+            g_map_data_load_buffer = heap_alloc(MAP_LOAD_BUFFER_BYTES);
             if (g_map_data_load_buffer == 0) {
-                system_report_error(2, 0x3c2);
+                system_report_error(MAP_ERROR_SOURCE, MAP_ERROR_LOAD_BUFFER_ALLOC);
             }
 
             g_map_texture_quarter_0_pending = 0;
@@ -4200,6 +4292,8 @@ s32 map_update_load(s32 map_id, map_load_command_e command) {
                 g_map_gns_load_phase = MAP_GNS_LOAD_PHASE_START;
             }
             break;
+        /* Load commands and resource load states share one code list; the GNS-file state's code
+         * is accepted as a command and ignored. */
         case MAP_LOAD_STATE_GNS_FILE:
         case MAP_LOAD_COMMAND_POLL_HELD:
             break;
@@ -4220,9 +4314,11 @@ s32 map_update_load(s32 map_id, map_load_command_e command) {
                  * what is loaded for its type, so it is always read again. */
                 for (r = 0; g_map_gns_records[r].resource_type < GNS_RECORD_COMMAND_SEPARATOR; r++) {
                     if (g_map_gns_records[r].resource_type == GNS_RESOURCE_MESH_PRIMARY) {
-                        state = script_variable_get(g_map_gns_records[r].script_variable_id) & 0xfff;
-                        state |= (script_variable_get(SCRIPT_VAR_WEATHER) & 7) << 12;
-                        state |= (script_variable_get(SCRIPT_VAR_TIME_OF_DAY) & 1) << 15;
+                        state = script_variable_get(g_map_gns_records[r].script_variable_id) & MAP_STATE_LAYOUT_MASK;
+                        state |= (script_variable_get(SCRIPT_VAR_WEATHER) & MAP_STATE_WEATHER_MASK)
+                            << MAP_STATE_WEATHER_SHIFT;
+                        state |= (script_variable_get(SCRIPT_VAR_TIME_OF_DAY) & MAP_STATE_TIME_OF_DAY_MASK)
+                            << MAP_STATE_TIME_OF_DAY_SHIFT;
                         if (gns_record_matches_state(
                                 g_map_gns_records[r].map_state_comparison, g_map_gns_records[r].map_state, state)) {
                             /* No braces: a braced body's block note lengthens this loop by one
@@ -4247,9 +4343,11 @@ s32 map_update_load(s32 map_id, map_load_command_e command) {
                 /* Pass 2: override meshes, by the same rule. */
                 for (r = 0; g_map_gns_records[r].resource_type < GNS_RECORD_COMMAND_SEPARATOR; r++) {
                     if (g_map_gns_records[r].resource_type == GNS_RESOURCE_MESH_OVERRIDE) {
-                        state = script_variable_get(g_map_gns_records[r].script_variable_id) & 0xfff;
-                        state |= (script_variable_get(SCRIPT_VAR_WEATHER) & 7) << 12;
-                        state |= (script_variable_get(SCRIPT_VAR_TIME_OF_DAY) & 1) << 15;
+                        state = script_variable_get(g_map_gns_records[r].script_variable_id) & MAP_STATE_LAYOUT_MASK;
+                        state |= (script_variable_get(SCRIPT_VAR_WEATHER) & MAP_STATE_WEATHER_MASK)
+                            << MAP_STATE_WEATHER_SHIFT;
+                        state |= (script_variable_get(SCRIPT_VAR_TIME_OF_DAY) & MAP_STATE_TIME_OF_DAY_MASK)
+                            << MAP_STATE_TIME_OF_DAY_SHIFT;
                         if (gns_record_matches_state(
                                 g_map_gns_records[r].map_state_comparison, g_map_gns_records[r].map_state, state)) {
                             j = 0;
@@ -4294,9 +4392,11 @@ s32 map_update_load(s32 map_id, map_load_command_e command) {
                             || g_map_gns_records[r].map_state != 0)
                         && (g_map_gns_records[r].script_variable_id != SCRIPT_VAR_MAP_ARRANGEMENT
                             || g_map_gns_records[r].map_state != 0)) {
-                        state = script_variable_get(g_map_gns_records[r].script_variable_id) & 0xfff;
-                        state |= (script_variable_get(SCRIPT_VAR_WEATHER) & 7) << 12;
-                        state |= (script_variable_get(SCRIPT_VAR_TIME_OF_DAY) & 1) << 15;
+                        state = script_variable_get(g_map_gns_records[r].script_variable_id) & MAP_STATE_LAYOUT_MASK;
+                        state |= (script_variable_get(SCRIPT_VAR_WEATHER) & MAP_STATE_WEATHER_MASK)
+                            << MAP_STATE_WEATHER_SHIFT;
+                        state |= (script_variable_get(SCRIPT_VAR_TIME_OF_DAY) & MAP_STATE_TIME_OF_DAY_MASK)
+                            << MAP_STATE_TIME_OF_DAY_SHIFT;
                         if (gns_record_matches_state(
                                 g_map_gns_records[r].map_state_comparison, g_map_gns_records[r].map_state, state)) {
                             diff = 0;
@@ -4328,40 +4428,40 @@ s32 map_update_load(s32 map_id, map_load_command_e command) {
                 if (g_map_gns_record_cursor < GNS_RESOURCE_TABLE_COUNT) {
                     /* Clear the 32 20-byte entries the dispatcher copies, so a shorter file leaves the rest zero. */
                     if (g_map_gns_record_cursor == GNS_RESOURCE_TEXTURE_ANIMATIONS) {
-                        bzero(g_map_data_load_buffer, 0x280);
+                        bzero(g_map_data_load_buffer, sizeof(g_map_texture_animations));
                     }
                     start_file_load(s_map_directory_path, &s_map_pending_gns_records[g_map_gns_record_cursor].load_info,
                         g_map_data_load_buffer, g_map_gns_record_cursor);
                     g_map_resource_load_state = MAP_LOAD_STATE_RESOURCE_FILE;
                 } else if (s_map_pending_gns_records[GNS_RESOURCE_UNSUPPORTED_12].resource_type != GNS_RECORD_NONE) {
-                    system_report_error(2, 0x3cb);
+                    system_report_error(MAP_ERROR_SOURCE, MAP_ERROR_UNSUPPORTED_RESOURCE_LOAD);
                     s_map_pending_gns_records[GNS_RESOURCE_UNSUPPORTED_12].resource_type = GNS_RECORD_NONE;
                 } else if (s_map_pending_gns_records[GNS_RESOURCE_TEXTURE_QUARTER_0].resource_type != GNS_RECORD_NONE) {
                     s_map_pending_gns_records[GNS_RESOURCE_TEXTURE_QUARTER_0].resource_type = GNS_RECORD_NONE;
                     start_file_load(s_map_directory_path,
                         &s_map_pending_gns_records[GNS_RESOURCE_TEXTURE_QUARTER_0].load_info,
-                        g_map_data_load_buffer->bytes + 0x8000, GNS_RESOURCE_TEXTURE_QUARTER_0);
+                        g_map_data_load_buffer->bytes + MAP_TEXTURE_QUARTER_BYTES, GNS_RESOURCE_TEXTURE_QUARTER_0);
                     g_map_texture_quarter_0_pending = 1;
                     g_map_texture_pending = 1;
                 } else if (s_map_pending_gns_records[GNS_RESOURCE_TEXTURE_QUARTER_1].resource_type != GNS_RECORD_NONE) {
                     s_map_pending_gns_records[GNS_RESOURCE_TEXTURE_QUARTER_1].resource_type = GNS_RECORD_NONE;
                     start_file_load(s_map_directory_path,
                         &s_map_pending_gns_records[GNS_RESOURCE_TEXTURE_QUARTER_1].load_info,
-                        g_map_data_load_buffer->bytes + 0x10000, GNS_RESOURCE_TEXTURE_QUARTER_1);
+                        g_map_data_load_buffer->bytes + MAP_TEXTURE_QUARTER_BYTES * 2, GNS_RESOURCE_TEXTURE_QUARTER_1);
                     g_map_texture_quarter_1_pending = 1;
                     g_map_texture_pending = 1;
                 } else if (s_map_pending_gns_records[GNS_RESOURCE_TEXTURE_QUARTER_2].resource_type != GNS_RECORD_NONE) {
                     s_map_pending_gns_records[GNS_RESOURCE_TEXTURE_QUARTER_2].resource_type = GNS_RECORD_NONE;
                     start_file_load(s_map_directory_path,
                         &s_map_pending_gns_records[GNS_RESOURCE_TEXTURE_QUARTER_2].load_info,
-                        g_map_data_load_buffer->bytes + 0x18000, GNS_RESOURCE_TEXTURE_QUARTER_2);
+                        g_map_data_load_buffer->bytes + MAP_TEXTURE_QUARTER_BYTES * 3, GNS_RESOURCE_TEXTURE_QUARTER_2);
                     g_map_texture_quarter_2_pending = 1;
                     g_map_texture_pending = 1;
                 } else if (s_map_pending_gns_records[GNS_RESOURCE_TEXTURE_QUARTER_3].resource_type != GNS_RECORD_NONE) {
                     s_map_pending_gns_records[GNS_RESOURCE_TEXTURE_QUARTER_3].resource_type = GNS_RECORD_NONE;
                     start_file_load(s_map_directory_path,
                         &s_map_pending_gns_records[GNS_RESOURCE_TEXTURE_QUARTER_3].load_info,
-                        g_map_data_load_buffer->bytes + 0x20000, GNS_RESOURCE_TEXTURE_QUARTER_3);
+                        g_map_data_load_buffer->bytes + MAP_TEXTURE_QUARTER_BYTES * 4, GNS_RESOURCE_TEXTURE_QUARTER_3);
                     s_map_texture_quarter_3_pending = 1;
                     g_map_texture_pending = 1;
                 } else if (s_map_pending_gns_records[GNS_RESOURCE_TEXTURE].resource_type != GNS_RECORD_NONE) {
@@ -4412,7 +4512,7 @@ s32 map_update_load(s32 map_id, map_load_command_e command) {
                     destination++;
                     source++;
                     i++;
-                } while (i < 150);
+                } while (i < MAP_GNS_RECORD_COUNT);
             }
             break;
         case MAP_LOAD_STATE_RESOURCE_FILE:
@@ -4496,8 +4596,10 @@ s32 map_update_load(s32 map_id, map_load_command_e command) {
  * file into a temporary 0x20000-byte buffer. The loader's fourth argument is
  * the resource type, as at its other call sites; start_file_load
  * does not read it. `palette_mode` is the animation mode the alternate mesh's
- * palette is applied with (map_palette_set_colors). Returns the load
- * state, nonzero until the palette has been applied.
+ * palette is applied with (map_palette_set_colors), to the marked-tile CLUT row
+ * (MAP_CLUT_ROW_MARKED_TILES) rather than the map row; the function never runs,
+ * so nothing shows whether that row was meant. Returns the load state, nonzero
+ * until the palette has been applied.
  *
  * Retail bug: the second step applies the palette and frees the buffer while
  * the read is still in progress, and waits forever once it has finished. The
@@ -4515,18 +4617,19 @@ s32 map_mesh_load_palette(s32 palette_mode) {
         }
         for (i = 0; g_map_gns_records[i].resource_type < GNS_RECORD_COMMAND_SEPARATOR; i++) {
             if (g_map_gns_records[i].resource_type == GNS_RESOURCE_MESH_ALTERNATE) {
-                state = script_variable_get(g_map_gns_records[i].script_variable_id) & 0xfff;
-                state |= (script_variable_get(SCRIPT_VAR_WEATHER) & 7) << 12;
-                state |= (script_variable_get(SCRIPT_VAR_TIME_OF_DAY) & 1) << 15;
+                state = script_variable_get(g_map_gns_records[i].script_variable_id) & MAP_STATE_LAYOUT_MASK;
+                state |= (script_variable_get(SCRIPT_VAR_WEATHER) & MAP_STATE_WEATHER_MASK) << MAP_STATE_WEATHER_SHIFT;
+                state |= (script_variable_get(SCRIPT_VAR_TIME_OF_DAY) & MAP_STATE_TIME_OF_DAY_MASK)
+                    << MAP_STATE_TIME_OF_DAY_SHIFT;
                 if (gns_record_matches_state(
                         g_map_gns_records[i].map_state_comparison, g_map_gns_records[i].map_state, state)) {
                     g_map_selected_mesh_record = g_map_gns_records[i];
                 }
             }
         }
-        g_map_mesh_load_buffer = heap_alloc(0x20000);
+        g_map_mesh_load_buffer = heap_alloc(MAP_LOAD_BUFFER_BYTES);
         if (g_map_mesh_load_buffer == 0) {
-            system_report_error(2, 0x3c9);
+            system_report_error(MAP_ERROR_SOURCE, MAP_ERROR_MESH_BUFFER_ALLOC);
         }
         start_file_load(s_map_directory_path, &g_map_selected_mesh_record.load_info, g_map_mesh_load_buffer,
             GNS_RESOURCE_MESH_ALTERNATE);
@@ -4562,9 +4665,9 @@ s32 map_mesh_load_palette(s32 palette_mode) {
  * for all four polygon classes, normals for textured polygons, per-polygon
  * render data, and finally terrain-tile locations for textured polygons.
  * Each position/normal vector occupies eight renderer bytes: XYZ followed by
- * a spare 16-bit value.  The first position vector's spare 16-bit value holds the
+ * a spare 16-bit value. The first position vector's spare 16-bit value holds the
  * polygon's packed terrain-tile location.
- * Target 0x800f4dd4 is the geometry pass for primary and animated meshes;
+ * This is the geometry pass for primary and animated meshes;
  * init_mesh_render_records performs the separate packet
  * pass. Count order is textured triangles/quads, then untextured
  * triangles/quads. The mesh metadata keeps the starting indices and the
@@ -4702,7 +4805,7 @@ static void append_mesh_geometry(const map_mesh_geometry_t* geometry_data, map_m
  * This pass skips the geometry and normal vectors consumed by
  * append_mesh_geometry, then appends UV coordinates, CLUT commands,
  * texture-page commands, and the initial state of untextured records.
- * Target 0x800f5578 reads textured triangles of five 16-bit values and textured quads
+ * It reads textured triangles of five 16-bit values and textured quads
  * of six 16-bit values. 16-bit CLUT values keep their low six bits (the CLUT) and gain the map CLUT row;
  * texture pages are copied verbatim. Destination strides are 0x28/0x34 for
  * textured triangles/quads and 0x14/0x18 for untextured triangles/quads.
@@ -4835,13 +4938,13 @@ void weather_start_sfx(void) {
     }
 }
 
-/* Start map weather effect mode 0x96 for `value` frames, from frame 0; effect
- * E458 passes the frames left of its timeline. An id other than 0x96 does
+/* Start WEATHER_EFFECT_TIMED_PARTICLE_TRANSFORM for `duration` frames, from frame 0;
+ * effect E458 passes the frames left of its timeline. Any other mode does
  * nothing. g_weather_timed_transform_unread receives 0x95 and no code reads it. */
-void weather_start_timed_transform(s32 id, s32 value) {
-    if (id == WEATHER_EFFECT_TIMED_PARTICLE_TRANSFORM) {
+void weather_start_timed_transform(s32 mode, s32 duration) {
+    if (mode == WEATHER_EFFECT_TIMED_PARTICLE_TRANSFORM) {
         g_weather_timed_transform_unread = 0x95;
-        g_weather_timed_transform_duration = value;
+        g_weather_timed_transform_duration = duration;
         s_weather_timed_transform_frame = 0;
         g_weather_effect_mode = WEATHER_EFFECT_TIMED_PARTICLE_TRANSFORM;
     }
@@ -4870,6 +4973,5 @@ static s32 stop_weather_sfx(void) {
         g_weather_thunder_b_sfx_id = 0;
     }
 
-    /* The target returns an indeterminate saved-register value. */
     return result;
 }

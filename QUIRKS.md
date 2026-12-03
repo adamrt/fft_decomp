@@ -57,12 +57,20 @@ and mark code that a cleanup must not "fix". Details live in the named file.
   (`map_light_resource_t`) as a `MATRIX` to `set_light_matrices`, which also
   copies its 32-bit translation values from the following 16-bit direction
   components, and the second matrix's uninitialized `direction.t`.
+- `reset_render_state` clears each pending GNS row with
+  `bzero(&row.resource_type, 14)`: bytes 5-18, the resource type and the first
+  13 load-info bytes, where the loaded table clears the 14 load-info bytes
+  (6-19). The pending row's file marker survives; loads test the cleared
+  resource type, so it is never read.
 - `map_mesh_load_palette`: scales the mesh header's color palette byte
   offset by four, placing the palette read past most mesh files. Its wait step
   tests `file_get_load_state() != 0` (still reading), the reverse of the other
   loaders' completion tests: it applies the palette and frees the buffer while
   the read runs, or, once the read has finished, never leaves the wait. Its
   caller runs it only while `g_map_refresh_pending` is set, and nothing sets it.
+- `update_mesh_animations`: a mesh channel with none of the LINEAR, SINE and
+  RAISED_SINE curve bits is not recomputed, yet its start value is still added
+  to it every frame, so it drifts.
 - `map_queue_textured_triangles`, `map_queue_textured_quads`
   and their untextured twins pack SXY with the full signed 32-bit MAC1 value; a
   negative X therefore forces the 16-bit screen Y to `0xffff`.
@@ -182,8 +190,8 @@ and mark code that a cleanup must not "fix". Details live in the named file.
   BUNIT's `get_grid_stat` and `get_grid_stat_max` and WORLD's
   `get_grid_stat` return `value` (`$a1`) for a stat mode outside 0-2; `start_walk` leaves `facing` (`$a2`, the
   destination tile its callers pass) unset for a direction outside 0-3;
-  `load_mesh_animation_record` returns `next` (`$a1`) for record
-  type 0; `update_set_menu` indexes the entry ids with
+  `load_mesh_animation_record` returns `next` (`$a1`) for an unknown
+  record type (the caller stops at type 0, so only an unknown type reaches it); `update_set_menu` indexes the entry ids with
   `cursor` when the list is empty; `world_map_destination_list_thread` uses
   `selected` when no visible location is the current one;
   `helpmenu_battle_entrypoint` reads `node`, `x` and `y` in the cursor loop
@@ -1092,7 +1100,7 @@ bindings. Distinct entrypoints and genuinely different implementations remain.
   `map_copy_tile_data` copies as they are. Tile flag 0x80
   (`cannot_stop`), which `mark_move_destinations` tests, is set
   in no terrain chunk, and tile byte 1 is 0 in all of them.
-- `g_map_directory_path` is the string `C:\FFTIMG\MAP\GNS\`; every map
+- `s_map_directory_path` is the string `C:\FFTIMG\MAP\GNS\`; every map
   file load passes it as the first argument, which
   `start_file_load` ignores.
 - The Brave Story "Fact" row never appears:

@@ -13,36 +13,37 @@
 #include "psx/libgte.h"
 #include "psx/types.h"
 
-/* Move a point half a tile (14 units) on x and z, with signs set by the camera yaw quadrant, back
- * by `offset` on both, and 12 units up: the depth point of a stepping unit. */
+/* Move a point half a tile on x and z, with signs set by the camera yaw quadrant (the yaw's
+ * quarter-turn bits, 0x1000 to the turn), back by `offset` on both, and 12 units up: the depth
+ * point of a stepping unit. */
 static void get_step_depth_point(const SVECTOR* input, SVECTOR* output, s32 offset) {
     u16 x;
     u16 z;
 
-    output->vy = input->vy - 0xc;
+    output->vy = input->vy - 12;
     switch (g_camera_render_state.vy & 0xc00) {
     case 0:
-        x = input->vx + 0xe;
+        x = input->vx + MAP_TILE_SIZE / 2;
         output->vx = x - offset;
-        z = input->vz - 0xe;
+        z = input->vz - MAP_TILE_SIZE / 2;
         output->vz = z + offset;
         break;
     case 0x400:
-        x = input->vx + 0xe;
+        x = input->vx + MAP_TILE_SIZE / 2;
         output->vx = x - offset;
-        z = input->vz + 0xe;
+        z = input->vz + MAP_TILE_SIZE / 2;
         output->vz = z - offset;
         break;
     case 0x800:
-        x = input->vx - 0xe;
+        x = input->vx - MAP_TILE_SIZE / 2;
         output->vx = x + offset;
-        z = input->vz + 0xe;
+        z = input->vz + MAP_TILE_SIZE / 2;
         output->vz = z - offset;
         break;
     case 0xc00:
-        x = input->vx - 0xe;
+        x = input->vx - MAP_TILE_SIZE / 2;
         output->vx = x + offset;
-        z = input->vz - 0xe;
+        z = input->vz - MAP_TILE_SIZE / 2;
         output->vz = z + offset;
         break;
     }
@@ -75,7 +76,7 @@ void camera_get_biased_step_depth_point(const SVECTOR* input, SVECTOR* output) {
 static void get_tile_depth_point(const SVECTOR* input, SVECTOR* output, s32 offset) {
     s32 yaw;
 
-    output->vy = input->vy - 0xb;
+    output->vy = input->vy - 11;
     yaw = g_camera_render_state.vy & 0xc00;
 
     switch (yaw) {
@@ -183,14 +184,14 @@ void sprite_build_shadow_quad(map_unit_t* unit) {
     }
 
     switch (slope_type) {
-    case MAP_SLOPE_EDGE_EAST: /* edge up to east */
+    case MAP_SLOPE_EDGE_EAST:
         tx = coords.vx % MAP_TILE_SIZE;
         rise = tx * MAP_HEIGHT_STEP;
         quad[0].vy = quad[1].vy = quad[3].vy = quad[2].vy = quad[3].vy - rise * slope / MAP_TILE_SIZE;
         quad[0].vy = quad[2].vy = quad[2].vy + 6;
         quad[1].vy = quad[3].vy = quad[3].vy - 6;
         break;
-    case MAP_SLOPE_EDGE_WEST: /* edge up to west */
+    case MAP_SLOPE_EDGE_WEST:
         tx = coords.vx % MAP_TILE_SIZE;
         rise = tx * MAP_HEIGHT_STEP;
         quad[0].vy = quad[1].vy = quad[2].vy = quad[3].vy
@@ -198,7 +199,7 @@ void sprite_build_shadow_quad(map_unit_t* unit) {
         quad[1].vy = quad[3].vy = quad[3].vy + 6;
         quad[0].vy = quad[2].vy = quad[2].vy - 6;
         break;
-    case MAP_SLOPE_EDGE_SOUTH: /* edge up to south */
+    case MAP_SLOPE_EDGE_SOUTH:
         ty = coords.vz % MAP_TILE_SIZE;
         rise = ty * MAP_HEIGHT_STEP;
         quad[0].vy = quad[2].vy = quad[3].vy = quad[1].vy
@@ -206,14 +207,14 @@ void sprite_build_shadow_quad(map_unit_t* unit) {
         quad[0].vy = quad[1].vy = quad[1].vy + 6;
         quad[2].vy = quad[3].vy = quad[3].vy - 6;
         break;
-    case MAP_SLOPE_EDGE_NORTH: /* edge up to north */
+    case MAP_SLOPE_EDGE_NORTH:
         ty = coords.vz % MAP_TILE_SIZE;
         rise = ty * MAP_HEIGHT_STEP;
         quad[0].vy = quad[1].vy = quad[2].vy = quad[3].vy = quad[3].vy - rise * slope / MAP_TILE_SIZE;
         quad[2].vy = quad[3].vy = quad[3].vy + 6;
         quad[0].vy = quad[1].vy = quad[1].vy - 6;
         break;
-    case MAP_SLOPE_LOW_CORNER_NORTH_EAST: /* low corner, north-east up */
+    case MAP_SLOPE_LOW_CORNER_NORTH_EAST:
         tx = coords.vx % MAP_TILE_SIZE;
         ty = coords.vz % MAP_TILE_SIZE;
         lhs = tx;
@@ -226,7 +227,7 @@ void sprite_build_shadow_quad(map_unit_t* unit) {
             quad[0].vy = quad[1].vy = quad[2].vy = quad[3].vy = quad[3].vy - rise * slope / MAP_TILE_SIZE;
         }
         break;
-    case MAP_SLOPE_LOW_CORNER_SOUTH_EAST: /* low corner, south-east up */
+    case MAP_SLOPE_LOW_CORNER_SOUTH_EAST:
         tx = coords.vx % MAP_TILE_SIZE;
         ty = coords.vz % MAP_TILE_SIZE;
         lhs = tx;
@@ -240,7 +241,7 @@ void sprite_build_shadow_quad(map_unit_t* unit) {
             quad[0].vy = quad[1].vy = quad[2].vy = quad[3].vy = quad[3].vy - rise * slope / MAP_TILE_SIZE;
         }
         break;
-    case MAP_SLOPE_LOW_CORNER_SOUTH_WEST: /* low corner, south-west up */
+    case MAP_SLOPE_LOW_CORNER_SOUTH_WEST:
         tx = coords.vx % MAP_TILE_SIZE;
         ty = coords.vz % MAP_TILE_SIZE;
         lhs = MAP_TILE_SIZE - tx;
@@ -255,7 +256,7 @@ void sprite_build_shadow_quad(map_unit_t* unit) {
                 = quad[3].vy - (slope * MAP_HEIGHT_STEP - rise * slope / MAP_TILE_SIZE);
         }
         break;
-    case MAP_SLOPE_LOW_CORNER_NORTH_WEST: /* low corner, north-west up */
+    case MAP_SLOPE_LOW_CORNER_NORTH_WEST:
         tx = coords.vx % MAP_TILE_SIZE;
         ty = coords.vz % MAP_TILE_SIZE;
         lhs = MAP_TILE_SIZE - tx;
@@ -269,7 +270,7 @@ void sprite_build_shadow_quad(map_unit_t* unit) {
                 = quad[3].vy - (slope * MAP_HEIGHT_STEP - rise * slope / MAP_TILE_SIZE);
         }
         break;
-    case MAP_SLOPE_HIGH_CORNER_NORTH_EAST: /* high corner, north-east up */
+    case MAP_SLOPE_HIGH_CORNER_NORTH_EAST:
         tx = coords.vx % MAP_TILE_SIZE;
         ty = coords.vz % MAP_TILE_SIZE;
         lhs = tx;
@@ -282,7 +283,7 @@ void sprite_build_shadow_quad(map_unit_t* unit) {
             quad[0].vy = quad[1].vy = quad[2].vy = quad[3].vy = quad[3].vy - rise * slope / MAP_TILE_SIZE;
         }
         break;
-    case MAP_SLOPE_HIGH_CORNER_SOUTH_EAST: /* high corner, south-east up */
+    case MAP_SLOPE_HIGH_CORNER_SOUTH_EAST:
         tx = coords.vx % MAP_TILE_SIZE;
         ty = coords.vz % MAP_TILE_SIZE;
         lhs = tx;
@@ -296,7 +297,7 @@ void sprite_build_shadow_quad(map_unit_t* unit) {
                 = quad[3].vy - (slope * MAP_HEIGHT_STEP - rise * slope / MAP_TILE_SIZE);
         }
         break;
-    case MAP_SLOPE_HIGH_CORNER_SOUTH_WEST: /* high corner, south-west up */
+    case MAP_SLOPE_HIGH_CORNER_SOUTH_WEST:
         tx = coords.vx % MAP_TILE_SIZE;
         ty = coords.vz % MAP_TILE_SIZE;
         lhs = MAP_TILE_SIZE - tx;
@@ -311,7 +312,7 @@ void sprite_build_shadow_quad(map_unit_t* unit) {
                 = quad[3].vy - (slope * MAP_HEIGHT_STEP - rise * slope / MAP_TILE_SIZE);
         }
         break;
-    case MAP_SLOPE_HIGH_CORNER_NORTH_WEST: /* high corner, north-west up */
+    case MAP_SLOPE_HIGH_CORNER_NORTH_WEST:
         tx = coords.vx % MAP_TILE_SIZE;
         ty = coords.vz % MAP_TILE_SIZE;
         lhs = MAP_TILE_SIZE - tx;
@@ -345,14 +346,14 @@ s32 cursor_calculate_tile_polygon(const SVECTOR* coords, u8 layer, SVECTOR* quad
     /* Byte access retains the original packed load and field-extraction order. */
     depth = (*(u8*)&tile->depth_half_height);
     slope = tile->slope_type;
-    quad[0].vx = coords->vx - 14;
-    quad[0].vz = coords->vz + 14;
-    quad[1].vx = coords->vx + 14;
-    quad[1].vz = coords->vz + 14;
-    quad[2].vx = coords->vx - 14;
-    quad[2].vz = coords->vz - 14;
-    quad[3].vx = coords->vx + 14;
-    quad[3].vz = coords->vz - 14;
+    quad[0].vx = coords->vx - MAP_TILE_SIZE / 2;
+    quad[0].vz = coords->vz + MAP_TILE_SIZE / 2;
+    quad[1].vx = coords->vx + MAP_TILE_SIZE / 2;
+    quad[1].vz = coords->vz + MAP_TILE_SIZE / 2;
+    quad[2].vx = coords->vx - MAP_TILE_SIZE / 2;
+    quad[2].vz = coords->vz - MAP_TILE_SIZE / 2;
+    quad[3].vx = coords->vx + MAP_TILE_SIZE / 2;
+    quad[3].vz = coords->vz - MAP_TILE_SIZE / 2;
     quad[0].vy = quad[1].vy = quad[2].vy = quad[3].vy = -((height + (depth >> MAP_TILE_DEPTH_SHIFT)) * MAP_HEIGHT_STEP);
     if (depth & MAP_TILE_HALF_HEIGHT_MASK) {
         /* The slope spans half_height levels: raise the quad to its middle, then
@@ -360,58 +361,58 @@ s32 cursor_calculate_tile_polygon(const SVECTOR* coords, u8 layer, SVECTOR* quad
         rise = (depth & MAP_TILE_HALF_HEIGHT_MASK) * (MAP_HEIGHT_STEP / 2);
         quad[0].vy = quad[1].vy = quad[2].vy = quad[3].vy = quad[3].vy - rise;
         switch (slope) {
-        case MAP_SLOPE_EDGE_EAST: /* edge up to east */
+        case MAP_SLOPE_EDGE_EAST:
             quad[0].vy = quad[2].vy = quad[2].vy + rise;
             quad[1].vy = quad[3].vy = quad[3].vy - rise;
             break;
-        case MAP_SLOPE_EDGE_WEST: /* edge up to west */
+        case MAP_SLOPE_EDGE_WEST:
             quad[1].vy = quad[3].vy = quad[3].vy + rise;
             quad[0].vy = quad[2].vy = quad[2].vy - rise;
             break;
-        case MAP_SLOPE_EDGE_SOUTH: /* edge up to south */
+        case MAP_SLOPE_EDGE_SOUTH:
             quad[0].vy = quad[1].vy = quad[1].vy + rise;
             quad[2].vy = quad[3].vy = quad[3].vy - rise;
             break;
-        case MAP_SLOPE_EDGE_NORTH: /* edge up to north */
+        case MAP_SLOPE_EDGE_NORTH:
             quad[2].vy = quad[3].vy = quad[3].vy + rise;
             quad[0].vy = quad[1].vy = quad[1].vy - rise;
             break;
-        case MAP_SLOPE_LOW_CORNER_NORTH_EAST: /* low corner, north-east up */
+        case MAP_SLOPE_LOW_CORNER_NORTH_EAST:
             split = 1;
             quad[0].vy = quad[2].vy = quad[3].vy = quad[3].vy + rise;
             quad[1].vy = quad[1].vy - rise;
             break;
-        case MAP_SLOPE_LOW_CORNER_SOUTH_EAST: /* low corner, south-east up */
+        case MAP_SLOPE_LOW_CORNER_SOUTH_EAST:
             split = 2;
             quad[0].vy = quad[1].vy = quad[2].vy = quad[2].vy + rise;
             quad[3].vy = quad[3].vy - rise;
             break;
-        case MAP_SLOPE_LOW_CORNER_SOUTH_WEST: /* low corner, south-west up */
+        case MAP_SLOPE_LOW_CORNER_SOUTH_WEST:
             split = 1;
             quad[0].vy = quad[1].vy = quad[3].vy = quad[3].vy + rise;
             quad[2].vy = quad[2].vy - rise;
             break;
-        case MAP_SLOPE_LOW_CORNER_NORTH_WEST: /* low corner, north-west up */
+        case MAP_SLOPE_LOW_CORNER_NORTH_WEST:
             split = 2;
             quad[1].vy = quad[2].vy = quad[3].vy = quad[3].vy + rise;
             quad[0].vy = quad[0].vy - rise;
             break;
-        case MAP_SLOPE_HIGH_CORNER_NORTH_EAST: /* high corner, north-east up */
+        case MAP_SLOPE_HIGH_CORNER_NORTH_EAST:
             split = 1;
             quad[0].vy = quad[1].vy = quad[3].vy = quad[3].vy - rise;
             quad[2].vy = quad[2].vy + rise;
             break;
-        case MAP_SLOPE_HIGH_CORNER_SOUTH_EAST: /* high corner, south-east up */
+        case MAP_SLOPE_HIGH_CORNER_SOUTH_EAST:
             split = 2;
             quad[1].vy = quad[2].vy = quad[3].vy = quad[3].vy - rise;
             quad[0].vy = quad[0].vy + rise;
             break;
-        case MAP_SLOPE_HIGH_CORNER_SOUTH_WEST: /* high corner, south-west up */
+        case MAP_SLOPE_HIGH_CORNER_SOUTH_WEST:
             split = 1;
             quad[0].vy = quad[2].vy = quad[3].vy = quad[3].vy - rise;
             quad[1].vy = quad[1].vy + rise;
             break;
-        case MAP_SLOPE_HIGH_CORNER_NORTH_WEST: /* high corner, north-west up */
+        case MAP_SLOPE_HIGH_CORNER_NORTH_WEST:
             split = 2;
             quad[0].vy = quad[1].vy = quad[2].vy = quad[2].vy - rise;
             quad[3].vy = quad[3].vy + rise;
@@ -420,11 +421,6 @@ s32 cursor_calculate_tile_polygon(const SVECTOR* coords, u8 layer, SVECTOR* quad
     }
     return split;
 }
-
-/* Surface height for a slope rising (UP) or falling (DOWN) across the tile. */
-#define SLOPE_PRODUCT(f) ((f) * (half * MAP_HEIGHT_STEP))
-#define SLOPE_UP(f)      (base - SLOPE_PRODUCT(f) / MAP_TILE_SIZE)
-#define SLOPE_DOWN(f)    (base - (half * MAP_HEIGHT_STEP - SLOPE_PRODUCT(f) / MAP_TILE_SIZE))
 
 /*
  * Return the negated terrain height, in world units, under a point.
@@ -456,19 +452,19 @@ s32 map_calculate_surface_height(const SVECTOR* coords, s32 layer) {
         switch (tile->slope_type) {
         case MAP_SLOPE_EDGE_EAST:
             x = coords->vx % MAP_TILE_SIZE;
-            result = SLOPE_UP(x);
+            result = base - x * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE;
             break;
         case MAP_SLOPE_EDGE_WEST:
             x = coords->vx % MAP_TILE_SIZE;
-            result = SLOPE_DOWN(x);
+            result = base - (half * MAP_HEIGHT_STEP - x * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE);
             break;
         case MAP_SLOPE_EDGE_SOUTH:
             z = coords->vz % MAP_TILE_SIZE;
-            result = SLOPE_DOWN(z);
+            result = base - (half * MAP_HEIGHT_STEP - z * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE);
             break;
         case MAP_SLOPE_EDGE_NORTH:
             z = coords->vz % MAP_TILE_SIZE;
-            result = SLOPE_UP(z);
+            result = base - z * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE;
             break;
         case MAP_SLOPE_LOW_CORNER_NORTH_EAST:
             x = coords->vx % MAP_TILE_SIZE;
@@ -476,9 +472,9 @@ s32 map_calculate_surface_height(const SVECTOR* coords, s32 layer) {
             lhs = x;
             rhs = z;
             if (lhs < rhs) {
-                result = SLOPE_UP(lhs);
+                result = base - lhs * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE;
             } else {
-                result = SLOPE_UP(rhs);
+                result = base - rhs * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE;
             }
             break;
         case MAP_SLOPE_LOW_CORNER_SOUTH_EAST:
@@ -487,9 +483,9 @@ s32 map_calculate_surface_height(const SVECTOR* coords, s32 layer) {
             lhs = x;
             rhs = MAP_TILE_SIZE - z;
             if (lhs >= rhs) {
-                result = SLOPE_DOWN(z);
+                result = base - (half * MAP_HEIGHT_STEP - z * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE);
             } else {
-                result = SLOPE_UP(lhs);
+                result = base - lhs * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE;
             }
             break;
         case MAP_SLOPE_LOW_CORNER_SOUTH_WEST:
@@ -498,9 +494,9 @@ s32 map_calculate_surface_height(const SVECTOR* coords, s32 layer) {
             lhs = MAP_TILE_SIZE - x;
             rhs = MAP_TILE_SIZE - z;
             if (lhs >= rhs) {
-                result = SLOPE_DOWN(z);
+                result = base - (half * MAP_HEIGHT_STEP - z * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE);
             } else {
-                result = SLOPE_DOWN(x);
+                result = base - (half * MAP_HEIGHT_STEP - x * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE);
             }
             break;
         case MAP_SLOPE_LOW_CORNER_NORTH_WEST:
@@ -509,9 +505,9 @@ s32 map_calculate_surface_height(const SVECTOR* coords, s32 layer) {
             lhs = MAP_TILE_SIZE - x;
             rhs = z;
             if (lhs >= rhs) {
-                result = SLOPE_UP(rhs);
+                result = base - rhs * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE;
             } else {
-                result = SLOPE_DOWN(x);
+                result = base - (half * MAP_HEIGHT_STEP - x * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE);
             }
             break;
         case MAP_SLOPE_HIGH_CORNER_NORTH_EAST:
@@ -520,9 +516,9 @@ s32 map_calculate_surface_height(const SVECTOR* coords, s32 layer) {
             lhs = x;
             rhs = z;
             if (lhs >= rhs) {
-                result = SLOPE_UP(lhs);
+                result = base - lhs * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE;
             } else {
-                result = SLOPE_UP(rhs);
+                result = base - rhs * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE;
             }
             break;
         case MAP_SLOPE_HIGH_CORNER_SOUTH_EAST:
@@ -531,9 +527,9 @@ s32 map_calculate_surface_height(const SVECTOR* coords, s32 layer) {
             lhs = x;
             rhs = MAP_TILE_SIZE - z;
             if (lhs >= rhs) {
-                result = SLOPE_UP(lhs);
+                result = base - lhs * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE;
             } else {
-                result = SLOPE_DOWN(z);
+                result = base - (half * MAP_HEIGHT_STEP - z * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE);
             }
             break;
         case MAP_SLOPE_HIGH_CORNER_SOUTH_WEST:
@@ -542,9 +538,9 @@ s32 map_calculate_surface_height(const SVECTOR* coords, s32 layer) {
             lhs = MAP_TILE_SIZE - x;
             rhs = MAP_TILE_SIZE - z;
             if (lhs < rhs) {
-                result = SLOPE_DOWN(z);
+                result = base - (half * MAP_HEIGHT_STEP - z * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE);
             } else {
-                result = SLOPE_DOWN(x);
+                result = base - (half * MAP_HEIGHT_STEP - x * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE);
             }
             break;
         case MAP_SLOPE_HIGH_CORNER_NORTH_WEST:
@@ -553,9 +549,9 @@ s32 map_calculate_surface_height(const SVECTOR* coords, s32 layer) {
             lhs = MAP_TILE_SIZE - x;
             rhs = z;
             if (lhs >= rhs) {
-                result = SLOPE_DOWN(x);
+                result = base - (half * MAP_HEIGHT_STEP - x * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE);
             } else {
-                result = SLOPE_UP(rhs);
+                result = base - rhs * (half * MAP_HEIGHT_STEP) / MAP_TILE_SIZE;
             }
             break;
         }
@@ -655,7 +651,7 @@ static s32 calculate_coords_height(map_unit_t* unit, const SVECTOR* coords) {
  * holds the map layer), evaluated for the mount when the unit is a rider. A
  * rider's result is moved by -10 plus the mount's float bob offset.
  *
- * Here and in the three functions below, the separate adjusted_world_height
+ * Here and in the four functions below, the separate adjusted_world_height
  * step keeps the target's order of operations. */
 s32 map_unit_calculate_height_with_caller_coords(map_unit_t* unit, const SVECTOR* coords) {
     map_unit_t* mount = get_mount(unit);
