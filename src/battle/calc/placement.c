@@ -13,6 +13,7 @@
 #include "fft/game/status.h"
 #include "fft/gfx/sprite_sheet.h"
 #include "fft/map/map.h"
+#include "fft/script/script_instruction.h"
 #include "fft/script/script_variable.h"
 #include "fft/sys/system.h"
 #include "psx/libc.h"
@@ -21,7 +22,7 @@
 /* Battle slots populated from party and ENTD records by the deployment routines below. */
 battle_unit_t g_battle_units[BATTLE_UNIT_SLOT_COUNT] = { 0 };
 
-/* Deployment placement, the acting tile and strike relocation reservations. */
+/* The formation being deployed and the distinct spritesheets the ENTD units need. */
 extern unit_deployment_coordinates_t* g_unit_deployed_coords;
 extern s16 g_unit_entd_spritesheet_ids[];
 static s32 s_unit_entd_spritesheet_count;
@@ -50,13 +51,13 @@ s32 deploy_init_party_member(s32 unused0, s32 unused1, s32 unit_index) {
 
 /* Initialize deployed units from map coordinates and return a failure bitmask.
  *
- * Normal deployment fills slots 0x10..0x14; red team debug deployment fills
+ * Normal deployment fills slots 16..20; red team debug deployment fills
  * slots 0..4 and clears the remaining ENTD slots. Bit i marks a load or
  * placement failure for row i; an empty row leaves its bit clear. A unit whose
- * identity is not a Ramza (1..3) gets a generated unit id, from 0x78 upward
- * (from 0xfe downward in debug mode). The two failure paths report
- * PARTY_UNIT_LOAD or PARTY_PLACEMENT plus the slot. The target reloads each
- * row from g_unit_deployed_coords at its distinct uses.
+ * identity is not a Ramza (1..3) gets a generated unit id, from
+ * SCRIPT_UNIT_ID_DEPLOYED_FIRST upward (from 0xfe downward in debug mode). The
+ * two failure paths report PARTY_UNIT_LOAD or PARTY_PLACEMENT plus the slot.
+ * The target reloads each row from g_unit_deployed_coords at its distinct uses.
  */
 static s32 init_deployed_units(unit_deployment_coordinates_t* formation, s32 is_red_team_debug) {
     s32 failures = 0;
@@ -73,7 +74,7 @@ static s32 init_deployed_units(unit_deployment_coordinates_t* formation, s32 is_
         unit_id_step = -1;
         slot_start = 0;
     } else {
-        next_generated_unit_id = 0x78;
+        next_generated_unit_id = SCRIPT_UNIT_ID_DEPLOYED_FIRST;
         unit_id_step = 1;
         slot_start = DEPLOY_UNIT_SLOT_FIRST;
     }
@@ -94,7 +95,7 @@ static s32 init_deployed_units(unit_deployment_coordinates_t* formation, s32 is_
             } else {
                 sprite = battle_unit_set_sprite_identity(unit, &palette);
                 identity = unit->character_identity;
-                if (!(identity & 0xff) || (identity & 0xff) >= 4) {
+                if (!(identity & 0xff) || (identity & 0xff) >= CHARACTER_IDENTITY_RAMZA_END) {
                     identity = next_generated_unit_id;
                     next_generated_unit_id += unit_id_step;
                 }
@@ -217,8 +218,8 @@ static s32 validate_placement(s32 battle_unit_id) {
  * new spritesheet beyond the sheets left for the ENTD (nine less the
  * deployment unit limit) is taken off the field, and the units placed on the
  * field are capped at that number + 7; a unit with both presence bits set
- * loads its graphics but waits off the field and does not count. The
- * exception reports use the error bases 600, 300, 100 and 200 plus the slot.
+ * loads its graphics but waits off the field and does not count. Each
+ * exception report adds the slot to its base.
  * `status` holds both the initialization result and the graphics descriptor's
  * not-deployed flag: sharing the one variable is what gives the flag enough
  * uses to win s1 ahead of battle_unit_id. */
@@ -269,7 +270,7 @@ void battle_unit_load_entd(const entd_encounter_t* entd_data, s32 unused_mode) {
         /* s32 so the fallback id is zero-extended once here and passed on
          * unmasked, like the target. */
         unit_id = g_encounter_current_unit->unit_id;
-        if (unit_id == 0xff) {
+        if (unit_id == ENTD_UNIT_ID_NONE) {
             unit_id = next_unused_unit_id--;
         }
         unit->unit_id = unit_id;
@@ -411,15 +412,15 @@ s32 battle_unit_take_off_field(s32 battle_unit_id) {
 
 /* Empty a unit slot and set its existence to pending removal, without testing
  * whether the unit is present. No retail code calls it. */
-s32 battle_unit_set_pending_removal(s32 unit_id) {
-    battle_unit_t* unit = &g_battle_units[unit_id];
+s32 battle_unit_set_pending_removal(s32 battle_unit_id) {
+    battle_unit_t* unit = &g_battle_units[battle_unit_id];
 
     unit->active_battle_unit_id = UNIT_ACTIVE_BATTLE_UNIT_ID_NONE;
     unit->existence = UNIT_EXISTENCE_PENDING_REMOVAL;
     return 0;
 }
 
-/* Move a unit to (x, y, level) with a new facing, carrying its mounted partner.
+/* Move a unit to (x, y, layer) with a new facing, carrying its mounted partner.
  *
  * A mountable Chocobo already on the destination becomes this unit's mount: this
  * unit takes UNIT_MOUNT_INFO_FLAG_RIDER and the Chocobo UNIT_MOUNT_INFO_FLAG_MOUNT.

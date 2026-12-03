@@ -20,7 +20,7 @@
  * there and have no entry.
  *
  * Nothing in the C or in the two tables opens EMPTY_MESSAGE,
- * PERFORMING_MESSAGE, PROMPT_16, PROMPT_17 or the four NO_ACT turn menus,
+ * PERFORMING_MESSAGE, entry 23 or the four NO_ACT turn menus,
  * and WAIT_YES_NO is linked only by a row action that is overwritten. */
 typedef enum command_menu {
     COMMAND_MENU_NONE = -1,
@@ -47,9 +47,10 @@ typedef enum command_menu {
     COMMAND_MENU_OTHER_UNIT_INSPECT = 18,
     COMMAND_MENU_TURN_ACTED = 19, /* acted, or cannot act */
     COMMAND_MENU_TURN_MOVED_ACTED = 20,
-    COMMAND_MENU_JOBSTTS = 21,   /* a STATUS_LIST row: JOBSTTS.OUT */
-    COMMAND_MENU_PROMPT_16 = 22, /* two equal message entries whose row opens PROMPT_YES_NO */
-    COMMAND_MENU_PROMPT_17 = 23,
+    COMMAND_MENU_JOBSTTS = 21, /* a STATUS_LIST row: JOBSTTS.OUT */
+    /* The Anything row: a message whose row opens PROMPT_YES_NO. Entry 23 is an
+     * identical copy. */
+    COMMAND_MENU_ANYTHING_PROMPT = 22,
     COMMAND_MENU_PROMPT_YES_NO = 24, /* Yes, No */
     /* Yes, No under MESSAGE. As the current id: a system function that asks
      * (ride the chocobo, move here, inherit the crystal, learn the ability). */
@@ -99,7 +100,7 @@ extern s32 g_command_current_id; /* command_menu_e */
 extern menu_entry_t g_command_idle_action_entries[56];
 
 /* Opens an idle action menu (command_menu_e) for the active-turn unit beside it and restores the row it last
- * chose. WORLD's body only clears g_menu_building_thread_started. */
+ * chose. WORLD's body only clears s_menu_building_thread_started. */
 void command_open_menu(s32 menu_id);
 
 /* act menu */
@@ -255,12 +256,25 @@ typedef enum menu_request {
     MENU_REQUEST_POST_ACTION_RESULT = 17 /* option: action_display_image_id_e */
 } menu_request_e;
 
+/* MENU_REQUEST_POST_ACTION_RESULT with ACTION_DISPLAY_IMAGE_BROKEN: set in the item id parameter for a
+ * katana that broke drawing out its power. */
+enum { MENU_POST_ACTION_RESULT_KATANA_BROKEN = 0x8000 };
+
 /* MENU_REQUEST_TARGETING_PROMPT options. */
 typedef enum menu_targeting_prompt_option {
     MENU_TARGETING_PROMPT_DEFAULT = 0,
     MENU_TARGETING_PROMPT_NO_TARGET = 1,    /* the ability preview marked no tile */
     MENU_TARGETING_PROMPT_NO_MOVE_RANGE = 2 /* the moving unit has no reachable tile */
 } menu_targeting_prompt_option_e;
+
+/* MENU_REQUEST_TARGET_CONFIRM options: the confirmation, or the refusal for a tile the selection
+ * cannot take. */
+typedef enum menu_target_confirm_option {
+    MENU_TARGET_CONFIRM_PROMPT = 0,
+    MENU_TARGET_CONFIRM_FIGHT_FOR_LIFE_DENIED = 1,
+    MENU_TARGET_CONFIRM_PROTECT_ALLIES_DENIED = 2,
+    MENU_TARGET_CONFIRM_NO_UNIT = 3
+} menu_target_confirm_option_e;
 
 /* MENU_REQUEST_MOVE_FEEDBACK options. Any option not named here rejects the move with the
  * invalid sound and system function option + 13. */
@@ -289,18 +303,35 @@ typedef enum menu_request_result {
 /* Rows of the system-function table (s_request_entries in lib/menu/command_prompts.c) that the dispatcher names;
  * the rest are message variants. */
 typedef enum menu_prompt_id {
+    MENU_PROMPT_MOUNT_CONFIRM = 0,
     MENU_PROMPT_WAIT_MENU = 1,
+    MENU_PROMPT_ACT_TARGET = 6,
+    MENU_PROMPT_MOVE_TARGET = 7,
     MENU_PROMPT_CLOSE = 8,
     MENU_PROMPT_ABILITY_ANNOUNCEMENT = 10,
+    /* By move feedback, from MENU_MOVE_FEEDBACK_ILLEGAL_MOVE on. */
+    MENU_PROMPT_MOVE_REJECTED_FIRST = 15,
+    MENU_PROMPT_FIGHT_FOR_LIFE_TARGET = 20,
+    MENU_PROMPT_PROTECT_ALLIES_TARGET = 21,
+    MENU_PROMPT_FIGHT_FOR_LIFE_TARGET_DENIED = 22,
+    MENU_PROMPT_PROTECT_ALLIES_TARGET_DENIED = 23,
+    MENU_PROMPT_FIGHT_FOR_LIFE_CONFIRM = 26,
+    MENU_PROMPT_PROTECT_ALLIES_CONFIRM = 27,
+    MENU_PROMPT_DEFEND_CONFIRM = 28,
     MENU_PROMPT_EFFECT_MESSAGE = 29,
     MENU_PROMPT_ABILITY_LEARNED = 30,
     MENU_PROMPT_CRYSTAL_OR_TREASURE = 31,
+    MENU_PROMPT_TARGET_NO_UNIT = 32,
     MENU_PROMPT_MOVE_CONFIRM = 33,
     MENU_PROMPT_TRAP_RESULT_FIRST = 34,
     MENU_PROMPT_MOVE_FIND_ITEM_SOLD = 38,
     MENU_PROMPT_MOVE_FIND_ITEM = 39,
     MENU_PROMPT_MOVE_CONFIRM_SILENT = 40,
+    MENU_PROMPT_ACT_NO_TARGET = 41,
     MENU_PROMPT_MATH_SKILL_ANNOUNCEMENT = 44,
+    MENU_PROMPT_ILLEGAL_RANGE = 47,
+    MENU_PROMPT_CRYSTAL_CONFIRM = 48,
+    MENU_PROMPT_MOVE_NO_RANGE = 49,
     MENU_PROMPT_POST_ACTION_RESULT = 50
 } menu_prompt_id_e;
 

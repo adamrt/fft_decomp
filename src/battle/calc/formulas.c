@@ -15,6 +15,7 @@
 #include "fft/game/ability.h"
 #include "fft/game/battle_unit.h"
 #include "fft/game/character_identity.h"
+#include "fft/game/element.h"
 #include "fft/game/item.h"
 #include "fft/game/job.h"
 #include "fft/game/skillset.h"
@@ -1553,7 +1554,6 @@ static void apply_element_absorption(void) {
  * The two Faith values come from attacker_faith and target_faith, which the
  * action setup loaded. */
 static void calculate_faith(void) {
-
     if (g_action_attacker->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_FAITH)]
         & STATUS_BYTE_MASK(STATUS_ID_FAITH)) {
         g_action_work.attacker_faith = 100;
@@ -1653,7 +1653,7 @@ static void apply_undead_absorb_attack(void) {
         next = g_action_target_data;
         action->hp_damage = 0;
         action->hp_healing = amount;
-        next->status_changes.infliction[0] = 0;
+        next->status_changes.infliction[STATUS_BYTE_INDEX(STATUS_ID_DEAD)] = 0;
     } else if (unit->status_sets.immunity[STATUS_BYTE_INDEX(STATUS_ID_DEAD)] & STATUS_BYTE_MASK(STATUS_ID_DEAD)) {
         force_attack_miss();
     } else {
@@ -2083,7 +2083,7 @@ static void formula_apply_status_to_action(void) {
 
 /* Formula 0x49 (Ether): heal (Z * 10) MP, Z from the used item's data. */
 static void formula_ether(void) {
-    s32 amount = g_item_secondary_data[g_action_work.used_item_id].z;
+    s32 amount = g_item_secondary_data[g_action_work.used_item_index].z;
     action_data_t* action = g_action_target_data;
 
     action->attack_type = ACTION_TYPE_MP_HEALING;
@@ -2494,7 +2494,7 @@ static void formula_weapon_absorb_hp(void) {
 /* Formula 0x07 (Healing Staff): heal weapon (XA * YA) HP (damage to undead); no evade. Zodiac
  * compatibility is applied twice: here and again inside
  * apply_physical_modifiers. */
-static void formula_healing_staff(void) {
+static void formula_weapon_heal(void) {
     store_weapon_xa_ya();
     apply_zodiac_compatibility();
     apply_charge();
@@ -2630,7 +2630,7 @@ static void formula_magic_hp_absorb(void) {
     }
 }
 
-/* Formula 0x11: an empty handler in g_formulas. */
+/* Formula 0x11: an empty handler in s_formulas; nothing uses it. */
 static void formula_11_unused(void) {
 }
 
@@ -2642,7 +2642,7 @@ static void formula_set_quick(void) {
     }
 }
 
-/* Formula 0x13: an empty handler in g_formulas. */
+/* Formula 0x13: an empty handler in s_formulas; nothing uses it. */
 static void formula_13_unused(void) {
 }
 
@@ -2685,11 +2685,11 @@ static void formula_gravi_2(void) {
     }
 }
 
-/* Formula 0x18: an empty handler in g_formulas. */
+/* Formula 0x18: an empty handler in s_formulas; nothing uses it. */
 static void formula_18_unused(void) {
 }
 
-/* Formula 0x19: an empty handler in g_formulas. */
+/* Formula 0x19: an empty handler in s_formulas; nothing uses it. */
 static void formula_19_unused(void) {
 }
 
@@ -2759,7 +2759,6 @@ static void formula_multihit_truth_magic(void) {
  * factor and Innocent zeroes the damage; magic evade; 19% status. Strikes
  * rnd(1..X) times (init_strike_data). */
 static void formula_un_truth(void) {
-
     if (calculate_magical_evade() != 0) {
         return;
     }
@@ -2841,7 +2840,6 @@ static void formula_elemental(void) {
  * physical evade; Maintenance blocks it. With nothing in that slot the action
  * becomes a plain attack. */
 static void formula_battle_skill_equipment_break(void) {
-
     if (select_targeted_equipment() != 0) {
         g_action_work.defaulted_to_attack = 1;
         recalculate_target_result_as_attack();
@@ -2866,7 +2864,6 @@ static void formula_battle_skill_equipment_break(void) {
  * evade; Maintenance blocks it. An empty slot or a monster target is a forced
  * failure. */
 static void formula_steal_equipment(void) {
-
     if (select_targeted_equipment() != 0) {
         nullify_action();
         g_action_target_data->miss_type = ACTION_MISS_TYPE_FORCED_FAILURE;
@@ -2997,7 +2994,6 @@ static void formula_holy_sword(void) {
  * with the weapon's element; physical evade. Fails with nothing in that slot
  * or against Maintenance. */
 static void formula_mighty_sword(void) {
-
     if (calculate_physical_evade() != 0) {
         return;
     }
@@ -3203,7 +3199,7 @@ static void formula_work(void) {
     g_action_attacker_data->attack_type = ACTION_TYPE_HP_DAMAGE;
 }
 
-/* Formula 0x46: an empty handler in g_formulas. */
+/* Formula 0x46: an empty handler in s_formulas; nothing uses it. */
 static void formula_46_unused(void) {
 }
 
@@ -3218,7 +3214,7 @@ static void formula_blood_suck(void) {
  * stored as damage; convert_hp_damage_to_healing turns it into healing
  * unless the target is undead. */
 static void formula_potion(void) {
-    g_action_target_data->hp_damage = g_item_secondary_data[g_action_work.used_item_id].z * 10;
+    g_action_target_data->hp_damage = g_item_secondary_data[g_action_work.used_item_index].z * 10;
     convert_hp_damage_to_healing();
 }
 
@@ -3247,7 +3243,7 @@ static void formula_phoenix_down(void) {
         g_action_target_data->hp_damage = unit->hp;
     } else {
         g_action_target_data->hp_damage
-            = get_random() * g_item_secondary_data[g_action_work.used_item_id].z / 32768 + 1;
+            = get_random() * g_item_secondary_data[g_action_work.used_item_index].z / 32768 + 1;
     }
     convert_hp_damage_to_healing();
 }
@@ -3558,7 +3554,7 @@ static void (*s_formulas[ABILITY_FORMULA_ID_LIMIT - 1])(void) = {
     formula_magic_gun,
     formula_weapon_damage_without_element_or_weather,
     formula_weapon_absorb_hp,
-    formula_healing_staff,
+    formula_weapon_heal,
     formula_magical_damage,
     formula_magic_hp_percent_damage,
     formula_hit_faith_ma_x_percent,
@@ -3782,7 +3778,7 @@ static s32 apply_reaction_effect(void) {
     }
     if ((g_ability_reaction_behavior_flags[ability_id - ABILITY_ID_REACTION_FIRST]
             & (REACTION_BEHAVIOR_FLAG_TRIGGER_ABILITY | REACTION_BEHAVIOR_FLAG_ABILITY))
-        == 1) {
+        == REACTION_BEHAVIOR_FLAG_TRIGGER_ABILITY) {
         return 0;
     }
     reset_current_results();
@@ -3885,7 +3881,7 @@ static s32 apply_reaction_effect(void) {
 /* Record the weapon the current strike uses: the primary hand on the first strike and the
  * secondary after it; none for an ordinary ability that neither uses weapon range nor strikes with
  * the weapon, and none for Jump; the chosen item for the item and katana menus. An empty hand
- * (0xFF) is stored as none. */
+ * (ITEM_ID_NONE) is stored as ITEM_ID_NOTHING. */
 void action_store_used_weapon(action_command_t* action) {
     u8 weapon;
     s16 ability_id;
@@ -3977,8 +3973,8 @@ s32 action_calculate_target_result(const action_command_t* source, u8 target_id)
     if (action.skillset_id == SKILLSET_ID_DRAW_OUT) {
         id = action.item_id;
     }
-    /* Weapon data covers only item ids below 0x80. */
-    if (id >= 0x80) {
+    /* Weapon data stops at the first shield. */
+    if (id >= ITEM_ID_SHIELD_FIRST) {
         id = ITEM_ID_NOTHING;
     }
 
@@ -4022,7 +4018,7 @@ s32 action_calculate_target_result(const action_command_t* source, u8 target_id)
 
     if (menu_type == ACTION_MENU_TYPE_KATANA_INVENTORY) {
         id = action.item_id;
-        action.ability_id = id + (ABILITY_ID_DRAW_OUT_ASURA - ITEM_ID_ASURA_KNIFE);
+        action.ability_id = id - ITEM_ID_ASURA_KNIFE + ABILITY_ID_DRAW_OUT_ASURA;
     }
 
     switch (menu_type) {
@@ -4060,9 +4056,9 @@ s32 action_calculate_target_result(const action_command_t* source, u8 target_id)
         id = action.item_id;
         if (id >= ITEM_ID_CONSUMABLE_FIRST) {
             s_action_work_view.weapon_id = id;
-            id += ITEM_ID_COUNT - ITEM_ID_CONSUMABLE_FIRST;
+            id -= ITEM_ID_CONSUMABLE_FIRST;
             item = &g_item_secondary_data[id];
-            g_action_work.used_item_id = id;
+            g_action_work.used_item_index = id;
             g_action_work.proc_id = item->status_infliction_id;
             mem_zero(&s_action_work_view.range_data, sizeof(ability_secondary_data_t));
             formula = item->formula;
@@ -4079,6 +4075,7 @@ s32 action_calculate_target_result(const action_command_t* source, u8 target_id)
         if (ability_id < ABILITY_ID_CHARGE_FIRST || ability_id >= ABILITY_ID_MATH_FIRST) {
             ability_id = ABILITY_ID_CHARGE_FIRST;
         }
+        /* Indexing a rebased base address; subtracting from the index costs an instruction. */
         g_action_work.charge_power = (g_ability_charge_data - ABILITY_ID_CHARGE_FIRST)[ability_id].power;
         /* fall through */
     case ACTION_MENU_TYPE_ATTACK:
@@ -4159,7 +4156,7 @@ static void store_ability_cancellations(void) {
  * hit absorbed by the target team's Golem becomes a guarded miss. */
 static void finalize_target_result(void) {
     action_data_t* action;
-    u8 status = g_action_target->status_sets.current[0];
+    u8 status = g_action_target->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_DEAD)];
     s32 invalid = 0;
     s32 team;
 
@@ -4278,8 +4275,6 @@ static void clear_status_changes(action_data_t* action) {
     }
 }
 
-#define STATUS_MASK(id) STATUS_BYTE_MASK(STATUS_ID_##id)
-
 /* Apply the target's pending action results and flag reactions.
  *
  * A dead unit turning into a crystal or treasure only resolves that change.
@@ -4323,9 +4318,11 @@ s32 action_apply_target_result(s32 battle_unit_id) {
     }
 
     /* A dead unit turning into a crystal or treasure only resolves that change. */
-    if ((g_action_target->status_sets.current[0] & STATUS_MASK(DEAD))
-        && ((g_action_target_data->status_changes.infliction[0] & STATUS_MASK(CRYSTAL))
-            || (g_action_target_data->status_changes.infliction[1] & STATUS_MASK(TREASURE)))) {
+    if ((g_action_target->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_DEAD)] & STATUS_BYTE_MASK(STATUS_ID_DEAD))
+        && ((g_action_target_data->status_changes.infliction[STATUS_BYTE_INDEX(STATUS_ID_CRYSTAL)]
+                & STATUS_BYTE_MASK(STATUS_ID_CRYSTAL))
+            || (g_action_target_data->status_changes.infliction[STATUS_BYTE_INDEX(STATUS_ID_TREASURE)]
+                & STATUS_BYTE_MASK(STATUS_ID_TREASURE)))) {
         status_resolve_unit_changes(battle_unit_id, 0);
         return 0;
     }
@@ -4396,7 +4393,7 @@ s32 action_apply_target_result(s32 battle_unit_id) {
     outcome |= apply_stat_delta(g_action_target_data->ma_change,
         &g_action_target->base_attributes[UNIT_ATTRIBUTE_MAGIC_ATTACK], UNIT_ATTACK_STAT_MAX, 1);
     outcome |= apply_stat_delta(g_action_target_data->brave_change, &g_action_target->brave, UNIT_BRAVE_FAITH_MAX,
-        (g_action_target->mount_info & UNIT_MOUNT_INFO_FLAG_RIDER) ? 10 : 0);
+        (g_action_target->mount_info & UNIT_MOUNT_INFO_FLAG_RIDER) ? UNIT_BRAVE_CHICKEN_LIMIT : 0);
     outcome |= apply_stat_delta(g_action_target_data->faith_change, &g_action_target->faith, UNIT_BRAVE_FAITH_MAX, 0);
 
     outcome |= apply_equipment_removal();
@@ -4423,11 +4420,15 @@ s32 action_apply_target_result(s32 battle_unit_id) {
     }
 
     /* At 0 HP, Dead replaces every other pending status change. */
-    if (hp == 0 && !(g_action_target->status_sets.current[0] & STATUS_MASK(CRYSTAL))
-        && !(g_action_target->status_sets.current[0] & STATUS_MASK(DEAD))
-        && !(g_action_target->status_sets.current[1] & STATUS_MASK(TREASURE))) {
+    if (hp == 0
+        && !(g_action_target->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_CRYSTAL)]
+            & STATUS_BYTE_MASK(STATUS_ID_CRYSTAL))
+        && !(g_action_target->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_DEAD)] & STATUS_BYTE_MASK(STATUS_ID_DEAD))
+        && !(g_action_target->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_TREASURE)]
+            & STATUS_BYTE_MASK(STATUS_ID_TREASURE))) {
         clear_status_changes(g_action_target_data);
-        g_action_target_data->status_changes.infliction[0] = STATUS_MASK(DEAD);
+        g_action_target_data->status_changes.infliction[STATUS_BYTE_INDEX(STATUS_ID_DEAD)]
+            = STATUS_BYTE_MASK(STATUS_ID_DEAD);
         status_resolve_unit_changes(battle_unit_id, 1);
         if (g_action_state == ACTION_STATE_EXECUTE) {
             g_action_target->ko_count++;
@@ -4438,26 +4439,34 @@ s32 action_apply_target_result(s32 battle_unit_id) {
     }
 
     if (hp <= (g_action_target->max_hp / 5)) {
-        g_action_target_data->status_changes.infliction[2] |= STATUS_MASK(CRITICAL);
+        g_action_target_data->status_changes.infliction[STATUS_BYTE_INDEX(STATUS_ID_CRITICAL)]
+            |= STATUS_BYTE_MASK(STATUS_ID_CRITICAL);
     } else {
-        g_action_target_data->status_changes.removal[2] |= STATUS_MASK(CRITICAL);
+        g_action_target_data->status_changes.removal[STATUS_BYTE_INDEX(STATUS_ID_CRITICAL)]
+            |= STATUS_BYTE_MASK(STATUS_ID_CRITICAL);
     }
-    if (g_action_target->brave < 10) {
-        g_action_target_data->status_changes.infliction[2] |= STATUS_MASK(CHICKEN);
+    if (g_action_target->brave < UNIT_BRAVE_CHICKEN_LIMIT) {
+        g_action_target_data->status_changes.infliction[STATUS_BYTE_INDEX(STATUS_ID_CHICKEN)]
+            |= STATUS_BYTE_MASK(STATUS_ID_CHICKEN);
     } else {
-        g_action_target_data->status_changes.removal[2] |= STATUS_MASK(CHICKEN);
+        g_action_target_data->status_changes.removal[STATUS_BYTE_INDEX(STATUS_ID_CHICKEN)]
+            |= STATUS_BYTE_MASK(STATUS_ID_CHICKEN);
     }
 
     if (g_action_target_data->attack_type & ACTION_TYPE_HP_DAMAGE) {
-        g_action_target_data->status_changes.removal[4] |= STATUS_MASK(CHARM) | STATUS_MASK(SLEEP);
-        g_action_target_data->status_changes.removal[2] |= STATUS_MASK(TRANSPARENT);
-        g_action_target_data->status_changes.removal[1] |= STATUS_MASK(CONFUSION);
+        g_action_target_data->status_changes.removal[STATUS_BYTE_INDEX(STATUS_ID_CHARM)]
+            |= STATUS_BYTE_MASK(STATUS_ID_CHARM) | STATUS_BYTE_MASK(STATUS_ID_SLEEP);
+        g_action_target_data->status_changes.removal[STATUS_BYTE_INDEX(STATUS_ID_TRANSPARENT)]
+            |= STATUS_BYTE_MASK(STATUS_ID_TRANSPARENT);
+        g_action_target_data->status_changes.removal[STATUS_BYTE_INDEX(STATUS_ID_CONFUSION)]
+            |= STATUS_BYTE_MASK(STATUS_ID_CONFUSION);
     }
 
     if ((g_action_target_data->special_effect & ACTION_SPECIAL_EFFECT_KNOCKBACK)
         && action_check_and_cancel_charge(g_action_target, 0) != 0) {
-        g_action_target_data->status_changes.removal[0] |= STATUS_MASK(CHARGING);
-        g_action_target->charged_ability_ct = 0xff;
+        g_action_target_data->status_changes.removal[STATUS_BYTE_INDEX(STATUS_ID_CHARGING)]
+            |= STATUS_BYTE_MASK(STATUS_ID_CHARGING);
+        g_action_target->charged_ability_ct = UNIT_CHARGED_ABILITY_CT_NONE;
     }
 
     status_filter_action_changes(0);
@@ -4470,7 +4479,8 @@ s32 action_apply_target_result(s32 battle_unit_id) {
     }
 
     status_resolve_unit_changes(battle_unit_id, 0);
-    if ((g_action_target->status_sets.current[0] & STATUS_MASK(DEAD)) && !(old_status[0] & STATUS_MASK(DEAD))) {
+    if ((g_action_target->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_DEAD)] & STATUS_BYTE_MASK(STATUS_ID_DEAD))
+        && !(old_status[STATUS_BYTE_INDEX(STATUS_ID_DEAD)] & STATUS_BYTE_MASK(STATUS_ID_DEAD))) {
         outcome = 2;
         if (g_action_state == ACTION_STATE_EXECUTE) {
             g_action_target->ko_count++;
@@ -4496,7 +4506,8 @@ s32 action_apply_target_result(s32 battle_unit_id) {
     }
 
     dispatch_after_damage_reactions();
-    if (g_action_target->status_sets.current[0] & (STATUS_MASK(CRYSTAL) | STATUS_MASK(DEAD))) {
+    if (g_action_target->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_CRYSTAL)]
+        & (STATUS_BYTE_MASK(STATUS_ID_CRYSTAL) | STATUS_BYTE_MASK(STATUS_ID_DEAD))) {
         if (g_action_target->mount_info & UNIT_MOUNT_INFO_FLAG_RIDER) {
             return -1;
         }
@@ -4507,7 +4518,7 @@ s32 action_apply_target_result(s32 battle_unit_id) {
 /* Add a poached monster's item to the Fur Shop inventory: the rare one when a
  * roll of 0..255 is below 31 (31 in 256), otherwise the common one.
  *
- * Inventory quantities saturate at 0xff. */
+ * Inventory quantities saturate at 255. */
 static s32 store_poached_item(void) {
     battle_unit_t* unit;
     s32 monster_index;
@@ -4533,7 +4544,7 @@ static s32 store_poached_item(void) {
     }
     count = g_item_poached_quantities[item];
     /* The saturation test compares against the preloaded result, as the bytes require. */
-    result = 0xff;
+    result = 255;
     if (count != result) {
         result = count + 1;
         g_item_poached_quantities[item] = result;
@@ -4546,7 +4557,7 @@ static s32 store_poached_item(void) {
  * for its new job without resetting it or reading ENTD data; the generated-unit
  * formation index meanwhile lets the level growth run. */
 void battle_unit_transform_into_morbol(battle_unit_t* unit) {
-    u8 saved_name[0x10];
+    u8 saved_name[UNIT_NAME_SIZE];
     u8 palette;
     u8* name;
     u8 unit_id;
@@ -5036,7 +5047,8 @@ static s32 apply_equipment_removal(void) {
                 unit = g_action_target;
                 if ((unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_CHARGING)]
                         & STATUS_BYTE_MASK(STATUS_ID_CHARGING))
-                    && unit->charged_ability_ct != 0xFF && unit->action_command.skillset_id == SKILLSET_ID_CHARGE) {
+                    && unit->charged_ability_ct != UNIT_CHARGED_ABILITY_CT_NONE
+                    && unit->action_command.skillset_id == SKILLSET_ID_CHARGE) {
                     action->status_changes.removal[STATUS_BYTE_INDEX(STATUS_ID_CHARGING)]
                         |= STATUS_BYTE_MASK(STATUS_ID_CHARGING);
                 }
@@ -5226,10 +5238,10 @@ void status_update_expiring(s32 unit_id) {
 
     set_target(&g_battle_units[unit_id]);
 
-    /* Statuses 24..38 (bytes 3 and 4): tick the CT of each inflicted,
-     * non-innate status and flag it for removal when it reaches zero. */
-    for (i = 0; i < 15; i++) {
-        byte_index = (i / 8) + 3;
+    /* Death Sentence's CT is build_upkeep_action's to count. Tick the CT of each
+     * inflicted, non-innate status and flag it for removal at zero. */
+    for (i = 0; i < STATUS_CT_INDEX(STATUS_ID_DEATH_SENTENCE); i++) {
+        byte_index = (i / 8) + STATUS_BYTE_INDEX(STATUS_ID_POISON);
         target = g_action_target;
         if (target->inflicted_status[byte_index] & (mask = 0x80 >> (i & 7))) {
             if (!(target->status_sets.innate[byte_index] & mask)) {
@@ -5492,7 +5504,7 @@ s32 status_resolve_unit_changes(s32 unit_id, s32 removal_only) {
     if (!(g_action_target->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_CHARGING)]
             & (STATUS_BYTE_MASK(STATUS_ID_CHARGING) | STATUS_BYTE_MASK(STATUS_ID_JUMP)
                 | STATUS_BYTE_MASK(STATUS_ID_PERFORMING)))) {
-        g_action_target->charged_ability_ct = 0xFF;
+        g_action_target->charged_ability_ct = UNIT_CHARGED_ABILITY_CT_NONE;
     }
     update_control_status(g_action_target);
     mem_copy_byte_data_source_first(&saved, &g_action_target_data->status_changes, sizeof(saved));
@@ -5664,12 +5676,6 @@ s32 weather_get_effective(void) {
     return weather;
 }
 
-enum {
-    ABILITY_LEARN_ON_HIT_ROLL_MAXIMUM = 100,
-    ABILITY_LEARN_ON_HIT_ROW_BYTES = 3,
-    ABILITY_LEARN_ON_HIT_ABILITY_COUNT = 24
-};
-
 /* Find a unit that learns the ability it was just hit with.
  *
  * Only an ability flagged Learn on Hit qualifies, and nothing is learned when
@@ -5680,7 +5686,7 @@ enum {
  * roll out of 100. Returns the first learner's slot and writes the ability id
  * through `ability_id`, or -1 when nobody learns it. */
 s32 ability_find_learn_on_hit_unit(s32 attacker_id, u16* ability_id) {
-    u8 known[ABILITY_LEARN_ON_HIT_ROW_BYTES];
+    u8 known[UNIT_LEARNED_ABILITY_BYTES_PER_JOB];
     ability_data_t* ability;
     battle_unit_t* unit;
     s32 i;
@@ -5717,13 +5723,13 @@ s32 ability_find_learn_on_hit_unit(s32 attacker_id, u16* ability_id) {
                     } else {
                         row = row - JOB_ID_SQUIRE;
                     }
-                    for (k = 0; k < ABILITY_LEARN_ON_HIT_ROW_BYTES; k++) {
+                    for (k = 0; k < UNIT_LEARNED_ABILITY_BYTES_PER_JOB; k++) {
                         known[k] = unit->career.learned_abilities[row][k];
                     }
 
                     /* Ability j of the skillset is learned when bit 7 - j % 8 of
                      * byte j / 8 of the job's row is set. */
-                    for (j = 0; j < ABILITY_LEARN_ON_HIT_ABILITY_COUNT; j++) {
+                    for (j = 0; j < SKILLSET_ABILITY_LIST_COUNT; j++) {
                         byte_index = j / 8;
                         bit = 0x80 >> (j - byte_index * 8);
                         if (known[byte_index] & bit) {
@@ -5732,7 +5738,7 @@ s32 ability_find_learn_on_hit_unit(s32 attacker_id, u16* ability_id) {
                         if ((skillset_get_ability_id(skillset, j) & 0xffff) != g_action_actor_used_ability_id) {
                             continue;
                         }
-                        if (random_roll_pass_fail(ABILITY_LEARN_ON_HIT_ROLL_MAXIMUM, ability->learn_rate) == 0) {
+                        if (random_roll_pass_fail(100, ability->learn_rate) == 0) {
                             *ability_id = g_action_actor_used_ability_id;
                             return i;
                         }
@@ -5752,7 +5758,7 @@ s32 ability_find_learn_on_hit_unit(s32 attacker_id, u16* ability_id) {
  * (MSB first, three bytes per job). A job below Squire uses job slot 0. The
  * learned bits are tested on a copy taken before the walk. */
 void ability_learn_used(battle_unit_t* unit) {
-    u8 learned[ABILITY_LEARN_ON_HIT_ROW_BYTES];
+    u8 learned[UNIT_LEARNED_ABILITY_BYTES_PER_JOB];
     u8 skillset;
     s32 job;
     s32 i;
@@ -5769,12 +5775,13 @@ void ability_learn_used(battle_unit_t* unit) {
         job -= JOB_ID_SQUIRE;
     }
     /* Three learned-ability bytes per job, from learned_abilities (0x99). */
-    for (i = 0; i < ABILITY_LEARN_ON_HIT_ROW_BYTES; i++) {
+    for (i = 0; i < UNIT_LEARNED_ABILITY_BYTES_PER_JOB; i++) {
         learned[i] = unit->career.learned_abilities[job][i];
     }
     i = 0;
     /* Row, unit, then field offset: `learned_abilities[job]` reorders the address sum. */
-    base = (u8*)(((job * 3) + (s32)unit) + offsetof(battle_unit_t, career.learned_abilities));
+    base = (u8*)(((job * UNIT_LEARNED_ABILITY_BYTES_PER_JOB) + (s32)unit)
+        + offsetof(battle_unit_t, career.learned_abilities));
     do {
         byte_index = i / 8;
         mask = 0x80 >> (i - (byte_index * 8));
@@ -5802,7 +5809,7 @@ void status_queue_display_flag_change_if_executing(s32 status_id, s32 change_typ
 
 /* Give a player-team unit one of item (Steal, Catch, an unbroken Draw Out katana, a treasure
  * chest): with 99 already in stock, the item becomes a quarter of its price in war funds instead.
- * Items 0 and 0xFF, other teams and non-executing states do nothing. */
+ * ITEM_ID_NOTHING and ITEM_ID_NONE, other teams and non-executing states do nothing. */
 s32 item_give(battle_unit_t* unit, u8 item) {
     if (g_action_state != ACTION_STATE_EXECUTE) {
         return 0;
@@ -5863,8 +5870,8 @@ static void apply_exp_change(battle_unit_t* unit, u8 amount) {
     if (!(amount & ACTION_EXP_CHANGE_LOSS)) {
         total = unit->experience + amount;
         capped = total;
-        if (total >= 0x100) {
-            capped = 0xFF;
+        if (total >= 256) {
+            capped = 255;
         }
         unit->experience = capped;
         if (battle_unit_try_level_up(unit) != 0) {
@@ -6076,12 +6083,12 @@ s32 action_mimic_prepare(battle_unit_t* unit) {
         }
     }
     /* Quarter turns from the actor's facing to the Mime's, kept non-negative by
-     * the extra 4; a Jump picks its landing layer by height (bit 8). */
+     * the extra 4; a Jump picks its landing layer by height. */
     facing = unit->position.facing;
     attacker_facing = g_action_mimic_attacker.facing - 4;
     direction = facing - attacker_facing;
     if (menu_type == ACTION_MENU_TYPE_JUMP) {
-        direction |= 0x100;
+        direction |= TARGET_OFFSET_HIGHER_LAYER;
     }
     if (target_resolve_rotated_offset_layer(unit, g_action_mimic_attacker.target_delta_x,
             g_action_mimic_attacker.target_delta_y, direction, &x, &y, &layer)
@@ -6113,7 +6120,7 @@ s32 action_mimic_prepare(battle_unit_t* unit) {
     saved_state = g_action_state;
     g_action_state = ACTION_STATE_PREVIEW;
     result = action_prepare(&action, &unit->action_command, 1);
-    unit->charged_ability_ct = 0xff;
+    unit->charged_ability_ct = UNIT_CHARGED_ABILITY_CT_NONE;
     status_change_unit_flag(unit, 0,
         STATUS_BYTE_MASK(STATUS_ID_CHARGING) | STATUS_BYTE_MASK(STATUS_ID_JUMP)
             | STATUS_BYTE_MASK(STATUS_ID_PERFORMING),
@@ -6130,13 +6137,12 @@ s32 action_mimic_prepare(battle_unit_t* unit) {
 /* Rotate a tile offset around the unit and select the destination's terrain
  * layer.
  *
- * The low two bits of `flags` turn (dx, dy) by that many quarter turns. Returns
+ * TARGET_OFFSET_QUARTER_TURN_MASK of `flags` turns (dx, dy) by that many quarter turns. Returns
  * -1 when the rotated offset leaves the map or lands where both layers are
  * blocked; otherwise 0 with `*out_layer` selecting the upper (1) or lower (0)
- * terrain layer. With one layer blocked the other is chosen. Bit 8 of `flags`
- * picks the higher layer outright; otherwise the layer nearer the height of the
- * unit's own tile wins, ties going to the higher one. An upper-layer tile sits
- * 0x100 entries after its lower-layer tile in g_map_tile_data.
+ * terrain layer. With one layer blocked the other is chosen.
+ * TARGET_OFFSET_HIGHER_LAYER picks the higher layer outright; otherwise the layer
+ * nearer the height of the unit's own tile wins, ties going to the higher one.
  */
 s32 target_resolve_rotated_offset_layer(
     battle_unit_t* unit, s32 dx, s32 dy, s32 flags, s32* out_x, s32* out_y, s32* out_layer) {
@@ -6154,7 +6160,7 @@ s32 target_resolve_rotated_offset_layer(
      * why the first test of the bit keeps its andi 0xff. */
     u8 upper_value;
 
-    switch (flags & 3) {
+    switch (flags & TARGET_OFFSET_QUARTER_TURN_MASK) {
     case 1:
         previous = dx;
         dx = dy;
@@ -6180,7 +6186,7 @@ s32 target_resolve_rotated_offset_layer(
     }
     current = &g_map_tile_data[battle_unit_get_tile_index(unit)];
     index = g_map_terrain_width * *out_y + *out_x;
-    upper_index = index + 0x100;
+    upper_index = index + MAP_TILES_PER_LAYER;
     upper = &g_map_tile_data[upper_index];
     lower = &g_map_tile_data[index];
     upper_value = upper->flags.blocked;
@@ -6198,7 +6204,7 @@ s32 target_resolve_rotated_offset_layer(
     upper_value = upper->height;
     current_height = current->height;
     lower_height = lower->height;
-    if (flags & 0x100) {
+    if (flags & TARGET_OFFSET_HIGHER_LAYER) {
         if (upper_value < lower_height) {
             *out_layer = 0;
             return 0;

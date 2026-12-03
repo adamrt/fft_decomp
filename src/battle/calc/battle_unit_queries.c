@@ -22,9 +22,10 @@ battle_unit_t* battle_unit_get(u32 battle_unit_id) {
 
 /*
  * Classify a character identity for battle entry: the stats slot when
- * an active unit has it (-3 if it is crystallized or a treasure), -2/-3 for an
- * absent unit whose existence is UNIT_EXISTENCE_OFF_FIELD/DISABLED, -4
- * when a party roster entry has it, else -5; -1 for selector identities.
+ * an active unit has it (UNAVAILABLE if it is crystallized or a treasure),
+ * OFF_FIELD or UNAVAILABLE for an absent unit whose existence is
+ * UNIT_EXISTENCE_OFF_FIELD or DISABLED, IN_PARTY when a party roster entry has
+ * it, else ABSENT; SELECTOR for selector identities.
  *
  * The two status tests must be separate `if`s with their own `return -3`: an
  * `||` lets the delay-slot pass steal `li v0,-3` into the first branch.
@@ -76,11 +77,12 @@ s32 battle_unit_find_id_by_character_identity(u32 character_identity) {
 
 /* Find the battle-stats record whose ENTD unit ID matches unit_id.
  *
- * Present units are searched first: the result code is the battle index, or -3
- * for a Crystal or Treasure unit. Absent units are then matched by existence
- * state: off field gives -2, disabled -3 and pending removal -6. Otherwise
- * returns 0 with -3. Both loops compare against (unit_id & 0xff): the (u8) cast
- * adds a loop insn and stops loop.c hoisting the constant 2 in the second loop.
+ * Present units are searched first: the result code is the battle index, or
+ * UNAVAILABLE for a Crystal or Treasure unit. Absent units are then matched by
+ * existence state: OFF_FIELD, UNAVAILABLE for a disabled unit, or
+ * PENDING_REMOVAL. Otherwise returns 0 with UNAVAILABLE. Both loops compare
+ * against (unit_id & 0xff): the (u8) cast adds a loop insn and stops loop.c
+ * hoisting the constant 2 in the second loop.
  * The second loop's test of existence against active_battle_unit_id, just found to be
  * UNIT_ACTIVE_BATTLE_UNIT_ID_NONE, is a test against UNIT_EXISTENCE_NONE (both
  * 0xff). */
@@ -94,7 +96,7 @@ battle_unit_t* battle_unit_find_by_unit_id(s32 unit_id, s32* out_battle_unit_id)
             if ((unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_CRYSTAL)] & STATUS_BYTE_MASK(STATUS_ID_CRYSTAL))
                 || (unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_TREASURE)]
                     & STATUS_BYTE_MASK(STATUS_ID_TREASURE))) {
-                *out_battle_unit_id = -3;
+                *out_battle_unit_id = UNIT_CHARACTER_SLOT_UNAVAILABLE;
                 return unit;
             }
             *out_battle_unit_id = i;
@@ -107,21 +109,21 @@ battle_unit_t* battle_unit_find_by_unit_id(s32 unit_id, s32* out_battle_unit_id)
         if (unit->active_battle_unit_id == UNIT_ACTIVE_BATTLE_UNIT_ID_NONE && unit->unit_id == (unit_id & 0xff)
             && unit->existence != unit->active_battle_unit_id) {
             if (unit->existence == UNIT_EXISTENCE_OFF_FIELD) {
-                *out_battle_unit_id = -2;
+                *out_battle_unit_id = UNIT_CHARACTER_SLOT_OFF_FIELD;
                 return unit;
             }
             if (unit->existence == UNIT_EXISTENCE_DISABLED) {
-                *out_battle_unit_id = -3;
+                *out_battle_unit_id = UNIT_CHARACTER_SLOT_UNAVAILABLE;
                 return unit;
             }
             if (unit->existence == UNIT_EXISTENCE_PENDING_REMOVAL) {
-                *out_battle_unit_id = -6;
+                *out_battle_unit_id = UNIT_CHARACTER_SLOT_PENDING_REMOVAL;
                 return unit;
             }
         }
     }
 
-    *out_battle_unit_id = -3;
+    *out_battle_unit_id = UNIT_CHARACTER_SLOT_UNAVAILABLE;
     return 0;
 }
 
@@ -185,8 +187,8 @@ void reward_find_war_trophies_and_bonus_money(reward_war_result_t* result) {
 }
 
 /* Strip a unit of every status: queue each current status's display flag off, then zero the
- * innate, immunity and current sets with the 16 status CTs that follow them (one 0x1F-byte clear
- * from status_sets) and the inflicted statuses. Used before a Morbol transformation. */
+ * innate, immunity and current sets with the 16 status CTs that follow them (one clear from
+ * status_sets) and the inflicted statuses. Used before a Morbol transformation. */
 void status_clear_all(battle_unit_t* unit) {
     s32 i;
     s32 battle_unit_id = unit->battle_unit_id;
@@ -198,7 +200,7 @@ void status_clear_all(battle_unit_t* unit) {
             status_queue_display_flag_change(STATUS_HANDLER_INDEX(i), STATUS_DISPLAY_CHANGE_REMOVE, battle_unit_id);
         }
     }
-    mem_zero(unit->status_sets.innate, 0x1F);
+    mem_zero(&unit->status_sets, sizeof(unit->status_sets) + sizeof(unit->status_ct));
     mem_zero(unit->inflicted_status, STATUS_BYTE_COUNT);
 }
 

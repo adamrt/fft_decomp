@@ -16,7 +16,6 @@
 #include "psx/libc.h"
 #include "psx/types.h"
 
-extern battle_unit_t g_battle_units[BATTLE_UNIT_SLOT_COUNT];
 extern u8 g_action_loaded_ability_flags_1;
 extern u8 g_action_actor_x;
 extern u8 g_action_actor_y;
@@ -171,7 +170,7 @@ action_preparation_e action_commit_preparation(const action_command_t* command) 
  * (rounded up) by Short Charge and zeroed by Non-Charge unless they are
  * performances (Persevere). A nonzero phase stores the CT; an odd phase also
  * commits the action (spends the item, marks the unit as acted, starts Charging,
- * Performing or Jumping). Returns a action_preparation_e code: an
+ * Performing or Jumping). Returns an action_preparation_e code: an
  * ordinary ability returns IMMEDIATE with a CT of 0 and CHARGE otherwise.
  *
  * The bytes require the redundant `phase != 0` before each `phase & 1` test.
@@ -224,7 +223,7 @@ action_preparation_e action_prepare(const action_command_t* source, action_comma
             return ACTION_PREPARATION_INVALID;
         }
         action_command_copy(&action, dest);
-        ability = item + (ABILITY_ID_ITEM_FIRST - ITEM_ID_CONSUMABLE_FIRST);
+        ability = item - ITEM_ID_CONSUMABLE_FIRST + ABILITY_ID_ITEM_FIRST;
         dest->ability_id = ability;
         if (phase != 0 && (phase & 1)) {
             item_decrement_party_quantity(unit, item, 1);
@@ -278,7 +277,7 @@ action_preparation_e action_prepare(const action_command_t* source, action_comma
         if (item < ITEM_ID_ASURA_KNIFE || item > ITEM_ID_CHIRIJIRADEN) {
             return ACTION_PREPARATION_INVALID;
         }
-        ability = item + (ABILITY_ID_DRAW_OUT_ASURA - ITEM_ID_ASURA_KNIFE);
+        ability = item - ITEM_ID_ASURA_KNIFE + ABILITY_ID_DRAW_OUT_ASURA;
         action.ability_id = ability;
         /* The katana is spent here; action_apply_target_result gives it
          * back when it does not break. */
@@ -347,7 +346,7 @@ action_preparation_e action_prepare(const action_command_t* source, action_comma
         action_command_copy(&action, dest);
         entry = &g_ability_range_data[ability];
         /* Bit 7 is masked off here, though the AI reads the whole byte; no retail record sets it. */
-        ct = entry->ct & 0x7f;
+        ct = entry->ct & ABILITY_CT_MASK;
         persevere = entry->flags_3 & ABILITY_SECONDARY_FLAG_3_PERSEVERE;
         support = unit->ability_flags.support[3];
         if (!persevere) {
@@ -427,7 +426,7 @@ s32 item_decrement_party_quantity(battle_unit_t* unit, s32 item_id, s32 spend) {
  * when Hamedo pre-empted the action (g_reaction_hamedo_flag set), or the nonzero
  * action_rejection_e of check_action_and_spend_mp; on those failures only
  * the acting-unit data is stored. */
-s32 action_init_resolution(s32 id) {
+s32 action_init_resolution(s32 battle_unit_id) {
     battle_unit_t* unit;
     s32 i;
     battle_unit_t* base;
@@ -436,10 +435,10 @@ s32 action_init_resolution(s32 id) {
 
     g_action_actor_id = -1;
     g_action_context = ACTION_CONTEXT_PRIMARY;
-    if (id >= BATTLE_UNIT_SLOT_COUNT) {
+    if (battle_unit_id >= BATTLE_UNIT_SLOT_COUNT) {
         return -1;
     }
-    unit = &g_battle_units[id];
+    unit = &g_battle_units[battle_unit_id];
     base = g_battle_units; /* indexing the global in the loop below is 8 bytes longer */
     if (unit->active_battle_unit_id == UNIT_ACTIVE_BATTLE_UNIT_ID_NONE) {
         return -1;
@@ -455,7 +454,7 @@ s32 action_init_resolution(s32 id) {
     }
     /* The target loads the s16 action_command.ability_id unsigned (lhu). */
     ability = unit->action_command.ability_id;
-    g_action_actor_id = id;
+    g_action_actor_id = battle_unit_id;
     g_action_actor_used_ability_id = ability;
     for (i = 0; i < BATTLE_UNIT_SLOT_COUNT; i++) {
         base[i].action.reaction_id = 0;
@@ -619,7 +618,7 @@ static s32 set_targeted_tiles(const action_command_t* action, u8* flags_3) {
         result = target_set_area_by_trajectory(action);
     } else {
         result = target_set_area_for_action(action);
-        if (result != -1 && (flags_2 & ABILITY_SECONDARY_FLAG_2_RANDOM_FIRE)
+        if (result != TARGET_AREA_INVALID && (flags_2 & ABILITY_SECONDARY_FLAG_2_RANDOM_FIRE)
             && g_action_state == ACTION_STATE_EXECUTE) {
             select_random_fire_tile();
         }
@@ -632,8 +631,7 @@ static s32 set_targeted_tiles(const action_command_t* action, u8* flags_3) {
  *
  * Returns -1 for an invalid actor or targeting, 1 when nothing was hit and 0
  * otherwise. After the clearing loop i holds 21, which the target reuses as
- * the Math skillset id in the control-value test. The (u16*)/(s16*) views
- * reproduce the target's load forms and memory-access ordering. */
+ * the Math skillset id in the control-value test. */
 s32 action_resolve_strike(s32 battle_unit_id, action_strike_work_t* work) {
     u8 targets[BATTLE_UNIT_SLOT_COUNT];
     s32 count;
@@ -961,8 +959,7 @@ static void select_random_fire_tile(void) {
 
     for (i = 0; i < MAP_TILE_COUNT; i++) {
         tile_data = &g_map_tile_data[i];
-        /* The upper layer's tiles start at index 0x100. */
-        if (i == 0x100) {
+        if (i == MAP_TILES_PER_LAYER) {
             lower_count = count;
         }
         marks = tile_data->ceiling_depth_and_marks;
@@ -976,7 +973,7 @@ static void select_random_fire_tile(void) {
     index = rand() * count / 32768;
     tile = g_target_panels[index].mark;
     if (index >= lower_count) {
-        tile += 0x100;
+        tile += MAP_TILES_PER_LAYER;
     }
     g_map_tile_data[tile].ceiling_depth_and_marks.targeted = 1;
     g_action_work.random_fire_flag = 1;
@@ -1018,7 +1015,6 @@ static s32 list_targeted_units(u8* list, const battle_unit_t* origin) {
             && target_is_unit_untargetable_and_store_tile(i, &tile) == 0
             && ((*(u8*)&g_map_tile_data[tile].ceiling_depth_and_marks) & MAP_TILE_FLAG_TARGETED)) {
             if (g_target_sort_nearest_first) {
-
                 dx = x - unit->x;
                 if (dx < 0) {
                     dx = -dx;
@@ -1169,7 +1165,7 @@ s32 battle_unit_find_at_tile(s32 x, s32 y, u32 level, s32 filters) {
 
     unit_filters = filters;
 
-    if (x < 0 || x >= g_map_terrain_width || y < 0 || y >= g_map_terrain_depth || level >= 2) {
+    if (x < 0 || x >= g_map_terrain_width || y < 0 || y >= g_map_terrain_depth || level >= MAP_TERRAIN_LAYER_COUNT) {
         return -2;
     }
 
@@ -1236,7 +1232,7 @@ void target_clear_panels(void) {
 }
 
 /*
- * Give the single unit targeted by `id`'s pending action a chance to Hamedo
+ * Give the single unit targeted by `battle_unit_id`'s pending action a chance to Hamedo
  * the actor, reporting the reaction ability through `out_ability`.
  *
  * Only an Attack, Charge, Throw or weapon-range action that the actor can pay
@@ -1252,7 +1248,7 @@ void target_clear_panels(void) {
  * in $a1/$a2 at that call. Passing them as arguments would set $a2 twice and
  * change the scheduling of the counter-ability call's argument setup.
  */
-s32 reaction_prepare_hamedo(s32 id, s16* out_ability) {
+s32 reaction_prepare_hamedo(s32 battle_unit_id, s16* out_ability) {
     u8 targets[BATTLE_UNIT_SLOT_COUNT];
     battle_unit_t* unit;
     battle_unit_t* base;
@@ -1267,7 +1263,7 @@ s32 reaction_prepare_hamedo(s32 id, s16* out_ability) {
     s32 target_id;
     u16 ability_id;
 
-    unit = &g_battle_units[id];
+    unit = &g_battle_units[battle_unit_id];
     base = g_battle_units;
     g_reaction_hamedo_flag = 0;
     if (unit->active_battle_unit_id == UNIT_ACTIVE_BATTLE_UNIT_ID_NONE) {
@@ -1309,7 +1305,7 @@ s32 reaction_prepare_hamedo(s32 id, s16* out_ability) {
         return -1;
     }
     target_id = targets[0];
-    if (target_id == id) {
+    if (target_id == battle_unit_id) {
         return -1;
     }
     target = &g_battle_units[target_id];
@@ -1327,7 +1323,7 @@ s32 reaction_prepare_hamedo(s32 id, s16* out_ability) {
     g_action_context = ACTION_CONTEXT_SECONDARY;
     action_command_copy(action, &g_action_saved_command);
     g_reaction_ability_id = ABILITY_ID_REACTION_HAMEDO;
-    g_action_actor_id = id;
+    g_action_actor_id = battle_unit_id;
     target->action_command.actor_id = target_id;
     if (store_counter_ability(target, SKILLSET_ID_ATTACK, 0, 1) == 0 && check_action_and_spend_mp(target) == 0) {
         init_strike_data(target);
@@ -1433,13 +1429,14 @@ s32 reaction_prepare_next(s16* out_ability) {
                 : REACTION_OUTCOME_NONE;
             break;
         case ABILITY_ID_REACTION_COUNTER_TACKLE:
+            /* Dash goes through Black Magic too, which has Basic Skill's default menu type. */
             if (store_counter_ability(unit, SKILLSET_ID_BLACK_MAGIC, ABILITY_ID_BASIC_SKILL_DASH, 1) != 0) {
                 outcome = REACTION_OUTCOME_NONE;
             }
             break;
         case ABILITY_ID_REACTION_COUNTER_FLOOD:
             surface = g_map_tile_data[battle_unit_get_tile_index(unit)].surface.type;
-            outcome = store_counter_ability(unit, SKILLSET_ID_ELEMENTAL, g_terrain_geomancy_abilities[surface], 0) == 0
+            outcome = store_counter_ability(unit, SKILLSET_ID_ELEMENTAL, g_terrain_elemental_abilities[surface], 0) == 0
                 ? REACTION_OUTCOME_COUNTER
                 : REACTION_OUTCOME_NONE;
             break;
@@ -1618,10 +1615,10 @@ static s32 select_auto_potion_item(battle_unit_t* unit) {
 }
 
 /* Award the current action's EXP and JP to a unit and fill display with the gains and any new
- * level or job level. EXP is capped at 255 and may level the unit up. Non-monsters earn JP = 8 + 2
- * * JobLv + Lv/4 (Lv before this action's level-up; none when the action earned no EXP), x3/2 with
- * Gained JP Up; other units whose original team matches the actor's current team get JP/4 (before
- * the bonus) in the actor's job. Returns -1 when the unit cannot earn (Hamedo, absent, Crystal,
+ * level or job level. EXP is capped at 255 and may level the unit up. Non-monsters earn
+ * JP = 8 + 2 * JobLv + Lv/4 (Lv before this action's level-up; none when the action earned no EXP),
+ * x3/2 with Gained JP Up; other units whose original team matches the actor's current team get
+ * JP/4 (before the bonus) in the actor's job. Returns -1 when the unit cannot earn (Hamedo, absent, Crystal,
  * Dead, Petrify, Treasure). */
 s32 reward_apply_exp_and_jp(s32 unit_index, action_reward_display_t* display) {
     s32 job_slot;
@@ -1664,8 +1661,8 @@ s32 reward_apply_exp_and_jp(s32 unit_index, action_reward_display_t* display) {
 
     experience = unit->experience + g_action_work.earned_experience;
     old_level = unit->level;
-    if (experience >= 0x100) {
-        experience = 0xff;
+    if (experience >= 256) {
+        experience = 255;
     }
     unit->experience = experience;
     if (battle_unit_try_level_up(unit) || g_action_work.level_gained_flag) {
@@ -1790,9 +1787,9 @@ s32 reward_add_job_jp(s32 unit_index, s32 jp, s32 team, s32 slot) {
     levels = unit->career.job_levels[slot / 2];
     level_byte = level;
     if (slot & 1) {
-        levels = level + (levels & 0xf0);
+        levels = level + (levels & UNIT_JOB_LEVEL_HIGH_NIBBLE_MASK);
     } else {
-        levels = (levels & 0xf) | (level_byte << 4);
+        levels = (levels & UNIT_JOB_LEVEL_LOW_NIBBLE_MASK) | (level_byte << 4);
     }
     unit->career.job_levels[slot / 2] = levels;
     job_store_unlocks(unit->career.unlocked_jobs, job_calculate_unlocks(unit->career.job_levels, unit->unit_flags));
@@ -1841,7 +1838,7 @@ s32 battle_unit_find_relocation_tile(s32 unit_index, map_tile_coordinates_t* des
     unit = &g_battle_units[unit_index];
     origin_x = unit->x;
     origin_y = unit->position.y;
-    for (n = 0x1ff * sizeof(target_panel_t); n >= 0; n -= sizeof(target_panel_t)) {
+    for (n = (MAP_TILE_COUNT - 1) * sizeof(target_panel_t); n >= 0; n -= sizeof(target_panel_t)) {
         ((target_panel_t*)((u8*)g_target_panels + n))->unit_record_index = 0;
     }
     for (i = 0; i < BATTLE_UNIT_SLOT_COUNT; i++) {
@@ -1891,8 +1888,8 @@ s32 battle_unit_find_relocation_tile(s32 unit_index, map_tile_coordinates_t* des
                 for (y = origin_y - dy; side < 2; side += 2) {
                     if (y >= 0 && y < g_map_terrain_depth) {
                         found_y = y;
-                        for (level = 0; level < 2; level++) {
-                            index = level * 256 + g_map_terrain_width * y + x;
+                        for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
+                            index = level * MAP_TILES_PER_LAYER + g_map_terrain_width * y + x;
                             tile = &g_map_tile_data[index];
                             /* Byte access retains the original packed load and field-extraction order. */
                             depth = (*(u8*)&tile->depth_half_height);
@@ -1946,7 +1943,7 @@ move_effective_flags_e move_get_effective_flags(const battle_unit_t* unit) {
     u8 flags;
     s32 movement_abilities_2;
     s32 movement_abilities_3;
-    s32 current_status_3 = unit->status_sets.current[2];
+    s32 current_status_3 = unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_FLOAT)];
 
     movement_abilities_3 = unit->ability_flags.movement[2];
     movement_abilities_2 = unit->ability_flags.movement[1];
@@ -1969,19 +1966,21 @@ move_effective_flags_e move_get_effective_flags(const battle_unit_t* unit) {
     if (movement_abilities_3 & UNIT_MOVEMENT_SET_3_FLY) {
         flags |= MOVE_EFFECTIVE_FLY;
         if (movement_abilities_3 & UNIT_MOVEMENT_SET_3_FLOAT) {
-            /* The target also preserves undefined effective-movement bit 0x04. */
-            flags = (flags & (MOVE_EFFECTIVE_FLY | MOVE_EFFECTIVE_TELEPORT | 0x04 | MOVE_EFFECTIVE_SILENT_WALK))
+            flags = (flags
+                        & (MOVE_EFFECTIVE_FLY | MOVE_EFFECTIVE_TELEPORT | MOVE_EFFECTIVE_UNKNOWN_04
+                            | MOVE_EFFECTIVE_SILENT_WALK))
                 | MOVE_EFFECTIVE_FLOAT;
         }
     } else if (movement_abilities_2 & (UNIT_MOVEMENT_SET_2_TELEPORT | UNIT_MOVEMENT_SET_2_TELEPORT_2)) {
         flags |= MOVE_EFFECTIVE_TELEPORT;
         if (movement_abilities_3 & UNIT_MOVEMENT_SET_3_FLOAT) {
-            flags = (flags & (MOVE_EFFECTIVE_FLY | MOVE_EFFECTIVE_TELEPORT | 0x04 | MOVE_EFFECTIVE_SILENT_WALK))
+            flags = (flags
+                        & (MOVE_EFFECTIVE_FLY | MOVE_EFFECTIVE_TELEPORT | MOVE_EFFECTIVE_UNKNOWN_04
+                            | MOVE_EFFECTIVE_SILENT_WALK))
                 | MOVE_EFFECTIVE_FLOAT;
         }
     } else if (movement_abilities_3 & UNIT_MOVEMENT_SET_3_FLOAT) {
-        /* The target preserves Silent Walk and undefined bit 0x04 here. */
-        flags = (flags & 0x06) | MOVE_EFFECTIVE_FLOAT;
+        flags = (flags & (MOVE_EFFECTIVE_SILENT_WALK | MOVE_EFFECTIVE_UNKNOWN_04)) | MOVE_EFFECTIVE_FLOAT;
     } else if (movement_abilities_3 & UNIT_MOVEMENT_SET_3_MOVE_IN_WATER) {
         flags |= MOVE_EFFECTIVE_ON_WATER;
     } else if (movement_abilities_3 & UNIT_MOVEMENT_SET_3_WALK_ON_WATER) {
@@ -2053,5 +2052,5 @@ s32 action_calculate_projected_effect(battle_unit_t* attacker, battle_unit_t* ta
 
 /* The Elemental ability that the surface type of the unit's tile selects. */
 s32 ability_get_elemental_id(const battle_unit_t* unit) {
-    return g_terrain_geomancy_abilities[g_map_tile_data[battle_unit_get_tile_index(unit)].surface.type];
+    return g_terrain_elemental_abilities[g_map_tile_data[battle_unit_get_tile_index(unit)].surface.type];
 }

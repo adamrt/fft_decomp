@@ -15,6 +15,10 @@
 
 s32 g_target_sort_nearest_first = 0;
 
+/* The range byte of spread_range_from_unit: a distance, and a flag that leaves out
+ * the unit's own tile. */
+enum { SPREAD_RANGE_DISTANCE_MASK = 0x7f, SPREAD_RANGE_EXCLUDE_ORIGIN = 0x80 };
+
 static void apply_unit_team_eligibility(s32 raw_unit_id, u8 allow_allies, u8 allow_enemies, u8 aoe_whole_map);
 
 static void mark_cardinal_lines(s32 x, s32 y);
@@ -120,7 +124,7 @@ static void apply_vertical_tolerance(u8 ref_height, u8 tolerance, s32 single_lay
             map_tile_depth_t depth = tile->depth_half_height;
             lower = tile->height * 2 + depth.half_height + depth.depth * 2;
         } else {
-            lower = -0xFF;
+            lower = -255;
             lower_panel->remaining_range = 0;
             lower_panel->mark = 0;
         }
@@ -131,15 +135,15 @@ static void apply_vertical_tolerance(u8 ref_height, u8 tolerance, s32 single_lay
             map_tile_depth_t depth = tile->depth_half_height;
             upper = tile->height * 2 + depth.half_height + depth.depth * 2;
         } else {
-            upper = -0xFF;
+            upper = -255;
             upper_panel->remaining_range = 0;
             upper_panel->mark = 0;
         }
         if (single_layer) {
             if (lower >= upper) {
-                upper = -0xFF;
+                upper = -255;
             } else {
-                lower = -0xFF;
+                lower = -255;
             }
         }
         if (lower >= ref) {
@@ -367,7 +371,7 @@ static void calculate_arc_range(const battle_unit_t* unit, u8 range, u8 flags) {
                 dist = ux - x + dy;
             }
             if (dist >= 3) {
-                for (level = 0; level < 2; level++) {
+                for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
                     index = (level << 8) + y * g_map_terrain_width + x;
                     tile = &g_map_tile_data[index];
                     tile_height
@@ -486,7 +490,7 @@ static void mark_tile_in_height_band(s32 x, s32 y, s32 lo, s32 hi) {
         if (lo < 0) {
             lo = 0;
         }
-        for (level = 0; level < 2; level++) {
+        for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
             idx = (level << 8) + y * g_map_terrain_width + x;
             tile = &g_map_tile_data[idx];
             panel = &g_target_panels[idx];
@@ -508,7 +512,6 @@ static void clear_untargetable_tiles(void) {
     map_tile_t* src = g_map_tile_data;
 
     for (; i < MAP_TILE_COUNT; i++) {
-
         if (src->flags.untargetable) {
             dst->remaining_range = 0;
         }
@@ -569,7 +572,7 @@ static s32 set_jump_range(const action_command_t* source) {
     vertical = 2;
     if (unit->job_id == JOB_ID_MIME) {
         range = 8;
-        vertical = 0x10;
+        vertical = 16;
     }
     location = battle_unit_get_tile_index(unit);
     tile = &g_map_tile_data[location];
@@ -656,9 +659,9 @@ static s32 set_jump_range(const action_command_t* source) {
 
 /* Spread an ability range from the unit's tile and mark the reachable panels.
  *
- * Range bits 0-6 seed the unit's panel on both map levels and bit 7 excludes
- * the unit's own tile afterwards. Blocked and untargetable tiles are never
- * marked. Returns the number of marked panels. */
+ * The distance seeds the unit's panel on both map levels and
+ * SPREAD_RANGE_EXCLUDE_ORIGIN clears the unit's own tile afterwards. Blocked
+ * and untargetable tiles are never marked. Returns the number of marked panels. */
 static s32 spread_range_from_unit(const battle_unit_t* unit, u8 range) {
     target_panel_t* panel;
     target_panel_t* upper;
@@ -671,14 +674,14 @@ static s32 spread_range_from_unit(const battle_unit_t* unit, u8 range) {
 
     index = unit->position.y * g_map_terrain_width + unit->x;
     target_clear_panels();
-    remaining = (range & 0x7f) + 1;
+    remaining = (range & SPREAD_RANGE_DISTANCE_MASK) + 1;
     panel = &g_target_panels[index];
     upper = &g_target_panels[index + MAP_TILES_PER_LAYER];
     panel->remaining_range = remaining;
     upper->remaining_range = remaining;
     panel->mark = 1;
     spread_panels(range, 0);
-    if (range & 0x80) {
+    if (range & SPREAD_RANGE_EXCLUDE_ORIGIN) {
         panel->remaining_range = 0;
         upper->remaining_range = 0;
     }
@@ -687,7 +690,6 @@ static s32 spread_range_from_unit(const battle_unit_t* unit, u8 range) {
     for (i = 0, panels = g_target_panels; i < MAP_TILE_COUNT; i++) {
         /* A byte collision test retains the original single-mask branch. */
         if (panels->remaining_range != 0 && !((*(u8*)&tile[i].flags) & MAP_TILE_COLLISION_MASK)) {
-
             tile[i].ceiling_depth_and_marks.ability_range = 1;
             count++;
         } else {
@@ -843,10 +845,9 @@ static s32 set_range_flags(void) {
  * MAP_TILE_FLAG_ABILITY_RANGE unless it is blocked or a cross-section surface,
  * and every other tile loses the flag. Returns the number of flagged tiles.
  *
- * set_ability_range ends with it for abilities that have the
- * cardinal-range or a unit-panels flag; the others end with
- * set_range_flags, which tests the panel's
- * range instead of its mark. */
+ * set_ability_range ends with it for abilities that have the cardinal-range or
+ * a unit-panels flag; the others end with set_range_flags, which tests the
+ * panel's range instead of its mark. */
 static s32 set_range_flags_from_marks(void) {
     map_tile_t* tile;
     target_panel_t* panel;
@@ -913,7 +914,7 @@ static void mark_cardinal_lines(s32 x, s32 y) {
     x &= 0xFF;
     y &= 0xFF;
     vertical = y;
-    for (i = -0x1F; i < 0x20; i++) {
+    for (i = -31; i < 32; i++) {
         s32 width;
         target_panel_t* base = g_target_panels;
         target_panel_t* upper_panels = base + MAP_TILES_PER_LAYER;
@@ -928,7 +929,7 @@ static void mark_cardinal_lines(s32 x, s32 y) {
         }
     }
     shared = x;
-    for (i = -0x1F; i < 0x20; i++) {
+    for (i = -31; i < 32; i++) {
         target_panel_t* base = g_target_panels;
         target_panel_t* upper_panels = base + MAP_TILES_PER_LAYER;
 
@@ -941,11 +942,6 @@ static void mark_cardinal_lines(s32 x, s32 y) {
         }
     }
 }
-
-/*
- * The .ld places .rodata at 0x80174068 so the switch's jump table lands on the
- * target's table.
- */
 
 /* Build the targeting panels for an action and report how its target is chosen.
  *
@@ -974,7 +970,7 @@ target_panels_e target_set_range_for_action(const action_command_t* source) {
     u16 ability_id;
 
     /* mode 1 takes the range from the ability's range data; mode 2 spreads `range`
-     * directly, bit 7 leaving out the unit's own tile. */
+     * directly. */
     action_command_copy(source, &action);
     mode = 0;
     if (action.actor_id >= BATTLE_UNIT_SLOT_COUNT) {
@@ -997,10 +993,10 @@ target_panels_e target_set_range_for_action(const action_command_t* source) {
         break;
     case ACTION_MENU_TYPE_WEAPON_INVENTORY:
         mode = 2;
-        range = unit->move | 0x80;
+        range = unit->move | SPREAD_RANGE_EXCLUDE_ORIGIN;
         break;
     case ACTION_MENU_TYPE_ELEMENTS:
-        ability_id = g_terrain_geomancy_abilities[g_map_tile_data[battle_unit_get_tile_index(unit)].surface.type];
+        ability_id = g_terrain_elemental_abilities[g_map_tile_data[battle_unit_get_tile_index(unit)].surface.type];
         mode = 1;
         break;
     case ACTION_MENU_TYPE_KATANA_INVENTORY:
@@ -1009,7 +1005,7 @@ target_panels_e target_set_range_for_action(const action_command_t* source) {
         if (item < ITEM_ID_ASURA_KNIFE || item > ITEM_ID_CHIRIJIRADEN) {
             return TARGET_PANELS_INVALID;
         }
-        ability_id = action.item_id + (ABILITY_ID_DRAW_OUT_ASURA - ITEM_ID_ASURA_KNIFE);
+        ability_id = action.item_id - ITEM_ID_ASURA_KNIFE + ABILITY_ID_DRAW_OUT_ASURA;
         break;
     case ACTION_MENU_TYPE_ATTACK:
     case ACTION_MENU_TYPE_CHARGE:
@@ -1055,10 +1051,8 @@ target_panels_e target_set_range_for_action(const action_command_t* source) {
 
 /* Mark the tiles an action affects once its target is chosen, by skillset menu type: abilities go
  * through the green-panel pass, Math Skill through the calculator, and Item, Throw, Attack, Jump
- * and Charge mark only the target tile. Returns 0 when tiles were marked, 1 when none were, 2 for
- * menu types without targeting, and -1 for an invalid actor, target, katana, ability id or target
- * tile. */
-s32 target_set_area_for_action(const action_command_t* source) {
+ * and Charge mark only the target tile. */
+target_area_e target_set_area_for_action(const action_command_t* source) {
     action_command_t action;
     battle_unit_t* unit;
     u16 ability_id;
@@ -1071,14 +1065,14 @@ s32 target_set_area_for_action(const action_command_t* source) {
     action_command_copy(source, &action);
     mode = 1;
     if (action.actor_id >= BATTLE_UNIT_SLOT_COUNT) {
-        return -1;
+        return TARGET_AREA_INVALID;
     }
     unit = &g_battle_units[action.actor_id];
     if (unit->active_battle_unit_id == UNIT_ACTIVE_BATTLE_UNIT_ID_NONE) {
-        return -1;
+        return TARGET_AREA_INVALID;
     }
     if (action.targeting_type == TARGET_TYPE_UNIT && action.target_id >= BATTLE_UNIT_SLOT_COUNT) {
-        return -1;
+        return TARGET_AREA_INVALID;
     }
     switch (g_command_menu_types_by_skillset[action.skillset_id]) {
     case ACTION_MENU_TYPE_DEFAULT:
@@ -1102,19 +1096,19 @@ s32 target_set_area_for_action(const action_command_t* source) {
     case ACTION_MENU_TYPE_KATANA_INVENTORY:
         item = action.item_id;
         if (item < ITEM_ID_ASURA_KNIFE || item > ITEM_ID_CHIRIJIRADEN) {
-            return -1;
+            return TARGET_AREA_INVALID;
         }
-        ability_id = action.item_id + (ABILITY_ID_DRAW_OUT_ASURA - ITEM_ID_ASURA_KNIFE);
+        ability_id = action.item_id - ITEM_ID_ASURA_KNIFE + ABILITY_ID_DRAW_OUT_ASURA;
         break;
     case ACTION_MENU_TYPE_BLANK_05:
     case ACTION_MENU_TYPE_UNKNOWN_0F:
-        return -1;
+        return TARGET_AREA_INVALID;
     default:
-        return 2;
+        return TARGET_AREA_NO_TARGETING;
     }
     if (mode == 1) {
         if (ability_id >= ABILITY_ID_ITEM_FIRST) {
-            return -1;
+            return TARGET_AREA_INVALID;
         }
         action.ability_id = ability_id;
         result = set_ability_area(&action);
@@ -1123,9 +1117,9 @@ s32 target_set_area_for_action(const action_command_t* source) {
         result = keep_target_tile(&action);
     }
     if (result == 0) {
-        return 1;
+        return TARGET_AREA_NONE;
     }
-    return result == -1 ? -1 : 0;
+    return result == -1 ? TARGET_AREA_INVALID : TARGET_AREA_MARKED;
 }
 
 /* Re-validate the acting unit's stored target and mark the target's tile.
@@ -1193,7 +1187,7 @@ s32 target_set_area_by_trajectory(const action_command_t* source) {
         }
         if ((unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_FROG)] & STATUS_BYTE_MASK(STATUS_ID_FROG))
             || (unit->unit_flags & UNIT_FLAG_MONSTER) || weapon == ITEM_ID_NONE) {
-            weapon = 0;
+            weapon = ITEM_ID_NOTHING;
         }
         weapon_id = weapon;
         if (weapon_id >= ITEM_ID_SHIELD_FIRST) {
@@ -1413,7 +1407,7 @@ static s32 validate_lunge(s32 unit_id, s32 x, s32 y, s32 elevation, s32 target_i
     /* Blocked or no valid target: hit the unit on the middle tile whose span contains
      * the attacker's mid-height. */
     middle = (u32)(unit_walking + unit_total) >> 1;
-    for (layer = 0; layer < 2; layer++) {
+    for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
         target_id = target_find_unit_at_tile(mid_x, mid_y, layer);
         battle_unit_calculate_height_data(&height, target_id);
         if (!(height.unit_flags & UNIT_HEIGHT_UNAVAILABLE)) {
@@ -1586,7 +1580,7 @@ static s32 keep_target_tile(const action_command_t* action) {
     x = action_copy.target_position.vx;
     y = action_copy.target_position.vz;
     level = action_copy.target_position.vy;
-    if (x < g_map_terrain_width && y < g_map_terrain_depth && level < 2) {
+    if (x < g_map_terrain_width && y < g_map_terrain_depth && level < MAP_TERRAIN_LAYER_COUNT) {
         tile = &g_map_tile_data[(level << 8) + y * g_map_terrain_width + x];
         if (!tile->flags.blocked) {
             target_clear_area_flags();
@@ -1665,7 +1659,7 @@ static s32 set_ability_area(const action_command_t* action) {
     if (x >= g_map_terrain_width) {
         return -1;
     }
-    if (y >= g_map_terrain_depth || elevation >= 2) {
+    if (y >= g_map_terrain_depth || elevation >= MAP_TERRAIN_LAYER_COUNT) {
         return -1;
     }
 
@@ -1894,10 +1888,9 @@ static void build_directional_attack_panels(const action_command_t* source, u8 m
 /* Mark the panels along a straight line from (x, y) in one compass direction
  * (TARGET_LINE_*), the starting tile included.
  *
- * On both map levels a target_panel_t with remaining_range gets mark set;
- * the table is g_target_panels. The walk stops
- * at the map edge or after 32 tiles, and any other direction value marks nothing.
- * `dir` is reused as the panel index. */
+ * On both map levels a panel of g_target_panels with remaining_range gets its
+ * mark set. The walk stops at the map edge or after 32 tiles, and any other
+ * direction value marks nothing. `dir` is reused as the panel index. */
 static void mark_line_panels(s32 dir, s32 x, s32 y) {
     s32 i;
     s32 dx;
@@ -1926,7 +1919,7 @@ static void mark_line_panels(s32 dir, s32 x, s32 y) {
         return;
     }
 
-    for (i = 0; i < 0x20; i++, x += dx) {
+    for (i = 0; i < 32; i++, x += dx) {
         if (x < 0) {
             return;
         }

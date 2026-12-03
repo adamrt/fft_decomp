@@ -66,9 +66,7 @@ command_menu_e command_get_menu_id_by_battle_unit_id(s32 battle_unit_id) {
  * unit gets an inspect menu: PLAYER_UNIT_INSPECT or OTHER_UNIT_INSPECT. Otherwise
  * the unit with the turn gets one of the four TURN menus, by whether its move is
  * gone (moved, or Don't Move) and its action is gone (acted, or any action
- * restriction), and any other unit gets PLAYER_UNIT or OTHER_UNIT.
- *
- */
+ * restriction), and any other unit gets PLAYER_UNIT or OTHER_UNIT. */
 static command_menu_e get_unit_menu_id(const battle_unit_t* unit) {
     battle_unit_t* active;
     s32 inspect_only = 0;
@@ -267,6 +265,7 @@ static s32 probe_abilities(s32 unit_id, u8 skillset, u8 menu) {
     case ACTION_MENU_TYPE_CHARGE:
         return skillset_load_charge_ability_ids(unit_id, skillset, abilities);
     default:
+        /* Only type 15, skillset 0's menu, has nothing to list. */
         return menu < 15;
     }
 }
@@ -391,7 +390,7 @@ s32 skillset_build_ability_lists(
         known = ability_get_learned(unit, skillset_index);
     }
     /* The learned bits run MSB first from bit 23; only the 16 action slots are listed. */
-    for (i = 0; i < 16; i++) {
+    for (i = 0; i < HUMAN_SKILLSET_ACTION_SLOT_COUNT; i++) {
         if (!(known & (0x800000 >> i))) {
             continue;
         }
@@ -415,7 +414,7 @@ s32 skillset_build_ability_lists(
             if (half_mp) {
                 mp = (mp + 1) >> 1;
             }
-            ct = secondary->ct & 0x7f;
+            ct = secondary->ct & ABILITY_CT_MASK;
             attributes = secondary->flags_3;
             /* Pack Reflectable and Affected by Silence into the menu flag byte. */
             menu_flags = (attributes >> 7) | ((attributes & ABILITY_SECONDARY_FLAG_3_AFFECTED_BY_SILENCE) >> 4);
@@ -433,6 +432,7 @@ s32 skillset_build_ability_lists(
             flags_out[count] = menu_flags;
             turns_out[count] = turns;
         } else if (ability >= ABILITY_ID_CHARGE_FIRST && ability < ABILITY_ID_MATH_FIRST) {
+            /* Indexing a rebased base address; subtracting from the index costs an instruction. */
             ct = (g_ability_charge_data - ABILITY_ID_CHARGE_FIRST)[ability].ct;
             turns = at_list_count_turns_to_resolve(unit_id, ct, at_list);
             mp_out[count] = 0;
@@ -687,7 +687,7 @@ s32 skillset_collect_math_calculator_abilities(s32 unit_id, u8 skillset, s16* ou
     return count;
 }
 
-/* Return the Elemental (Geomancy) ability for the surface under the unit when
+/* Return the Elemental ability for the surface under the unit when
  * the unit knows and can use it, otherwise 0. */
 static u16 get_elemental_ability(s32 unit_id, u8 skillset) {
     battle_unit_t* unit;
@@ -712,7 +712,7 @@ static u16 get_elemental_ability(s32 unit_id, u8 skillset) {
     if (count == 0) {
         return 0;
     }
-    terrain_ability = g_terrain_geomancy_abilities[g_map_tile_data[battle_unit_get_tile_index(unit)].surface.type];
+    terrain_ability = g_terrain_elemental_abilities[g_map_tile_data[battle_unit_get_tile_index(unit)].surface.type];
     for (i = 0; i < count; i++) {
         if (abilities[i] == terrain_ability) {
             return terrain_ability;
@@ -877,7 +877,7 @@ static s32 collect_draw_out_katanas(s32 unit_id, u8 skillset, u8* out_item_ids) 
     for (i = 0; i < ability_count; i++) {
         ability_id = abilities[i];
         if (ability_id < ABILITY_ID_ITEM_FIRST) {
-            item_id = ability_id - (ABILITY_ID_DRAW_OUT_ASURA - ITEM_ID_ASURA_KNIFE);
+            item_id = ability_id - ABILITY_ID_DRAW_OUT_ASURA + ITEM_ID_ASURA_KNIFE;
             *out_item_ids = item_id;
             out_item_ids++;
             count++;

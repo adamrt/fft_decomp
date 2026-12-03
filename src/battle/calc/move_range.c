@@ -425,14 +425,14 @@ static void init_pathfind_work(s32 unit_id) {
         weather = 1;
     }
 
-    /* Copy the class's 64 terrain costs, substituting the weather cost and, with
+    /* Copy the class's terrain costs, substituting the weather cost and, with
      * Any Ground, 1 for every passable surface. */
     ignore_terrain = movement[1] & UNIT_MOVEMENT_SET_2_ANY_GROUND;
     i = 0;
     blocked = TERRAIN_COST_BLOCKED;
     table = g_terrain_movement_cost_tables[0];
-    table += config->cost_table * 64;
-    for (; i < 0x40; i++) {
+    table += config->cost_table * MAP_SURFACE_TYPE_COUNT;
+    for (; i < MAP_SURFACE_TYPE_COUNT; i++) {
         byte = table[i];
         if (byte == TERRAIN_COST_WEATHER) {
             byte = weather;
@@ -669,7 +669,7 @@ static void set_spread_frontier_flags(s32 mode) {
     map_tile_t* tile;
     s32 i;
     s32 index;
-    s32 height;
+    s32 stand_on;
     u8* frontier_cell;
     u8* unit_cell;
     u8 slope;
@@ -712,7 +712,7 @@ static void set_spread_frontier_flags(s32 mode) {
             tile_flags = tile->flags;
             if (tile_flags.blocked) {
                 *frontier_cell |= FRONTIER_FLAG_BLOCKED;
-            } else if (!config->move_type && tile_flags.untargetable
+            } else if (config->move_type == MOVE_CLASS_FLY && tile_flags.untargetable
                 && tile->surface.type != MAP_SURFACE_CROSS_SECTION) {
                 *frontier_cell |= FRONTIER_FLAG_ENTERABLE;
             }
@@ -733,8 +733,9 @@ static void set_spread_frontier_flags(s32 mode) {
                 *unit_cell |= FRONTIER_FLAG_UNIT_ON_TILE;
                 if (!(flags & MOVE_RECORD_FLAG_OTHER_TEAM)) {
                     if (!config->stepping_stone) {
-                        height = record->stepping_stone << 3;
-                        *unit_cell = (*unit_cell & ~FRONTIER_FLAG_STAND_ON_UNIT) | height;
+                        /* The stepping-stone bit shifted into FRONTIER_FLAG_STAND_ON_UNIT. */
+                        stand_on = record->stepping_stone << 3;
+                        *unit_cell = (*unit_cell & ~FRONTIER_FLAG_STAND_ON_UNIT) | stand_on;
                     } else {
                         *unit_cell &= ~FRONTIER_FLAG_STAND_ON_UNIT;
                     }
@@ -745,7 +746,7 @@ static void set_spread_frontier_flags(s32 mode) {
                     }
                 } else {
                     *unit_cell &= ~(FRONTIER_FLAG_ENTERABLE | FRONTIER_FLAG_MOUNTABLE_UNIT);
-                    if (!config->move_type) {
+                    if (config->move_type == MOVE_CLASS_FLY) {
                         *unit_cell |= FRONTIER_FLAG_STAND_ON_UNIT;
                     } else {
                         *unit_cell &= ~FRONTIER_FLAG_STAND_ON_UNIT;
@@ -1239,7 +1240,7 @@ enum { TILE_CEILING_NONE = 0x7f };
 
 /*
  * Returns the lowest ceiling above (x, y) across the two elevation layers, or
- * 0x7f when no tile above exit_height forms one.  exit_slope_shift selects the
+ * TILE_CEILING_NONE when no tile above exit_height forms one.  exit_slope_shift selects the
  * exit side's two slope bits; exit_height is the exit side height (or tile
  * height plus unit size).
  */
@@ -1286,7 +1287,7 @@ static s32 is_horizontal_jump_blocked(s32 tile_index, u8 shift_a, u8 shift_b, u8
     u8* frontier;
     map_tile_t* tile;
     s32 index;
-    s32 layer;
+    s32 pass;
     s32 low;
     u8 high;
     s32 lowest = 0x7f;
@@ -1298,11 +1299,11 @@ static s32 is_horizontal_jump_blocked(s32 tile_index, u8 shift_a, u8 shift_b, u8
     state = s_spread_work;
     records = s_path_records;
     state->jump_unit_size = s_pathfind_work->unit_size;
-    /* Even passes test a layer's terrain span, odd passes an enemy standing on it. */
-    for (layer = 0; layer < 4; layer++) {
-        index = (layer / 2) * MAP_TILES_PER_LAYER + tile_index;
+    /* Even passes test a layer's terrain span, odd passes an enemy standing on that layer. */
+    for (pass = 0; pass < MAP_TERRAIN_LAYER_COUNT * 2; pass++) {
+        index = (pass / 2) * MAP_TILES_PER_LAYER + tile_index;
         tile = &g_map_tile_data[index];
-        if (layer & 1) {
+        if (pass & 1) {
             if ((frontier[index] & (FRONTIER_FLAG_UNIT_ON_TILE | FRONTIER_FLAG_STAND_ON_UNIT))
                 != FRONTIER_FLAG_UNIT_ON_TILE) {
                 continue;
@@ -1592,8 +1593,6 @@ static s32 roll_teleport(void) {
     return random_roll_pass_fail(100, (dx + dy - config->move) * 10);
 }
 
-/* padding */
-
 /* Encode the traced path as move_step_t bytes in g_move_path,
  * count holding the number of encoded steps. Starting from the unit's tile, step n goes to
  * the tile or unit record the back-trace marked with path_length - n; the byte
@@ -1871,7 +1870,7 @@ static s32 init_path_destination_geometry(s32 candidate) {
 
 /* Check a movement candidate and update its mode-dependent budget state.
  *
- * AI mode returns 11 after an accepted update; panel byte 4 breaks equal
+ * AI mode returns 11 after an accepted update; max_height_delta breaks equal
  * budgets by the smaller immediate height difference. Non-AI mode returns 0
  * after geometry checks and sets budget_matches only when the budget matches.
  */
@@ -2152,7 +2151,7 @@ move_path_t* move_path_calculate_walk_to(
     return calculate_path(flags, jump, x, y, level, target_x, target_y, target_level, 1, &suspended, 0);
 }
 
-/* Pathfinding pass for a generic unit (id 0x7f) from (x, y, level) to the target
+/* Pathfinding pass for a generic unit (MOVE_GENERIC_UNIT_ID) from (x, y, level) to the target
  * tile; returns the route buffer, or 0 when either tile is invalid or unreachable.
  *
  * The 0xff record fill is an s32 local: a literal fill becomes a single-set

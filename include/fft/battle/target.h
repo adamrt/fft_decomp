@@ -54,6 +54,14 @@ typedef enum target_panels {
     TARGET_PANELS_NONE = 3          /* the panel routine marked no tile */
 } target_panels_e;
 
+/* Result of target_set_area_for_action, kept in map_unit_t.target_select_result. */
+typedef enum target_area {
+    TARGET_AREA_INVALID = -1,    /* invalid actor, target, katana, ability id or target tile */
+    TARGET_AREA_MARKED = 0,      /* the affected tiles are marked */
+    TARGET_AREA_NONE = 1,        /* no tile was marked */
+    TARGET_AREA_NO_TARGETING = 2 /* a menu type without targeting */
+} target_area_e;
+
 /* Directions of mark_line_panels. */
 typedef enum target_line_direction {
     TARGET_LINE_EAST = 0,  /* +x */
@@ -62,8 +70,12 @@ typedef enum target_line_direction {
     TARGET_LINE_NORTH = 6  /* +y */
 } target_line_direction_e;
 
+/* flags of target_resolve_rotated_offset_layer: quarter turns applied to the offset, and
+ * a flag that takes the higher layer outright. */
+enum { TARGET_OFFSET_QUARTER_TURN_MASK = 0x03, TARGET_OFFSET_HIGHER_LAYER = 0x100 };
+
 target_panels_e target_set_range_for_action(const action_command_t* action);
-s32 target_set_area_for_action(const action_command_t* source);
+target_area_e target_set_area_for_action(const action_command_t* source);
 s32 target_resolve_rotated_offset_layer(
     battle_unit_t* unit, s32 dx, s32 dy, s32 flags, s32* out_x, s32* out_y, s32* out_layer);
 

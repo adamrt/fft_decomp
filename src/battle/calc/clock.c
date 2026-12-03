@@ -32,11 +32,13 @@ static upkeep_result_e build_upkeep_action(s32 unit_id, battle_unit_t* unit);
 
 static s32 is_excluded_from_at_list(const battle_unit_t* unit);
 
-/* The clocktick loop between turns. RESET clears every unit's CT and turn state; FIND_ACTIVE_UNIT
- * returns 0xd000 | the first unit not Dead, Crystal, Jumping, Petrified or Treasure (0xdf00 if
- * none). Otherwise it steps the between-turn states (CT gain, the 100-CT pick, charge and status
- * countdowns, poison and regen, mimes) until one yields a turn_event_e | unit id, giving up
- * with TURN_EVENT_NONE after 1201 steps.
+/* The clocktick loop between turns. RESET clears every unit's CT and turn state;
+ * FIND_ACTIVE_UNIT returns TURN_EVENT_ACTIVE_UNIT | the first unit not Dead, Crystal,
+ * Jumping, Petrified or Treasure (TURN_EVENT_NO_ACTIVE_UNIT if none). Otherwise it steps
+ * the between-turn states (CT gain, the 100-CT pick, charge and status countdowns, poison
+ * and regen, mimes) until one yields a turn_event_e | unit id, giving up with
+ * TURN_EVENT_NONE after 1201 steps.
+ *
  * Keep the four phase stores on their loop-closing lines: splitting those lines
  * changes GCC 2.6.3's loop-exit code. */
 s32 turn_run_clock(turn_clock_mode_e mode) {
@@ -65,11 +67,11 @@ s32 turn_run_clock(turn_clock_mode_e mode) {
             unit->ct = 0;
             unit->has_turn = 0;
             unit->ability_outcome = 0;
-            unit->charged_ability_ct = 0xff;
+            unit->charged_ability_ct = UNIT_CHARGED_ABILITY_CT_NONE;
         }
 
         ai_simulation_end();
-        return 0xe000;
+        return TURN_EVENT_CLOCK_RESET;
     }
 
     if (mode == TURN_CLOCK_MODE_FIND_ACTIVE_UNIT) {
@@ -81,12 +83,12 @@ s32 turn_run_clock(turn_clock_mode_e mode) {
                             | STATUS_BYTE_MASK(STATUS_ID_JUMP)))) {
                     if (!(unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_PETRIFY)]
                             & (STATUS_BYTE_MASK(STATUS_ID_PETRIFY) | STATUS_BYTE_MASK(STATUS_ID_TREASURE)))) {
-                        return i | 0xd000;
+                        return i | TURN_EVENT_ACTIVE_UNIT;
                     }
                 }
             }
         }
-        return 0xdf00;
+        return TURN_EVENT_NO_ACTIVE_UNIT;
     }
 
     while (result == 0) {
@@ -183,7 +185,7 @@ s32 turn_run_clock(turn_clock_mode_e mode) {
                 flags = turn_calculate_status_flags(unit);
                 if (!(flags & TURN_STATUS_BLOCKS_WAIT_MENU_MASK)) {
                     charge_ct = unit->charged_ability_ct;
-                    if (charge_ct != 0xff && charge_ct != 0) {
+                    if (charge_ct != UNIT_CHARGED_ABILITY_CT_NONE && charge_ct != 0) {
                         charge_ct--;
                         unit->charged_ability_ct = charge_ct;
                     }
@@ -203,7 +205,7 @@ s32 turn_run_clock(turn_clock_mode_e mode) {
                         battle_unit_set_ability_ct(unit);
                         unit->charged_ability_ct = unit->ability_ct;
                     } else {
-                        unit->charged_ability_ct = 0xff;
+                        unit->charged_ability_ct = UNIT_CHARGED_ABILITY_CT_NONE;
                     }
                     g_turn_clock_state = TURN_CLOCK_STATE_PICK_UNIT_AFTER_CHARGE;
                     result = i | TURN_EVENT_ABILITY_READY;
@@ -386,10 +388,10 @@ s32 turn_run_clock(turn_clock_mode_e mode) {
  * Per-turn status upkeep: stage the change the unit's current status set
  * produces this tick in the unit's action record.
  *
- * Returns 2 for a Reraise or undead revival and for any other staged change
- * (Defending removed, +1 Brave for a Chicken with Brave below 10), 1 when the
- * death counter runs out and the unit becomes a crystal or treasure, 3 when
- * Death Sentence expires on a unit that is not undead, and 0 when nothing happens.
+ * Returns CHANGE for a Reraise or undead revival and for any other staged change
+ * (Defending removed, +1 Brave for a Chicken with Brave below 10), CRYSTAL_OR_TREASURE
+ * when the death counter runs out, DEATH_SENTENCE when Death Sentence expires on a
+ * unit that is not undead, and NONE when nothing happens.
  *
  * Reraise revives with a tenth of max HP; an Undead unit whose death counter
  * runs out revives on a coin flip with 1 to max HP. Outside the execute action
@@ -472,7 +474,7 @@ static upkeep_result_e build_upkeep_action(s32 unit_id, battle_unit_t* unit) {
         action->status_changes.removal[STATUS_BYTE_INDEX(STATUS_ID_DEFENDING)] = STATUS_BYTE_MASK(STATUS_ID_DEFENDING);
         action->attack_type = ACTION_TYPE_STATUS_CHANGE;
     }
-    if (unit->brave < 10) {
+    if (unit->brave < UNIT_BRAVE_CHICKEN_LIMIT) {
         action->brave_change = ACTION_STAT_CHANGE_INCREASE | 1;
         action->attack_type |= ACTION_TYPE_PSEUDO_STATUS;
     }
@@ -501,9 +503,9 @@ turn_status_flags_e turn_calculate_status_flags(const battle_unit_t* unit) {
     if (unit->mount_info & UNIT_MOUNT_INFO_FLAG_MOUNT) {
         return TURN_STATUS_CT_FROZEN;
     }
-    status1 = unit->status_sets.current[0];
-    status4 = unit->status_sets.current[3];
-    status5 = unit->status_sets.current[4];
+    status1 = unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_DEAD)];
+    status4 = unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_HASTE)];
+    status5 = unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_SLEEP)];
     if (status1 & STATUS_BYTE_MASK(STATUS_ID_DEAD)) {
         return TURN_STATUS_INCAPACITATED | TURN_STATUS_DEAD;
     }
@@ -664,7 +666,7 @@ s32 at_list_preview(battle_unit_t* unit, action_command_t* action, at_entry_t* a
 
     action_command_copy(action_data, &saved_action);
     old_charged_ability_ct = unit->charged_ability_ct;
-    old_inflicted_status = unit->inflicted_status[0];
+    old_inflicted_status = unit->inflicted_status[STATUS_BYTE_INDEX(STATUS_ID_CHARGING)];
     old_movement_taken = unit->movement_taken;
     old_action_taken = unit->action_taken;
     old_state = g_action_state;
@@ -679,7 +681,7 @@ s32 at_list_preview(battle_unit_t* unit, action_command_t* action, at_entry_t* a
     g_action_state = old_state;
     unit->movement_taken = old_movement_taken;
     unit->action_taken = old_action_taken;
-    unit->inflicted_status[0] = old_inflicted_status;
+    unit->inflicted_status[STATUS_BYTE_INDEX(STATUS_ID_CHARGING)] = old_inflicted_status;
     status_refresh_current(unit);
     unit->charged_ability_ct = old_charged_ability_ct;
     action_command_copy(&saved_action, action_data);
@@ -754,7 +756,7 @@ s32 at_list_build(at_entry_t* list, at_list_mode_e mode) {
         }
 
         value = unit->charged_ability_ct;
-        if (value != 0xff && mode != AT_LIST_MODE_TURNS_ONLY) {
+        if (value != UNIT_CHARGED_ABILITY_CT_NONE && mode != AT_LIST_MODE_TURNS_ONLY) {
             tick = value + wait;
             if (value != 0 || unit->has_turn == 0 || mode != AT_LIST_MODE_PREVIEW) {
                 tick += phase_tick;

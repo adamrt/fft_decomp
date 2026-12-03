@@ -163,7 +163,7 @@ typedef struct action_work {
     u8 weapon_id;                               /* 0x18 */
     u8 two_hands_active;                        /* 0x19 */
     u8 proc_id;                                 /* 0x1a */
-    u8 used_item_id;                            /* 0x1b */
+    u8 used_item_index;                         /* 0x1b; g_item_secondary_data index of a used item */
     u8 base_hit;                                /* 0x1c */
     u8 _unused_1d;                              /* 0x1d */
     action_evades_t evades;                     /* 0x1e */
@@ -243,7 +243,7 @@ extern s16 g_action_actor_used_ability_id;
 /* Golem barrier HP per team, shared by action resolution and AI snapshots. */
 extern u16 g_action_team_golem[UNIT_TEAM_COUNT];
 
-s32 action_init_resolution(s32 unit_id);
+s32 action_init_resolution(s32 battle_unit_id);
 void action_finish_actor(battle_unit_t* unit);
 s32 action_resolve_strike(s32 battle_unit_id, action_strike_work_t* work);
 void action_store_used_weapon(action_command_t* action);

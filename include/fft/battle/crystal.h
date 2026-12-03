@@ -31,8 +31,10 @@ typedef struct crystal_pickup_result {
 } crystal_pickup_result_t;
 typedef char crystal_pickup_result_size_must_be_148[sizeof(crystal_pickup_result_t) == 148 ? 1 : -1];
 
-/* The choices crystal_pickup_apply_choice applies, as flags. */
+/* The choices crystal_pickup_apply_choice applies, as flags; the pickup panel resolves to one of
+ * them (g_crystal_pickup_action). */
 typedef enum crystal_pickup_choice_flag {
+    CRYSTAL_PICKUP_CHOICE_NONE = 0x0, /* nothing found, or the menus closed without a choice */
     CRYSTAL_PICKUP_CHOICE_LEARN_ABILITIES = 0x1,
     CRYSTAL_PICKUP_CHOICE_RESTORE_HP_MP = 0x2,
     CRYSTAL_PICKUP_CHOICE_TAKE_TREASURE = 0x4 /* add the treasure's item instead */
@@ -48,7 +50,7 @@ s32 crystal_pickup_apply_choice(battle_unit_t* unit, s32 flags);
 s32 crystal_pickup_resolve(s32 battle_unit_id);
 
 /* pickup panel */
-/* The command the panel resolves to (4 for a treasure, 0 for nothing) and the treasure item. */
+/* The crystal_pickup_choice_flag_e the panel resolves to, and the treasure item. */
 extern s32 g_crystal_pickup_action;
 extern s32 g_crystal_pickup_item;
 

@@ -60,6 +60,9 @@ typedef enum turn_event {
     TURN_EVENT_ACTION_RESULT = 0x0300,
     TURN_EVENT_UNKNOWN_0400 = 0x0400,
     TURN_EVENT_MIME = 0x0500,
+    TURN_EVENT_ACTIVE_UNIT = 0xd000,    /* TURN_CLOCK_MODE_FIND_ACTIVE_UNIT found this unit */
+    TURN_EVENT_NO_ACTIVE_UNIT = 0xdf00, /* TURN_CLOCK_MODE_FIND_ACTIVE_UNIT found none */
+    TURN_EVENT_CLOCK_RESET = 0xe000,    /* TURN_CLOCK_MODE_RESET finished */
     TURN_EVENT_NONE = 0xff00
 } turn_event_e;
 

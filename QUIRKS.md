@@ -393,7 +393,7 @@ and mark code that a cleanup must not "fix". Details live in the named file.
   test (a WalkTo with terrain costs disabled) compares the cost-table index,
   not the cost, with 0xff, so blocked surfaces cost 1 too.
   `init_pathfind_work` copies 64 and keeps 0xff.
-- `formula_healing_staff` (formula 0x07, the Healing Staff) applies
+- `formula_weapon_heal` (formula 0x07, the Healing Staff) applies
   zodiac compatibility twice, once itself and once inside
   `apply_physical_modifiers`, whose Defense
   Up and Protect steps also cut the healing to two thirds.
@@ -584,7 +584,7 @@ and mark code that a cleanup must not "fix". Details live in the named file.
   unpackers replace with the start of the data, and the last tests a
   three-bit part count plus one for `> 8`; `run_block_seq`'s own bounds
   (`sequence_id > 0x100`, `frame > 0x200`) admit the index one past each
-  table. `select_autobattle_action` falls back from the recovery policy to
+  table, and it reads `shp->frames[frame]` before testing `frame`. `select_autobattle_action` falls back from the recovery policy to
   retreat on a -2 result, which `select_protect_allies_action` never returns
   (only 0 or -1); `take_next_turn_event` has a case for turn event 0x400
   (`TURN_EVENT_UNKNOWN_0400`), which its only source, `turn_run_clock`, never
@@ -937,6 +937,11 @@ bindings. Distinct entrypoints and genuinely different implementations remain.
 - `save_image_restore` skips a saved Unit List order if any of its first 11 keys is 11, and skips a saved Formation order if any of its first seven keys is 11. It preserves the live order, writes its final -1 terminator, and continues loading the save. Formation key 11 would read the fixed 100 CT maximum; the Order Unit menu exposes only keys 0, 1, 2, 4, 5, 7 and 9.
 - `weather_dispatch_command` selects precipitation from the raw script weather and snow flag. The rain and snow drawing paths do not test `WEATHER_FLAG_IGNORE_WEATHER`: that indoor flag suppresses elemental and movement weather rules through `weather_get_effective`, but does not itself suppress the particles.
 - `start_next_post_move_event` handles `MOVE_POST_EVENT_SOURCE_DISPLAY` (0x200), and `battle_state_post_move_events_update` clears it, but the normal producer chain through `move_resolve_post_events` and `move_get_ability_events` never sets it.
+- `ai_classify_target_ability_effect` rejects abilities flagged enemies-only or
+  allies-only (`AI_ABILITY_ENEMIES_ONLY`, `AI_ABILITY_ALLIES_ONLY`), but the AI's
+  working copy replaces the static table's byte 4 (where the summons carry those
+  bits) with the ability-list entry's usage byte, and nothing sets that byte's
+  0x20 or 0x40. Both tests never pass.
 - `animation_set_status` retains two branches selecting animation 0x21 when bit 0 of `status_flags_1_4` is set. Normal status updates never set that bit. Crystal's mask 1 belongs to the separate `status_flags_5_6` word; this does not rule out animation requests from other paths.
 - `gfx_load_debug_font`: patches the low immediate byte of `FntLoad` at `0x80022f5c`, changing its font CLUT placement from `y + 128` to `y + 127`.
 - `StCdInterrupt`: tracks frame numbers through the header's low `u16`, while DMA completion and OPEN retain the full `u32` frame number.
@@ -1128,7 +1133,7 @@ bindings. Distinct entrypoints and genuinely different implementations remain.
   absolute data addresses 0x80173cbc, 0x8017403c, 0x80174048 and 0x8017404c.
   In WORLD's image those lie inside the text file embedded at 0x8016ee68, so
   the routines would read and write text bytes there.
-- `g_terrain_geomancy_abilities` gives Gusty Wind for Sky and Kamaitachi
+- `g_terrain_elemental_abilities` gives Gusty Wind for Sky and Kamaitachi
   for Darkness, Cross section and the unnamed surfaces 0x2f-0x3e; the terrain
   help text says "None" for Sky, Darkness and Cross section.
 - `camera_update_rotation` chains a held R1 through

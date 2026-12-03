@@ -21,7 +21,7 @@ extern s16 g_reaction_ability_id;
 extern s32 g_reaction_hamedo_flag;
 extern s32 g_reaction_distribute_target_count;
 
-s32 reaction_prepare_hamedo(s32 id, s16* out_ability);
+s32 reaction_prepare_hamedo(s32 battle_unit_id, s16* out_ability);
 s32 reaction_prepare_next(s16* out_ability);
 s32 reaction_fails_brave_roll(const battle_unit_t* unit);
 s32 reaction_is_prevented(const battle_unit_t* unit);

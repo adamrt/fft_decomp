@@ -54,6 +54,10 @@ void at_list_show_next_entry(void);
 /* list window */
 extern menu_list_page_t g_at_list_pages[2];
 
+/* While at_list_select_unit_thread runs, g_menu_transition_state (and so
+ * menu_thread_get_activity) is AT_LIST_SELECTION_ACTIVITY plus the highlighted row. */
+enum { AT_LIST_SELECTION_ACTIVITY = 100 };
+
 /* Releases at_list_select_unit_thread once a unit picked from the list has been viewed. */
 extern u16 g_at_list_selection_finished;
 

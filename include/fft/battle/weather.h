@@ -65,7 +65,7 @@ s32 weather_get_effective(void);
 void weather_dispatch_command(u8 command);
 
 /* timed particle transform */
-void weather_start_timed_transform(s32 id, s32 value);
+void weather_start_timed_transform(s32 mode, s32 duration);
 
 /* sound */
 void weather_start_sfx(void);

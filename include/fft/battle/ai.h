@@ -25,6 +25,9 @@ enum {
     AI_GRID_COLUMN_COUNT = 16
 };
 
+/* unit_compact_indices of an absent unit, and the x of an empty known_trap_coords slot. */
+enum { AI_COMPACT_INDEX_NONE = 0xff, AI_KNOWN_TRAP_EMPTY = 0xff };
+
 /* coordinates */
 /* Tile x / terrain layer / y / zero, with a packed word view for equality tests. */
 typedef union ai_coords {
@@ -38,33 +41,52 @@ typedef union ai_coords {
 } ai_coords_t;
 
 /* ability flags */
-/* The four AI flag bytes of an ability, one enum per byte. */
+/* The four AI flag bytes of an ability, one enum per byte, as g_ability_data
+ * stores them; the 32-bit view below names the same bits. */
 enum {
     AI_ABILITY_FLAG_1_TARGET_ALLIES = 0x01,
     AI_ABILITY_FLAG_1_TARGET_ENEMIES = 0x02,
+    AI_ABILITY_FLAG_1_UNEQUIP = 0x04,
+    AI_ABILITY_FLAG_1_AFFECTS_STATS = 0x08,
+    AI_ABILITY_FLAG_1_ADD_STATUS = 0x10,
+    AI_ABILITY_FLAG_1_CANCEL_STATUS = 0x20,
+    AI_ABILITY_FLAG_1_AFFECTS_MP = 0x40,
     AI_ABILITY_FLAG_1_AFFECTS_HP = 0x80
 };
 
 enum {
+    AI_ABILITY_FLAG_2_AFFECTED_BY_SILENCE = 0x01,
     AI_ABILITY_FLAG_2_EVADEABLE = 0x02,
+    AI_ABILITY_FLAG_2_AFFECTED_BY_FAITH = 0x04,
+    AI_ABILITY_FLAG_2_RANDOM_USE = 0x08,
+    AI_ABILITY_FLAG_2_FOLLOW_TARGET = 0x10,
     AI_ABILITY_FLAG_2_UNDEAD_REVERSE = 0x20,
+    AI_ABILITY_FLAG_2_REFLECTABLE = 0x40,
     AI_ABILITY_FLAG_2_TARGET_MAP_TILES = 0x80
 };
 
 enum {
     AI_ABILITY_FLAG_3_PHYSICAL_ATTACK = 0x01,
     AI_ABILITY_FLAG_3_MAGICAL_ATTACK = 0x02,
-    /* Four area-shape bits, tested only together: 0x20 a line from the user
-     * (AI_ABILITY_LINEAR_TRAJECTORY in the 32-bit view), 0x10 the eight
-     * breath and bracelet cones, 0x08 Triple Attack alone, 0x04 Triple Bracelet
-     * alone. With any of them set the AI tries every origin tile. */
-    AI_ABILITY_FLAG_3_EXHAUSTIVE_ORIGIN_MASK = 0x3c,
+    /* Three area-shape bits, named for the abilities that set them, and the linear trajectory: with any of the
+     * four set the AI tries every origin tile. */
+    AI_ABILITY_FLAG_3_TRIPLE_BRACELET_AREA = 0x04, /* Triple Bracelet alone */
+    AI_ABILITY_FLAG_3_TRIPLE_ATTACK_AREA = 0x08,   /* Triple Attack alone */
+    AI_ABILITY_FLAG_3_CONE_AREA = 0x10,            /* the eight breath and bracelet cones */
+    AI_ABILITY_FLAG_3_LINEAR_TRAJECTORY = 0x20,    /* a line from the user */
+    AI_ABILITY_FLAG_3_EXHAUSTIVE_ORIGIN_MASK = AI_ABILITY_FLAG_3_TRIPLE_BRACELET_AREA
+        | AI_ABILITY_FLAG_3_TRIPLE_ATTACK_AREA | AI_ABILITY_FLAG_3_CONE_AREA | AI_ABILITY_FLAG_3_LINEAR_TRAJECTORY,
     AI_ABILITY_FLAG_3_DIRECT_TRAJECTORY = 0x40,
     AI_ABILITY_FLAG_3_ARC_TRAJECTORY = 0x80
 };
 
+/* The static table's byte 4; the AI working copy replaces it with
+ * ai_ability_entry_flag_e. That byte's 0x20 and 0x40 carry the same names, but
+ * nothing sets them, so the static ENEMIES_ONLY and ALLIES_ONLY never reach the AI. */
 enum {
-    AI_ABILITY_FLAG_4_EVADE_WITH_MOTION = 0x01, /* the static table's bit; the AI working copy reuses byte 4 */
+    AI_ABILITY_FLAG_4_EVADE_WITH_MOTION = 0x01,
+    AI_ABILITY_FLAG_4_ENEMIES_ONLY = 0x20,
+    AI_ABILITY_FLAG_4_ALLIES_ONLY = 0x40,
     AI_ABILITY_FLAG_4_USABLE_BY_AI = 0x80
 };
 
@@ -445,12 +467,13 @@ typedef struct ai_workspace {
     ai_action_data_t selected_action;                         /* 0x17fc */
     /* Triggered trap tiles are excluded from movement choices unless
      * the acting unit has Confusion or Berserk. */
-    ai_coords_t known_trap_coords[AI_KNOWN_TRAP_COUNT];        /* 0x181c; x == 0xff terminates the list */
+    ai_coords_t known_trap_coords[AI_KNOWN_TRAP_COUNT];        /* 0x181c; x == AI_KNOWN_TRAP_EMPTY ends the list */
     ai_unit_decision_t unit_decisions[BATTLE_UNIT_SLOT_COUNT]; /* 0x182c */
     /* select_action saves the complete decision before retreat and restores
      * it only after the retreat pass finishes, not when it suspends. */
     ai_unit_decision_t saved_acting_unit_decision;    /* 0x197c */
-    u8 unit_compact_indices[BATTLE_UNIT_SLOT_COUNT];  /* 0x198c; slot -> index among present units; 0xff when absent */
+    u8 unit_compact_indices[BATTLE_UNIT_SLOT_COUNT];  /* 0x198c; slot -> index among present units, or
+                                                         AI_COMPACT_INDEX_NONE */
     u8 unit_autobattle_modes[BATTLE_UNIT_SLOT_COUNT]; /* 0x19a1; ai_autobattle_mode_e from ENTD AI flags */
     u8 autobattle_setting;                            /* 0x19b6 */
     u8 resume_pending;                                /* 0x19b7; an AI routine suspended on its frame budget */

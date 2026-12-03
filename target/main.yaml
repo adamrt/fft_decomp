@@ -1346,7 +1346,7 @@ data:
   - {addr: 0x8005e90c, name: g_unit_generation_base_data}
   - {addr: 0x8005e93c, name: g_unit_generation_raw_stat_variance}
   - {addr: 0x8005e950, name: g_terrain_tile_info_pairs}
-  - {addr: 0x8005e9d0, name: g_terrain_geomancy_abilities}
+  - {addr: 0x8005e9d0, name: g_terrain_elemental_abilities}
   - {addr: 0x8005ea10, name: g_terrain_status_flags}
   - {addr: 0x8005ea50, name: g_terrain_movement_cost_tables}
   - {addr: 0x8005ebd0, name: g_ability_reaction_behavior_flags}

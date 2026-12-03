@@ -7,6 +7,7 @@
 #include "fft/battle/target.h"
 #include "fft/game/ability.h"
 #include "fft/game/battle_unit.h"
+#include "fft/game/element.h"
 #include "fft/game/item.h"
 #include "fft/game/skillset.h"
 #include "fft/game/status.h"
@@ -162,7 +163,7 @@ s32 ai_build_command(s32 unit_id, turn_command_t* command) {
         }
     }
     init_acting_unit();
-    if (ai->acting_unit->charged_ability_ct == 0xff)
+    if (ai->acting_unit->charged_ability_ct == UNIT_CHARGED_ABILITY_CT_NONE)
         ai->acting_unit_decision->targeting_flags_1 &= ~AI_TARGETING_FLAG_1_REFLECTED_ACTION;
     if (!ai->selected_action.rank.decided || ai->acting_unit->action_taken) {
         ai_simulation_begin();
@@ -306,7 +307,7 @@ static s32 refresh_decision_flags(void) {
             if (unit->hp * 4 < unit->max_hp * 4 - unit->max_hp)
                 decision->targeting_flags_2 |= AI_TARGET_HP_BELOW_THREE_QUARTERS;
             decision->flags &= ~AI_DECISION_CONSIDERED;
-            if (!decision->enemy_flag || unit->charged_ability_ct != 0xff)
+            if (!decision->enemy_flag || unit->charged_ability_ct != UNIT_CHARGED_ABILITY_CT_NONE)
                 decision->flags |= AI_DECISION_CONSIDERED;
         }
         ai->current_action.act_before_move = 1;
@@ -580,7 +581,7 @@ static s32 build_reachable_tiles(s32 movement_taken) {
     }
     for (i = 0; i < AI_KNOWN_TRAP_COUNT; i++) {
         coords = &ai->known_trap_coords[i];
-        if (coords->fields.x == 0xff) {
+        if (coords->fields.x == AI_KNOWN_TRAP_EMPTY) {
             break;
         }
         ai->reachable_tiles[0][coords->fields.layer][coords->fields.y] &= ~(0x8000 >> coords->fields.x);
@@ -712,7 +713,7 @@ static void mark_usable_abilities(s32 action_taken) {
                     best_level = -1;
                     for (throw_id = ABILITY_ID_THROW_KNIFE, type_index = 1; throw_id < ABILITY_ID_THROW_BALL;
                         throw_id++, type_index++) {
-                        if (ai_ability_is_known(unit_id, ability->skillset, throw_id - (ABILITY_ID_THROW_KNIFE - 2))) {
+                        if (ai_ability_is_known(unit_id, ability->skillset, throw_id - ABILITY_ID_THROW_KNIFE + 2)) {
                             item_type = g_ability_throw_item_types[type_index];
                             for (item_id = 0; item_id < ITEM_ID_COUNT; item_id++) {
                                 if (g_item_primary_data[item_id].type == item_type) {
@@ -1018,8 +1019,7 @@ void ai_load_ability_entry(const ai_ability_entry_t* entry) {
         ai->considered_ability.parameters.fields.item_id = g_item_ability_item_ids[ability_id - ABILITY_ID_ITEM_FIRST];
         break;
     case ACTION_MENU_TYPE_KATANA_INVENTORY:
-        ai->considered_ability.parameters.fields.item_id
-            = ability_id - (ABILITY_ID_DRAW_OUT_ASURA - ITEM_ID_ASURA_KNIFE);
+        ai->considered_ability.parameters.fields.item_id = ability_id - ABILITY_ID_DRAW_OUT_ASURA + ITEM_ID_ASURA_KNIFE;
         break;
     case ACTION_MENU_TYPE_WEAPON_INVENTORY:
         if (ability_id >= ITEM_ID_SHURIKEN && ability_id <= ITEM_ID_YAGYU_DARKNESS) {
@@ -1081,14 +1081,17 @@ void ai_load_ability_entry(const ai_ability_entry_t* entry) {
             value--;
             status_cursor--;
         } while (value >= 0);
-        ai->considered_ability.ai_flags.fields.flags_1 = 0xfc;
+        ai->considered_ability.ai_flags.fields.flags_1 = AI_ABILITY_FLAG_1_AFFECTS_HP | AI_ABILITY_FLAG_1_AFFECTS_MP
+            | AI_ABILITY_FLAG_1_CANCEL_STATUS | AI_ABILITY_FLAG_1_ADD_STATUS | AI_ABILITY_FLAG_1_AFFECTS_STATS
+            | AI_ABILITY_FLAG_1_UNEQUIP;
         ai->considered_ability.ai_flags.fields.flags_4 = entry->usage.flags;
         ai->considered_ability.ai_flags.word |= AI_ABILITY_TARGET_MAP_TILES;
         return;
     }
     }
 
-    ai_mem_copy_u16_values(&ai->considered_ability.ai_flags, &g_ability_data[ability_id].ai_flags, 4);
+    ai_mem_copy_u16_values(
+        &ai->considered_ability.ai_flags, &g_ability_data[ability_id].ai_flags, sizeof(ability_ai_flags_t));
     if (menu == ACTION_MENU_TYPE_ITEM_INVENTORY || menu == ACTION_MENU_TYPE_WEAPON_INVENTORY)
         ai->considered_ability.ai_flags.word |= AI_ABILITY_DIRECT_TRAJECTORY;
     ai->considered_ability.ai_flags.fields.flags_4 = entry->usage.flags;
@@ -1255,7 +1258,7 @@ static s32 select_keep_charging_action(void) {
             goto evaluate_with_charge;
         goto evaluate_without_charge;
     }
-    if (unit->charged_ability_ct == 0xff)
+    if (unit->charged_ability_ct == UNIT_CHARGED_ABILITY_CT_NONE)
         return 0;
     if (g_command_menu_types_by_skillset[unit->action_command.skillset_id] == ACTION_MENU_TYPE_CHARGE) {
         g_ai_workspace_storage.current_action.coords = g_ai_workspace_storage.acting_unit_coords;
@@ -1281,9 +1284,9 @@ evaluate_with_charge:
     }
     ai_mem_copy_u16_values(&ai->selected_action, &ai->current_action, sizeof(ai_action_data_t));
     ai->saved_ability_ct = ai->acting_unit->charged_ability_ct;
-    ai->saved_current_status = ai->acting_unit->status_sets.current[0];
-    ai->saved_inflicted_status = ai->acting_unit->inflicted_status[0];
-    ai->acting_unit->charged_ability_ct = 0xff;
+    ai->saved_current_status = ai->acting_unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_CHARGING)];
+    ai->saved_inflicted_status = ai->acting_unit->inflicted_status[STATUS_BYTE_INDEX(STATUS_ID_CHARGING)];
+    ai->acting_unit->charged_ability_ct = UNIT_CHARGED_ABILITY_CT_NONE;
     ai->acting_unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_CHARGING)]
         &= ~(STATUS_BYTE_MASK(STATUS_ID_CHARGING) | STATUS_BYTE_MASK(STATUS_ID_PERFORMING));
     ai->acting_unit->inflicted_status[STATUS_BYTE_INDEX(STATUS_ID_CHARGING)]
@@ -1291,8 +1294,8 @@ evaluate_with_charge:
 evaluate_without_charge:
     if (ai_simulate_and_score_action() != -1) {
         ai->acting_unit->charged_ability_ct = ai->saved_ability_ct;
-        ai->acting_unit->status_sets.current[0] = ai->saved_current_status;
-        ai->acting_unit->inflicted_status[0] = ai->saved_inflicted_status;
+        ai->acting_unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_CHARGING)] = ai->saved_current_status;
+        ai->acting_unit->inflicted_status[STATUS_BYTE_INDEX(STATUS_ID_CHARGING)] = ai->saved_inflicted_status;
         return compare_ranks(&ai->selected_action.rank, &ai->current_action.rank) == AI_RANK_ABOVE;
     }
     ai->charging_state = AI_CHARGING_WITHOUT_CHARGE;
@@ -1673,14 +1676,14 @@ static s32 is_target_out_of_play(s32 unit_id) {
     if (((flags >> 4) & (AI_TARGET_UNTARGETABLE >> 4)) || ((flags >> 5) & (AI_TARGET_DEAD_WITHOUT_RERAISE >> 5))) {
         return 1;
     }
-    return g_battle_units[unit_id].status_sets.current[1] >> 7;
+    return g_battle_units[unit_id].status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_PETRIFY)] >> 7;
 }
 
 /* Excludes absent, inert, mounted, or hidden enemies from ordinary AI targeting.
  *
- * The native code deliberately uses only 4 bits for the rider's partner ID,
- * unlike other mount consumers' 5-bit mask. A Transparent enemy is
- * untargetable unless it is a rider whose mount is also Transparent. */
+ * A Transparent enemy is untargetable unless it is a rider whose mount is also
+ * Transparent. Retail masks the rider's partner id with 0x0f instead of
+ * UNIT_MOUNT_INFO_PARTNER_ID_MASK, so a mount in slots 16-20 is read from the wrong slot. */
 s32 ai_target_is_untargetable(s32 unit_idx) {
     ai_workspace_t* ai = &g_ai_workspace_storage;
     battle_unit_t* unit;
@@ -2351,8 +2354,8 @@ static s32 evaluate_ability_list(void) {
 /*
  * Dispatch the acting unit's special automatic-battle behavior.
  *
- * A result of -2 chains recovery into retreat, or fading-life behavior into
- * recovery; recovery never returns -2, so its chain is unreachable (QUIRKS.md).
+ * A result of -2 chains protect allies into retreat, or fading life into
+ * protect allies; protect allies never returns -2, so its chain is unreachable (QUIRKS.md).
  * All dispatched routines otherwise collapse success to 1 while preserving the
  * suspended result -1. Any other setting returns 0, leaving the caller to run
  * the general search.
@@ -2368,7 +2371,7 @@ static s32 select_autobattle_action(void) {
         }
         break;
     case AI_AUTOBATTLE_PROTECT_ALLIES:
-    recovery_policy:
+    protect_allies_policy:
         result = select_protect_allies_action();
         if (result == -1) {
             return -1;
@@ -2383,7 +2386,7 @@ static s32 select_autobattle_action(void) {
             return -1;
         }
         if (result == -2) {
-            goto recovery_policy;
+            goto protect_allies_policy;
         }
         return 1;
     case AI_AUTOBATTLE_RETREAT:
@@ -2399,7 +2402,7 @@ static s32 select_autobattle_action(void) {
 }
 
 /*
- * Select an action for the TARGETED auto-battle mode, aimed at the unit's
+ * Select an action for the FIGHT_FOR_LIFE auto-battle mode, aimed at the unit's
  * auto-battle target.
  *
  * A target that is out of play or no longer an enemy is replaced, and special
@@ -2581,7 +2584,7 @@ static s32 build_targeted_scenarios(void) {
     return 0;
 }
 
-/* Select an action for the recovery (protect allies) auto-battle mode: move toward the
+/* Select an action for the PROTECT_ALLIES auto-battle mode: move toward the
  * focus target, try to cancel its listed statuses, then rank abilities on it, on enemies
  * and on allies before the fallback. Returns -1 to suspend, else 0 (never -2). */
 static s32 select_protect_allies_action(void) {
@@ -2894,7 +2897,7 @@ static s32 can_cancel_current_status(const battle_unit_t* unit, s32 status_bit) 
     return 1;
 }
 
-/* With an ally in peril, switch to the recovery policy and return -2.
+/* With an ally in peril, switch to PROTECT_ALLIES and return -2.
  * Otherwise focus on the unit's auto-battle target and run the general search;
  * -1 suspends. */
 static s32 select_save_fading_life_action(void) {
@@ -3077,6 +3080,7 @@ s32 ai_find_nearest_target(ai_nearest_target_mode_e mode) {
                     continue;
                 if (!ai->targetability.live.unit_targetable[i] || !(decision->flags & AI_DECISION_CONSIDERED))
                     continue;
+                /* fall through */
             case AI_NEAREST_WITHOUT_BLOOD_SUCK:
                 if (unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_BLOOD_SUCK)]
                     & STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK))
@@ -3452,7 +3456,7 @@ s32 ai_calculate_unit_death_counter_delay(battle_unit_t* unit, s32 total, s32 sp
     if (unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_RERAISE)] & STATUS_BYTE_MASK(STATUS_ID_RERAISE))
         return 0x7fffffff;
     counter = unit->death_counter;
-    if (counter == 0xff)
+    if (counter == UNIT_DEATH_COUNTER_NEVER)
         return 0x7fffffff;
     total = counter;
     total *= UNIT_TURN_CT_THRESHOLD;

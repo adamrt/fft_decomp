@@ -9,6 +9,7 @@
 #include "fft/battle/turn.h"
 #include "fft/game/ability.h"
 #include "fft/game/battle_unit.h"
+#include "fft/game/element.h"
 #include "fft/game/skillset.h"
 #include "fft/game/status.h"
 #include "fft/map/map.h"
@@ -35,9 +36,8 @@ static s32 s_ai_origin_self_target_stage;
 static s32 s_ai_math_skillset_index;
 static s32 s_ai_math_ability_index;
 static s32 s_ai_math_skillset_id;
+/* The list skillset_build_ability_list returns, borrowed from MAIN. */
 static u16* s_ai_math_ability_list;
-
-/* borrowed from main's temporary skillset list */
 
 /* Diamond rows centered on map column 7, for radii 0 through 7.
  * The unchecked reader also reaches the following status weights for radii 8..15. */
@@ -336,7 +336,7 @@ prepare_origin:
 /*
  * Check depth, terrain, and Monster Skill restrictions at an AI origin.
  *
- * Return 1 when these checks permit use, otherwise 0. Geomancy delegates
+ * Return 1 when these checks permit use, otherwise 0. Elemental delegates
  * directly to its terrain check; this is not a complete ability-use test.
  * A unit that cannot enter water rejects depth 2 or more, and a Monster Skill
  * ability needs a same-team Monster Skill holder that can react, at most one
@@ -408,7 +408,7 @@ s32 ai_calculate_height_difference(const ai_coords_t* coords, const battle_unit_
 }
 
 /*
- * Test whether the terrain selects the considered Geomancy ability.
+ * Test whether the terrain selects the considered Elemental ability.
  *
  * Return 1 for the terrain table's matching ability ID, otherwise 0.
  */
@@ -420,7 +420,7 @@ static s32 origin_can_use_elemental(const ai_coords_t* coords) {
     tile_id = (coords->fields.layer * MAP_TILES_PER_LAYER) + coords->fields.y * g_ai_workspace_storage.terrain_width
         + coords->fields.x;
     tile_type = g_map_tile_data[tile_id].surface.type;
-    ability_terrain = g_terrain_geomancy_abilities[tile_type];
+    ability_terrain = g_terrain_elemental_abilities[tile_type];
     return ability_terrain == g_ai_workspace_storage.considered_ability.ability_id;
 }
 
@@ -586,9 +586,11 @@ static s32 evaluate_math_targets(void) {
                 if (ai->math_ability_id == special_abilities[i])
                     ai_ability_is_known(ai->acting_unit_id, s_ai_math_skillset_id, s_ai_math_ability_index + 1);
             }
-            ai_mem_copy_u16_values(&ai->considered_ability.ai_flags, &g_ability_data[ai->math_ability_id].ai_flags, 4);
+            ai_mem_copy_u16_values(&ai->considered_ability.ai_flags, &g_ability_data[ai->math_ability_id].ai_flags,
+                sizeof(ability_ai_flags_t));
             ai_mem_copy_bytes(ai->considered_ability.parameters.fields.status_infliction,
-                g_status_infliction_data[g_ability_range_data[ai->math_ability_id].status_infliction_id].statuses, 5);
+                g_status_infliction_data[g_ability_range_data[ai->math_ability_id].status_infliction_id].statuses,
+                sizeof(ai->considered_ability.parameters.fields.status_infliction));
             ai->considered_ability.ai_flags.fields.flags_4 = AI_ABILITY_FLAG_4_USABLE_BY_AI;
             ai->current_action.command.ability_id = ai->math_ability_id;
             ai->considered_ability.element = g_ability_range_data[ai->math_ability_id].element;
@@ -769,7 +771,7 @@ static void take_next_origin(void) {
  * cast_origin_tiles are the scenario's reachable tiles to cast from: for an arcing
  * ability all of them; otherwise those with a targetable unit within range
  * (range plus area when aiming at tiles), dropping deep water for a unit that
- * cannot enter it, for Geomancy the tiles whose terrain gives another ability,
+ * cannot enter it, for Elemental the tiles whose terrain gives another ability,
  * and for a Monster Skill ability the tiles out of a holder's reach.
  * aim_tiles are the walkable tiles a cast can be aimed at to hit a
  * targetable unit: its own tile for unit targeting, any tile within the area
@@ -868,7 +870,7 @@ void ai_build_cast_aim_tiles(void) {
         for (unit_id = 0; unit_id < BATTLE_UNIT_SLOT_COUNT; unit_id++) {
             if (ai->targetability.live.unit_targetable[unit_id]) {
                 unit = &g_battle_units[unit_id];
-                status = unit->status_sets.current[0];
+                status = unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_JUMP)];
                 /* Keeps the position reads on a copy of the loop pointer (`move a1,a2`) that cse2 would fold. */
                 pos = unit;
                 __asm__("" : "=r"(pos) : "0"(pos));
@@ -1224,6 +1226,10 @@ s32 ai_evaluate_action(void) {
 
 enum { AI_HP_SCORE_SCALE = 128, AI_MP_SCORE_SCALE = 64, AI_EQUIPMENT_SCORE = 51, AI_GOLEM_SCORE_SCALE = 128 };
 
+/* hit_counter while strikes are not being counted, and base_hit_percent before the
+ * counted strikes set it. */
+enum { AI_HIT_COUNTER_OFF = 0xff, AI_BASE_HIT_PERCENT_UNSET = 0xff };
+
 /*
  * Simulate the current action and intervening events, then score unit state.
  *
@@ -1278,7 +1284,7 @@ s32 ai_simulate_and_score_action(void) {
         *(u8*)(clear_address + offsetof(ai_workspace_t, unit_had_move_opportunity)) = 0;
     }
     ai->current_action.rank.priority = 0;
-    ai->current_action.rank.base_hit_percent = 0xff;
+    ai->current_action.rank.base_hit_percent = AI_BASE_HIT_PERCENT_UNSET;
 
     /* Simulate the action and the move in the candidate's order. An immediate action
      * that hits nothing rejects the candidate. */
@@ -1354,7 +1360,7 @@ s32 ai_simulate_and_score_action(void) {
                 /* An early return duplicates this shared cleanup tail. */
                 goto finish_without_scoring;
             }
-            unit->charged_ability_ct = 0xff;
+            unit->charged_ability_ct = UNIT_CHARGED_ABILITY_CT_NONE;
             unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_CHARGING)]
                 &= ~(STATUS_BYTE_MASK(STATUS_ID_CHARGING) | STATUS_BYTE_MASK(STATUS_ID_PERFORMING));
             unit->inflicted_status[STATUS_BYTE_INDEX(STATUS_ID_CHARGING)]
@@ -1416,7 +1422,7 @@ score_state:
         /* Score every unit on HP, statuses, kept equipment, MP and Golem; enemies count negative. */
         for (unit_index = 0; unit_index < BATTLE_UNIT_SLOT_COUNT; unit_index++) {
             status = ai->unit_compact_indices[unit_index];
-            if (status == 0xff)
+            if (status == AI_COMPACT_INDEX_NONE)
                 continue;
             unit = &g_battle_units[unit_index];
             score = unit->hp;
@@ -1566,7 +1572,7 @@ static void clear_current_action_decided(void) {
  * Simulate an action and finalize its hit-percentage average when requested.
  *
  * Accounting starts only for the acting unit with an unset base hit rate.
- * The 0xff counter disables accounting; that path returns 1 without
+ * AI_HIT_COUNTER_OFF disables accounting; that path returns 1 without
  * requiring a valuable target. Counted entries are target/strike pairs.
  */
 static s32 simulate_action_hits(action_command_t* action) {
@@ -1574,11 +1580,11 @@ static s32 simulate_action_hits(action_command_t* action) {
     s32 base_hit;
     s32 cnt;
 
-    g_ai_workspace_storage.hit_counter = 0xFF;
+    g_ai_workspace_storage.hit_counter = AI_HIT_COUNTER_OFF;
     if (action->actor_id == g_ai_workspace_storage.acting_unit_id) {
         base_hit = g_ai_workspace_storage.current_action.rank.base_hit_percent;
         g_ai_workspace_storage.ability_processing_done = 1;
-        if (base_hit == 0xFF) {
+        if (base_hit == AI_BASE_HIT_PERCENT_UNSET) {
             g_ai_workspace_storage.hit_counter = 0;
             g_ai_workspace_storage.total_hit_percent = 0;
             g_ai_workspace_storage.valuable_target_hit = 0;
@@ -1586,7 +1592,7 @@ static s32 simulate_action_hits(action_command_t* action) {
     }
     simulate_strikes(action, 0);
     cnt = ai->hit_counter;
-    if (cnt != 0xFF) {
+    if (cnt != AI_HIT_COUNTER_OFF) {
         if (ai->valuable_target_hit == 0 || cnt == 0) {
             return 0;
         }
@@ -1599,7 +1605,7 @@ static s32 simulate_action_hits(action_command_t* action) {
  * Simulate strikes and eligible reactions, updating AI hit accounting.
  *
  * A nonzero reaction mode skips initial preparation and recursive reaction dispatch.
- * Hit accounting is disabled by counter 0xff; included target/strike pairs
+ * Hit accounting is disabled by AI_HIT_COUNTER_OFF; included target/strike pairs
  * can adjust priority and mark whether a valuable target was hit. A hit on the
  * side the ability is meant for adds `positive` to the priority and one on the
  * other side subtracts `negative`: 0 and 1, or 3 and 4 for an ability that
@@ -1620,7 +1626,7 @@ static void simulate_strikes(action_command_t* action, s32 reaction_mode) {
         return;
     }
     behavior = &g_ability_data[action->ability_id].ai_flags;
-    if (g_ai_workspace_storage.hit_counter != 0xff) {
+    if (g_ai_workspace_storage.hit_counter != AI_HIT_COUNTER_OFF) {
         self_hit = 0;
         positive = 0;
         negative = 1;
@@ -1653,7 +1659,7 @@ static void simulate_strikes(action_command_t* action, s32 reaction_mode) {
                     }
                 }
                 action_apply_target_result(target_id);
-                if (ai->hit_counter == 0xff) {
+                if (ai->hit_counter == AI_HIT_COUNTER_OFF) {
                     continue;
                 }
                 if (((behavior->flags_1 & AI_ABILITY_TARGET_ENEMIES) && ai->unit_decisions[target_id].enemy_flag != 0)
@@ -1678,7 +1684,7 @@ static void simulate_strikes(action_command_t* action, s32 reaction_mode) {
         }
         action_apply_attacker_result(action->actor_id);
     } while (work.continue_attack != 0);
-    if (ai->hit_counter != 0xff && ai->ranked_origin_scan != 0) {
+    if (ai->hit_counter != AI_HIT_COUNTER_OFF && ai->ranked_origin_scan != 0) {
         if (ai->ability_effect_on_self == AI_ABILITY_EFFECT_USEFUL && self_hit != 0) {
             ai->consume_aim_tile = 1;
         } else if (ai->ability_effect_on_self == AI_ABILITY_EFFECT_ADVERSE && self_hit == 0) {
@@ -1713,7 +1719,7 @@ static void save_simulation_unit_state(snapshot_mode_e mode) {
 
     for (i = 0; i < BATTLE_UNIT_SLOT_COUNT; i++) {
         id = ai->unit_compact_indices[i];
-        if (id == 0xff) {
+        if (id == AI_COMPACT_INDEX_NONE) {
             continue;
         }
         unit = &g_battle_units[i];
@@ -1735,6 +1741,9 @@ static void save_simulation_unit_state(snapshot_mode_e mode) {
             ai_mem_copy_bytes(
                 unit->status_sets.current, snapshot->status.current_status, sizeof(snapshot->status.current_status));
         } else {
+            /* The byte counts cover neighboring fields: faith through hp, attributes and
+             * ct, x and position, the three turn flags, and auto_battle_setting through
+             * inflicted_status. */
             snapshot = (ai_extended_snapshot_t*)status;
             snapshot->team_flags = unit->team_flags;
             ai_mem_copy_bytes(snapshot->status_ct, unit->status_ct, STATUS_TIMED_COUNT);
@@ -1742,14 +1751,14 @@ static void save_simulation_unit_state(snapshot_mode_e mode) {
             snapshot->brave = unit->brave;
             ai_mem_copy_bytes(&snapshot->faith, &unit->faith, 4);
             snapshot->mp = unit->mp;
-            ai_mem_copy_bytes(snapshot->base_attributes, unit->base_attributes, 3);
+            ai_mem_copy_bytes(snapshot->base_attributes, unit->base_attributes, sizeof(unit->base_attributes));
             ai_mem_copy_bytes(snapshot->attributes, unit->attributes, 4);
             ai_mem_copy_bytes(&snapshot->x, &unit->x, 3);
             snapshot->charged_ability_ct = unit->charged_ability_ct;
             ai_mem_copy_bytes(&snapshot->has_turn, &unit->has_turn, 3);
             snapshot->mount_info = unit->mount_info;
             ai_mem_copy_bytes(&snapshot->auto_battle_setting, &unit->auto_battle_setting, 8);
-            ai_mem_copy_u16_values(&ai->unit_action_records[id], &unit->action_command, 20);
+            ai_mem_copy_u16_values(&ai->unit_action_records[id], &unit->action_command, sizeof(action_command_t));
         }
     }
     if (mode == AI_SNAPSHOT_BASELINE) {
@@ -1773,7 +1782,7 @@ static void restore_simulation_unit_state(snapshot_mode_e mode) {
 
     for (i = 0; i < BATTLE_UNIT_SLOT_COUNT; i++) {
         id = ai->unit_compact_indices[i];
-        if (id == 0xff) {
+        if (id == AI_COMPACT_INDEX_NONE) {
             continue;
         }
         unit = &g_battle_units[i];
@@ -1795,14 +1804,14 @@ static void restore_simulation_unit_state(snapshot_mode_e mode) {
             unit->brave = snapshot->brave;
             ai_mem_copy_bytes(&unit->faith, &snapshot->faith, 4);
             unit->mp = snapshot->mp;
-            ai_mem_copy_bytes(unit->base_attributes, snapshot->base_attributes, 3);
+            ai_mem_copy_bytes(unit->base_attributes, snapshot->base_attributes, sizeof(unit->base_attributes));
             ai_mem_copy_bytes(unit->attributes, snapshot->attributes, 4);
             ai_mem_copy_bytes(&unit->x, &snapshot->x, 3);
             unit->charged_ability_ct = snapshot->charged_ability_ct;
             ai_mem_copy_bytes(&unit->has_turn, &snapshot->has_turn, 3);
             unit->mount_info = snapshot->mount_info;
             ai_mem_copy_bytes(&unit->auto_battle_setting, &snapshot->auto_battle_setting, 8);
-            ai_mem_copy_u16_values(&unit->action_command, &ai->unit_action_records[id], 20);
+            ai_mem_copy_u16_values(&unit->action_command, &ai->unit_action_records[id], sizeof(action_command_t));
         }
     }
     if (mode == AI_SNAPSHOT_BASELINE) {
@@ -2016,13 +2025,13 @@ ai_ability_effect_e ai_classify_target_ability_effect(s32 unit_id, s32 try_refle
                 mask ^= mask & unit->status_sets.immunity[i];
                 if (mask) {
                     switch (i) {
-                    case 1:
+                    case STATUS_BYTE_INDEX(STATUS_ID_SILENCE):
                         if ((mask & STATUS_BYTE_MASK(STATUS_ID_SILENCE)) && !decision->silence_mod)
                             mask ^= STATUS_BYTE_MASK(STATUS_ID_SILENCE);
                         if ((mask & STATUS_BYTE_MASK(STATUS_ID_DARKNESS)) && decision->evade_mod < 2)
                             mask ^= STATUS_BYTE_MASK(STATUS_ID_DARKNESS);
                         break;
-                    case 2:
+                    case STATUS_BYTE_INDEX(STATUS_ID_RERAISE):
                         if ((mask & STATUS_BYTE_MASK(STATUS_ID_RERAISE))
                             && !(decision->targeting_flags_2 & AI_TARGET_HP_BELOW_HALF))
                             mask ^= STATUS_BYTE_MASK(STATUS_ID_RERAISE);
@@ -2031,7 +2040,7 @@ ai_ability_effect_e ai_classify_target_ability_effect(s32 unit_id, s32 try_refle
                         if (!(decision->targeting_flags_2 & AI_TARGET_HP_BELOW_THREE_QUARTERS))
                             mask &= (u8)~STATUS_BYTE_MASK(STATUS_ID_FLOAT);
                         break;
-                    case 3:
+                    case STATUS_BYTE_INDEX(STATUS_ID_REGEN):
                         if ((mask & STATUS_BYTE_MASK(STATUS_ID_REGEN))
                             && !(decision->targeting_flags_2 & AI_TARGET_HP_BELOW_HALF))
                             mask ^= STATUS_BYTE_MASK(STATUS_ID_REGEN);
@@ -2045,7 +2054,7 @@ ai_ability_effect_e ai_classify_target_ability_effect(s32 unit_id, s32 try_refle
                                     & STATUS_BYTE_MASK(STATUS_ID_SLEEP))))
                             mask &= (u8) ~(STATUS_BYTE_MASK(STATUS_ID_HASTE) | STATUS_BYTE_MASK(STATUS_ID_SLOW));
                         break;
-                    case 4:
+                    case STATUS_BYTE_INDEX(STATUS_ID_FAITH):
                         if (!(decision->targeting_flags_2 & AI_TARGET_HP_BELOW_THREE_QUARTERS))
                             mask &= (u8) ~(STATUS_BYTE_MASK(STATUS_ID_FAITH) | STATUS_BYTE_MASK(STATUS_ID_REFLECT));
                         break;
@@ -2067,7 +2076,7 @@ ai_ability_effect_e ai_classify_target_ability_effect(s32 unit_id, s32 try_refle
                 if (mask) {
                     /* Bytes 3 and 4 hold the timed statuses: drop those that end before the ability
                      * resolves or whose removal would not affect the target's turn. */
-                    if (i >= 3) {
+                    if (i >= STATUS_BYTE_INDEX(STATUS_ID_POISON)) {
                         for (bit = 0; bit < 8; bit++) {
                             s32 flag = 0x80 >> bit;
                             if (mask & flag) {
@@ -2079,13 +2088,13 @@ ai_ability_effect_e ai_classify_target_ability_effect(s32 unit_id, s32 try_refle
                         }
                     }
                     switch (i) {
-                    case 1:
+                    case STATUS_BYTE_INDEX(STATUS_ID_SILENCE):
                         if ((mask & STATUS_BYTE_MASK(STATUS_ID_SILENCE)) && !decision->silence_mod)
                             mask ^= STATUS_BYTE_MASK(STATUS_ID_SILENCE);
                         if ((mask & STATUS_BYTE_MASK(STATUS_ID_DARKNESS)) && !decision->evade_mod)
                             mask ^= STATUS_BYTE_MASK(STATUS_ID_DARKNESS);
                         break;
-                    case 2:
+                    case STATUS_BYTE_INDEX(STATUS_ID_FROG):
                         if ((mask & STATUS_BYTE_MASK(STATUS_ID_FROG)) && decision->enemy_flag)
                             mask ^= STATUS_BYTE_MASK(STATUS_ID_FROG);
                         break;

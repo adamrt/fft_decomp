@@ -111,6 +111,7 @@ typedef enum move_class {
 
 typedef enum move_effective_flags {
     MOVE_EFFECTIVE_SILENT_WALK = 0x02,
+    MOVE_EFFECTIVE_UNKNOWN_04 = 0x04, /* never set; move_get_effective_flags keeps it when it applies Float */
     MOVE_EFFECTIVE_TELEPORT = 0x08,
     MOVE_EFFECTIVE_IN_WATER = 0x10, /* UNIT_MOVEMENT_SET_3_WALK_ON_WATER: one level below the surface */
     MOVE_EFFECTIVE_ON_WATER = 0x20, /* UNIT_MOVEMENT_SET_3_MOVE_IN_WATER: on the surface */
@@ -269,6 +270,9 @@ typedef enum move_find_trap_id {
 } move_find_trap_id_e;
 
 /* Four serialized move-find item/trap entries per map. */
+enum { MOVE_FIND_ENTRY_COUNT = 4 };
+
+/* move_find_entry_t.flags */
 typedef enum move_find_entry_flags {
     MOVE_FIND_ENTRY_TRAP_DEGENERATOR = 0x01,
     MOVE_FIND_ENTRY_TRAP_DEATHTRAP = 0x02,
@@ -289,7 +293,7 @@ typedef struct move_find_entry {
 typedef char move_find_entry_size_must_be_4[(sizeof(move_find_entry_t) == 4) ? 1 : -1];
 
 typedef struct move_find_map_data {
-    move_find_entry_t entries[4];
+    move_find_entry_t entries[MOVE_FIND_ENTRY_COUNT];
 } move_find_map_data_t;
 typedef char move_find_map_data_size_must_be_16[(sizeof(move_find_map_data_t) == 16) ? 1 : -1];
 

@@ -19,12 +19,16 @@ typedef enum unit_view_mode {
     UNIT_VIEW_MODE_RIGHT_UNIT = 4,     /* right-side unit stats */
     UNIT_VIEW_MODE_ATTACK_PREVIEW = 5, /* attack caster and attack target stats */
     /* Provisional: retained numeric, summary and hovered-unit configuration; no normal producer is known. */
-    UNIT_VIEW_MODE_NUMERIC_SUMMARY = 6
+    UNIT_VIEW_MODE_NUMERIC_SUMMARY = 6,
+    UNIT_VIEW_MODE_COUNT = 7
 } unit_view_mode_e;
 
 extern s32 g_unit_view_mode;
 
-/* Requests a view mode for the units unit_a and unit_b from the supervisor thread. */
+/* A unit argument of unit_view_request_mode that leaves that panel's unit unchanged. */
+enum { UNIT_VIEW_UNIT_NONE = 0xff };
+
+/* Requests a view mode for the battle units unit_a and unit_b from the supervisor thread. */
 void unit_view_request_mode(s32 mode, s32 unit_a, s32 unit_b);
 
 /* Yields until the four panel threads (hovered and right unit stats, unit summary, tile info) have stopped. */

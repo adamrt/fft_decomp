@@ -81,9 +81,12 @@ void camera_rotate_for_unit_visibility(const struct map_unit* unit);
 /* g_camera_tilt_target values the tilt code tests; the target is a tilt band plus one, and
  * bands 3 and 4 have no pitch here. */
 enum {
-    CAMERA_TILT_LOW = 1, /* pitch 0x12e */
-    CAMERA_TILT_HIGH = 2 /* pitch 0x1c0 */
+    CAMERA_TILT_LOW = 1, /* pitch CAMERA_PITCH_LOW */
+    CAMERA_TILT_HIGH = 2 /* pitch CAMERA_PITCH_HIGH */
 };
+
+/* The two resting camera pitches. */
+enum { CAMERA_PITCH_LOW = 0x12e, CAMERA_PITCH_HIGH = 0x1c0 };
 
 /* g_camera_tilt_action and g_camera_zoom_action: the move in progress towards
  * g_camera_tilt_target or g_camera_zoom_target. INCREASE equals CAMERA_TILT_HIGH and DECREASE
@@ -103,8 +106,11 @@ void camera_update_tilt(void);
 /* g_camera_zoom_target values. */
 enum {
     CAMERA_ZOOM_IN = 1, /* scale ONE */
-    CAMERA_ZOOM_OUT = 4 /* scale 0xc00 */
+    CAMERA_ZOOM_OUT = 4 /* scale CAMERA_ZOOM_OUT_SCALE */
 };
+
+/* The zoomed-out camera scale. */
+enum { CAMERA_ZOOM_OUT_SCALE = 0xc00 };
 
 extern s32 g_camera_zoom_target;
 extern VECTOR g_camera_zoom;

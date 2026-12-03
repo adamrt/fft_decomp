@@ -18,13 +18,13 @@
 
 extern crystal_pickup_result_t g_crystal_pickup_result;
 
-/* Move-Find scratch is private to this unit. The first-byte flags alias retains
- * the target's independent address load; accessing every byte through the record
- * instead merges that load with the returned record address. */
 static move_found_item_t s_selected_item = { 0 };
 
 static move_find_result_data_t s_tile_pickup_result = { 0 };
 
+/* The label of s_tile_pickup_result.flags. Writing the flags through it keeps the
+ * target's separate address load; going through the record merges that load with
+ * the returned record address. */
 extern u8 g_move_find_result_flags;
 
 static s32 test_or_set_item_flag(s32 map_id, s32 tile_index, s32 save);
@@ -42,7 +42,8 @@ s32 action_check_and_cancel_charge(battle_unit_t* unit, s32 cancel) {
 
     for (;;) {
         if ((unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_CHARGING)] & STATUS_BYTE_MASK(STATUS_ID_CHARGING))
-            && unit->charged_ability_ct != 0xFF && unit->action_command.skillset_id == SKILLSET_ID_CHARGE) {
+            && unit->charged_ability_ct != UNIT_CHARGED_ABILITY_CT_NONE
+            && unit->action_command.skillset_id == SKILLSET_ID_CHARGE) {
             if (cancel != 0) {
                 clear_action_state(unit);
             }
@@ -110,13 +111,13 @@ move_find_result_data_t* move_find_get_result(s32 x, u8 y, u8 layer) {
         g_move_find_result_flags = MOVE_FIND_RESULT_OCCUPIED;
         s_tile_pickup_result.occupying_unit_id = unit;
     }
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < MOVE_FIND_ENTRY_COUNT; i++) {
         tile = &g_move_find_current_map_data.entries[i];
         if (tile->x == (u8)x && tile->y == y && tile->elevation == layer) {
             break;
         }
     }
-    if (i != 4) {
+    if (i != MOVE_FIND_ENTRY_COUNT) {
         s_tile_pickup_result.entry_index = i;
         if (!(tile->flags & MOVE_FIND_ENTRY_NO_ITEM)) {
             if (test_or_set_item_flag(script_variable_get(SCRIPT_VAR_CURRENT_MAP), i, 0) != 0) {
@@ -326,16 +327,15 @@ static u8 generate_treasure_item(battle_unit_t* unit) {
         if (item_id >= ITEM_ID_END) {
             continue;
         }
-        if (item_id == 0) {
+        if (item_id == ITEM_ID_NOTHING) {
             continue;
         }
         count++;
     }
 
     if (count == 0) {
-        /* 0 to 12 less 16 wraps in the u8 to the consumable ids from Potion;
-         * skipping Elixir reaches the thirteenth. */
-        candidates[0] = ((rand() * 13) / 0x8000) - (ITEM_ID_COUNT - ITEM_ID_CONSUMABLE_FIRST);
+        /* Any consumable but Elixir: thirteen rolls from Potion, stepping over Elixir. */
+        candidates[0] = ((rand() * 13) / 0x8000) + ITEM_ID_CONSUMABLE_FIRST;
         if (candidates[0] >= ITEM_ID_ELIXIR) {
             candidates[0]++;
         }

@@ -34,7 +34,7 @@ extern s32 g_encounter_selection_mode;
 const entd_encounter_t* encounter_get_current(void);
 
 /* loading */
-int encounter_start_file_load(void);
-void encounter_init_party(int encounter_id);
+s32 encounter_start_file_load(void);
+void encounter_init_party(s32 encounter_id);
 
 #endif

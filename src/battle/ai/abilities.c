@@ -49,7 +49,7 @@ void ai_init_workspace(void) {
     ai->terrain_width = g_map_terrain_width;
     ai->terrain_depth = g_map_terrain_depth;
     for (i = 0; i < BATTLE_UNIT_SLOT_COUNT; i++) {
-        ai->unit_compact_indices[i] = 0xff;
+        ai->unit_compact_indices[i] = AI_COMPACT_INDEX_NONE;
         if (g_battle_units[i].active_battle_unit_id != UNIT_ACTIVE_BATTLE_UNIT_ID_NONE) {
             ai->unit_compact_indices[i] = present_count;
             ai_init_unit(i);
@@ -65,9 +65,9 @@ void ai_init_workspace(void) {
             ai->present_unit_average_max_hp = average;
         }
     }
-    /* Assigning a plain 0xff here compiles differently. */
+    /* Assigning the constant directly here compiles differently. */
     {
-        s32 empty = 0xff;
+        s32 empty = AI_KNOWN_TRAP_EMPTY;
         for (i = AI_KNOWN_TRAP_COUNT - 1; i >= 0; i--) {
             ai->known_trap_coords[i].fields.x = empty;
         }
@@ -83,7 +83,7 @@ void ai_init_workspace(void) {
  * Silence, or evasion numerators. With the special-behavior flag, Conserve CT
  * selects the RETREAT auto-battle mode; a focus target is turned from a unit
  * id into a battle slot and, with Aggressive, also becomes the auto-battle
- * target under TARGETED (another initial team) or RECOVERY (the same team).
+ * target under FIGHT_FOR_LIFE (another initial team) or PROTECT_ALLIES (the same team).
  * A focus target not on the field clears the special behavior.
  */
 void ai_init_unit(s32 battle_unit_id) {
@@ -375,7 +375,7 @@ static s32 add_usable_abilities_from_skillset(s32 unit_id, s32 skillset, s32 cou
                 count++;
             }
         }
-        for (i = 2; i < 12; i++) {
+        for (i = 2; i < ABILITY_THROW_COUNT; i++) {
             if (ai_ability_is_known(unit_id, skillset, i)) {
                 entry = &ai->ability_lists[list_id][count];
                 count++;
@@ -437,7 +437,7 @@ static s32 add_usable_abilities_from_skillset(s32 unit_id, s32 skillset, s32 cou
             continue;
         }
         if (skillset >= SKILLSET_ID_MONSTER_FIRST) {
-            if (i == 3) {
+            if (i == MONSTER_SKILLSET_ABILITY_COUNT - 1) {
                 entry->usage.policy.requires_monster_skill = 1;
             } else {
                 entry->usage.policy.requires_monster_skill = 0;
@@ -654,7 +654,7 @@ void ai_reset_selected_action(void) {
  * Remember a triggered trap unless its tile is already in the cache.
  *
  * Current coordinates and selected-action defaults are updated even when the
- * list is full. Equality includes all four bytes; x == 0xff marks an empty slot.
+ * list is full. Equality includes all four bytes; x == AI_KNOWN_TRAP_EMPTY marks an empty slot.
  * The post-move trap path passes x/layer/y; this routine stores x/y/layer.
  */
 void ai_store_triggered_trap_coords(s32 x, s32 y, s32 level) {
@@ -667,7 +667,7 @@ void ai_store_triggered_trap_coords(s32 x, s32 y, s32 level) {
     g_ai_workspace_storage.considered_unit_coords.fields.zero = 0;
     ai_reset_selected_action();
     for (i = 0; i < AI_KNOWN_TRAP_COUNT; i++) {
-        if (ai->known_trap_coords[i].fields.x == 0xff) {
+        if (ai->known_trap_coords[i].fields.x == AI_KNOWN_TRAP_EMPTY) {
             ai->known_trap_coords[i] = ai->considered_unit_coords;
             break;
         }
