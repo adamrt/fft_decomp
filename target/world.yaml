@@ -52,11 +52,12 @@ units:
   - {name: script_control, source: src/lib/event/script/control.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, data: [{addr: 0x8013a454, size: 244, hash: 5f50d72e0e4d2a62}], bss: [{addr: 0x801a66ac, size: 4, hash: df3f619804a92fdb}]}
   - {name: script_display, source: src/lib/menu/display.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, data: [{addr: 0x801533d0, size: 8, hash: af5570f5a1810b7a}]}
   - {name: text_entries, source: src/lib/menu/text/entries.c, data: [{addr: 0x80156c20, size: 16, hash: 6d900e9c2412ec78}, {addr: 0x80156c30, size: 16, hash: 6ff8555916aa10e6}]}
+  - {name: memory, source: src/lib/memory.s}
   - {name: image_pixels, source: src/lib/menu/graphics/image_pixels.c}
   - {name: window_images, source: src/lib/menu/graphics/window_images.c, data: [{addr: 0x80156c40, size: 16, hash: 0e0f25166632e4a6}, {addr: 0x80156c50, size: 16, hash: e5c40d36a431f4b8}]}
   - {name: thread, source: src/lib/thread/scheduler.c, data: [{addr: 0x80195cd0, size: 17408, hash: 3f1f6f76c52276c8}], bss: [{addr: 0x801cd170, size: 4, hash: df3f619804a92fdb}]}
-  - {name: accessors, source: src/lib/thread/accessors.c}
-  - {name: text_skip_to_entry, source: src/lib/event/dialog/entries.c}
+  - {name: accessors, source: src/lib/thread/accessors.s}
+  - {name: text_skip_to_entry, source: src/lib/event/dialog/entries.s}
   - {name: window_frame, source: src/lib/menu/window_frame.c, data: [{addr: 0x80156cd8, size: 56, hash: 5ecfc8aa956f1209}], bss: [{addr: 0x801ac93c, size: 1024, hash: 5f70bf18a0860070}]}
   - {name: at_list_threads, source: src/lib/menu/at_list_and_pickups.c, bss: [{addr: 0x801ae334, size: 160, hash: b393978842a0fa3d}]}
   - {name: options, source: src/world/options.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck}
@@ -540,7 +541,8 @@ functions:
   - {addr: 0x800fe7d4, size: 68, name: text_render_string_to_image, hash: 546bc309ac1221e3, unit: text_entries}
   - {addr: 0x800fe818, size: 1820, name: text_render_to_image, hash: d9988a33ac0cc206, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, source: src/world/text/menu_image.c}
   - {addr: 0x800fef34, size: 188, name: menu_text_advance_cursor_with_backreferences, hash: ecd0d27b4b25d3f0, source: src/lib/event/dialog/backreferences.c, source_symbol: text_advance_cursor_with_backreferences}
-  - {addr: 0x800ff450, size: 40, name: mem_copy_bytes_nonempty, hash: 73eb033d6e800062, unit: image_pixels}
+  - {addr: 0x800ff3d4, size: 124, name: mem_zero_words, hash: 40cdf4f0f6f3348e, unit: memory}
+  - {addr: 0x800ff450, size: 40, name: mem_copy_bytes_nonempty, hash: 73eb033d6e800062, unit: memory}
   - {addr: 0x800ff478, size: 496, name: gfx_mirror_4bpp_rect, hash: 29198ac37701ca7e, unit: image_pixels}
   - {addr: 0x800ff668, size: 40, name: menu_upload_dialog_window_image, hash: c452a59dd99e0cda, unit: window_images}
   - {addr: 0x800ff690, size: 796, name: menu_build_dialog_window_image, hash: af5f5261b59f0b0d, unit: window_images}
@@ -1162,7 +1164,6 @@ data:
   - {addr: 0x800eda00, name: g_system_work_buffer_1}
   - {addr: 0x800feff0, name: text_blit_glyph}
   - {addr: 0x800ff284, name: text_render_glyph_to_4bpp_image}
-  - {addr: 0x800ff3d4, name: mem_zero_words}
   - {addr: 0x800fff50, name: thread_yield}
   - {addr: 0x80100188, name: math_mul_div_s64}
   - {addr: 0x801002d8, name: math_cross_product_q12}
@@ -2506,9 +2507,11 @@ overrides:
 regions:
   - {addr: 0x800feff0, end: 0x800ff284, kind: handwritten, why: "handwritten scratchpad-frame blitter helper"}
   - {addr: 0x800ff284, end: 0x800ff3d4, kind: handwritten, why: "handwritten scratchpad-frame 4bpp blitter"}
-  - {addr: 0x800ff3d4, end: 0x800ff450, kind: handwritten, why: "handwritten zero-fill; byte-identical to battle twin"}
+  - {addr: 0x800ff3d4, end: 0x800ff478, kind: handwritten, why: "word zero-fill and nonempty byte copy: trapping addi, bgez $zero branches; identical in WORLD and BATTLE"}
   - {addr: 0x800fff50, end: 0x80100084, kind: handwritten, why: "handwritten thread context switch using k0/k1/gp/sp/fp"}
+  - {addr: 0x80100084, end: 0x80100188, kind: handwritten, why: "thread accessors: lui/addu $at/lw symbol loads found nowhere else, fixed t0/t1, trapping add and addi"}
   - {addr: 0x80100188, end: 0x801002d8, kind: handwritten, why: "handwritten 64-round signed divide using scratchpad saves"}
   - {addr: 0x801002d8, end: 0x80100348, kind: handwritten, why: "handwritten fixed-point multiply/overflow helper"}
+  - {addr: 0x80100348, end: 0x80100384, kind: handwritten, why: "text_skip_to_entry: trapping addi/add, bgez $zero branch, fixed t0-t2; identical in WORLD and BATTLE"}
   - {addr: 0x80100384, end: 0x80100428, kind: handwritten, why: "handwritten coroutine dispatcher; changes sp and saves/restores ra globally"}
   - {addr: 0x801003f8, end: 0x80100428, kind: interior, why: "inside 0x80100384: branch/fall-through tail within coroutine dispatcher"}

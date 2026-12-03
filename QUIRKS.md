@@ -76,6 +76,10 @@ and mark code that a cleanup must not "fix". Details live in the named file.
   behind (its colors are not stored). All four overwrite their fourth argument
   and count calls in a word after the last queue (`g_map_queue_call_count`)
   that nothing reads.
+- `mem_zero_words` clears `buffer & 3` leading bytes before its word loop
+  instead of `4 - (buffer & 3)`, so a buffer at an odd address reaches `sw`
+  misaligned and raises an address error. Every caller passes an aligned
+  buffer.
 - `blend_ambient_color`,
   `blend_darkness_color`: modes `11` and above leave the
   target color uninitialized (no default case).

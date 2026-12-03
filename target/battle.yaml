@@ -72,11 +72,12 @@ units:
   - {name: script_control, source: src/lib/event/script/control.c, data: [{addr: 0x8014d170, size: 244, hash: 5f50d72e0e4d2a62}], bss: [{addr: 0x80173c7c, size: 4, hash: df3f619804a92fdb}]}
   - {name: script_display, source: src/lib/menu/display.c, data: [{addr: 0x801660ec, size: 8, hash: af5570f5a1810b7a}]}
   - {name: text_entries, source: src/lib/menu/text/entries.c, data: [{addr: 0x80169790, size: 16, hash: 6d900e9c2412ec78}, {addr: 0x801697a0, size: 16, hash: 6ff8555916aa10e6}]}
+  - {name: memory, source: src/lib/memory.s}
   - {name: image_pixels, source: src/lib/menu/graphics/image_pixels.c}
   - {name: window_images, source: src/lib/menu/graphics/window_images.c, data: [{addr: 0x801697b0, size: 16, hash: 0e0f25166632e4a6}, {addr: 0x801697c0, size: 16, hash: e5c40d36a431f4b8}]}
   - {name: thread, source: src/lib/thread/scheduler.c, data: [{addr: 0x8016986c, size: 16384, hash: 4fe7b59af6de3b66}], bss: [{addr: 0x80174038, size: 4, hash: df3f619804a92fdb}]}
-  - {name: accessors, source: src/lib/thread/accessors.c}
-  - {name: text_skip_to_entry, source: src/lib/event/dialog/entries.c}
+  - {name: accessors, source: src/lib/thread/accessors.s}
+  - {name: text_skip_to_entry, source: src/lib/event/dialog/entries.s}
   - {name: move_range, source: src/battle/calc/move_range.c, data: [{addr: 0x8018f4d8, size: 7, hash: 0728fe0267ae84db}, {addr: 0x8018f4e0, size: 20, hash: 7d523b51bbc07014}], bss: [{addr: 0x8018f7e8, size: 4, hash: df3f619804a92fdb}]}
   - {name: target_panels, source: src/battle/calc/targets.c, data: [{addr: 0x8018f4f8, size: 4, hash: df3f619804a92fdb}]}
   - {name: action_preparation, source: src/battle/calc/preparation.c, data: [{addr: 0x8018f4f4, size: 4, hash: df3f619804a92fdb}], bss: [{addr: 0x80192dd4, size: 1, hash: 6e340b9cffb37a98}]}
@@ -1158,7 +1159,8 @@ functions:
   - {addr: 0x8014b350, size: 68, name: text_render_string_to_image, hash: ebe5d1168147a19f, unit: text_entries}
   - {addr: 0x8014b394, size: 1684, name: text_render_to_image, hash: 80dbacaf4e422774, source: src/battle/event/menu_image.c}
   - {addr: 0x8014ba28, size: 188, name: menu_text_advance_cursor_with_backreferences, hash: ecd0d27b4b25d3f0, source: src/lib/event/dialog/backreferences.c, source_symbol: text_advance_cursor_with_backreferences}
-  - {addr: 0x8014bf54, size: 40, name: mem_copy_bytes_nonempty, hash: 73eb033d6e800062, unit: image_pixels}
+  - {addr: 0x8014bed8, size: 124, name: mem_zero_words, hash: 40cdf4f0f6f3348e, unit: memory}
+  - {addr: 0x8014bf54, size: 40, name: mem_copy_bytes_nonempty, hash: 73eb033d6e800062, unit: memory}
   - {addr: 0x8014bf7c, size: 72, name: packed_nibble_read, hash: ae6f7bc884e8a41c, unit: image_pixels}
   - {addr: 0x8014bfc4, size: 80, name: packed_nibble_write, hash: b50d2f23553363d9, unit: image_pixels}
   - {addr: 0x8014c014, size: 336, name: gfx_mirror_4bpp_rect, hash: d8749608f8fcb5ed, unit: image_pixels}
@@ -2354,7 +2356,6 @@ data:
   - {addr: 0x8012d8cc, name: g_text_reading_character_message}
   - {addr: 0x8014bae4, name: text_blit_glyph}
   - {addr: 0x8014bd88, name: text_render_glyph_to_4bpp_image}
-  - {addr: 0x8014bed8, name: mem_zero_words}
   - {addr: 0x8014ca80, name: thread_yield}
   - {addr: 0x8014ccb8, name: math_mul_div_s64}
   - {addr: 0x8014ce08, name: math_cross_product_q12}
@@ -3015,12 +3016,12 @@ regions:
   - {addr: 0x8012d61c, end: 0x8012d878, kind: interior, why: "inside 0x8012d568: dense trapping addi GTE body after the parent jr ra at 0x8012d614; ends with j and delay slot at 0x8012d874"}
   - {addr: 0x8014bae4, end: 0x8014bd88, kind: handwritten, why: "handwritten scratchpad-frame blitter with trapping arithmetic"}
   - {addr: 0x8014bd88, end: 0x8014bed8, kind: handwritten, why: "handwritten scratchpad-frame 4bpp blitter"}
-  - {addr: 0x8014bed8, end: 0x8014bf54, kind: handwritten, why: "handwritten zero-fill; byte-identical to world twin"}
-  - {addr: 0x8014bf54, end: 0x8014bf7c, kind: handwritten, why: "accepted wrapper reproduces retail trapping addi with instruction-emitting inline asm"}
+  - {addr: 0x8014bed8, end: 0x8014bf7c, kind: handwritten, why: "word zero-fill and nonempty byte copy: trapping addi, bgez $zero branches; identical in WORLD and BATTLE"}
   - {addr: 0x8014ca80, end: 0x8014cbb4, kind: handwritten, why: "handwritten battle thread context switch"}
+  - {addr: 0x8014cbb4, end: 0x8014ccb8, kind: handwritten, why: "thread accessors: lui/addu $at/lw symbol loads found nowhere else, fixed t0/t1, trapping add and addi"}
   - {addr: 0x8014ccb8, end: 0x8014ce08, kind: handwritten, why: "handwritten 64-round signed divide"}
   - {addr: 0x8014ce08, end: 0x8014ce78, kind: handwritten, why: "handwritten fixed-point multiply twin of WORLD helper"}
-  - {addr: 0x8014ce78, end: 0x8014ceb4, kind: handwritten, why: "hand-written; its C file wraps the original instructions in inline asm"}
+  - {addr: 0x8014ce78, end: 0x8014ceb4, kind: handwritten, why: "text_skip_to_entry: trapping addi/add, bgez $zero branch, fixed t0-t2; identical in WORLD and BATTLE"}
   - {addr: 0x8014ceb4, end: 0x8014cf58, kind: handwritten, why: "handwritten coroutine dispatcher changes sp and restores ra from a global"}
   - {addr: 0x8014cf28, end: 0x8014cf58, kind: interior, why: "inside 0x8014ceb4: nesting-depth-zero path within coroutine dispatcher"}
   - {addr: 0x8018f4d8, end: 0x80193e50, kind: data, why: "move-height/configuration tables and pointers; no decoded code"}

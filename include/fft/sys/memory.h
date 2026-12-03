@@ -6,8 +6,6 @@
 #include "psx/types.h"
 
 /* byte copies and reads */
-/* A word zero-fill with no C source: hand-written MIPS, kept as original bytes through the `regions:` rows of
- * target/battle.yaml and target/world.yaml. */
 void mem_zero_words(void* buffer, u32 bytes);
 
 s16 mem_load_unaligned_s16(const u8* ptr);
