@@ -41,7 +41,7 @@ void world_map_start_fade(s32 flags, s32 duration) {
         g_world_map_flags |= WORLD_MAP_FLAG_FADING;
         if (flags & WORLD_MAP_FADE_START_MUSIC) {
             music_queue_add(MUSIC_QUEUE_COMMAND_PLAY_TRACK, MUSIC_QUEUE_TRACK(1, MUSIC_WORLD_MAP));
-            music_queue_add(MUSIC_QUEUE_COMMAND_FADE_IN, 0x10);
+            music_queue_add(MUSIC_QUEUE_COMMAND_FADE_IN, 16);
         }
         if (flags & WORLD_MAP_FADE_STOP_MUSIC) {
             music_queue_add(MUSIC_QUEUE_COMMAND_FADE_OUT, 4);
@@ -116,10 +116,10 @@ s32 world_map_update_fade(void) {
 }
 
 /* Copies a packed 24-bit RGB triple, applying the global per-channel tint
- * when bit 0 of the 32-bit fade state is set. Each channel is scaled by
+ * while a fade runs (WORLD_MAP_FADE_RUNNING). Each channel is scaled by
  * ((c << 16) / 128) * factor >> 16, i.e. c * factor / 128, and clamped to
  * 255 with no lower clamp; with the factors at their 0x80 default the scale
- * is the identity. When the bit is clear the triple is copied verbatim,
+ * is the identity. Otherwise the triple is copied verbatim,
  * which the 4-byte alignment-1 struct assignment emits as the unaligned
  * lwl/lwr + swl/swr quartet. */
 void world_map_tint_fade_color(CVECTOR* source, CVECTOR* out) {

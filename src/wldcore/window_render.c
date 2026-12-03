@@ -32,7 +32,7 @@ static void init_animated_record(s32 index, s32 priority, s32 sequence);
 static void number_confirm_noop(void);
 
 /* Set up render record `index` for a window image of `bounds`: unhide it, place it at bounds.x -
- * 0x80, bounds.y - 0x78, give it the window CLUT at (0, 0x1E1) and the texture page of the mode's
+ * 128, bounds.y - 120, give it the window CLUT at (0, 481) and the texture page of the mode's
  * VRAM area, then draw the empty window frame into `image`. */
 void window_build_render_record_image(s32 index, RECT bounds, s32 coordinate_mode, u32* image) {
     point32_t* clut;
@@ -41,13 +41,13 @@ void window_build_render_record_image(s32 index, RECT bounds, s32 coordinate_mod
 
     g_display_object_gs_image_pool[index].flags
         &= ~(DISPLAY_OBJECT_8BIT_CLUT | DISPLAY_OBJECT_BLANK | DISPLAY_OBJECT_HIDDEN);
-    g_display_object_gs_image_pool[index].position.x = bounds.x - 0x80;
-    g_display_object_gs_image_pool[index].position.y = bounds.y - 0x78;
+    g_display_object_gs_image_pool[index].position.x = bounds.x - 128;
+    g_display_object_gs_image_pool[index].position.y = bounds.y - 120;
     g_display_object_gs_image_pool[index].coordinate_mode = coordinate_mode;
     /* Struct view of clut_x/clut_y: as plain s32 stores they could alias the
      * stacked image argument, whose load the target schedules after them. */
     clut = &g_display_object_gs_image_pool[index].clut;
-    clut->y = 0x1E1;
+    clut->y = 481;
     clut->x = 0;
     g_display_object_gs_image_pool[index].bounds = bounds;
     get_image_vram_position(coordinate_mode, bounds, &transformed);
@@ -60,7 +60,7 @@ void window_build_render_record_image(s32 index, RECT bounds, s32 coordinate_mod
 
 /* The VRAM position of a window image at `bounds` in coordinate mode `mode`.
  * Images are 4-bit, four texels to a VRAM halfword: modes 0 and 1 put them in
- * the texture pages at x 0x180 and 0x1c0, mode 2 in the page at (0x240, 0x100).
+ * the texture pages at x 384 and 448, mode 2 in the page at (576, 256).
  *
  * The callee receives the adjacent position and dimensions registers as one
  * eight-byte aggregate. Dimensions are preserved by the ABI but unused here.
@@ -69,12 +69,12 @@ static void get_image_vram_position(s32 mode, RECT bounds, point32_t* output) {
     switch (mode) {
     case 0:
     case 1:
-        output->x = bounds.x / 4 + 0x180 + mode * 64;
+        output->x = bounds.x / 4 + 384 + mode * 64;
         output->y = bounds.y;
         break;
     case 2:
-        output->x = (bounds.x / 4) + 0x240;
-        output->y = bounds.y + 0x100;
+        output->x = (bounds.x / 4) + 576;
+        output->y = bounds.y + 256;
         break;
     }
 }
@@ -157,7 +157,7 @@ void display_object_init_image(s32 index, RECT bounds, point32_t clut, s32 flags
 void window_start_panel_thread(s32 thread_id, s32 extent, window_panel_layout_t* layout, point32_t* origin) {
     window_init_panel_state(thread_id, extent, layout, origin);
     thread_start(thread_id, menu_screen_text_list_thread);
-    thread_set_parameters(thread_id, &g_window_panel_render_state, 0, 0);
+    thread_set_parameters(thread_id, (s32)&g_window_panel_render_state, 0, 0);
 }
 
 /* Initialize the panel renderer's shared geometry and data pointers.
@@ -177,13 +177,13 @@ void window_init_panel_state(s32 unused, s32 extent, window_panel_layout_t* layo
     g_window_panel_label_state.mode[2] = MENU_TEXT_COLUMN_HIDDEN;
     g_window_panel_label_state.text_ids[0] = g_menu_stack_entry_values;
     g_window_panel_label_state.text_colors[0] = g_menu_stack_row_text_colors;
-    text_width = (width + 0x18) & 0xFFFC;
+    text_width = (width + 24) & 0xFFFC;
     g_window_panel_render_state.vram_origin.x = 512;
     g_window_panel_render_state.vram_origin.y = 256;
     g_window_panel_render_state.inner_width = text_width;
     g_window_panel_render_state.inner_height = 0;
-    g_window_panel_render_state.window.x = origin->x - 0x80;
-    g_window_panel_render_state.window.y = origin->y - 0x78;
+    g_window_panel_render_state.window.x = origin->x - 128;
+    g_window_panel_render_state.window.y = origin->y - 120;
     g_window_panel_render_state.window.w = text_width;
     g_window_panel_render_state.window.h = 0;
     g_window_panel_render_state.text_image.source.x = 0;
@@ -267,12 +267,12 @@ void window_start_number_panel_thread(s32 thread_id, u32 packed_bounds, s32 text
         text_measure_pixels(&text_width, &text_height, text_find_entry(text_id));
     }
 
-    label_width = text_width + 0x18;
+    label_width = text_width + 24;
     width = (width * 6 + label_width) & 0xfffc;
     g_window_panel_render_state.vram_origin.x = 512;
     g_window_panel_render_state.vram_origin.y = 256;
     g_window_panel_render_state.inner_width = width;
-    g_window_panel_render_state.inner_height = 0x20;
+    g_window_panel_render_state.inner_height = 32;
     x = origin->x;
     g_window_panel_render_state.window.x = x;
     y = origin->y;
@@ -335,7 +335,7 @@ void window_open_paged_text(text_window_t* state) {
     g_display_object_gs_image_pool[state->render_record_index].priority = state->priority;
     g_display_object_gs_image_pool[state->render_record_index].position = state->base;
 
-    padded_width = (state->text_width + 0x18) & 0xfffc;
+    padded_width = (state->text_width + 24) & 0xfffc;
     window_x = state->base.x + padded_width;
     window_y = state->base.y + state->rows_per_page * 16 + 16;
     if (padded_width % 8 == 4) {
@@ -389,7 +389,7 @@ static void init_animated_record(s32 index, s32 priority, s32 sequence) {
  * through the rows before the page, one row at a time, while Square is held.
  * On release RETURN scrolls forward a row per frame until the page is back.
  *
- * The state 2 page-start path repeats the update call instead of jumping to
+ * The RETURN page-start path repeats the update call instead of jumping to
  * the shared tail: its argument copy is then a no-op against the incoming $a0,
  * so only the other paths load $a0 (in their jump delay slots), as in the
  * target.
@@ -482,7 +482,7 @@ static void render_page(text_window_t* state, s32 row) {
     g_menu_text_line_limit = row + state->rows_per_page;
     bounds.x = state->image_position.x;
     bounds.y = state->image_position.y;
-    bounds.w = (state->text_width + 0x18) & 0xFFFC;
+    bounds.w = (state->text_width + 24) & 0xFFFC;
     bounds.h = state->rows_per_page * 16 + 16;
     window_build_render_record_image(
         state->render_record_index, bounds, state->image_coordinate_mode, g_window_image_buffer);
@@ -543,7 +543,7 @@ static void update_scroll_indicators(text_window_t* state) {
     top = g_display_object_animated_pool[state->down_arrow_record].position.y;
     bottom = g_display_object_animated_pool[state->up_arrow_record].position.y;
     g_display_object_animated_pool[state->scroll_thumb_record].position.y
-        = bottom + (top - bottom - 0x12) * state->scroll_row / state->page_start_row + 0x12;
+        = bottom + (top - bottom - 18) * state->scroll_row / state->page_start_row + 18;
     g_display_object_animated_pool[state->scroll_thumb_record].flags &= ~DISPLAY_OBJECT_HIDDEN;
     if (state->scroll_row != 0) {
         g_display_object_animated_pool[state->up_arrow_record].flags &= ~DISPLAY_OBJECT_HIDDEN;

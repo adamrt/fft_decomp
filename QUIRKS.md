@@ -877,7 +877,7 @@ written that way.
   `status_screen_gfx_context_t` and CARD's `save_gfx_context_t` omit the
   draw-mode pool pointer at 0x60 and are 244 bytes; CARD's holds one `DR_MODE`
   inline at 0xd0.
-- WLDCORE's `g_calendar_zodiac_start_dates` uses `calendar_date_t`
+- WLDCORE's `s_calendar_zodiac_start_dates` uses `calendar_date_t`
   records; OPEN's `s_birthday_zodiac_start_dates[24]` stores the same
   `{month, day}` pairs as bytes.
 - `g_item_location_flags` (`0x80059414`): only the first 64 bytes (512
@@ -1120,7 +1120,7 @@ bindings. Distinct entrypoints and genuinely different implementations remain.
   (`build_menu_rows`), no code sets it, and the one
   event script that writes it, 0x075, stores 0 while setting facts
   0x1a4-0x1aa. The 24 fact names in WORLD.LZW are empty strings.
-- `g_treasure_sound_novel_ids` is 0 for every treasure but 31
+- `s_treasure_sound_novel_ids` is 0 for every treasure but 31
   (Germonik Scriptures, novel 5), so `brave_story_update_treasure_detail`
   opens no reader for the four book treasures 17-20.
 - World-map script opcodes 0x10 and 0x11 pass on a date on or after and on or

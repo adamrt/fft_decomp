@@ -60,7 +60,7 @@ static void open_cursor_level(void);
 static void resume_cursor_level(menu_stack_record_t* level);
 static void update_cursor_level(menu_stack_record_t* level);
 static void open_focus_level(s32 dot_index);
-static void update_focus_level(menu_stack_record_t* entry);
+static void update_focus_level(menu_stack_record_t* level);
 static void open_path_level(s32 from, s32 to, s32 erase);
 static void update_path_level(menu_stack_record_t* level);
 static void open_visibility_level(s32 dot_index, s32 erase);
@@ -73,12 +73,12 @@ static void draw_variable_list(debug_variable_list_level_t* level);
 static void update_variable_list(menu_stack_record_t* level);
 static void open_variable_edit(s32 variable_id, s32 value);
 static void update_variable_edit(menu_stack_record_t* level);
-static void move_help_cursor(unit_panel_help_level_t* request);
+static void move_help_cursor(unit_panel_help_level_t* level);
 static void resume_panel_help(menu_stack_record_t* level);
 static void suspend_panel_help(menu_stack_record_t* unused_level);
-static void update_panel_help(menu_stack_record_t* request);
+static void update_panel_help(menu_stack_record_t* level);
 static void resume_location_menu(menu_stack_record_t* level);
-static void suspend_location_menu(menu_stack_record_t* slots);
+static void suspend_location_menu(menu_stack_record_t* level);
 static void update_location_menu(menu_stack_record_t* level);
 static void close_location_menu(menu_stack_slot_set_t* slots, s32 restore);
 static void run_location_shop(s32 shop_id);
@@ -273,37 +273,37 @@ static void (*s_level_suspend_handlers[MENU_STACK_LEVEL_COUNT])(menu_stack_recor
  * vertical cursor. A node with a value adds it to the text base (job, zodiac, item and ability names). */
 // clang-format off
 static help_navigation_record_t s_unit_panel_help_rows[31] = {
-    /*  0 */ { 0, 0x0801, { 0, 3, 2, 0 }, 196, 12, 1 },
-    /*  1 */ { 0, 0x0805, { 1, 3, 0, 1 }, 180, 12, 1 },
-    /*  2 */ { 0, 0x0806, { 2, 3, 6, 0 }, 224, 12, 1 },
-    /*  3 */ { 0, 0x0802, { 0, 4, 0, 3 }, 154, 41, 0 },
-    /*  4 */ { 0, 0x0803, { 3, 5, 0, 4 }, 154, 53, 0 },
-    /*  5 */ { 0, 0x0804, { 4, 12, 0, 5 }, 154, 65, 0 },
-    /*  6 */ { 0, 0x0800, { 6, 8, 7, 2 }, 272, 16, 1 },
-    /*  7 */ { 0, 0x0807, { 7, 8, 7, 6 }, 268, 31, 0 },
-    /*  8 */ { &g_formation_selected_unit_identity.job_id, 0x6000, { 7, 11, 8, 11 }, 268, 46, 0 },
-    /*  9 */ { 0, 0x0808, { 11, 17, 10, 11 }, 272, 63, 0 },
-    /* 10 */ { 0, 0x0809, { 8, 17, 10, 9 }, 312, 63, 0 },
-    /* 11 */ { &g_formation_selected_unit_identity.zodiac, 0x081b, { 8, 9, 9, 2 }, 256, 59, 0 },
-    /* 12 */ { 0, 0x080b, { 5, 13, 16, 12 }, 134, 85, 0 },
-    /* 13 */ { 0, 0x080c, { 12, 14, 16, 13 }, 134, 97, 0 },
-    /* 14 */ { 0, 0x0810, { 13, 18, 16, 14 }, 130, 109, 0 },
-    /* 15 */ { 0, 0x0812, { 5, 16, 17, 13 }, 186, 97, 0 },
-    /* 16 */ { 0, 0x0812, { 5, 14, 17, 12 }, 184, 85, 0 },
-    /* 17 */ { 0, 0x0811, { 9, 23, 28, 16 }, 260, 85, 0 },
-    /* 18 */ { &g_formation_selected_unit_stat_detail.state.equipment[0], 0x6800, { 14, 19, 23, 18 }, 128, 136, 0 },
-    /* 19 */ { &g_formation_selected_unit_stat_detail.state.equipment[1], 0x6800, { 18, 20, 24, 19 }, 128, 152, 0 },
-    /* 20 */ { &g_formation_selected_unit_stat_detail.state.equipment[2], 0x6800, { 19, 21, 25, 20 }, 128, 168, 0 },
-    /* 21 */ { &g_formation_selected_unit_stat_detail.state.equipment[3], 0x6800, { 20, 22, 26, 21 }, 128, 184, 0 },
-    /* 22 */ { &g_formation_selected_unit_stat_detail.state.equipment[4], 0x6800, { 21, 22, 27, 22 }, 128, 200, 0 },
-    /* 23 */ { &g_formation_selected_unit_stat_detail.state.ability_ids[0], (s16)0x9800, { 17, 24, 23, 18 }, 248, 136, 0 },
-    /* 24 */ { &g_formation_selected_unit_stat_detail.state.ability_ids[1], (s16)0x9800, { 23, 25, 24, 19 }, 248, 152, 0 },
-    /* 25 */ { &g_formation_selected_unit_stat_detail.state.ability_ids[2], 0x7800, { 24, 26, 25, 20 }, 248, 168, 0 },
-    /* 26 */ { &g_formation_selected_unit_stat_detail.state.ability_ids[3], 0x7800, { 25, 27, 26, 21 }, 248, 184, 0 },
-    /* 27 */ { &g_formation_selected_unit_stat_detail.state.ability_ids[4], 0x7800, { 26, 27, 27, 22 }, 248, 200, 0 },
-    /* 28 */ { 0, 0x0814, { 9, 23, 29, 17 }, 278, 85, 0 },
-    /* 29 */ { 0, 0x0815, { 9, 23, 30, 28 }, 304, 85, 0 },
-    /* 30 */ { 0, 0x0816, { 9, 23, 30, 29 }, 328, 85, 0 },
+    /*  0 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 1, { 0, 3, 2, 0 }, 196, 12, 1 },
+    /*  1 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 5, { 1, 3, 0, 1 }, 180, 12, 1 },
+    /*  2 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 6, { 2, 3, 6, 0 }, 224, 12, 1 },
+    /*  3 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 2, { 0, 4, 0, 3 }, 154, 41, 0 },
+    /*  4 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 3, { 3, 5, 0, 4 }, 154, 53, 0 },
+    /*  5 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 4, { 4, 12, 0, 5 }, 154, 65, 0 },
+    /*  6 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE, { 6, 8, 7, 2 }, 272, 16, 1 },
+    /*  7 */ { 0, HELP_TEXT_ID_UNIT_NAME, { 7, 8, 7, 6 }, 268, 31, 0 },
+    /*  8 */ { &g_formation_selected_unit_identity.job_id, HELP_TEXT_ID_JOB_BASE, { 7, 11, 8, 11 }, 268, 46, 0 },
+    /*  9 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 8, { 11, 17, 10, 11 }, 272, 63, 0 },
+    /* 10 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 9, { 8, 17, 10, 9 }, 312, 63, 0 },
+    /* 11 */ { &g_formation_selected_unit_identity.zodiac, HELP_TEXT_ID_UNIT_STATUS_BASE + 27, { 8, 9, 9, 2 }, 256, 59, 0 },
+    /* 12 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 11, { 5, 13, 16, 12 }, 134, 85, 0 },
+    /* 13 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 12, { 12, 14, 16, 13 }, 134, 97, 0 },
+    /* 14 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 16, { 13, 18, 16, 14 }, 130, 109, 0 },
+    /* 15 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 18, { 5, 16, 17, 13 }, 186, 97, 0 },
+    /* 16 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 18, { 5, 14, 17, 12 }, 184, 85, 0 },
+    /* 17 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 17, { 9, 23, 28, 16 }, 260, 85, 0 },
+    /* 18 */ { &g_formation_selected_unit_stat_detail.state.equipment[0], HELP_TEXT_ID_ITEM_BASE, { 14, 19, 23, 18 }, 128, 136, 0 },
+    /* 19 */ { &g_formation_selected_unit_stat_detail.state.equipment[1], HELP_TEXT_ID_ITEM_BASE, { 18, 20, 24, 19 }, 128, 152, 0 },
+    /* 20 */ { &g_formation_selected_unit_stat_detail.state.equipment[2], HELP_TEXT_ID_ITEM_BASE, { 19, 21, 25, 20 }, 128, 168, 0 },
+    /* 21 */ { &g_formation_selected_unit_stat_detail.state.equipment[3], HELP_TEXT_ID_ITEM_BASE, { 20, 22, 26, 21 }, 128, 184, 0 },
+    /* 22 */ { &g_formation_selected_unit_stat_detail.state.equipment[4], HELP_TEXT_ID_ITEM_BASE, { 21, 22, 27, 22 }, 128, 200, 0 },
+    /* 23 */ { &g_formation_selected_unit_stat_detail.state.ability_ids[0], (s16)HELP_TEXT_ID_SKILLSET_BASE, { 17, 24, 23, 18 }, 248, 136, 0 },
+    /* 24 */ { &g_formation_selected_unit_stat_detail.state.ability_ids[1], (s16)HELP_TEXT_ID_SKILLSET_BASE, { 23, 25, 24, 19 }, 248, 152, 0 },
+    /* 25 */ { &g_formation_selected_unit_stat_detail.state.ability_ids[2], HELP_TEXT_ID_ABILITY_BASE, { 24, 26, 25, 20 }, 248, 168, 0 },
+    /* 26 */ { &g_formation_selected_unit_stat_detail.state.ability_ids[3], HELP_TEXT_ID_ABILITY_BASE, { 25, 27, 26, 21 }, 248, 184, 0 },
+    /* 27 */ { &g_formation_selected_unit_stat_detail.state.ability_ids[4], HELP_TEXT_ID_ABILITY_BASE, { 26, 27, 27, 22 }, 248, 200, 0 },
+    /* 28 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 20, { 9, 23, 29, 17 }, 278, 85, 0 },
+    /* 29 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 21, { 9, 23, 30, 28 }, 304, 85, 0 },
+    /* 30 */ { 0, HELP_TEXT_ID_UNIT_STATUS_BASE + 22, { 9, 23, 30, 29 }, 328, 85, 0 },
 };
 // clang-format on
 
@@ -516,13 +516,13 @@ void location_script_dispatch_requests(void) {
  * (travel_start), and off every dot hides the cursor and
  * pans back to the marker (open_focus_level); Triangle
  * or Start opens the entry window (world_map_open_menu_level);
- * Select on a dot shows the location's help message (0x8000 + location) over
+ * Select on a dot shows the location's help message (HELP_TEXT_ID_LOCATION_BASE + location) over
  * a captured frame; L1 or R1 starts or reverses the zoom; holding Square
  * swaps the cursor window for the wide-view window. With no modal state
  * it accelerates the two scroll axes, snaps the cursor toward the nearest dot
  * through world_map_get_dot_snap, scrolls the projection origin when
  * the cursor approaches a screen edge, and finally clamps the cursor window to
- * x in [-0x70, 0x78] and y in [-0x68, 0x68].
+ * x in [-112, 120] and y in [-104, 104].
  *
  * The zoom interpolation uses four signed divisions by `duration`
  * (gcc-2.7.2_O2_aspsx-2.21_divcheck). `point` is never written; it
@@ -608,7 +608,7 @@ static void update_cursor_level(menu_stack_record_t* level) {
                     hit--;
                     world_map_suspend_cursor_level(level);
                     world_map_set_backdrop_mode(1);
-                    menu_stack_open_message(hit + 0x8000, 1);
+                    menu_stack_open_message(HELP_TEXT_ID_LOCATION_BASE + hit, 1);
                     return;
                 }
             }
@@ -620,7 +620,7 @@ static void update_cursor_level(menu_stack_record_t* level) {
     if (!(motion & WORLD_MAP_PAN_ACTIVE)) {
         if (level->map_cursor.wide_view == 0 && (g_world_map_input_new_button_presses & (PSX_PAD_L1 | PSX_PAD_R1))) {
             g_display_object_animated_pool[level->map_cursor.window_index].flags |= DISPLAY_OBJECT_HIDDEN;
-            g_world_map_zoom.duration = 0x20;
+            g_world_map_zoom.duration = 32;
             g_world_map_zoom.frame = 0;
             g_world_map_zoom.flags = (g_world_map_zoom.flags ^ WORLD_MAP_PAN_ZOOMED_OUT) | WORLD_MAP_PAN_ACTIVE;
 
@@ -735,10 +735,10 @@ scroll:
             target.x = g_display_object_animated_pool[level->map_cursor.window_index].position.x + amount.x;
             target.y = g_display_object_animated_pool[level->map_cursor.window_index].position.y + amount.y;
             saved = g_world_map_projection_view.origin;
-            if ((amount.x < 0 && target.x < -0x40) || (amount.x > 0 && target.x >= 0x49)) {
+            if ((amount.x < 0 && target.x < -64) || (amount.x > 0 && target.x >= 73)) {
                 world_map_apply_horizontal_scroll(&amount.x, &g_world_map_projection_view.origin.vx);
             }
-            if ((amount.y < 0 && target.y < -0x40) || (amount.y > 0 && target.y >= 0x41)) {
+            if ((amount.y < 0 && target.y < -64) || (amount.y > 0 && target.y >= 65)) {
                 world_map_apply_vertical_scroll(&amount, &g_world_map_projection_view.origin);
             }
             if (saved.vx != g_world_map_projection_view.origin.vx
@@ -750,16 +750,16 @@ scroll:
 
         g_display_object_animated_pool[level->map_cursor.window_index].position.x += amount.x;
         g_display_object_animated_pool[level->map_cursor.window_index].position.y += amount.y;
-        if (g_display_object_animated_pool[level->map_cursor.window_index].position.x < -0x70) {
+        if (g_display_object_animated_pool[level->map_cursor.window_index].position.x < -112) {
             g_display_object_animated_pool[level->map_cursor.window_index].position.x = -112;
         }
-        if (g_display_object_animated_pool[level->map_cursor.window_index].position.x >= 0x79) {
+        if (g_display_object_animated_pool[level->map_cursor.window_index].position.x >= 121) {
             g_display_object_animated_pool[level->map_cursor.window_index].position.x = 120;
         }
-        if (g_display_object_animated_pool[level->map_cursor.window_index].position.y < -0x68) {
+        if (g_display_object_animated_pool[level->map_cursor.window_index].position.y < -104) {
             g_display_object_animated_pool[level->map_cursor.window_index].position.y = -104;
         }
-        if (g_display_object_animated_pool[level->map_cursor.window_index].position.y >= 0x69) {
+        if (g_display_object_animated_pool[level->map_cursor.window_index].position.y >= 105) {
             g_display_object_animated_pool[level->map_cursor.window_index].position.y = 104;
         }
     } else {
@@ -822,12 +822,12 @@ static void open_focus_level(s32 dot_index) {
  * window (the map cursor) onto the focused dot (y - 4), shows the location
  * label again and runs the parent's resume handler.
  *
- * The entry must be a struct pointer: the target hoists its reload above the
+ * The level must be a struct pointer: the target hoists its reload above the
  * scalar g_world_map_flags store, which GCC only allows for an in-struct
  * access. */
-static void update_focus_level(menu_stack_record_t* entry) {
+static void update_focus_level(menu_stack_record_t* level) {
     world_map_marker_state_t* state;
-    s32 level;
+    s32 depth;
 
     if (g_world_map_pan.flags & WORLD_MAP_PAN_ACTIVE) {
         world_map_update_pan();
@@ -836,13 +836,13 @@ static void update_focus_level(menu_stack_record_t* entry) {
         g_world_map_flags |= WORLD_MAP_FLAG_DRAW_MAP;
         return;
     }
-    level = g_menu_stack_depth;
-    g_menu_stack_depth = level - 1;
-    g_display_object_animated_pool[g_menu_stack_records[level - 2].window_index].position.x
-        = g_world_map_dots[entry->focus_dot_index].render.position.x;
+    depth = g_menu_stack_depth;
+    g_menu_stack_depth = depth - 1;
+    g_display_object_animated_pool[g_menu_stack_records[depth - 2].window_index].position.x
+        = g_world_map_dots[level->focus_dot_index].render.position.x;
     g_world_map_flags &= ~WORLD_MAP_FLAG_HIDE_LOCATION_LABEL;
-    g_display_object_animated_pool[g_menu_stack_records[level - 2].window_index].position.y
-        = g_world_map_dots[entry->focus_dot_index].render.position.y - 4;
+    g_display_object_animated_pool[g_menu_stack_records[depth - 2].window_index].position.y
+        = g_world_map_dots[level->focus_dot_index].render.position.y - 4;
     menu_stack_dispatch_resume();
 }
 
@@ -937,7 +937,7 @@ static void open_visibility_level(s32 dot_index, s32 erase) {
 
     g_menu_stack_records[depth].visibility.dot_index = dot_index;
     g_menu_stack_records[depth].visibility.erase = erase;
-    g_menu_stack_records[depth].visibility.delay = 0x10;
+    g_menu_stack_records[depth].visibility.delay = 16;
     g_menu_stack_records[depth].visibility.pending_sound = 1;
     g_world_map_flags |= WORLD_MAP_FLAG_HIDE_LOCATION_LABEL;
     window_index = g_menu_stack_records[depth - 1].window_index;
@@ -993,7 +993,7 @@ void world_map_open_menu_level(void) {
     s32* counter;
 
     g_menu_blocked_buttons = -1;
-    menu_screen_open_entry_window(4, -0x30, -0x38);
+    menu_screen_open_entry_window(4, -48, -56);
     g_hud_value_mode = HUD_VALUE_FUNDS;
     g_hud_value = script_variable_get(SCRIPT_VAR_WAR_FUNDS);
     depth = g_menu_stack_depth;
@@ -1046,7 +1046,7 @@ static void update_world_menu_level(menu_stack_record_t* level) {
     }
 
     g_menu_blocked_buttons = 0;
-    if (menu_thread_get_activity() != 0) {
+    if (menu_thread_get_activity() != MENU_ACTIVITY_IDLE) {
         return;
     }
 
@@ -1130,7 +1130,7 @@ void menu_stack_open_text_window(s32 text, s32 reload_text) {
     point32_t box;
     point32_t unused_point;
     text_dimensions_t dims;
-    s32 unused[2];
+    s32 unused[2]; /* unreferenced; measured: keeps the target's stack frame */
     u8* entry;
 
     g_menu_stack_records[g_menu_stack_depth].message.reload_text = reload_text;
@@ -1209,9 +1209,9 @@ static void update_text_level(menu_stack_record_t* level) {
 }
 
 /* Pushes MENU_STACK_LEVEL_MESSAGE, a dialog box on message `text`:
- * optionally points the text formatter at WORLD's sections, starts the dialog
- * thread (mode 0x3b while WORLD_MAP_FLAG_UNIT_PANEL_THREADS is set, else
- * 0x33), saves the blocked buttons in the level and blocks them all, and
+ * optionally binds the help text (g_menu_screen_text_bank, world_map_help_text_id_e), starts the dialog
+ * thread (HELP_DIALOG_TYPE_CENTERED while WORLD_MAP_FLAG_UNIT_PANEL_THREADS is set, else
+ * a centered Help box), saves the blocked buttons in the level and blocks them all, and
  * plays SOUND_SFX_WINDOW_OPEN. */
 void menu_stack_open_message(s32 text, s32 reload_text) {
     s32 index;
@@ -1223,9 +1223,9 @@ void menu_stack_open_message(s32 text, s32 reload_text) {
     }
     thread_start(THREAD_SCREEN_SLOT_MESSAGE, message_dialog_thread);
     if (g_world_map_flags & WORLD_MAP_FLAG_UNIT_PANEL_THREADS) {
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x3B, text, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, HELP_DIALOG_TYPE_CENTERED, text, 0);
     } else {
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x33, text, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_BOX_TYPE_HELP | DIALOG_POSITION_CENTER, text, 0);
     }
     g_menu_stack_records[g_menu_stack_depth].message.saved_blocked_buttons = g_menu_blocked_buttons;
     g_menu_blocked_buttons = -1;
@@ -1294,7 +1294,7 @@ static void open_variable_list(void) {
     g_menu_stack_depth = record_index + 1;
     g_display_object_animated_pool[g_menu_stack_records[record_index].variable_list.window_index].position.y
         = g_display_object_gs_image_pool[g_menu_stack_records[record_index].variable_list.render_index].position.y
-        - -(g_menu_stack_records[record_index].variable_list.cursor * 0x10 + 0xC);
+        - -(g_menu_stack_records[record_index].variable_list.cursor * 16 + 12);
     g_menu_stack_types[record_index] = MENU_STACK_LEVEL_DEBUG_VARIABLE_LIST;
 }
 
@@ -1327,7 +1327,7 @@ static void draw_variable_list(debug_variable_list_level_t* level) {
     bounds.x = 0;
     bounds.y = 0;
     bounds.w = 104;
-    bounds.h = value * 0x10 + 0x10;
+    bounds.h = value * 16 + 16;
     window_build_render_record_image(index, bounds, 0, g_window_image_buffer);
     /* Direct record indexing moves the symbol load after the index scaling
      * and breaks the exact match. Retain the target's biased base and stride. */
@@ -1348,7 +1348,7 @@ static void draw_variable_list(debug_variable_list_level_t* level) {
             text_id = TEXT_ID_DEBUG_VARIABLE & TEXT_ID_ENTRY_MASK;
         }
         window_render_text_entry(index, text_id | TEXT_ID_WORLD_MENU_BASE, point, g_window_image_buffer);
-        point.y += 0x10;
+        point.y += 16;
         variable++;
     }
     window_load_render_record_image(index, g_window_image_buffer);
@@ -1377,7 +1377,7 @@ static void update_variable_list(menu_stack_record_t* level) {
     }
 
     if (g_world_map_input_new_button_presses & PSX_PAD_CIRCLE) {
-        g_display_object_animated_pool[level->variable_list.window_index].palette = 0xA;
+        g_display_object_animated_pool[level->variable_list.window_index].palette = 10;
         g_display_object_gs_image_pool[level->variable_list.render_index].palette = 2;
         g_display_object_animated_pool[level->variable_list.window_index].sequence = DISPLAY_OBJECT_ANIM_CURSOR_PRESS;
         g_display_object_animated_pool[level->variable_list.window_index].anim_counter
@@ -1398,16 +1398,16 @@ static void update_variable_list(menu_stack_record_t* level) {
 
     if (input_update_repeat(PSX_PAD_UP) != 0) {
         if (g_input_current_buttons & PSX_PAD_TRIANGLE) {
-            if (level->variable_list.first_variable < 0x64) {
+            if (level->variable_list.first_variable < 100) {
                 level->variable_list.first_variable = 0;
             } else {
-                level->variable_list.first_variable -= 0x64;
+                level->variable_list.first_variable -= 100;
             }
         } else if (g_input_current_buttons & PSX_PAD_SQUARE) {
             if (level->variable_list.first_variable == 0) {
-                level->variable_list.first_variable = 0x3fc;
+                level->variable_list.first_variable = 1020;
             } else {
-                level->variable_list.first_variable -= 0xa;
+                level->variable_list.first_variable -= 10;
             }
         } else {
             if (level->variable_list.cursor == 0) {
@@ -1419,16 +1419,16 @@ static void update_variable_list(menu_stack_record_t* level) {
         }
     } else if (input_update_repeat(PSX_PAD_DOWN) != 0) {
         if (g_input_current_buttons & PSX_PAD_TRIANGLE) {
-            if (level->variable_list.first_variable + 0x64 < 0x3fd) {
-                level->variable_list.first_variable += 0x64;
+            if (level->variable_list.first_variable + 100 < 1021) {
+                level->variable_list.first_variable += 100;
             } else {
-                level->variable_list.first_variable = 0x3fc;
+                level->variable_list.first_variable = 1020;
             }
         } else if (g_input_current_buttons & PSX_PAD_SQUARE) {
-            if (level->variable_list.first_variable == 0x3fc) {
+            if (level->variable_list.first_variable == 1020) {
                 level->variable_list.first_variable = 0;
             } else {
-                level->variable_list.first_variable += 0xa;
+                level->variable_list.first_variable += 10;
             }
         } else {
             goto cursor_down;
@@ -1455,7 +1455,7 @@ move_cursor:
         = g_display_object_gs_image_pool[level->variable_list.render_index].position.x + 8;
     g_display_object_animated_pool[level->variable_list.window_index].position.y
         = g_display_object_gs_image_pool[level->variable_list.render_index].position.y
-        - -(level->variable_list.cursor * 0x10 + 0xC);
+        - -(level->variable_list.cursor * 16 + 12);
 }
 
 /* Pushes MENU_STACK_LEVEL_DEBUG_VARIABLE_EDIT, a number panel (0 to
@@ -1527,9 +1527,9 @@ static void update_variable_edit(menu_stack_record_t* level) {
     thread_set_parameters(WORLD_MAP_THREAD_SLOT_WINDOW_PANEL, 0, 0, 1);
 }
 
-/* Appends a window-list record: saves g_menu_stack_ot_offset into it, allocates a window
- * record from the render-object queue, initializes that window's delay and
- * counters, and applies layout 0 to it before advancing the list count.
+/* Pushes the help cursor over the unit status panels (MENU_STACK_LEVEL_UNIT_PANEL_HELP):
+ * saves g_menu_stack_ot_offset in the level, appends the cursor window and places it on
+ * node 0 of s_unit_panel_help_rows.
  *
  * Writing the window columns as fields of g_display_object_animated_pool (not separate stride
  * arrays) keeps the scheduler from sinking the record's window_index store
@@ -1552,24 +1552,24 @@ void unit_panel_open_help(void) {
     g_menu_stack_depth++;
 }
 
-/* Move the layout window's cursor onto row `layout` of
- * s_unit_panel_help_rows, switching the cursor's sequence when the
- * row's kind differs from the last one.
+/* Move the help cursor onto node `layout` of s_unit_panel_help_rows,
+ * switching between the downward and sideways cursor when the node's
+ * vertical_cursor differs from the last one.
  *
  * Routing both stores through one base variable (rather than
  * direct record indexing) preserves the separate position-column base. */
-static void move_help_cursor(unit_panel_help_level_t* request) {
+static void move_help_cursor(unit_panel_help_level_t* level) {
     display_object_position_stride_t* xy
         = (display_object_position_stride_t*)&g_display_object_animated_pool[0].position;
-    s32 index = request->window_index;
-    s32 layout = request->layout;
+    s32 index = level->window_index;
+    s32 layout = level->layout;
     s32 kind;
 
     xy[index].x = s_unit_panel_help_rows[layout].x + 14;
     xy[index].y = s_unit_panel_help_rows[layout].y + 12;
     kind = s_unit_panel_help_rows[layout].vertical_cursor;
-    if (kind != request->cached_layout_kind) {
-        request->cached_layout_kind = kind;
+    if (kind != level->cached_layout_kind) {
+        level->cached_layout_kind = kind;
         g_display_object_animated_pool[index].sequence
             = (kind != 0) ? DISPLAY_OBJECT_ANIM_LAYOUT_CURSOR_IDLE : DISPLAY_OBJECT_ANIM_CURSOR_IDLE;
         g_display_object_animated_pool[index].anim_counter = 0;
@@ -1577,8 +1577,9 @@ static void move_help_cursor(unit_panel_help_level_t* request) {
     }
 }
 
-/* Clear the text-task flag and move a window record to the sequence after
- * its current one, restarting the animation with the default palette. */
+/* Resume handler of the help cursor once its help message closes: clear
+ * g_menu_input_lock_mode and undo update_panel_help's Circle step, moving the
+ * cursor back to the sequence after its current one with the default palette. */
 static void resume_panel_help(menu_stack_record_t* level) {
     s32 index = level->layout_window.window_index;
     display_object_animated_t* entry = &g_display_object_animated_pool[index];
@@ -1590,19 +1591,19 @@ static void resume_panel_help(menu_stack_record_t* level) {
     g_display_object_animated_pool[index].frame_index = 0;
 }
 
-/* The g_level_suspend_handlers entry of MENU_STACK_LEVEL_UNIT_PANEL_HELP: nothing to suspend. */
+/* The s_level_suspend_handlers entry of MENU_STACK_LEVEL_UNIT_PANEL_HELP: nothing to suspend. */
 static void suspend_panel_help(menu_stack_record_t* unused_level) {
 }
 
-/* Input handler for a layout-window menu level.
+/* Input step of the status panels' help cursor.
  *
- * Cross pops the level, Circle opens the row's help message, and a direction moves
- * to the neighboring layout named by the row. A row with a counter pointer
- * adds the counter to the base message id, and suppresses the message entirely
- * when the counter reads 0 or -1 (except for layout 0x0b). */
-static void update_panel_help(menu_stack_record_t* request) {
+ * Cross pops the level, Circle opens the node's help message, and a direction moves
+ * to the neighboring node it names. A node with a value pointer
+ * adds the value to the help text base, and suppresses the message entirely
+ * when the value reads 0 or -1 (except on node 11, the zodiac sign, where 0 is Aries). */
+static void update_panel_help(menu_stack_record_t* level) {
     s32 layout;
-    s16* counter;
+    s16* value;
     s16 message;
     display_object_animated_t* record;
     s32 window;
@@ -1610,7 +1611,7 @@ static void update_panel_help(menu_stack_record_t* request) {
     if (g_world_map_input_new_button_presses & PSX_PAD_CROSS) {
         g_display_object_animated_count--;
         g_display_object_queue_count--;
-        g_menu_stack_ot_offset = request->layout_window.saved_state;
+        g_menu_stack_ot_offset = level->layout_window.saved_state;
         g_menu_stack_depth--;
         menu_stack_dispatch_resume();
         sound_play_effect(SOUND_SFX_CANCEL);
@@ -1618,79 +1619,81 @@ static void update_panel_help(menu_stack_record_t* request) {
     }
 
     if (g_world_map_input_new_button_presses & PSX_PAD_CIRCLE) {
-        layout = request->layout_window.layout;
-        counter = s_unit_panel_help_rows[layout].value;
-        if (counter != 0) {
-            if (layout != 0xB && *counter >= -1 && *counter < 1) {
+        layout = level->layout_window.layout;
+        value = s_unit_panel_help_rows[layout].value;
+        if (value != 0) {
+            if (layout != 11 && *value >= -1 && *value < 1) {
                 return;
             }
-            message = s_unit_panel_help_rows[layout].help_base + *counter;
+            message = s_unit_panel_help_rows[layout].help_base + *value;
         } else {
             message = s_unit_panel_help_rows[layout].help_base;
         }
         menu_stack_open_message(message, 1);
         g_menu_input_lock_mode = 1;
-        window = request->layout_window.window_index;
+        window = level->layout_window.window_index;
         record = &g_display_object_animated_pool[window];
         record->sequence = g_display_object_animated_pool[window].sequence - 1;
-        g_display_object_animated_pool[window].palette = 0xA;
+        g_display_object_animated_pool[window].palette = 10;
         record->anim_counter = 0;
         g_display_object_animated_pool[window].frame_index = 0;
         return;
     }
 
     if (input_update_repeat(PSX_PAD_UP) != 0) {
-        if (s_unit_panel_help_rows[request->layout_window.layout].destination[0] != request->layout_window.layout) {
+        if (s_unit_panel_help_rows[level->layout_window.layout].destination[0] != level->layout_window.layout) {
             sound_play_effect(SOUND_SFX_CURSOR_MOVE);
-            request->layout_window.layout = s_unit_panel_help_rows[request->layout_window.layout].destination[0];
-            move_help_cursor(&request->layout_window);
+            level->layout_window.layout = s_unit_panel_help_rows[level->layout_window.layout].destination[0];
+            move_help_cursor(&level->layout_window);
             return;
         }
     }
     if (input_update_repeat(PSX_PAD_DOWN) != 0) {
-        if (s_unit_panel_help_rows[request->layout_window.layout].destination[1] != request->layout_window.layout) {
+        if (s_unit_panel_help_rows[level->layout_window.layout].destination[1] != level->layout_window.layout) {
             sound_play_effect(SOUND_SFX_CURSOR_MOVE);
-            request->layout_window.layout = s_unit_panel_help_rows[request->layout_window.layout].destination[1];
-            move_help_cursor(&request->layout_window);
+            level->layout_window.layout = s_unit_panel_help_rows[level->layout_window.layout].destination[1];
+            move_help_cursor(&level->layout_window);
             return;
         }
     }
     if (input_update_repeat(PSX_PAD_RIGHT) != 0) {
-        if (s_unit_panel_help_rows[request->layout_window.layout].destination[2] != request->layout_window.layout) {
+        if (s_unit_panel_help_rows[level->layout_window.layout].destination[2] != level->layout_window.layout) {
             sound_play_effect(SOUND_SFX_CURSOR_MOVE);
-            request->layout_window.layout = s_unit_panel_help_rows[request->layout_window.layout].destination[2];
-            move_help_cursor(&request->layout_window);
+            level->layout_window.layout = s_unit_panel_help_rows[level->layout_window.layout].destination[2];
+            move_help_cursor(&level->layout_window);
             return;
         }
     }
     if (input_update_repeat(PSX_PAD_LEFT) != 0) {
-        if (s_unit_panel_help_rows[request->layout_window.layout].destination[3] != request->layout_window.layout) {
+        if (s_unit_panel_help_rows[level->layout_window.layout].destination[3] != level->layout_window.layout) {
             sound_play_effect(SOUND_SFX_CURSOR_MOVE);
-            request->layout_window.layout = s_unit_panel_help_rows[request->layout_window.layout].destination[3];
-            move_help_cursor(&request->layout_window);
+            level->layout_window.layout = s_unit_panel_help_rows[level->layout_window.layout].destination[3];
+            move_help_cursor(&level->layout_window);
         }
     }
 }
 
-/* Pushes the location menu (MENU_STACK_LEVEL_LOCATION) for menu id `menu`.
+/* Pushes the location menu (MENU_STACK_LEVEL_LOCATION) of `location_id`.
  *
- * Loads the location's picture, appends the cursor window (window kind
- * menu + 0x37) and, when a picture is present, uploads the frame TIM and the
+ * Loads the location's picture, appends the location's name label (sequence
+ * DISPLAY_OBJECT_ANIM_LOCATION_NAME_FIRST + location_id) and, when a picture is
+ * present, uploads the frame TIM and the
  * location's picture at g_picture_buffer to VRAM, binds a render
- * record to the picture and adds its border window at (-8, 0x10). It then
+ * record to the picture and adds its border window at (-8, 16). It then
  * measures every
  * entry's text through text_find_entry / text_measure_pixels to
  * size the panel, copies the entry values into g_menu_stack_entry_values with
  * cleared row flags, clamps the cursor to at most four visible rows, and
  * starts the panel render state centered on the measured width.
  *
- * The identical `menu += 0x37` arms split the block for the scheduler (jump2
+ * The identical `location_id += DISPLAY_OBJECT_ANIM_LOCATION_NAME_FIRST` arms split
+ * the block for the scheduler (jump2
  * cross-jumps them back together), keeping the add after the picture call so
  * reorg puts it in the wait call's delay slot. The label window's position is
  * stored through a stride-36 view based at &records->position, as the target forms
  * (records + 0x18) + index * 36.
  */
-void location_open_menu(s32 menu) {
+void location_open_menu(s32 location_id) {
     GsIMAGE image;
     RECT bounds;
     point32_t origin;
@@ -1702,7 +1705,6 @@ void location_open_menu(s32 menu) {
     s32 depth;
     s16 widest;
     s32 value;
-    s32 kind;
     u32 flags;
     s32 i;
     CVECTOR* color;
@@ -1711,12 +1713,12 @@ void location_open_menu(s32 menu) {
     point32_t* base;
     display_object_position_stride_t* position;
 
-    /* menu + 0x37 is the cursor window's sequence; the identical arms are explained above. */
+    /* location_id becomes the name label's sequence; the identical arms are explained above. */
     g_world_map_marker_state.marker.picture_id = location_load_picture(g_world_map_marker_state.marker.location_id);
     if (g_world_map_marker_state.marker.picture_id != 0) {
-        menu += 0x37;
+        location_id += DISPLAY_OBJECT_ANIM_LOCATION_NAME_FIRST;
     } else {
-        menu += 0x37;
+        location_id += DISPLAY_OBJECT_ANIM_LOCATION_NAME_FIRST;
     }
     file_wait_pending();
 
@@ -1734,8 +1736,8 @@ void location_open_menu(s32 menu) {
     records = g_display_object_animated_pool;
     /* Direct record.color access changes the column base and instruction scheduling. */
     color = &records->color;
-    g_display_object_animated_pool[index].priority = 0xB;
-    g_display_object_animated_pool[index].sequence = menu;
+    g_display_object_animated_pool[index].priority = 11;
+    g_display_object_animated_pool[index].sequence = location_id;
     g_display_object_animated_pool[index].anim_counter = 0;
     g_display_object_animated_pool[index].frame_index = 0;
 
@@ -1764,15 +1766,15 @@ void location_open_menu(s32 menu) {
         origin.y = image.cy;
         display_object_init_image(index, bounds, origin, DISPLAY_OBJECT_8BIT_CLUT);
         base = &g_display_object_gs_image_pool[index].position;
-        g_display_object_gs_image_pool[index].priority = 0xB;
-        base->x = -0x40;
-        base->y = -0x4C;
+        g_display_object_gs_image_pool[index].priority = 11;
+        base->x = -64;
+        base->y = -76;
         g_display_object_gs_image_pool[index].flags |= DISPLAY_OBJECT_POP_IN;
 
         index = display_object_append_animated(g_display_object_queue, &g_display_object_queue_count);
         g_menu_stack_records[g_menu_stack_depth].location_menu.slots.window_b = index;
         g_display_object_animated_pool[index].sequence = DISPLAY_OBJECT_ANIM_LOCATION_PICTURE_BORDER;
-        g_display_object_animated_pool[index].priority = 0xB;
+        g_display_object_animated_pool[index].priority = 11;
         records[index].anim_counter = 0;
         g_display_object_animated_pool[index].frame_index = 0;
         position = (display_object_position_stride_t*)&records->position;
@@ -1808,14 +1810,14 @@ void location_open_menu(s32 menu) {
     }
     layout.text_width = widest;
     layout.visible_rows = i;
-    origin.x = 0x80 - (((layout.text_width + 0x18) & 0xFFFC) >> 1);
+    origin.x = 128 - (((layout.text_width + 24) & 0xFFFC) >> 1);
     if (g_world_map_marker_state.marker.picture_id != 0) {
         origin.y = 128;
     } else {
-        origin.y = 0x70 - i * 8;
+        origin.y = 112 - i * 8;
     }
     menu_stack_restore_cursor(MENU_STACK_CURSOR_SLOT_LOCATION, count, i);
-    window_init_panel_state(0xC, g_menu_stack_records[g_menu_stack_depth].location_menu.entry_count, &layout, &origin);
+    window_init_panel_state(12, g_menu_stack_records[g_menu_stack_depth].location_menu.entry_count, &layout, &origin);
     g_window_panel_render_state.vram_origin.x = 576;
     g_window_panel_render_state.header_id = 0;
     g_window_panel_render_state.vram_origin.y = 256;
@@ -1843,17 +1845,17 @@ void location_open_menu(s32 menu) {
     g_menu_stack_depth = depth + 1;
 }
 
-/* Restore the location list's optional renderer palette. */
+/* Resume handler of the location menu: restore render_b's palette when the level holds one. */
 static void resume_location_menu(menu_stack_record_t* level) {
     if (level->location_menu.slots.render_b != -1) {
         g_display_object_gs_image_pool[level->location_menu.slots.render_b].palette = 0;
     }
 }
 
-/* Sets the second owned render record's palette selector when its slot is present. */
-static void suspend_location_menu(menu_stack_record_t* slots) {
-    if (slots->location_menu.slots.render_b != -1) {
-        g_display_object_gs_image_pool[slots->location_menu.slots.render_b].palette = 2;
+/* Suspend handler of the location menu: gray render_b (palette 2) when the level holds one. */
+static void suspend_location_menu(menu_stack_record_t* level) {
+    if (level->location_menu.slots.render_b != -1) {
+        g_display_object_gs_image_pool[level->location_menu.slots.render_b].palette = 2;
     }
 }
 
@@ -1924,20 +1926,20 @@ static void update_location_menu(menu_stack_record_t* level) {
                 g_world_map_flags ^= WORLD_MAP_FLAG_INPUT_BLOCKED;
                 value &= TEXT_ID_ENTRY_MASK;
                 switch (value) {
-                case TEXT_ID_BAR& TEXT_ID_ENTRY_MASK:
+                case (TEXT_ID_BAR & TEXT_ID_ENTRY_MASK):
                     close_location_menu(&level->location_menu.slots, 0);
                     music_queue_start_track(MUSIC_QUEUE_TRACK(2, MUSIC_BAR));
                     bar_open_menu();
                     return;
-                case TEXT_ID_SHOP& TEXT_ID_ENTRY_MASK:
+                case (TEXT_ID_SHOP & TEXT_ID_ENTRY_MASK):
                     close_location_menu(&level->location_menu.slots, 0);
                     run_location_shop(0);
                     return;
-                case TEXT_ID_SOLDIER_OFFICE& TEXT_ID_ENTRY_MASK:
+                case (TEXT_ID_SOLDIER_OFFICE & TEXT_ID_ENTRY_MASK):
                     close_location_menu(&level->location_menu.slots, 0);
                     run_location_shop(MENU_SCREEN_CONTEXT_SOLDIER_OFFICE);
                     return;
-                case TEXT_ID_FUR_SHOP& TEXT_ID_ENTRY_MASK:
+                case (TEXT_ID_FUR_SHOP & TEXT_ID_ENTRY_MASK):
                     close_location_menu(&level->location_menu.slots, 0);
                     run_location_shop(MENU_SCREEN_CONTEXT_FUR_SHOP);
                     return;
@@ -1964,7 +1966,7 @@ static void update_location_menu(menu_stack_record_t* level) {
                         g_world_map_flags
                             = (g_world_map_flags | WORLD_MAP_FLAG_DEEP_DUNGEON_BATTLE) ^ WORLD_MAP_FLAG_RUNNING;
                     } else {
-                        world_map_start_fade(0, 0x10);
+                        world_map_start_fade(0, 16);
                         music_queue_start_track(MUSIC_QUEUE_TRACK(1, MUSIC_WORLD_MAP));
                     }
                     return;
@@ -1998,20 +2000,21 @@ static void update_location_menu(menu_stack_record_t* level) {
         /* Help: map names, services and deep-dungeon floors each have their own message range. */
         suspend_location_menu(level);
         value = g_menu_stack_entry_values[g_window_panel_render_state.selected_index];
-        /* A map's help is 0x8801 + map, a service's 0x104b on and a floor's 0x1090 on. */
         if ((value & TEXT_ID_SECTION_MASK) == TEXT_ID_MAP_NAME_BASE) {
-            menu_stack_open_message((value & TEXT_ID_ENTRY_MASK) + 0x8801, 1);
+            /* The name's entry is the map id less one. */
+            menu_stack_open_message(HELP_TEXT_ID_MAP_BASE + (value & TEXT_ID_ENTRY_MASK) + 1, 1);
         } else {
             value &= TEXT_ID_ENTRY_MASK;
-            text = value + 0xFEE;
+            text = HELP_TEXT_ID_BAR + (value - (TEXT_ID_BAR & TEXT_ID_ENTRY_MASK));
             if (value >= (TEXT_ID_DEEP_DUNGEON_FLOOR_FIRST & TEXT_ID_ENTRY_MASK)) {
-                text = value + 0xFA3;
+                text = HELP_TEXT_ID_DEEP_DUNGEON_FLOOR_FIRST
+                    + (value - (TEXT_ID_DEEP_DUNGEON_FLOOR_FIRST & TEXT_ID_ENTRY_MASK));
             }
             menu_stack_open_message(text, 1);
         }
     } else if ((g_world_map_input_new_button_presses & PSX_PAD_CIRCLE) && level->location_menu.entry_count != 0
         && g_file_cd_state.state == FILE_LOAD_STATE_IDLE) {
-        world_map_start_fade(WORLD_MAP_FADE_OUT, 0x10);
+        world_map_start_fade(WORLD_MAP_FADE_OUT, 16);
         music_queue_add(MUSIC_QUEUE_COMMAND_FADE_OUT, 0x10);
         music_queue_add(MUSIC_QUEUE_COMMAND_UNLOAD, 2);
         sound_play_effect(SOUND_SFX_CONFIRM);
@@ -2071,7 +2074,7 @@ static void run_location_shop(s32 shop_id) {
     g_menu_stack_records[g_menu_stack_depth].panel.entry_count
         = location_build_menu_entries(*selected, g_menu_stack_records[g_menu_stack_depth].panel.entries);
     location_open_menu(*selected);
-    world_map_start_fade(WORLD_MAP_FADE_REDRAW_MAP, 0x10);
+    world_map_start_fade(WORLD_MAP_FADE_REDRAW_MAP, 16);
     world_map_clear_screen(0);
     /* Blank the backdrop image from the end. */
     i = WORLD_MAP_BACKDROP_WORDS - 1;

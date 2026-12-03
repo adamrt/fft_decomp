@@ -67,7 +67,7 @@ void calendar_advance_day(void) {
 /* Converts a calendar date in place into a zodiac sign number (1 = Aries) and
  * the day within that sign. An invalid date plays SOUND_SFX_INVALID and
  * becomes 1/1. */
-void calendar_date_to_zodiac(s32* month_ptr, s32* day_ptr) {
+void calendar_date_to_zodiac(s32* month, s32* day) {
     s32 index = 0;
     s32 delta;
     s32 previous_month;
@@ -75,30 +75,30 @@ void calendar_date_to_zodiac(s32* month_ptr, s32* day_ptr) {
     u8* start_days;
     calendar_date_t* previous_dates;
 
-    if (*month_ptr < 1 || *month_ptr > 12 || *day_ptr < 1 || *day_ptr > 31) {
+    if (*month < 1 || *month > 12 || *day < 1 || *day > 31) {
         sound_play_effect(SOUND_SFX_INVALID);
-        *day_ptr = 1;
-        *month_ptr = 1;
+        *day = 1;
+        *month = 1;
         return;
     }
     start_dates = s_calendar_zodiac_start_dates;
-    while (start_dates[index].month != *month_ptr) {
+    while (start_dates[index].month != *month) {
         index = (index + 1) % 12;
     }
     /* Direct .day indexing folds the two original indexed addresses into one. */
     start_days = &s_calendar_zodiac_start_dates[0].day;
-    if (*day_ptr < start_days[index * sizeof(calendar_date_t)]) {
+    if (*day < start_days[index * sizeof(calendar_date_t)]) {
         index = (index + 11) % 12;
-        *month_ptr = index + 1;
+        *month = index + 1;
         /* Separate month-table local preserves the original register allocation. */
         previous_dates = s_calendar_zodiac_start_dates;
         previous_month = previous_dates[index].month;
         delta = start_days[index * sizeof(calendar_date_t)];
         delta = g_calendar_month_lengths[previous_month - 1] - delta + 1;
-        *day_ptr += delta;
+        *day += delta;
     } else {
-        *month_ptr = index + 1;
-        *day_ptr = *day_ptr - start_days[index * sizeof(calendar_date_t)] + 1;
+        *month = index + 1;
+        *day = *day - start_days[index * sizeof(calendar_date_t)] + 1;
     }
 }
 
@@ -135,7 +135,7 @@ static void advance_birthday_ages(void) {
         }
     }
 
-    for (i = 1; i < 64; i++) {
+    for (i = 1; i < BRAVE_STORY_CHARACTER_COUNT; i++) {
         if (month == birthdays[i].month && day == birthdays[i].day) {
             if (g_brave_story_character_ages[i] < 99) {
                 g_brave_story_character_ages[i]++;

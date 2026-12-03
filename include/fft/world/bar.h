@@ -33,6 +33,9 @@ typedef struct bar_menu_level {
 } bar_menu_level_t;
 typedef char bar_menu_level_size_must_be_72[sizeof(bar_menu_level_t) == 72 ? 1 : -1];
 
+/* By bar_row_e: the row's help message, as its entry in HELP_TEXT_SECTION_MENU_COMMANDS. */
+extern u8 g_bar_row_help_text_ids[8];
+
 void bar_build_rows(bar_menu_level_t* level);
 void bar_open_menu(void);
 void bar_resume_menu(menu_stack_record_t* level);

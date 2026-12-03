@@ -16,6 +16,9 @@ typedef enum proposition_progress_flag {
     PROPOSITION_PROGRESS_RETURNED = 0x04  /* the days are up: waiting for the report */
 } proposition_progress_flag_e;
 
+/* Jobs the bar lets run at once, and units sent on each. */
+enum { PROPOSITION_ACTIVE_MAX = 8, PROPOSITION_PARTICIPANT_MAX = 3 };
+
 /* One active proposition (g_proposition_active).
  * proposition_advance_day advances elapsed_days and sets the
  * returned flag; proposition_update_dispatch_confirm stores the
@@ -23,12 +26,13 @@ typedef enum proposition_progress_flag {
  * count_returned_propositions filters returned records by location. */
 typedef struct proposition_progress {
     u8 flags;          /* 0x00; proposition_progress_flag_e */
-    u8 proposition_id; /* 0x01; text 0xd000 | id names it */
+    u8 proposition_id; /* 0x01; 0-based; TEXT_ID_PROPOSITION_NAME_BASE | id names it */
     u8 elapsed_days;
     u8 assigned_days;
     u8 location;
-    u8 participant_count;      /* 0x05; proposition_update_participant_message trusts this count */
-    u8 participant_indices[3]; /* 0x06; party indices, each checked by a party lookup before it is stored */
+    u8 participant_count; /* 0x05; proposition_update_participant_message trusts this count */
+    u8 participant_indices[PROPOSITION_PARTICIPANT_MAX]; /* 0x06; party indices, each checked by a party lookup before
+                                                            it is stored */
 } proposition_progress_t;
 typedef char proposition_progress_size_must_be_9[sizeof(proposition_progress_t) == 9 ? 1 : -1];
 
@@ -50,7 +54,7 @@ typedef enum proposition_state {
 /* The days a failed proposition waits before the bar offers it again; a bad failure waits less. */
 enum { PROPOSITION_FAILURE_COOLDOWN_DAYS = 32, PROPOSITION_BAD_FAILURE_COOLDOWN_DAYS = 16 };
 
-extern proposition_progress_t g_proposition_active[8];
+extern proposition_progress_t g_proposition_active[PROPOSITION_ACTIVE_MAX];
 extern u8 g_proposition_count;      /* used entries of g_proposition_active */
 extern u8 g_proposition_states[96]; /* proposition_state_e */
 
@@ -105,13 +109,13 @@ typedef enum proposition_condition_flag {
 typedef struct proposition_fields {
     u16 category_index;  /* 0x00; 1-based row of records CATEGORY_JOB_SCORES, DISCOVERY_REWARDS, RANDOM_REWARDS */
     u16 job_list_index;  /* 0x02 */
-    u16 id;              /* 0x04 */
+    u16 id;              /* 0x04; 1-based proposition id */
     u16 _unused_06;      /* 0x06 */
     u16 fee_a;           /* 0x08; remapped through record FEES */
     u16 fee_b;           /* 0x0a; remapped through record FEES */
     u16 min_days;        /* 0x0c */
     u16 max_days;        /* 0x0e */
-    u16 name_text;       /* 0x10; 1-based errand name, text TEXT_ID_PROPOSITION_JOB_CONTENTS_BASE - 1 + n */
+    u16 name_text;       /* 0x10; 1-based errand name, text TEXT_ID_PROPOSITION_JOB_CONTENTS_BASE + n - 1 */
     u16 jp_reward;       /* 0x12 */
     u16 discovery_kind;  /* 0x14; proposition_reward_e TREASURE or UNEXPLORED_LAND, else see random_bonus */
     u16 random_bonus;    /* 0x16; 1 enables the three-tier random reward */
@@ -296,7 +300,7 @@ typedef struct proposition_report_confirm_level {
     s32 render_index;  /* 0x04; render record holding the confirmation text */
     s32 selection;     /* 0x08; 0 = upper row, 1 = lower row */
     s32 _unused_0c;
-    s32 argument; /* 0x10; argument of the level open_report pushes */
+    s32 proposition; /* 0x10; active proposition whose report open_report pushes */
 } proposition_report_confirm_level_t;
 
 /* Values of proposition_report_level_t.load_phase. */
@@ -309,7 +313,7 @@ typedef enum proposition_report_load {
 /* Provisional: the PROPOSITION_REPORT level pushed by open_report, which starts the
  * message thread (WORLD_MAP_THREAD_SLOT_MESSAGE), and stepped by proposition_update_report. */
 typedef struct proposition_report_level {
-    s32 state; /* 0x00; step index, -1 .. 0x12; pushed as -1, or 0x63 when the proposition was recalled */
+    s32 state; /* 0x00; step index, -1 .. 18; pushed as -1, or 99 when the proposition was recalled */
     s32 phase; /* 0x04; update_report_message phase; cleared at push */
     u8 _unused_08[4];
     s32 load_phase;   /* 0x0c; proposition_report_load_e; MESSAGES at push */

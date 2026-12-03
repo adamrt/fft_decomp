@@ -68,10 +68,8 @@ typedef struct random_battle_road {
     u8 battle_map_id;              /* 0x16 */
     u8 script_variable_id;         /* 0x17 */
 } random_battle_road_t;
+typedef char random_battle_road_size_must_be_24[sizeof(random_battle_road_t) == 24 ? 1 : -1];
 
-/* Per location choice, its offset from SCRIPT_VAR_LOCATION_CHOICE_HIDDEN_FIRST: a set variable hides the
- * choice from the location menu (location_build_menu_entries). */
-extern u8 g_location_choice_hidden_offsets[];
 extern s32 g_travel_search_depth;
 extern s32 g_travel_search_cost;
 extern travel_path_t g_travel_search_path;
@@ -948,7 +946,7 @@ void world_map_init_dots(void) {
         g_world_map_dots[i].position.vx = src[i].position_and_kind;
         y = src[i].y;
         g_world_map_dots[i].render.flags = DISPLAY_OBJECT_ANIMATED;
-        g_world_map_dots[i].render.priority = 0xf;
+        g_world_map_dots[i].render.priority = 15;
         /* Direct nested access biases the base to render; retail addresses the color column. */
         color = (CVECTOR*)((u8*)&g_world_map_dots[i] + offsetof(world_map_dot_t, render.color));
         g_world_map_dots[i].position.vz = 0;
@@ -960,9 +958,9 @@ void world_map_init_dots(void) {
         g_world_map_dots[i].render.sequence = alternate_dot + DISPLAY_OBJECT_ANIM_MAP_DOT;
         if (script_variable_get(i + SCRIPT_VAR_LOCATION_COLOR_FIRST) != 0) {
             if (i < LOCATION_FIELD_FIRST) {
-                g_world_map_dots[i].render.palette = 0xc;
+                g_world_map_dots[i].render.palette = 12;
             } else {
-                g_world_map_dots[i].render.palette = 0x10;
+                g_world_map_dots[i].render.palette = 16;
             }
         } else {
             g_world_map_dots[i].render.palette = 0;
@@ -1007,12 +1005,12 @@ void world_map_project_dots(void) {
     }
 }
 
-/* Pulse the map dots' brightness. The phase counts up to 0x40 and back down,
+/* Pulse the map dots' brightness. The phase counts up to 64 and back down,
  * a step a frame unless WORLD_MAP_FLAG_FREEZE_ANIMATION is set; dots with a
  * palette (colored towns and fields) run from 0x60 to 0xe0 with it and the
  * others the opposite way, so the two kinds pulse out of step.
  *
- * The 0x40 compare limit reuses the dead `flags` local. With its own `limit`
+ * The 64 compare limit reuses the dead `flags` local. With its own `limit`
  * variable the allocator swaps the g_world_map_dot_pulse_direction snapshot ($a0 in the target) and
  * the limit ($v1); reusing the function-scope allocno reproduces the target
  * pair. */
@@ -1032,7 +1030,7 @@ void world_map_pulse_dots(void) {
 
     if (!(flags & WORLD_MAP_FLAG_FREEZE_ANIMATION)) {
         state = g_world_map_dot_pulse_direction;
-        flags = 0x40;
+        flags = 64;
         if (state == 0) {
             counter = g_world_map_dot_pulse_phase + 1;
             g_world_map_dot_pulse_phase = counter;
@@ -1198,7 +1196,7 @@ static s32 collect_location_choices(s32 location_id, s32* out) {
     s32 available;
     s32 i;
     s32 written;
-    s32 entry;
+    s32 map_id;
 
     if (location_id == LOCATION_MUROND_DEATH_CITY) {
         return -1;
@@ -1217,16 +1215,16 @@ static s32 collect_location_choices(s32 location_id, s32* out) {
         available++;
     }
     if (available == 1) {
-        entry = g_location_script_state.choice_map_ids[0];
-        *out = entry + (TEXT_ID_MAP_NAME_BASE - 1);
+        map_id = g_location_script_state.choice_map_ids[0];
+        *out = TEXT_ID_MAP_NAME_BASE + map_id - 1;
         return 1;
     }
     written = 0;
     for (i = 0; i < available; i++) {
-        entry = g_location_script_state.choice_map_ids[i];
-        if (script_variable_get(g_location_choice_hidden_offsets[entry - 1] + SCRIPT_VAR_LOCATION_CHOICE_HIDDEN_FIRST)
+        map_id = g_location_script_state.choice_map_ids[i];
+        if (script_variable_get(g_location_choice_hidden_offsets[map_id - 1] + SCRIPT_VAR_LOCATION_CHOICE_HIDDEN_FIRST)
             == 0) {
-            out[written++] = entry + (TEXT_ID_MAP_NAME_BASE - 1);
+            out[written++] = TEXT_ID_MAP_NAME_BASE + map_id - 1;
             if (written == 5) {
                 break;
             }
@@ -1282,8 +1280,8 @@ void world_map_draw_routes(GsOT* ot) {
     SetSemiTrans(&poly, 1);
     setUV4(&poly, 136, 224, 151, 224, 136, 239, 151, 239);
     setRGB0(&poly, g_world_map_brightness_rgb.r, g_world_map_brightness_rgb.g, g_world_map_brightness_rgb.b);
-    poly.tpage = GetTPage(0, 0, 0x1C0, 0x100);
-    poly.clut = GetClut(0x10, 0x1E8);
+    poly.tpage = GetTPage(0, 0, 448, 256);
+    poly.clut = GetClut(16, 488);
 
     for (i = 0, vertex = verts; i < WORLD_MAP_ROUTE_COUNT; i++) {
         if (script_variable_get(i + SCRIPT_VAR_PATH_VISIBLE_FIRST) == 0) {
@@ -1347,7 +1345,7 @@ void world_map_draw_routes(GsOT* ot) {
  * 16 bits and y in the high 16 bits; the `flags` local gives the
  * target's `or` operand order. */
 static s32 begin_segment(travel_t* state, u32 route, s32 step) {
-    s32 unused[8];
+    s32 unused[8]; /* unreferenced; measured: keeps the target's stack frame */
     world_map_route_header_t* record;
     s32 index;
     world_map_route_point_t* point_down;
@@ -1415,7 +1413,7 @@ void world_map_prepare_path_animation(s32 from, s32 to) {
     world_map_route_header_t** records;
     u16* data;
     world_map_route_header_t* record;
-    s32 unused[2];
+    s32 unused[2]; /* unreferenced; measured: keeps the target's stack frame */
     s32 first;
     s32 second;
     s32 dx;
@@ -1493,8 +1491,8 @@ void world_map_draw_path_animation(GsOT* ot) {
     SetSemiTrans(&poly, 1);
     setUV4(&poly, 136, 224, 151, 224, 136, 239, 151, 239);
     setRGB0(&poly, g_world_map_brightness_rgb.r, g_world_map_brightness_rgb.g, g_world_map_brightness_rgb.b);
-    poly.tpage = GetTPage(0, 0, 0x1C0, 0x100);
-    poly.clut = GetClut(0x10, 0x1E8);
+    poly.tpage = GetTPage(0, 0, 448, 256);
+    poly.clut = GetClut(16, 488);
     if (g_world_map_path_animation.segment_index < 0
         || g_world_map_path_animation.segment_index == g_world_map_path_animation.segment_count) {
         g_world_map_path_animation.flags &= ~WORLD_MAP_PATH_ANIMATION_RUNNING;
@@ -1539,7 +1537,7 @@ void world_map_draw_path_animation(GsOT* ot) {
  *
  * `unused` keeps 16 frame bytes the target reserves and never touches. */
 static void find_path(s32 from, s32 to) {
-    s32 unused[4];
+    s32 unused[4]; /* unreferenced; measured: keeps the target's stack frame */
     s32 cost;
     s32 route;
     world_map_route_header_t** table;
@@ -1563,7 +1561,7 @@ static void find_path(s32 from, s32 to) {
             world_map_draw_backdrop_frame();
             buffer_index = GsGetActiveBuff();
             g_gfx_active_buffer_index = buffer_index;
-            GsSetWorkBase(g_world_map_primitive_buffers + buffer_index * 0xE000);
+            GsSetWorkBase(g_world_map_primitive_buffers + buffer_index * WORLD_MAP_PACKET_AREA_SIZE);
         }
         if (script_variable_get(route + SCRIPT_VAR_PATH_VISIBLE_FIRST) == 0) {
             continue;
@@ -1823,15 +1821,15 @@ s32 world_map_start_pan(const point32_t* point, const SVECTOR* coordinates) {
 }
 
 /* Whether a point lies outside the view far enough to pan the camera: beyond an
- * edge while the projection origin still has more than 0x20 of scroll room
+ * edge while the projection origin still has at least 33 of scroll room
  * toward it. Nothing wraps; at the scroll limit the point counts as inside. */
 s32 world_map_point_needs_pan(const point32_t* point) {
-    if ((point->x < -0x40 && 0x80 - g_world_map_projection_view.origin.vx >= 0x21)
-        || (point->x >= 0x49 && g_world_map_projection_view.origin.vx + 0x74 >= 0x21)) {
+    if ((point->x < -64 && WORLD_MAP_SCROLL_MAX_X - g_world_map_projection_view.origin.vx >= 33)
+        || (point->x >= 73 && g_world_map_projection_view.origin.vx - WORLD_MAP_SCROLL_MIN_X >= 33)) {
         return 1;
     }
-    if ((point->y < -0x40 && 0x50 - g_world_map_projection_view.origin.vy >= 0x21)
-        || (point->y >= 0x41 && g_world_map_projection_view.origin.vy + 0x40 >= 0x21)) {
+    if ((point->y < -64 && WORLD_MAP_SCROLL_MAX_Y - g_world_map_projection_view.origin.vy >= 33)
+        || (point->y >= 65 && g_world_map_projection_view.origin.vy - WORLD_MAP_SCROLL_MIN_Y >= 33)) {
         return 1;
     }
     return 0;
@@ -1905,10 +1903,10 @@ static void apply_edge_scroll(point32_t* delta) {
 
     position.x = g_world_map_marker_state.marker.render.position.x + delta->x;
     position.y = g_world_map_marker_state.marker.render.position.y + delta->y;
-    if ((delta->x < 0 && position.x < -0x40) || (delta->x > 0 && position.x >= 0x49)) {
+    if ((delta->x < 0 && position.x < -64) || (delta->x > 0 && position.x >= 73)) {
         world_map_apply_horizontal_scroll(&delta->x, &g_world_map_projection_view.origin.vx);
     }
-    if ((delta->y < 0 && position.y < -0x40) || (delta->y > 0 && position.y >= 0x41)) {
+    if ((delta->y < 0 && position.y < -64) || (delta->y > 0 && position.y >= 65)) {
         world_map_apply_vertical_scroll(delta, &g_world_map_projection_view.origin);
     }
     if (saved.vx != g_world_map_projection_view.origin.vx || saved.vy != g_world_map_projection_view.origin.vy) {
@@ -2029,7 +2027,7 @@ void world_map_init_marker_and_camera(void) {
     count = g_display_object_queue_count;
     g_display_object_queue[count++] = &marker->render;
     marker->render.flags = DISPLAY_OBJECT_ANIMATED;
-    g_world_map_marker_state.marker.render.priority = 0xE;
+    g_world_map_marker_state.marker.render.priority = 14;
     g_display_object_queue_count = count;
     g_world_map_marker_state.marker.render.anim_counter = 0;
     g_world_map_marker_state.marker.render.frame_index = 0;

@@ -101,8 +101,12 @@ typedef struct location_menu_level {
 } location_menu_level_t;
 typedef char location_menu_level_size_must_be_92[sizeof(location_menu_level_t) == 92 ? 1 : -1];
 
+/* By battle map id less one: the offset from SCRIPT_VAR_LOCATION_CHOICE_HIDDEN_FIRST of the variable that, once
+ * set, hides the map's choice from the location menu. */
+extern u8 g_location_choice_hidden_offsets[92];
+
 s32 location_build_menu_entries(s32 location_id, s32* out);
-void location_open_menu(s32 menu);
+void location_open_menu(s32 location_id);
 
 /* travel */
 /* Provisional: the level a route travel runs under. travel_update uses the leading window index,

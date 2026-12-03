@@ -55,18 +55,24 @@ typedef struct novel_reading {
     s16 sound_mode;           /* 0x2c; novel_sound_mode_e */
     s16 picture_x;            /* 0x2e */
     s16 picture_y;            /* 0x30 */
-    s16 sound_id;             /* 0x32 */
+    s16 sound_id;             /* 0x32; a sound quad, or an environment sound | NOVEL_SOUND_ID_BACKGROUND */
     s32 counter;              /* 0x34 */
 } novel_reading_t;
 typedef char novel_reading_size_must_be_56[sizeof(novel_reading_t) == 56 ? 1 : -1];
 
+/* Marks a novel_reading_t.sound_id that a restored reading replays as the background sound. */
+enum { NOVEL_SOUND_ID_BACKGROUND = 0x4000 };
+
+/* The sound novels below this number keep a saved reading. */
+enum { NOVEL_SAVED_READING_COUNT = 5 };
+
 extern novel_reading_t g_novel_reading;
-extern novel_reading_t g_novel_saved_readings[5];
+extern novel_reading_t g_novel_saved_readings[NOVEL_SAVED_READING_COUNT];
 extern u32 g_novel_read_section_bits[40];
 extern u32 g_novel_saved_flags[2];
 
-/* The sound novel being read: it selects the script files, and below 5 its saved reading in
- * g_novel_saved_readings. */
+/* The sound novel being read: it selects the script files, and below NOVEL_SAVED_READING_COUNT
+ * its saved reading in g_novel_saved_readings. */
 extern s16 g_novel_selected;
 
 void novel_reset_selected_reading(s32 unused);
@@ -87,11 +93,6 @@ typedef enum novel_state_flag {
 } novel_state_flag_e;
 
 s32 novel_run_script(void);
-
-/* text history */
-/* Unsigned scalar view of text_history[1] used by both history shifters.
- * Direct member access changes their original instruction scheduling. */
-extern u16 g_novel_history_1;
 
 /* sounds, waits and the countdown */
 extern struct suzuki_sound_resource* g_novel_sound_resource;
@@ -156,7 +157,7 @@ typedef struct novel_history_level {
 
 /* The NOVEL_RESTART level pushed by open_reading_choice and stepped by
  * novel_update_reading_choice: a cursor window over the saved-picture render record and two text
- * render records. Only mode shares its meaning with the EVENT_TRANSITION level at the same offset. */
+ * render records. */
 typedef struct novel_restart_level {
     s32 cursor_window;  /* 0x00; moved between the two option rows */
     s32 picture_render; /* 0x04; VRAM render record of the TIM at g_picture_buffer */
@@ -165,7 +166,7 @@ typedef struct novel_restart_level {
     s32 dissolve_step;  /* 0x10; step of the progressive picture upload, 0 once it finishes */
     s32 cursor_row;     /* 0x14; 0 or 1, toggled by up/down; 1 resets the selected saved record */
     u8 _unused_18[8];
-    s32 mode; /* 0x20; argument of the push */
+    s32 treasure_id; /* 0x20; the treasure whose sound novel is read, and whose detail Cross reopens */
 } novel_restart_level_t;
 
 void novel_resume_reader(menu_stack_record_t* level);

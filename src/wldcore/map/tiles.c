@@ -28,18 +28,18 @@ typedef struct world_map_projected_tile {
 } world_map_projected_tile_t;
 typedef char world_map_projected_tile_size_must_be_24[sizeof(world_map_projected_tile_t) == 24 ? 1 : -1];
 
-/* g_world_map_flags as saved by world_map_set_backdrop_mode (world_map_flags_e). */
-static u32 s_world_map_saved_system_flags;
-extern world_map_projected_tile_t g_world_map_projected_tiles[221]; /* WORLD_MAP_CORNER_COUNT */
-
-world_map_projection_view_t g_world_map_projection_view = { 0 };
-
 /* The map is a grid of 12x16 tiles, projected through its 13x17 corners. */
 #define WORLD_MAP_TILE_ROWS    12
 #define WORLD_MAP_TILE_COLUMNS 16
 #define WORLD_MAP_ROW_STRIDE   17
 #define WORLD_MAP_CORNER_COUNT ((WORLD_MAP_TILE_ROWS + 1) * WORLD_MAP_ROW_STRIDE)
-#define WORLD_MAP_TILE_CLUT_Y  0x1e0
+#define WORLD_MAP_TILE_CLUT_Y  480
+
+/* g_world_map_flags as saved by world_map_set_backdrop_mode (world_map_flags_e). */
+static u32 s_world_map_saved_system_flags;
+extern world_map_projected_tile_t g_world_map_projected_tiles[WORLD_MAP_CORNER_COUNT];
+
+world_map_projection_view_t g_world_map_projection_view = { 0 };
 
 /* Freeze the world map behind a full-screen menu, or release it.
  *
@@ -71,7 +71,7 @@ void world_map_set_backdrop_mode(s32 capture) {
     GsSwapDispBuff();
     buffer_index = GsGetActiveBuff();
     g_gfx_active_buffer_index = buffer_index;
-    GsSetWorkBase(g_world_map_primitive_buffers + buffer_index * 0xE000);
+    GsSetWorkBase(g_world_map_primitive_buffers + buffer_index * WORLD_MAP_PACKET_AREA_SIZE);
     GsClearOt(0, 0, &g_world_map_aux_ordering_tables[g_gfx_active_buffer_index]);
     GsClearOt(0, 0, &g_world_map_ordering_tables[g_gfx_active_buffer_index]);
     world_map_switch_to_stack(getScratchAddr(255));
@@ -204,7 +204,7 @@ void world_map_init_tile_atlas(void) {
                 pos[i * 6] = x;
                 pos[i * 6 + 1] = y;
                 if (width != 0 && height != 0) {
-                    g_world_map_projected_tiles[i].flags = GetTPage(1, 0, tpage_x, tpage_y) & 0xff;
+                    g_world_map_projected_tiles[i].flags = GetTPage(1, 0, tpage_x, tpage_y) & WORLD_MAP_TILE_TPAGE_MASK;
                     g_world_map_projected_tiles[i].texture
                         = (u << 24) | ((v & 0xff) << 16) | ((width & 0xff) << 8) | (height & 0xff);
                 } else {
@@ -278,7 +278,7 @@ void world_map_project_tiles(void) {
         g_world_map_projected_tiles[i].screen.y = projected.vy;
         flags = entry->flags;
         if (!(flags & WORLD_MAP_TILE_EMPTY)) {
-            if (projected.vx < -0xa0 || projected.vx > 0x80 || projected.vy < -0x98 || projected.vy > 0x78) {
+            if (projected.vx < -160 || projected.vx > 128 || projected.vy < -152 || projected.vy > 120) {
                 updated = flags | WORLD_MAP_TILE_OFF_SCREEN;
             } else {
                 updated = flags & ~WORLD_MAP_TILE_OFF_SCREEN;
@@ -341,11 +341,11 @@ void world_map_draw_tiles(GsOT* ot) {
             u = (texture & 0xff000000) >> 24;
             v = (texture & 0x00ff0000) >> 16;
             w = (texture & 0x0000ff00) >> 8;
-            if (u + w >= 0x100) {
+            if (u + w >= 256) {
                 w--;
             }
             h = texture & 0x000000ff;
-            if (v + h >= 0x100) {
+            if (v + h >= 256) {
                 h--;
             }
             poly.u0 = poly.u2 = u;

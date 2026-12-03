@@ -50,7 +50,7 @@ void world_map_open_screen_transition(menu_stack_level_e destination_level, s32 
     world_map_clear_screen(1);
     g_world_map_flags
         |= WORLD_MAP_FLAG_HIDE_CONTEXT_VALUE | WORLD_MAP_FLAG_HIDE_CALENDAR_DATE | WORLD_MAP_FLAG_HIDE_LOCATION_LABEL;
-    world_map_start_fade(0, 0x10);
+    world_map_start_fade(0, 16);
     switch (destination_level) {
     case MENU_STACK_LEVEL_BRAVE_STORY:
         display_object_set_queues_enabled(0);
@@ -127,13 +127,13 @@ void world_map_open_screen_transition(menu_stack_level_e destination_level, s32 
     menu_screen_set_brightness(0, 0, 0);
     thread_start(WORLD_MAP_THREAD_SLOT_TRANSITION, zodiac_backdrop_thread);
     thread_set_parameters(WORLD_MAP_THREAD_SLOT_TRANSITION, 0, 0, 0);
-    g_menu_stack_records[g_menu_stack_depth].menu_screen_transition.delay = 0x14;
+    g_menu_stack_records[g_menu_stack_depth].menu_screen_transition.delay = 20;
     g_menu_stack_records[g_menu_stack_depth].menu_screen_transition.phase = 0;
     g_menu_stack_types[g_menu_stack_depth] = MENU_STACK_LEVEL_MENU_SCREEN_TRANSITION;
     g_menu_stack_depth++;
 }
 
-/* Closes every window of the Brave Story menu beneath the current level: the
+/* Grays and hides every window of the Brave Story menu beneath the current level: the
  * main window goes to palette 10 (sequence, frame_index and anim_counter
  * cleared), the side window to palette 6, the frame and content render
  * records to palette 2, and the completion stars to palette 5, each hidden. */
@@ -162,7 +162,7 @@ static void hide_parent_brave_story_menu(void) {
         |= DISPLAY_OBJECT_HIDDEN;
 }
 
-/* Closes the list window of the level beneath the current one: the main
+/* Grays and hides the tutorial category menu beneath the current level: the main
  * window goes to palette 10 (sequence, frame_index and anim_counter cleared),
  * the side window to palette 6 and the frame render record to palette 2, each
  * hidden. */
@@ -222,22 +222,22 @@ void world_map_update_screen_transition(menu_stack_record_t* level) {
         switch (level->menu_screen_transition.destination_level) {
         case MENU_STACK_LEVEL_BRAVE_STORY:
             thread_start(WORLD_MAP_THREAD_SLOT_MESSAGE, message_box_thread);
-            thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0x19, TEXT_ID_BRAVE_STORY_INTRO, 0);
+            thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_BRAVE_STORY_INTRO, 0);
             brave_story_open_menu();
             break;
         case MENU_STACK_LEVEL_BRAVE_STORY_EVENTS:
             thread_start(WORLD_MAP_THREAD_SLOT_MESSAGE, message_box_thread);
-            thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0x19, TEXT_ID_BRAVE_STORY_INTRO, 0);
+            thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_BRAVE_STORY_INTRO, 0);
             brave_story_open_event_detail(g_brave_story_replay_story_event_index);
             break;
         case MENU_STACK_LEVEL_TUTORIAL:
             thread_start(WORLD_MAP_THREAD_SLOT_MESSAGE, message_box_thread);
-            thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0x19, TEXT_ID_TUTORIAL_WELCOME, 0);
+            thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_TUTORIAL_WELCOME, 0);
             open_tutorial_menu(level->menu_screen_transition.param_a, level->menu_screen_transition.param_b);
             break;
         case MENU_STACK_LEVEL_TUTORIAL_FORMATION_LIST:
             thread_start(WORLD_MAP_THREAD_SLOT_MESSAGE, message_box_thread);
-            thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0x19, TEXT_ID_TUTORIAL_WELCOME, 0);
+            thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_TUTORIAL_WELCOME, 0);
             g_display_object_animated_pool[g_menu_stack_records[g_menu_stack_depth - 1].tutorial_menu.cursor_window]
                 .flags &= ~DISPLAY_OBJECT_HIDDEN;
             g_display_object_animated_pool[g_menu_stack_records[g_menu_stack_depth - 1].tutorial_menu.label_window]
@@ -248,7 +248,7 @@ void world_map_update_screen_transition(menu_stack_record_t* level) {
             break;
         case MENU_STACK_LEVEL_TUTORIAL_BATTLE_LIST:
             thread_start(WORLD_MAP_THREAD_SLOT_MESSAGE, message_box_thread);
-            thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0x19, TEXT_ID_TUTORIAL_WELCOME, 0);
+            thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_TUTORIAL_WELCOME, 0);
             g_display_object_animated_pool[g_menu_stack_records[g_menu_stack_depth - 1].tutorial_menu.cursor_window]
                 .flags &= ~DISPLAY_OBJECT_HIDDEN;
             g_display_object_animated_pool[g_menu_stack_records[g_menu_stack_depth - 1].tutorial_menu.label_window]
@@ -259,7 +259,7 @@ void world_map_update_screen_transition(menu_stack_record_t* level) {
             break;
         case MENU_STACK_LEVEL_BRAVE_STORY_TREASURE:
             thread_start(WORLD_MAP_THREAD_SLOT_MESSAGE, message_box_thread);
-            thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0x19, TEXT_ID_BRAVE_STORY_INTRO, 0);
+            thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_BRAVE_STORY_INTRO, 0);
             brave_story_open_treasure_detail(level->menu_screen_transition.param_a);
             break;
         }
@@ -308,14 +308,14 @@ static void open_tutorial_menu(s32 selected_entry, s32 reset) {
     window_index = display_object_append_animated(g_display_object_queue, &g_display_object_queue_count);
     g_menu_stack_records[g_menu_stack_depth].tutorial_menu.cursor_window = window_index;
     g_display_object_animated_pool[window_index].sequence = DISPLAY_OBJECT_ANIM_CURSOR_IDLE;
-    g_display_object_animated_pool[window_index].priority = 0xA;
+    g_display_object_animated_pool[window_index].priority = 10;
     g_display_object_animated_pool[window_index].anim_counter = 0;
     g_display_object_animated_pool[window_index].frame_index = 0;
 
     window_index = display_object_append_animated(g_display_object_queue, &g_display_object_queue_count);
     g_menu_stack_records[g_menu_stack_depth].tutorial_menu.label_window = window_index;
     g_display_object_animated_pool[window_index].sequence = DISPLAY_OBJECT_ANIM_LIST_SIDE_LABEL;
-    g_display_object_animated_pool[window_index].priority = 0xA;
+    g_display_object_animated_pool[window_index].priority = 10;
     g_display_object_animated_pool[window_index].anim_counter = 0;
     g_display_object_animated_pool[window_index].frame_index = 0;
     g_menu_stack_records[g_menu_stack_depth].tutorial_menu.entries[0] = TUTORIAL_MENU_ROW_FORMATION;
@@ -335,22 +335,22 @@ static void open_tutorial_menu(s32 selected_entry, s32 reset) {
         = g_display_object_gs_image_pool[g_menu_stack_records[record_index].tutorial_menu.rows_image].position.x + 6;
     g_display_object_animated_pool[g_menu_stack_records[record_index].tutorial_menu.cursor_window].position.y
         = g_display_object_gs_image_pool[g_menu_stack_records[record_index].tutorial_menu.rows_image].position.y
-        - -(g_menu_stack_records[record_index].tutorial_menu.selected_entry * 0x10) + 0xE;
+        - -(g_menu_stack_records[record_index].tutorial_menu.selected_entry * 16) + 14;
     g_display_object_animated_pool[g_menu_stack_records[record_index].tutorial_menu.label_window].position.x
         = g_display_object_gs_image_pool[g_menu_stack_records[record_index].tutorial_menu.rows_image].position.x + 3;
     g_menu_stack_depth = record_index + 1;
     g_display_object_animated_pool[g_menu_stack_records[record_index].tutorial_menu.label_window].position.y
         = g_display_object_gs_image_pool[g_menu_stack_records[record_index].tutorial_menu.rows_image].position.y - 2;
-    g_menu_stack_records[record_index].tutorial_menu._unread_0c = 0x18;
+    g_menu_stack_records[record_index].tutorial_menu._unread_0c = 24;
     g_menu_stack_types[record_index] = MENU_STACK_LEVEL_TUTORIAL;
 }
 
-/* Build the image of the 0x44-wide tutorial category panel: one 16-pixel row
+/* Build the image of the 68-wide tutorial category panel: one 16-pixel row
  * per row id (TEXT_ID_TUTORIAL_CATEGORY_ROW_FIRST + id), at
- * (-0x78, -0x28) with OT priority 0xa, popping in.
+ * (-120, -40) with OT priority 10, popping in.
  *
- * The base coordinates are written through a point view of base_x/base_y; the
- * target addresses them from &base_x, not from the record start. */
+ * The position is written through a pointer to the record's position; the
+ * target addresses both coordinates from it, not from the record start. */
 static void build_tutorial_menu_panel(tutorial_menu_level_t* panel) {
     RECT bounds;
     point32_t point;
@@ -361,19 +361,19 @@ static void build_tutorial_menu_panel(tutorial_menu_level_t* panel) {
     bounds.x = 0;
     bounds.y = 0;
     bounds.w = 68;
-    bounds.h = panel->entry_count * 0x10 + 0x10;
+    bounds.h = panel->entry_count * 16 + 16;
     window_build_render_record_image(index, bounds, 0, g_window_image_buffer);
-    g_display_object_gs_image_pool[index].priority = 0xA;
+    g_display_object_gs_image_pool[index].priority = 10;
     g_display_object_gs_image_pool[index].flags |= DISPLAY_OBJECT_POP_IN;
     base = &g_display_object_gs_image_pool[index].position;
-    base->x = -0x78;
-    base->y = -0x28;
+    base->x = -120;
+    base->y = -40;
     point.x = 8;
     point.y = 8;
     for (i = 0; i < panel->entry_count; i++) {
         window_render_text_entry(
             index, panel->entries[i] + TEXT_ID_TUTORIAL_CATEGORY_ROW_FIRST, point, g_window_image_buffer);
-        point.y += 0x10;
+        point.y += 16;
     }
     window_load_render_record_image(index, g_window_image_buffer);
 }
@@ -384,7 +384,7 @@ void tutorial_resume_menu(menu_stack_record_t* level) {
     s32 label_window;
     s32 slot;
     /* The original frame reserves eight unused bytes. */
-    s32 pad[2];
+    s32 unused[2];
 
     cursor_window = level->tutorial_menu.cursor_window;
     label_window = level->tutorial_menu.label_window;
@@ -395,7 +395,7 @@ void tutorial_resume_menu(menu_stack_record_t* level) {
     slot = level->tutorial_menu.cursor_window;
     g_display_object_animated_pool[slot].anim_counter = 0;
     g_display_object_animated_pool[slot].frame_index = 0;
-    thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0x19, TEXT_ID_TUTORIAL_WELCOME, 0);
+    thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_TUTORIAL_WELCOME, 0);
 }
 
 /* Gray out the tutorial category menu while a sub-level opens over it. The
@@ -443,7 +443,7 @@ void tutorial_update_menu(menu_stack_record_t* level) {
                         | WORLD_MAP_FLAG_RETURN_TO_TITLE;
                     return;
                 }
-                world_map_start_fade(WORLD_MAP_FADE_REDRAW_MAP, 0x10);
+                world_map_start_fade(WORLD_MAP_FADE_REDRAW_MAP, 16);
                 world_map_open_menu_level();
             }
         }
@@ -455,7 +455,7 @@ void tutorial_update_menu(menu_stack_record_t* level) {
             level->tutorial_menu.mode = MENU_STACK_WINDOW_MODE_FADE_OR_HELP;
             thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0, -1, 0);
             g_world_map_flags |= WORLD_MAP_FLAG_INPUT_BLOCKED;
-            world_map_start_fade(WORLD_MAP_FADE_OUT, 0x10);
+            world_map_start_fade(WORLD_MAP_FADE_OUT, 16);
             if (g_world_map_flags & WORLD_MAP_FLAG_TITLE_TUTORIAL) {
                 music_queue_add(MUSIC_QUEUE_COMMAND_FADE_OUT, 0x10);
                 music_queue_add(MUSIC_QUEUE_COMMAND_UNLOAD, 0);
@@ -474,7 +474,7 @@ void tutorial_update_menu(menu_stack_record_t* level) {
     buttons = g_world_map_input_new_button_presses;
     if (buttons & PSX_PAD_CROSS) {
         sound_play_effect(SOUND_SFX_CANCEL);
-        thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0x19, TEXT_ID_TUTORIAL_PROMPT, 0);
+        thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_TUTORIAL_PROMPT, 0);
         level->tutorial_menu.mode = MENU_STACK_WINDOW_MODE_LEAVE_MESSAGE;
         g_display_object_animated_count -= 2;
         g_display_object_image_count--;
@@ -484,7 +484,8 @@ void tutorial_update_menu(menu_stack_record_t* level) {
 
     if (buttons & PSX_PAD_SELECT) {
         tutorial_suspend_menu(level);
-        menu_stack_open_message(level->tutorial_menu.entries[level->tutorial_menu.selected_entry] + 0x108B, 1);
+        menu_stack_open_message(
+            HELP_TEXT_ID_FORMATION_TUTORIALS + level->tutorial_menu.entries[level->tutorial_menu.selected_entry], 1);
         return;
     }
 
@@ -513,7 +514,7 @@ void tutorial_update_menu(menu_stack_record_t* level) {
             tutorial_open_topic_list();
             return;
         case TUTORIAL_MENU_ROW_LEAVE:
-            thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0x19, TEXT_ID_TUTORIAL_PROMPT, 0);
+            thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_TUTORIAL_PROMPT, 0);
             level->tutorial_menu.mode = MENU_STACK_WINDOW_MODE_LEAVE_MESSAGE;
             g_display_object_animated_count -= 2;
             g_display_object_image_count--;
@@ -525,11 +526,11 @@ void tutorial_update_menu(menu_stack_record_t* level) {
 
     if (input_update_repeat(PSX_PAD_UP) != 0) {
         if (level->tutorial_menu.selected_entry != 0) {
-            g_display_object_animated_pool[level->tutorial_menu.cursor_window].position.y -= 0x10;
+            g_display_object_animated_pool[level->tutorial_menu.cursor_window].position.y -= 16;
             level->tutorial_menu.selected_entry--;
         } else {
             g_display_object_animated_pool[level->tutorial_menu.cursor_window].position.y
-                += (level->tutorial_menu.entry_count - 1) * 0x10;
+                += (level->tutorial_menu.entry_count - 1) * 16;
             level->tutorial_menu.selected_entry = level->tutorial_menu.entry_count - 1;
         }
         sound_play_effect(SOUND_SFX_CURSOR_MOVE);
@@ -537,11 +538,11 @@ void tutorial_update_menu(menu_stack_record_t* level) {
 
     if (input_update_repeat(PSX_PAD_DOWN) != 0) {
         if (level->tutorial_menu.selected_entry < level->tutorial_menu.entry_count - 1) {
-            g_display_object_animated_pool[level->tutorial_menu.cursor_window].position.y += 0x10;
+            g_display_object_animated_pool[level->tutorial_menu.cursor_window].position.y += 16;
             level->tutorial_menu.selected_entry++;
         } else {
             g_display_object_animated_pool[level->tutorial_menu.cursor_window].position.y
-                -= (level->tutorial_menu.entry_count - 1) * 0x10;
+                -= (level->tutorial_menu.entry_count - 1) * 16;
             level->tutorial_menu.selected_entry = 0;
         }
         sound_play_effect(SOUND_SFX_CURSOR_MOVE);
@@ -550,8 +551,8 @@ void tutorial_update_menu(menu_stack_record_t* level) {
 
 /* Opens the list of the seven formation tutorials (TEXT_ID_TUTORIAL_NAME_BASE
  * + row), a row drawn in text color 8 once its bit of
- * g_tutorial_progress_masks.formation shows it was viewed, at (0x54, 0x50),
- * 0x8c wide, and pushes MENU_STACK_LEVEL_TUTORIAL_FORMATION_LIST. */
+ * g_tutorial_progress_masks.formation shows it was viewed, at (84, 80),
+ * 140 wide, and pushes MENU_STACK_LEVEL_TUTORIAL_FORMATION_LIST. */
 static void open_formation_list(void) {
     window_panel_layout_t layout;
     point32_t origin;
@@ -574,7 +575,7 @@ static void open_formation_list(void) {
     } else {
         i = 8;
     }
-    layout.text_width = 0x8C;
+    layout.text_width = 140;
     origin.x = 84;
     layout.visible_rows = i;
     origin.y = 80;
@@ -601,7 +602,7 @@ void tutorial_suspend_formation_list(menu_stack_record_t* unused_level) {
     g_menu_blocked_buttons = -1;
 }
 
-/* Input step of the formation tutorials list (help message 0x108b). Circle
+/* Input step of the formation tutorials list (HELP_TEXT_ID_FORMATION_TUTORIALS). Circle
  * fades the screen out and closes the panel; once it has closed the level
  * moves to result 2, turns the display off and closes the message box. When
  * that has ended, the tutorial is marked viewed in
@@ -652,20 +653,20 @@ void tutorial_update_formation_list_input(menu_stack_record_t* level) {
         g_world_map_flags |= WORLD_MAP_FLAG_INPUT_BLOCKED;
     } else if ((g_world_map_input_new_button_presses & PSX_PAD_SELECT) && level->panel.entry_count != 0) {
         tutorial_suspend_formation_list(level);
-        menu_stack_open_message(0x108B, 1);
+        menu_stack_open_message(HELP_TEXT_ID_FORMATION_TUTORIALS, 1);
     } else if ((g_world_map_input_new_button_presses & PSX_PAD_CIRCLE) && level->panel.entry_count != 0) {
         sound_play_effect(SOUND_SFX_CONFIRM);
         level->panel.result = 1;
         g_world_map_flags |= WORLD_MAP_FLAG_INPUT_BLOCKED;
         thread_set_parameters(WORLD_MAP_THREAD_SLOT_WINDOW_PANEL, 0, 0, 1);
-        world_map_start_fade(WORLD_MAP_FADE_OUT, 0x10);
+        world_map_start_fade(WORLD_MAP_FADE_OUT, 16);
     }
 }
 
 /* Opens the list of the eight battle tutorials (TEXT_ID_TUTORIAL_NAME_BASE +
  * 16 + row), a row drawn in text color 8 once its bit of
- * g_tutorial_progress_masks.battle shows it was viewed, at (0x54, 0x50),
- * 0x8c wide, and pushes MENU_STACK_LEVEL_TUTORIAL_BATTLE_LIST. Sibling of
+ * g_tutorial_progress_masks.battle shows it was viewed, at (84, 80),
+ * 140 wide, and pushes MENU_STACK_LEVEL_TUTORIAL_BATTLE_LIST. Sibling of
  * open_formation_list. */
 static void open_battle_list(void) {
     window_panel_layout_t layout;
@@ -689,7 +690,7 @@ static void open_battle_list(void) {
     } else {
         i = 8;
     }
-    layout.text_width = 0x8C;
+    layout.text_width = 140;
     origin.x = 84;
     layout.visible_rows = i;
     origin.y = 80;
@@ -720,19 +721,19 @@ void tutorial_suspend_battle_list(menu_stack_record_t* unused_level) {
  * an event.
  *
  * Cross and Circle close the panel and record the choice; Circle also fades
- * the screen out, and Select on a non-empty list opens help message 0x108c.
+ * the screen out, and Select on a non-empty list opens HELP_TEXT_ID_BATTLE_TUTORIALS.
  * Once input is blocked and the fade is over, a cancel pops the level and a
  * choice turns the display off, closes the message box and moves to result 2.
  * When the message box has gone, the tutorial is marked viewed in
  * g_tutorial_progress_masks.battle, its event is set as
- * SCRIPT_VAR_CURRENT_EVENT (with progress effects suppressed), the
- * list cursor and weather are saved, and the world loop ends with
- * WORLD_MAP_FLAG_TUTORIAL_EVENT. */
+ * SCRIPT_VAR_CURRENT_EVENT (with SCRIPT_VAR_EVENT_REPLAY set, so it leaves
+ * the story's progress alone), the list cursor and weather are saved, and
+ * the world loop ends with WORLD_MAP_FLAG_TUTORIAL_EVENT. */
 void tutorial_update_battle_list_input(menu_stack_record_t* level) {
     if (level->panel.result == 2) {
         if (thread_is_running(WORLD_MAP_THREAD_SLOT_MESSAGE) == 0) {
             bits_set_value(&g_tutorial_progress_masks.battle, g_window_panel_render_state.selected_index, 1);
-            script_variable_set(SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS, 1);
+            script_variable_set(SCRIPT_VAR_EVENT_REPLAY, 1);
             script_variable_set(
                 SCRIPT_VAR_CURRENT_EVENT, s_tutorial_battle_event_ids[g_window_panel_render_state.selected_index]);
             menu_stack_store_cursor(MENU_STACK_CURSOR_SLOT_BATTLE_TUTORIALS);
@@ -766,12 +767,12 @@ void tutorial_update_battle_list_input(menu_stack_record_t* level) {
         g_world_map_flags |= WORLD_MAP_FLAG_INPUT_BLOCKED;
     } else if ((g_world_map_input_new_button_presses & PSX_PAD_SELECT) && level->panel.entry_count != 0) {
         tutorial_suspend_battle_list(level);
-        menu_stack_open_message(0x108C, 1);
+        menu_stack_open_message(HELP_TEXT_ID_BATTLE_TUTORIALS, 1);
     } else if ((g_world_map_input_new_button_presses & PSX_PAD_CIRCLE) && level->panel.entry_count != 0) {
         sound_play_effect(SOUND_SFX_CONFIRM);
         level->panel.result = 1;
         g_world_map_flags |= WORLD_MAP_FLAG_INPUT_BLOCKED;
         thread_set_parameters(WORLD_MAP_THREAD_SLOT_WINDOW_PANEL, 0, 0, 1);
-        world_map_start_fade(WORLD_MAP_FADE_OUT, 0x10);
+        world_map_start_fade(WORLD_MAP_FADE_OUT, 16);
     }
 }

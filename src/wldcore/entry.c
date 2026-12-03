@@ -55,20 +55,19 @@ world_map_result_e wldcore_entrypoint(void) {
 
     for (;;) {
         if (handle_formation_return() != 0) {
-            return 0;
+            return WORLD_MAP_RESULT_NONE;
         }
         init_subsystems();
-        world_map_start_fade(0, 0x10);
+        world_map_start_fade(0, 16);
         for (;;) {
             if (!(g_world_map_flags & WORLD_MAP_FLAG_RUNNING)) {
                 break;
             }
             file_poll_load(&g_file_cd_state);
             music_queue_update();
-            /* Each display buffer has its own 0xE000-byte GS packet area. */
             buffer_index = GsGetActiveBuff();
             g_gfx_active_buffer_index = buffer_index;
-            GsSetWorkBase(g_world_map_primitive_buffers + buffer_index * 0xE000);
+            GsSetWorkBase(g_world_map_primitive_buffers + buffer_index * WORLD_MAP_PACKET_AREA_SIZE);
             world_map_update_fade();
             world_map_pulse_dots();
             menu_stack_dispatch_update();
@@ -141,7 +140,7 @@ void world_map_capture_backdrop(void) {
     GsSwapDispBuff();
     buffer_index = GsGetActiveBuff();
     g_gfx_active_buffer_index = buffer_index;
-    GsSetWorkBase(g_world_map_primitive_buffers + buffer_index * 0xE000);
+    GsSetWorkBase(g_world_map_primitive_buffers + buffer_index * WORLD_MAP_PACKET_AREA_SIZE);
     GsClearOt(0, 0, &g_world_map_aux_ordering_tables[g_gfx_active_buffer_index]);
     world_map_draw_event_transition_sprite(&g_world_map_aux_ordering_tables[g_gfx_active_buffer_index]);
     /* The map passes run with the stack moved into the 1 KB scratchpad, starting
@@ -358,13 +357,13 @@ static void init_map_state(void) {
 
     for (i = 0; i < 2; i++) {
         g_world_map_fade.flags[i] = 0;
-        g_world_map_fade.priorities[i] = 0xf;
-        g_world_map_fade.boxes[i].attribute = 0x60000000;
+        g_world_map_fade.priorities[i] = 15;
+        g_world_map_fade.boxes[i].attribute = GsALON | GsATWO;
         box = &g_world_map_fade.boxes[i];
-        box->x = -0x80;
-        box->y = -0x78;
-        box->w = 0x100;
-        box->h = 0xf0;
+        box->x = -128;
+        box->y = -120;
+        box->w = 256;
+        box->h = 240;
         box->r = 0;
         box->g = 0;
         box->b = 0;
@@ -471,7 +470,7 @@ static void finish_map_loop(void) {
  * then reset the GPU, clear both ordering tables and VRAM, and swap buffers
  * with the display still off. */
 static void init_map_screen(void) {
-    s32 reserved_stack_words[2];
+    s32 unused[2]; /* unreferenced; measured: keeps the target's stack frame */
     s32 buffer_index;
 
     SetDispMask(0);
@@ -479,7 +478,7 @@ static void init_map_screen(void) {
     file_wait_pending();
     buffer_index = GsGetActiveBuff();
     g_gfx_active_buffer_index = buffer_index;
-    GsSetWorkBase(g_world_map_primitive_buffers + buffer_index * 0xE000);
+    GsSetWorkBase(g_world_map_primitive_buffers + buffer_index * WORLD_MAP_PACKET_AREA_SIZE);
     world_map_capture_backdrop();
     VSync(0);
     ResetGraph(1);
@@ -528,8 +527,8 @@ static void open_entry_level(void) {
     } else if (flags & WORLD_MAP_FLAG_TUTORIAL_EVENT) {
         g_world_map_flags = flags ^ WORLD_MAP_FLAG_TUTORIAL_EVENT;
         script_variable_set(SCRIPT_VAR_WEATHER, g_brave_story_saved_weather_variable);
-        g_music_queue.music.tracks[0] = 0x1B;
-        g_music_queue.music.tracks[1] = 0x1A;
+        g_music_queue.music.tracks[0] = MUSIC_WORLD_MAP;
+        g_music_queue.music.tracks[1] = MUSIC_TUTORIAL;
         g_music_queue.current_slot = 2;
         world_map_open_screen_transition(MENU_STACK_LEVEL_TUTORIAL_BATTLE_LIST, 1, 0);
     } else if (flags & WORLD_MAP_FLAG_TITLE_TUTORIAL) {

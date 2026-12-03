@@ -14,19 +14,19 @@ void* proposition_get_data(proposition_data_record_e record) {
 }
 
 /* Expand one 23-byte proposition row into 16-bit fields, then remap the
- * two fee fields through the 16-bit table of record 1. */
+ * two fee fields through the 16-bit table of record FEES. */
 void proposition_unpack_row(proposition_fields_t* out, s32 index) {
     u8* rows = proposition_get_data(PROPOSITION_DATA_ROWS);
-    u16* field_lookup;
+    u16* fees;
     s32 i;
     u16* fields = &out->category_index;
 
     for (i = 0; i < 23; i++) {
         fields[i] = rows[index * 23 + i];
     }
-    field_lookup = proposition_get_data(PROPOSITION_DATA_FEES);
-    out->fee_a = field_lookup[out->fee_a];
-    out->fee_b = field_lookup[out->fee_b];
+    fees = proposition_get_data(PROPOSITION_DATA_FEES);
+    out->fee_a = fees[out->fee_a];
+    out->fee_b = fees[out->fee_b];
 }
 
 /* Whether proposition `index` is offered at `location`: the row's location

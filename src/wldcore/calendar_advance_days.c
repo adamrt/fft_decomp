@@ -6,7 +6,7 @@
 #include "fft/world/proposition.h"
 #include "psx/types.h"
 
-extern calendar_date_t g_brave_story_birthday_table[64];
+extern calendar_date_t g_brave_story_birthday_table[BRAVE_STORY_CHARACTER_COUNT];
 
 calendar_date_t* g_brave_story_birthdays = g_brave_story_birthday_table;
 
@@ -50,7 +50,7 @@ void calendar_advance_days(s32 days) {
     month = script_variable_get(SCRIPT_VAR_MONTH);
     day = script_variable_get(SCRIPT_VAR_DAY);
     today = calendar_date_to_day_index(month, day);
-    for (i = 0; i < 64; i++) {
+    for (i = 0; i < BRAVE_STORY_CHARACTER_COUNT; i++) {
         g_brave_story_character_ages[i] += years;
         if (i == 0) {
             month = script_variable_get(SCRIPT_VAR_PLAYER_BIRTH_MONTH);

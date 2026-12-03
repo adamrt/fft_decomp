@@ -453,7 +453,7 @@ void world_map_update_texture_stream(file_load_descriptor_t* stream) {
             stream->state = FILE_LOAD_STATE_SET_DOUBLE_SPEED;
             stream->error_count++;
         }
-        if (stream->wait_frames > 0x40000 || (CdStatus() & 1)) {
+        if (stream->wait_frames > 0x40000 || (CdStatus() & CdlStatError)) {
             file_cd_reset();
             CdIntToPos(stream->lba + stream->sector_index, &stream->position);
             stream->state = FILE_LOAD_STATE_SET_DOUBLE_SPEED;
@@ -517,7 +517,7 @@ void world_map_load_picture_set(s32 set) {
 /* Load background set `set` of WLDBK.BIN into the shared scratch buffer,
  * skipping the transfer when it is already resident.
  *
- * Entry i of g_picture_background_sector_offsets is the start sector of set i
+ * Entry i of s_picture_background_sector_offsets is the start sector of set i
  * in the file, so entry i+1 minus entry i is that set's sector count; the
  * other sector-offset tables in this file have the same shape. */
 void world_map_load_background_picture_set(s32 set) {
@@ -532,7 +532,7 @@ void world_map_load_background_picture_set(s32 set) {
 }
 
 /* Loads message block `block` (message_block_e) unless it is the one already loaded.
- * g_message_block_sector_offsets has the same shape as the pair used by
+ * s_message_block_sector_offsets has the same shape as the pair used by
  * novel_load_files: entry i is the start sector of block i relative to the disc
  * LBA below, so entry i+1 minus entry i is that block's length. */
 void message_load_block_if_changed(s32 block) {
@@ -570,14 +570,14 @@ void world_map_seek_event_battle_bin(void) {
 }
 
 /* Fill the rectangle with the 256x238 display area of frame
- * buffer 0 (y 0) or 1 (y 0xF0). */
+ * buffer 0 (y 0) or 1 (y 240). */
 void world_map_get_display_rect(s32 buffer_index, RECT* rect) {
-    rect->w = 0x100;
+    rect->w = 256;
     rect->x = 0;
-    rect->h = 0xEE;
+    rect->h = 238;
     if (buffer_index == 0) {
         rect->y = 0;
     } else {
-        rect->y = 0xF0;
+        rect->y = 240;
     }
 }

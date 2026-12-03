@@ -40,7 +40,7 @@ enum {
     TEXT_ID_REWARD_TREASURE_FIRST = TEXT_ID_PROPOSITION_REWARD_NAME_BASE + 0x2e
 };
 
-static void open_report(s32 argument);
+static void open_report(s32 proposition);
 static void open_result(s32 proposition);
 static void resolve_outcome(s32 proposition_index);
 static s32 select_reporter(s32 index);
@@ -51,7 +51,7 @@ static s32 update_report_message(proposition_report_level_t* state, s32 message)
 void proposition_open_returned_list(void) {
     point32_t origin;
     window_panel_layout_t layout;
-    point32_t unused_point;
+    point32_t unused_point; /* unreferenced; measured: keeps the target's stack frame */
     s32 count;
     s32 i;
     s32 total;
@@ -72,7 +72,7 @@ void proposition_open_returned_list(void) {
         thread_start(WORLD_MAP_THREAD_SLOT_MESSAGE, message_box_thread);
     }
 
-    thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0x19, TEXT_ID_JOBS_RETURNED, 0);
+    thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_JOBS_RETURNED, 0);
     count = 0;
     loaded_count = g_proposition_count;
     i = 0;
@@ -99,7 +99,7 @@ void proposition_open_returned_list(void) {
         } else {
             i = 6;
         }
-        layout.text_width = 0x96;
+        layout.text_width = 150;
         origin.x = 72;
         layout.visible_rows = i;
         origin.y = 80;
@@ -122,7 +122,7 @@ void proposition_open_returned_list(void) {
  * levels underneath and show TEXT_ID_JOBS_RETURNED again. */
 void proposition_resume_returned_list(menu_stack_record_t* unused_level) {
     g_menu_blocked_buttons = PSX_PAD_CIRCLE | PSX_PAD_CROSS | PSX_PAD_SELECT;
-    thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0x19, TEXT_ID_JOBS_RETURNED, 0);
+    thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_JOBS_RETURNED, 0);
 }
 
 /* Withhold every button from the WORLD menu frame while a level opened from the job report list
@@ -158,7 +158,7 @@ void proposition_update_returned_list_input(menu_stack_record_t* level) {
     }
     if (buttons & PSX_PAD_SELECT) {
         proposition_suspend_returned_list(level);
-        menu_stack_open_message(0x1061, 1);
+        menu_stack_open_message(HELP_TEXT_ID_JOB_REPORTS, 1);
         return;
     }
     if (buttons & PSX_PAD_CIRCLE) {
@@ -167,39 +167,29 @@ void proposition_update_returned_list_input(menu_stack_record_t* level) {
         resolve_outcome(level->panel.entries[g_window_panel_render_state.selected_index]);
         menu_stack_store_cursor(MENU_STACK_CURSOR_SLOT_RETURNED);
         g_text_substitution_values[0] = g_menu_stack_entry_values[g_window_panel_render_state.selected_index];
-        thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0x19, TEXT_ID_HEAR_ABOUT_JOB, 0);
+        thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_HEAR_ABOUT_JOB, 0);
         origin.x = 72;
         origin.y = 32;
         window_build_yes_no_panel(origin);
         depth = g_menu_stack_depth;
         g_menu_stack_types[depth] = MENU_STACK_LEVEL_PROPOSITION_REPORT_CONFIRM;
         g_menu_stack_depth = depth + 1;
-        g_menu_stack_records[depth].proposition_report_confirm.argument
+        g_menu_stack_records[depth].proposition_report_confirm.proposition
             = level->panel.entries[g_window_panel_render_state.selected_index];
     }
 }
 
-/* Input step of the "Wanna hear about ...?" OK/NO panel over the job report
+/* Input step of the OK/NO panel (TEXT_ID_HEAR_ABOUT_JOB) over the job report
  * list: Up and Down toggle the row, moving the cursor window; Cross or NO
  * releases the panel and resumes the list; OK also closes the list's panel,
  * pops both levels and pushes the job's report
  * (open_report).
  *
- * The `- -(...)` in the cursor-row expression is load bearing, not a typo.
- * The target's final add is `addu v0,v0,v1` (base_y first, result tied to
- * base_y's register); every plain `+` spelling of the same sum compiles to
- * `addu v1,v1,v0`. Written with a `+`, expand hands combine a plus tree with a
- * constant in it, combine reassociates the 0xE onto the scaled selection and
- * rebuilds the outer add through gen_binary, which canonicalizes the complex
- * operand into position 0 -- so the sum is tied to the delta register and the
- * following `sw` reads it. Negating the addend makes the outer operation a
- * MINUS of a NEG, which combine turns back into a plus *after* that
- * canonicalization, leaving base_y as operand 0; the rest of the block
- * (`sll` at +0x120, address materialization, `lw` at +0x130, `addiu` filling
- * the load shadow at +0x134) is unchanged. `base_y - (0 - (selection * 0x10 +
- * 0xE))` and `base_y - (0 - (0xE + selection * 0x10))` are byte-identical
- * spellings; `base_y - (-0xE - selection * 0x10)` is not (fold collapses it
- * back to a plus tree and the tie returns). */
+ * The cursor row is written `base_y - -(row * 16 + 14)`, as in the other OK/NO
+ * panels: the target's add is `addu v0,v0,v1`, the sum tied to base_y's
+ * register, while every plain `+` spelling lets combine put the scaled row first
+ * and compiles to `addu v1,v1,v0`. `base_y - (0 - (...))` matches too;
+ * `base_y - (-14 - row * 16)` does not, since fold turns it back into a plus. */
 void proposition_update_report_confirm(menu_stack_record_t* level) {
     s32 selection;
 
@@ -221,7 +211,7 @@ void proposition_update_report_confirm(menu_stack_record_t* level) {
         level->proposition_report_confirm.selection = selection;
         g_display_object_animated_pool[level->proposition_report_confirm.cursor_window].position.y
             = g_display_object_gs_image_pool[level->proposition_report_confirm.render_index].position.y
-            - -(selection * 0x10 + 0xE);
+            - -(selection * 16 + 14);
         sound_play_effect(SOUND_SFX_CURSOR_MOVE);
         return;
     }
@@ -237,29 +227,29 @@ void proposition_update_report_confirm(menu_stack_record_t* level) {
             g_display_object_image_count -= 1;
             g_display_object_queue_count -= 3;
             g_menu_stack_depth -= 2;
-            open_report(level->proposition_report_confirm.argument);
+            open_report(level->proposition_report_confirm.proposition);
         }
     }
 }
 
 /* Hides the bar menu's windows and pushes MENU_STACK_LEVEL_PROPOSITION_REPORT
- * for active proposition `argument`, starting the report music, or in state 99
+ * for active proposition `proposition`, starting the report music, or in state 99
  * (no report) for a recalled job; then closes the message box.
  */
-static void open_report(s32 argument) {
+static void open_report(s32 proposition) {
     s32 depth = g_menu_stack_depth;
 
     g_display_object_animated_pool[g_menu_stack_records[depth - 1].bar.cursor_window].flags |= DISPLAY_OBJECT_HIDDEN;
     g_display_object_animated_pool[g_menu_stack_records[depth - 1].bar.label_window].flags |= DISPLAY_OBJECT_HIDDEN;
     g_display_object_gs_image_pool[g_menu_stack_records[depth - 1].bar.rows_image].flags |= DISPLAY_OBJECT_HIDDEN;
     g_menu_stack_records[depth].proposition_report.state = -1;
-    g_menu_stack_records[depth].proposition_report.proposition = argument;
+    g_menu_stack_records[depth].proposition_report.proposition = proposition;
     g_menu_stack_records[depth].proposition_report.phase = 0;
     g_menu_stack_records[depth].proposition_report.load_phase = PROPOSITION_REPORT_LOAD_MESSAGES;
     g_menu_stack_records[depth].proposition_report.render_index = -1;
     g_menu_stack_ot_offset = 9;
     if (g_proposition_report.recalled != 0) {
-        g_menu_stack_records[depth].proposition_report.state = 0x63;
+        g_menu_stack_records[depth].proposition_report.state = 99;
     } else {
         music_queue_start_track(MUSIC_QUEUE_TRACK(2, MUSIC_PROPOSITION_REPORT));
     }
@@ -295,7 +285,7 @@ void proposition_update_report(menu_stack_record_t* level) {
     RECT bounds;
     point32_t clut;
     s32 record;
-    s32 count;
+    s32 preferred;
     s32 participant;
     s32 load_phase;
     s32* kind;
@@ -361,11 +351,11 @@ void proposition_update_report(menu_stack_record_t* level) {
         }
 
         /* The finder returns the party index + 1, or 0 when no participant qualifies. */
-        count = proposition_find_preferred_job_unit();
-        g_proposition_report.preferred_unit = count;
-        if (count != 0) {
-            g_proposition_report.preferred_unit = count - 1;
-            g_text_substitution_values[1] = party_get_roster_unit(count - 1)->job_id + TEXT_ID_JOB_NAME_BASE;
+        preferred = proposition_find_preferred_job_unit();
+        g_proposition_report.preferred_unit = preferred;
+        if (preferred != 0) {
+            g_proposition_report.preferred_unit = preferred - 1;
+            g_text_substitution_values[1] = party_get_roster_unit(preferred - 1)->job_id + TEXT_ID_JOB_NAME_BASE;
             level->proposition_report.state = 4;
             return;
         }
@@ -392,7 +382,7 @@ void proposition_update_report(menu_stack_record_t* level) {
             == 0) {
             return;
         }
-        level->proposition_report.state = 0xB;
+        level->proposition_report.state = 11;
         return;
 
     case 7:
@@ -406,7 +396,7 @@ void proposition_update_report(menu_stack_record_t* level) {
         if (update_report_message(&level->proposition_report, 0x5A) == 0) {
             return;
         }
-        level->proposition_report.state = 0xB;
+        level->proposition_report.state = 11;
         return;
 
     case 9:
@@ -420,7 +410,7 @@ void proposition_update_report(menu_stack_record_t* level) {
         if (update_report_message(&level->proposition_report, 0x66) == 0) {
             return;
         }
-        level->proposition_report.state = 0x10;
+        level->proposition_report.state = 16;
         return;
 
     case 11:
@@ -428,10 +418,10 @@ void proposition_update_report(menu_stack_record_t* level) {
             return;
         }
         if (g_proposition_report.result == PROPOSITION_RESULT_SUCCESS) {
-            level->proposition_report.state = 0xC;
+            level->proposition_report.state = 12;
             return;
         }
-        level->proposition_report.state = 0xF;
+        level->proposition_report.state = 15;
         return;
 
     case 12:
@@ -487,7 +477,7 @@ void proposition_update_report(menu_stack_record_t* level) {
                 {
                     point32_t* base = &g_display_object_gs_image_pool[record].position;
                     base->x = -image.pw - 4;
-                    base->y = -(image.ph >> 1) + 0x1A;
+                    base->y = -(image.ph >> 1) + 26;
                 }
 
                 record = display_object_append_image(g_display_object_queue, &g_display_object_queue_count);
@@ -499,8 +489,8 @@ void proposition_update_report(menu_stack_record_t* level) {
                 g_display_object_gs_image_pool[record].priority = 9;
                 {
                     point32_t* base = &g_display_object_gs_image_pool[record].position;
-                    base->x = -0x46;
-                    base->y = -0x2A;
+                    base->x = -70;
+                    base->y = -42;
                 }
                 sound_play_effect(SOUND_SFX_COMPLETE);
             }
@@ -535,8 +525,8 @@ void proposition_update_report(menu_stack_record_t* level) {
                 g_display_object_gs_image_pool[record].priority = 9;
                 {
                     point32_t* base = &g_display_object_gs_image_pool[record].position;
-                    base->x = -0x41;
-                    base->y = -0x2C;
+                    base->x = -65;
+                    base->y = -44;
                 }
                 sound_play_effect(SOUND_SFX_COMPLETE);
             }
@@ -544,7 +534,7 @@ void proposition_update_report(menu_stack_record_t* level) {
         if (update_report_message(&level->proposition_report, 0x7E) == 0) {
             return;
         }
-        level->proposition_report.state = 0x10;
+        level->proposition_report.state = 16;
         return;
 
     case 15:
@@ -644,15 +634,15 @@ static void open_result(s32 proposition) {
     panel_text = &g_proposition_selected_row.name_text;
     g_menu_stack_records[g_menu_stack_depth].proposition_result.render_index = index;
     text_measure_pixels(
-        &text_width, &text_rows, text_find_entry(*panel_text + (TEXT_ID_PROPOSITION_JOB_CONTENTS_BASE - 1)));
+        &text_width, &text_rows, text_find_entry(TEXT_ID_PROPOSITION_JOB_CONTENTS_BASE + *panel_text - 1));
     bounds.x = 0;
     bounds.y = 96;
     bounds.w = 244;
     rows = text_rows + 2;
-    bounds.h = (count + rows) * 0x10 + 0x10;
+    bounds.h = (count + rows) * 16 + 16;
     window_build_render_record_image(index, bounds, 0, g_window_image_buffer);
     point.x = 8;
-    point.y = text_rows * 0x10 + 8;
+    point.y = text_rows * 16 + 8;
     window_render_text_entry(index, TEXT_ID_JOB_RESULT_LABELS, point, g_window_image_buffer);
     point.x = 8;
     point.y = 8;
@@ -660,12 +650,12 @@ static void open_result(s32 proposition) {
     point.x = 68;
     point.y = 8;
     window_render_text_entry(
-        index, *panel_text + (TEXT_ID_PROPOSITION_JOB_CONTENTS_BASE - 1), point, g_window_image_buffer);
+        index, TEXT_ID_PROPOSITION_JOB_CONTENTS_BASE + *panel_text - 1, point, g_window_image_buffer);
     for (i = 0; i < count; i++) {
         s32 row = i + 2;
-        s32 x = 0x38;
+        s32 x = 56;
 
-        point.y = (text_rows + row) * 0x10 + 8;
+        point.y = (text_rows + row) * 16 + 8;
         point.x = x;
         window_render_text_entry(index,
             g_proposition_active[proposition].participant_indices[i] | TEXT_ID_UNIT_NAME_BASE, point,
@@ -676,7 +666,7 @@ static void open_result(s32 proposition) {
         s32 row = i + 2;
 
         point.x = 160;
-        point.y = (text_rows + row) * 0x10 + 8;
+        point.y = (text_rows + row) * 16 + 8;
         g_text_substitution_values[0] = g_proposition_report.participant_jp[i];
         window_render_text_entry(index, TEXT_ID_FOUR_DIGIT_VALUE, point, g_window_image_buffer);
     }
@@ -685,8 +675,8 @@ static void open_result(s32 proposition) {
     g_display_object_gs_image_pool[index].priority = 9;
     g_display_object_gs_image_pool[index].flags |= DISPLAY_OBJECT_POP_IN;
     base = &g_display_object_gs_image_pool[index].position;
-    base->x = -0x7A;
-    base->y = -0x2A;
+    base->x = -122;
+    base->y = -42;
     if (!thread_is_running(WORLD_MAP_THREAD_SLOT_MESSAGE)) {
         thread_start(WORLD_MAP_THREAD_SLOT_MESSAGE, message_box_thread);
     }
@@ -703,14 +693,14 @@ static void open_result(s32 proposition) {
         thread_start(WORLD_MAP_THREAD_SLOT_MESSAGE, message_box_thread);
     }
 
-    thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0x19,
+    thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX,
         proposition_adjust_message(message, *party) + TEXT_ID_WORLD_MESSAGE_BASE, 0);
     g_menu_stack_records[g_menu_stack_depth].proposition_result.proposition = proposition;
     g_menu_stack_records[g_menu_stack_depth].proposition_result.delay = 0;
     switch (g_proposition_report.result) {
     case PROPOSITION_RESULT_SUCCESS:
         suzuki_sound_play_2_sfx(SOUND_SFX_PROPOSITION_SUCCESS_A, SOUND_SFX_PROPOSITION_SUCCESS_B);
-        g_menu_stack_records[g_menu_stack_depth].proposition_result.delay = 0x78;
+        g_menu_stack_records[g_menu_stack_depth].proposition_result.delay = 120;
         break;
     case PROPOSITION_RESULT_FAILURE:
         suzuki_sound_play_2_sfx(SOUND_SFX_PROPOSITION_PARTIAL_A, SOUND_SFX_PROPOSITION_PARTIAL_B);
@@ -728,7 +718,7 @@ static void open_result(s32 proposition) {
 
 /* Per-frame step of the proposition-result menu level.
  *
- * Phase 0 waits for confirm/cancel and then commits the result: it clears the
+ * The INPUT phase waits for confirm/cancel and then commits the result: it clears the
  * proposition variable's PROPOSITION_VARIABLE_IN_PROGRESS (and sets
  * PROPOSITION_VARIABLE_COMPLETED on success), adds the reward total
  * g_proposition_gil_amount to gil (saturating at 99,999,999), records
@@ -763,7 +753,7 @@ void proposition_update_result(menu_stack_record_t* level) {
                 return;
             }
             if (g_proposition_report.recalled == 0) {
-                music_queue_add(MUSIC_QUEUE_COMMAND_FADE_IN, 0x10);
+                music_queue_add(MUSIC_QUEUE_COMMAND_FADE_IN, 16);
             }
             proposition_open_returned_list();
         }
@@ -860,7 +850,7 @@ void proposition_update_result(menu_stack_record_t* level) {
 
     g_proposition_count--;
     if (proposition_get_milestone_rank() == 0 && g_proposition_report.recalled == 0) {
-        music_queue_add(MUSIC_QUEUE_COMMAND_FADE_OUT, 0x10);
+        music_queue_add(MUSIC_QUEUE_COMMAND_FADE_OUT, 16);
     }
 
     thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0, -1, 0);
@@ -941,22 +931,22 @@ s32 proposition_adjust_message(s32 base, s32 party_index) {
     party_unit_t* party = party_get_roster_unit(party_index);
     const u8* adjustments;
 
-    if (party->brave < 0x65) {
+    if (party->brave < 101) {
         brave_band = 2;
     }
-    if (party->brave < 0x42) {
+    if (party->brave < 66) {
         brave_band = 1;
     }
-    if (party->brave < 0x24) {
+    if (party->brave < 36) {
         brave_band = 0;
     }
-    if (party->faith < 0x65) {
+    if (party->faith < 101) {
         faith_band = 2;
     }
-    if (party->faith < 0x42) {
+    if (party->faith < 66) {
         faith_band = 1;
     }
-    if (party->faith < 0x24) {
+    if (party->faith < 36) {
         faith_band = 0;
     }
     is_not_male = party->gender_flags & UNIT_FLAG_MALE;
@@ -981,7 +971,7 @@ static s32 update_report_message(proposition_report_level_t* state, s32 message)
         party_index = &g_proposition_report.reporter_party_index;
         g_text_substitution_values[0] = *party_index + TEXT_ID_UNIT_NAME_BASE;
         script_variable_set(SCRIPT_VAR_DIALOG_PORTRAIT, portrait_get_party_unit_code(*party_index));
-        thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0x19,
+        thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX,
             proposition_adjust_message(message, *party_index) + TEXT_ID_WORLD_MESSAGE_BASE, 0);
     } else if (g_world_map_input_new_button_presses & PSX_PAD_CIRCLE) {
         if (menu_screen_is_dialog_waiting()) {

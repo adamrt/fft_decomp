@@ -37,6 +37,8 @@ units:
   - {name: brave_story_facts, source: src/wldcore/brave_story/facts.c}
   - {name: stack_switch, source: src/wldcore/stack_switch.s}
   - {name: calendar_advance_days, source: src/wldcore/calendar_advance_days.c, data: [{addr: 0x80096a48, size: 4, hash: b687ec89faf1bf8a}]}
+  - {name: bar_help, source: src/wldcore/bar_help.c, data: [{addr: 0x8009eb2c, size: 8, hash: c5f7da3e2d6758d5}]}
+  - {name: location_choices, source: src/wldcore/map/location_choices.c, data: [{addr: 0x8009edd4, size: 92, hash: 61b6fbc9edcf798a}]}
 
 functions:
   - {addr: 0x800672f8, size: 396, name: wldcore_entrypoint, hash: be43a4c70a891d0f, unit: startup}
@@ -569,11 +571,11 @@ data:
   - {addr: 0x8009eb2c, name: g_bar_row_help_text_ids}
   - {addr: 0x8009eb34, name: s_proposition_treasure_milestones}
   - {addr: 0x8009eb3c, name: s_proposition_unexplored_land_milestones}
-  - {addr: 0x8009eb44, name: g_novel_quit_help_text_ids}
+  - {addr: 0x8009eb44, name: s_novel_quit_help_text_ids}
   - {addr: 0x8009eb48, name: g_unexplored_land_picture_sets}
   - {addr: 0x8009eb58, name: g_treasure_picture_sets}
-  - {addr: 0x8009eb88, name: g_treasure_sound_novel_ids}
-  - {addr: 0x8009ebb8, name: g_brave_story_help_text_ids}
+  - {addr: 0x8009eb88, name: s_treasure_sound_novel_ids}
+  - {addr: 0x8009ebb8, name: s_brave_story_help_text_ids}
   - {addr: 0x8009ebc0, name: g_unit_panel_banner_params}
   - {addr: 0x8009ebd4, name: g_unit_panel_panel_params}
   - {addr: 0x8009ebe8, name: g_unit_panel_numbers_params}
@@ -650,7 +652,6 @@ data:
   - {addr: 0x800d09b4, name: g_hud_value_tertiary}
   - {addr: 0x800d09b8, name: g_proposition_candidate_levels}
   - {addr: 0x800d0ab8, name: g_world_map_fade}
-  - {addr: 0x800d0adc, name: g_world_map_fade_color}
   - {addr: 0x800d0af0, name: g_picture_loaded_set}
   - {addr: 0x800d0af4, name: g_message_block_loaded}
   - {addr: 0x800d0af8, name: g_world_map_pan}
@@ -680,11 +681,7 @@ data:
   - {addr: 0x800d467c, name: s_unit_panel_unit}
   - {addr: 0x800d483c, name: s_random_battle_map_id}
   - {addr: 0x800d4840, name: g_novel_reading}
-  - {addr: 0x800d4848, name: g_novel_state}
-  - {addr: 0x800d4852, name: g_novel_counter_delta}
   - {addr: 0x800d4860, name: g_novel_history_0}
-  - {addr: 0x800d4862, name: g_novel_history_1}
-  - {addr: 0x800d4864, name: g_novel_history_2}
   - {addr: 0x800d4878, name: g_world_map_window_index}
   - {addr: 0x800d487c, name: g_world_map_ot_tags}
   - {addr: 0x800d48fc, name: g_novel_wait_frames}

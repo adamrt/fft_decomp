@@ -7,6 +7,7 @@
 
 #include "fft/gfx/display_object.h"
 #include "fft/gfx/gfx.h"
+#include "fft/menu/help.h"
 #include "fft/world/menu_stack.h"
 #include "psx/libgpu.h"
 #include "psx/libgs.h"
@@ -130,6 +131,9 @@ void world_map_read_pad(void);
 
 /* display frame */
 enum { WORLD_MAP_BACKDROP_WORDS = 256 * 240 / 2 };
+
+/* Each display buffer has its own GS packet area of this many bytes. */
+enum { WORLD_MAP_PACKET_AREA_SIZE = 0xe000 };
 
 extern PACKET g_world_map_primitive_buffers[];
 
@@ -445,6 +449,30 @@ typedef enum world_map_text_id {
     TEXT_ID_TREASURE_FOUND_FIRST = 0xb8f9, /* the eleven messages for a treasure found, to "Treasure Hunter Master" */
     TEXT_ID_LAND_FOUND_FIRST = 0xb904      /* the same for an unexplored land, to "Master Adventurer" */
 } world_map_text_id_e;
+
+/* help messages */
+/* The help messages the world map's menus open on Select, entries of HELP_TEXT_SECTION_MENU_COMMANDS in the help text
+ * (EVENT/WLDHELP.LZW) that menu_stack_open_message binds. */
+typedef enum world_map_help_text_id {
+    HELP_TEXT_ID_TREASURES = HELP_TEXT_ID_MENU_COMMAND_BASE + 31,            /* the Brave Story's treasure list */
+    HELP_TEXT_ID_NOVEL_READER = HELP_TEXT_ID_MENU_COMMAND_BASE + 54,         /* the sound novel's buttons */
+    HELP_TEXT_ID_BAR = HELP_TEXT_ID_MENU_COMMAND_BASE + 75,                  /* the other town services follow */
+    HELP_TEXT_ID_EVENTS = HELP_TEXT_ID_MENU_COMMAND_BASE + 85,               /* the Brave Story's Record list */
+    HELP_TEXT_ID_PERSONS = HELP_TEXT_ID_MENU_COMMAND_BASE + 86,              /* the Brave Story's Persons list */
+    HELP_TEXT_ID_UNEXPLORED_LANDS = HELP_TEXT_ID_MENU_COMMAND_BASE + 88,     /* the Unexplored Land list */
+    HELP_TEXT_ID_ADVANCING_JOBS = HELP_TEXT_ID_MENU_COMMAND_BASE + 90,       /* the first of the job categories */
+    HELP_TEXT_ID_WORK_HISTORY = HELP_TEXT_ID_MENU_COMMAND_BASE + 91,         /* the Brave Story's completed jobs */
+    HELP_TEXT_ID_RUMORS = HELP_TEXT_ID_MENU_COMMAND_BASE + 94,               /* the bar's rumor list */
+    HELP_TEXT_ID_PROPOSITIONS = HELP_TEXT_ID_MENU_COMMAND_BASE + 95,         /* the bar's offered jobs */
+    HELP_TEXT_ID_JOB_REPORTS = HELP_TEXT_ID_MENU_COMMAND_BASE + 97,          /* the bar's returned jobs */
+    HELP_TEXT_ID_RECALL_JOB = HELP_TEXT_ID_MENU_COMMAND_BASE + 98,           /* the bar's jobs in progress */
+    HELP_TEXT_ID_FORMATION_TUTORIALS = HELP_TEXT_ID_MENU_COMMAND_BASE + 139, /* the first tutorial category */
+    HELP_TEXT_ID_BATTLE_TUTORIALS = HELP_TEXT_ID_MENU_COMMAND_BASE + 140,
+    HELP_TEXT_ID_TUTORIAL_TIPS = HELP_TEXT_ID_MENU_COMMAND_BASE + 141,
+    HELP_TEXT_ID_FACTS = HELP_TEXT_ID_MENU_COMMAND_BASE + 143,                    /* the Lion War facts */
+    HELP_TEXT_ID_DEEP_DUNGEON_FLOOR_FIRST = HELP_TEXT_ID_MENU_COMMAND_BASE + 144, /* plus the floor, a riddle each */
+    HELP_TEXT_ID_SEND_UNITS = HELP_TEXT_ID_MENU_COMMAND_BASE + 154                /* choosing the units a job sends */
+} world_map_help_text_id_e;
 
 /* menu levels */
 /* Provisional: the WORLD_MENU level that closes the world map, pushed by world_map_open_menu_level.

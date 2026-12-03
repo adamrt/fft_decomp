@@ -89,8 +89,11 @@ void brave_story_update_event_list_input(menu_stack_record_t* level);
 void brave_story_resume_event_list(menu_stack_record_t* level);
 
 /* persons */
+/* Characters with a birthday and an age, the player character first. */
+enum { BRAVE_STORY_CHARACTER_COUNT = 64 };
+
 extern struct calendar_date* g_brave_story_birthdays;
-extern u8 g_brave_story_character_ages[0x40];
+extern u8 g_brave_story_character_ages[BRAVE_STORY_CHARACTER_COUNT];
 
 void brave_story_suspend_person_list(menu_stack_record_t* unused_level);
 void brave_story_update_person_list_input(menu_stack_record_t* level);

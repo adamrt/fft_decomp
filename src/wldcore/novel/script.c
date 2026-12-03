@@ -79,7 +79,8 @@ typedef enum novel_opcode {
     NOVEL_OPCODE_SET_MENU_BRIGHTNESS = 0x32,
     NOVEL_OPCODE_ADD_COUNTER_DELTA_IF_CHOICE = 0x33,
     NOVEL_OPCODE_WAIT_FOR_FADE = 0x34,
-    NOVEL_OPCODE_PUSH_OPERAND_HISTORY = 0x35
+    NOVEL_OPCODE_PUSH_OPERAND_HISTORY = 0x35,
+    NOVEL_OPCODE_COUNT = 0x36
 } novel_opcode_e;
 
 static void novel_opcode_end_script(void);
@@ -137,23 +138,6 @@ static void novel_opcode_add_counter_delta_if_choice(void);
 static void novel_opcode_wait_for_fade(void);
 static void novel_opcode_push_operand_history(void);
 
-/* Existing biased view retained only for opcodes 2c, 2f and 30. It aliases
- * g_novel_reading at instruction (+0x08); direct full-record accesses
- * change register allocation, while a scalar alias shortens each body.
- * The layout is a matching constraint, not evidence of a second state object. */
-typedef struct novel_state {
-    u32 instruction; /* 0x00 */
-    u16 state_flags; /* 0x04; novel_state_flag_e */
-    u8 _unused_06[0x0e];
-    s16 render_index; /* 0x14 */
-    s16 picture;      /* 0x16 */
-    u8 _unused_18[0x0e];
-    s16 x; /* 0x26 */
-    s16 y; /* 0x28 */
-} novel_state_t;
-typedef char novel_state_size_must_be_44[sizeof(novel_state_t) == 44 ? 1 : -1];
-extern novel_state_t g_novel_state;
-
 /* The section's local branch flags, a bit array for bits_test and bits_set_value. */
 extern u32 g_novel_local_flags[1];
 extern s32 g_novel_wait_counter;
@@ -162,7 +146,7 @@ extern s32 g_novel_countdown_section;
 static s32 s_novel_countdown_elapsed;
 
 /* Opcode-indexed dispatch, defined after its handlers below. */
-static void (*s_novel_opcode_handlers[54])(void);
+static void (*s_novel_opcode_handlers[NOVEL_OPCODE_COUNT])(void);
 
 /* Sound IDs 1 through 56 select four-byte rows in the WLDCORE sound bank. */
 static u8 s_novel_sound_quads[56][4] = { 1, 2, 0, 0, 3, 4, 0, 0, 5, 6, 0, 0, 7, 0, 0, 0, 8, 0, 0, 0, 9, 0, 0, 0, 0xa, 0,
@@ -190,16 +174,15 @@ static void play_sound_quad(s32 sound_id);
  * value display and brightness, load its files and resume at the saved section, or
  * flag a branch when there is none. */
 void novel_restore_reading(s32 render_record) {
-    u32* word;
     s32 i;
     s32 picture_id;
-    s32 transition;
+    s32 background_set;
     s16 sound;
     s32 tint;
     s32 section;
     u16* state_flags;
 
-    if (g_novel_selected < 5) {
+    if (g_novel_selected < NOVEL_SAVED_READING_COUNT) {
         g_novel_reading = g_novel_saved_readings[g_novel_selected];
     } else {
         reset_reading(&g_novel_reading);
@@ -215,7 +198,7 @@ void novel_restore_reading(s32 render_record) {
     script_variable_set(SCRIPT_VAR_PENDING_SOUND_EFFECT, 0);
     script_variable_set(SCRIPT_VAR_PENDING_WEATHER_SOUND, 0);
     script_variable_set(SCRIPT_VAR_PENDING_MUSIC_TRACK, 0);
-    g_display_object_gs_image_pool[g_novel_reading.picture_render_index].priority = 0xC;
+    g_display_object_gs_image_pool[g_novel_reading.picture_render_index].priority = 12;
     g_display_object_gs_image_pool[g_novel_reading.picture_render_index].flags |= DISPLAY_OBJECT_HIDDEN;
     g_display_object_gs_image_pool[g_novel_reading.picture_render_index].flags &= ~DISPLAY_OBJECT_POP_IN;
 
@@ -227,9 +210,9 @@ void novel_restore_reading(s32 render_record) {
         novel_opcode_load_picture();
     }
 
-    transition = g_novel_reading.background_set;
-    if (transition != -1) {
-        g_novel_reading.instruction = transition << 8;
+    background_set = g_novel_reading.background_set;
+    if (background_set != -1) {
+        g_novel_reading.instruction = background_set << 8;
         g_novel_reading.background_set = -1;
         g_picture_background_loaded_set = -1;
         novel_opcode_load_background_set();
@@ -243,12 +226,12 @@ void novel_restore_reading(s32 render_record) {
         g_novel_reading.music_selection = 0;
     }
 
-    /* Bit 0x4000 marks an environment sound (novel_opcode_play_background_sound);
+    /* NOVEL_SOUND_ID_BACKGROUND marks an environment sound (novel_opcode_play_background_sound);
      * otherwise the id names a sound quad. */
     sound = g_novel_reading.sound_id;
     if (sound != 0) {
-        if (sound & 0x4000) {
-            play_background_sound((sound ^ 0x4000));
+        if (sound & NOVEL_SOUND_ID_BACKGROUND) {
+            play_background_sound(sound ^ NOVEL_SOUND_ID_BACKGROUND);
         } else {
             play_sound_quad(sound);
         }
@@ -275,7 +258,7 @@ void novel_restore_reading(s32 render_record) {
     g_world_map_fade.boxes[1].r = tint;
     g_world_map_fade.boxes[1].g = tint;
     g_world_map_fade.boxes[1].b = tint;
-    g_world_map_fade.priorities[1] = 0xB;
+    g_world_map_fade.priorities[1] = 11;
     music_queue_wait_until_empty();
     novel_load_files(g_novel_selected);
     file_wait_pending();
@@ -325,13 +308,13 @@ static void reset_reading(novel_reading_t* record) {
  *
  *   BRANCH marks the reached section's saved-data bit (novel * 256 +
  *   section), moves on to the next section, points the instructions at that
- *   section's offset in the save-slot buffer and, for the five saved novels,
+ *   section's offset in the loaded script and, for the saved novels,
  *   copies the whole record into g_novel_saved_readings[g_novel_selected];
  *
  *   FETCH loads the next 32-bit instruction and advances the word index,
  *   setting FETCHED for the handler's first call;
  *
- *   the opcode byte then selects a handler from g_novel_opcode_handlers.
+ *   the opcode byte then selects a handler from s_novel_opcode_handlers.
  *
  * The turn loop ends once a handler sets YIELD or END. Returns 0 when the
  * script has ended, which is how novel_update_reader tests
@@ -343,7 +326,7 @@ s32 novel_run_script(void) {
     s32 weather_sound_id;
     u32 section_byte_offset;
     u16 flags;
-    s32 aborted;
+    s32 ended;
 
     do {
         sound_id = script_variable_get(SCRIPT_VAR_PENDING_SOUND_EFFECT);
@@ -359,7 +342,7 @@ s32 novel_run_script(void) {
             g_novel_reading.word_index = 0;
             g_novel_reading.state_flags |= NOVEL_STATE_FETCH;
             g_novel_reading.script_words = &((u32*)&g_novel_script)[section_byte_offset / sizeof(u32)];
-            if (g_novel_selected < 5) {
+            if (g_novel_selected < NOVEL_SAVED_READING_COUNT) {
                 memcpy(&g_novel_saved_readings[g_novel_selected], &g_novel_reading, sizeof(novel_reading_t));
             }
         }
@@ -376,9 +359,9 @@ s32 novel_run_script(void) {
         g_novel_reading.state_flags = flags & ~NOVEL_STATE_FETCHED;
     } while (!(flags & (NOVEL_STATE_YIELD | NOVEL_STATE_END)));
 
-    aborted = g_novel_reading.state_flags & NOVEL_STATE_END;
+    ended = g_novel_reading.state_flags & NOVEL_STATE_END;
     g_novel_reading.state_flags &= ~NOVEL_STATE_YIELD;
-    return aborted == 0;
+    return ended == 0;
 }
 
 /* Find an opcode in a sound-novel script section; return its whole instruction or zero. */
@@ -569,7 +552,9 @@ static void novel_opcode_start_text_thread_and_push_history(void) {
     s32 operand = (u8)(g_novel_reading.instruction >> 8);
 
     thread_start(WORLD_MAP_THREAD_SLOT_MESSAGE, message_dialog_thread);
-    thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 9, operand | TEXT_ID_WORLD_MESSAGE_BASE, 0);
+    thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE,
+        DIALOG_BOX_TYPE_CENTERED | DIALOG_OPTIONS_NO_TAIL | DIALOG_POSITION_TOP, operand | TEXT_ID_WORLD_MESSAGE_BASE,
+        0);
     history_1 = g_novel_reading.text_history[1];
     history_2 = g_novel_reading.text_history[2];
     history_3 = g_novel_reading.text_history[3];
@@ -668,7 +653,7 @@ static void novel_opcode_wait_frames(void) {
 /* NOVEL_OPCODE_LOAD_PICTURE (0x0a)
  * Loads picture byte 1 through
  * world_map_load_picture_set, places its render record at
- * (byte 3 - 0x80, byte 2 - 0x78), uploads the TIM's pixels and CLUT, and
+ * (byte 3 - 128, byte 2 - 120), uploads the TIM's pixels and CLUT, and
  * binds the render record to the VRAM image. */
 static void novel_opcode_load_picture(void) {
     GsIMAGE image;
@@ -689,8 +674,8 @@ static void novel_opcode_load_picture(void) {
     g_novel_reading.picture_y = y;
     world_map_load_picture_set(picture);
     file_wait_pending();
-    g_display_object_gs_image_pool[g_novel_reading.picture_render_index].position.x = x - 0x80;
-    g_display_object_gs_image_pool[g_novel_reading.picture_render_index].position.y = y - 0x78;
+    g_display_object_gs_image_pool[g_novel_reading.picture_render_index].position.x = x - 128;
+    g_display_object_gs_image_pool[g_novel_reading.picture_render_index].position.y = y - 120;
     GsGetTimInfo(g_picture_buffer + 1, &image);
     bounds.x = image.px;
     bounds.y = image.py;
@@ -740,7 +725,9 @@ static void novel_opcode_start_text_thread(void) {
     s32 operand = (u8)(g_novel_reading.instruction >> 8);
 
     thread_start(WORLD_MAP_THREAD_SLOT_MESSAGE, message_dialog_thread);
-    thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 9, operand | TEXT_ID_WORLD_MESSAGE_BASE, 0);
+    thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE,
+        DIALOG_BOX_TYPE_CENTERED | DIALOG_OPTIONS_NO_TAIL | DIALOG_POSITION_TOP, operand | TEXT_ID_WORLD_MESSAGE_BASE,
+        0);
     g_novel_reading.text_id = operand;
     g_novel_reading.state_flags |= NOVEL_STATE_FETCH;
 }
@@ -906,7 +893,7 @@ static void novel_opcode_subtract_counter_delta(void) {
 
 /* NOVEL_OPCODE_SHOW_VALUE_DISPLAY (0x1c)
  * Show the context value display in the mode of operand
- * 0 at (-0x20, 0x54). Any mode but the play time shows the record's counter. */
+ * 0 at (-32, 84). Any mode but the play time shows the record's counter. */
 static void novel_opcode_show_value_display(void) {
     s32 mode;
 
@@ -919,7 +906,7 @@ static void novel_opcode_show_value_display(void) {
     }
     g_hud_value_position.x = -32;
     g_hud_value_position.y = 84;
-    g_hud_ot_priority = 0xa;
+    g_hud_ot_priority = 10;
     g_novel_reading.state_flags |= NOVEL_STATE_FETCH | NOVEL_STATE_VALUE_DISPLAY;
 }
 
@@ -1154,9 +1141,9 @@ static void novel_opcode_fade_screen_in(void) {
  * menus blacked out), or otherwise takes it down again (box black and hidden,
  * menus back to neutral 0x80 brightness). Yields for the frame.
  *
- * The menu_screen_set_brightness call and the 0xc store are written once per
- * arm; jump.c cross-jumps the common tail from the g_novel_reading.state_flags store
- * onward, leaving only the three argument constants in the arms.
+ * Each arm ends in its own menu_screen_set_brightness call, followed by the shared
+ * FETCH | YIELD store; jump.c cross-jumps the common tail, leaving only the three
+ * argument constants in the arms.
  */
 static void novel_opcode_set_white_screen_overlay(void) {
     u16* flags;
@@ -1212,11 +1199,10 @@ static void novel_opcode_wait_for_circle_press(void) {
  * Stop all sound effects and play sound quad byte 1. A
  * nonzero byte 2 also records the sound so a restored reading replays it. */
 static void novel_opcode_play_sound_effect_quad(void) {
-    char unused[8];
     s32 sound_id;
 
     sound_id = (u8)(g_novel_reading.instruction >> 8);
-    if (g_novel_state.instruction & 0xFF0000) {
+    if (g_novel_reading.instruction & 0xFF0000) {
         g_novel_reading.sound_id = sound_id;
     }
     play_sound_quad(sound_id);
@@ -1248,14 +1234,13 @@ static void novel_opcode_start_countdown_timer(void) {
 /* NOVEL_OPCODE_PLAY_BACKGROUND_SOUND (0x2f)
  * Stop all sound effects and play environment sound
  * operand 0 as the background sound. A nonzero operand 1 also records the
- * sound, flagged 0x4000, so a restored reading replays it. */
+ * sound, flagged NOVEL_SOUND_ID_BACKGROUND, so a restored reading replays it. */
 static void novel_opcode_play_background_sound(void) {
-    char unused[8];
     s32 sound_id;
 
     sound_id = (u8)(g_novel_reading.instruction >> 8);
-    if (g_novel_state.instruction & 0xFF0000) {
-        g_novel_reading.sound_id = sound_id | 0x4000;
+    if (g_novel_reading.instruction & 0xFF0000) {
+        g_novel_reading.sound_id = sound_id | NOVEL_SOUND_ID_BACKGROUND;
     }
     play_background_sound(sound_id);
     g_novel_reading.state_flags |= NOVEL_STATE_FETCH;
@@ -1265,9 +1250,8 @@ static void novel_opcode_play_background_sound(void) {
  * Set the master volume to operand 0 * 0x40 (0xff maps
  * to the maximum 0x3fff) over operand 1 * 3 steps, at least one. */
 static void novel_opcode_set_master_volume(void) {
-    s32 unused[2];
     s32 balance = (u8)(g_novel_reading.instruction >> 16) * 3;
-    s32 volume = (g_novel_state.instruction & 0xFF00) >> 2;
+    s32 volume = (g_novel_reading.instruction & 0xFF00) >> 2;
 
     if (balance == 0) {
         balance = 1;
@@ -1305,13 +1289,10 @@ static void novel_opcode_set_menu_brightness(void) {
     g_novel_reading.state_flags |= NOVEL_STATE_FETCH;
 }
 
-/* Scalar counter access preserves the separate load/store symbol bases. */
-extern u16 g_novel_counter_delta;
-
 /* NOVEL_OPCODE_ADD_COUNTER_DELTA_IF_CHOICE (0x33)
  * When SCRIPT_VAR_SELECTED_DIALOG_OPTION equals
  * byte 3, add bytes 1-2 minus 0x8000 (an operand biased by 0x8000) to
- * g_novel_counter_delta. */
+ * g_novel_reading.counter_delta. */
 static void novel_opcode_add_counter_delta_if_choice(void) {
     u32* instruction;
     u8 expected;
@@ -1320,7 +1301,7 @@ static void novel_opcode_add_counter_delta_if_choice(void) {
 
     expected = *instruction >> 24;
     if (script_variable_get(SCRIPT_VAR_SELECTED_DIALOG_OPTION) == expected) {
-        g_novel_counter_delta += (s32)((*instruction << 8) >> 16) - 0x8000;
+        g_novel_reading.counter_delta += (s16)(((*instruction << 8) >> 16) - 0x8000);
     }
     g_novel_reading.state_flags |= NOVEL_STATE_FETCH;
 }
@@ -1350,7 +1331,7 @@ static void novel_opcode_push_operand_history(void) {
 }
 
 /* Dispatch by the instruction's low-byte opcode. */
-static void (*s_novel_opcode_handlers[54])(void) = {
+static void (*s_novel_opcode_handlers[NOVEL_OPCODE_COUNT])(void) = {
     novel_opcode_end_script,
     novel_opcode_end_section,
     novel_opcode_nop,

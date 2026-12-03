@@ -25,7 +25,7 @@ static void draw_filled_digits(s32 value, s32 digits, GsSPRITE* sprite, GsOT* ot
  * PLAY_TIME, LABELED, PLAIN, COST_AND_FUNDS to follow the target's jump
  * table. The color triple stores into
  * `separator` precede those into `sprite`. The position read back at the end
- * of case 4 is a plain 32-bit load narrowed by the store, where the chained
+ * of COST_AND_FUNDS is a plain 32-bit load narrowed by the store, where the chained
  * assignment before the switch reads only the low 16 bits. */
 void world_map_draw_hud_value(GsOT* ot) {
     GsSPRITE sprite;
@@ -38,8 +38,8 @@ void world_map_draw_hud_value(GsOT* ot) {
     }
 
     separator.attribute = sprite.attribute = 0;
-    separator.tpage = sprite.tpage = GetTPage(0, 0, 0x3C0, 0x100);
-    separator.cy = sprite.cy = 0x1E1;
+    separator.tpage = sprite.tpage = GetTPage(0, 0, 960, 256);
+    separator.cy = sprite.cy = 481;
     world_map_tint_fade_color(&g_hud_color, &color);
     separator.r = color.r;
     separator.g = color.g;
@@ -55,18 +55,18 @@ void world_map_draw_hud_value(GsOT* ot) {
         draw_funds(ot, &sprite, &line);
         break;
     case HUD_VALUE_PLAY_TIME:
-        sprite.u = 0x60;
-        sprite.v = 0x10;
+        sprite.u = 96;
+        sprite.v = 16;
         sprite.w = 20;
         sprite.h = 8;
-        sprite.cx = 0x20;
+        sprite.cx = 32;
         GsSortFastSprite(&sprite, ot, g_hud_ot_priority);
 
-        separator.u = 0x28;
+        separator.u = 40;
         separator.v = 0;
         separator.w = 6;
         separator.h = 8;
-        separator.cx = 0x20;
+        separator.cx = 32;
         sprite.y += 8;
         separator.y = sprite.y + 4;
         sprite.x -= 8;
@@ -83,25 +83,25 @@ void world_map_draw_hud_value(GsOT* ot) {
         draw_filled_digits(g_hud_value_tertiary, 2, &sprite, ot, 1);
         break;
     case HUD_VALUE_LABELED:
-        sprite.u = 0xA8;
-        sprite.v = 0x20;
+        sprite.u = 168;
+        sprite.v = 32;
         sprite.w = 13;
         sprite.h = 9;
-        sprite.cx = 0x20;
+        sprite.cx = 32;
         GsSortFastSprite(&sprite, ot, g_hud_ot_priority);
         /* fallthrough */
     case HUD_VALUE_PLAIN:
-        sprite.x -= 0xC;
+        sprite.x -= 12;
         sprite.y += 8;
         draw_digits(g_hud_value, 8, &sprite, ot);
         break;
     case HUD_VALUE_COST_AND_FUNDS:
-        sprite.u = 0x60;
+        sprite.u = 96;
         sprite.w = 24;
         sprite.h = 8;
         sprite.v = 0;
-        sprite.cx = 0x20;
-        sprite.x -= 0x40;
+        sprite.cx = 32;
+        sprite.x -= 64;
         GsSortFastSprite(&sprite, ot, g_hud_ot_priority);
 
         sprite.x += 4;
@@ -115,7 +115,7 @@ void world_map_draw_hud_value(GsOT* ot) {
     }
 }
 
-/* Draws the FUNDS readout: the 41x8 label sprite at texel (0x9c, 0x78) with a
+/* Draws the FUNDS readout: the 41x8 label sprite at texel (156, 120) with a
  * short black line under its right end, then g_hud_value
  * in eight columns offset by (4, 8), through
  * draw_filled_digits. */
@@ -124,11 +124,11 @@ static void draw_funds(GsOT* ot, GsSPRITE* sprite, GsLINE* line) {
     u16 x;
     u16 y;
 
-    sprite->u = 0x9C;
-    sprite->v = 0x78;
-    sprite->w = 0x29;
+    sprite->u = 156;
+    sprite->v = 120;
+    sprite->w = 41;
     sprite->h = 8;
-    sprite->cx = 0x20;
+    sprite->cx = 32;
     GsSortFastSprite(sprite, ot, g_hud_ot_priority);
 
     line->attribute = 0;
@@ -136,8 +136,8 @@ static void draw_funds(GsOT* ot, GsSPRITE* sprite, GsLINE* line) {
     line->g = 0;
     line->b = 0;
     x = sprite->x;
-    line->x0 = x + 0x24;
-    line->x1 = x + 0x28;
+    line->x0 = x + 36;
+    line->x1 = x + 40;
     y = sprite->y + 8;
     line->y1 = y;
     line->y0 = y;
@@ -152,7 +152,8 @@ static void draw_funds(GsOT* ot, GsSPRITE* sprite, GsLINE* line) {
  * digit, stepping the sprite eight pixels right per column. Leading zeros are
  * skipped: a column only draws once the running divisor has dropped to or
  * below value, and the last column always draws. Digit d's glyph is at
- * u 0xa8 + 8 * d; 0 to 5 are 12 pixels tall and 6 to 9 are 15, each placed so
+ * u 168 + 8 * d (written d * 8 - 88, which wraps in the u8 field); 0 to 5 are
+ * 12 pixels tall and 6 to 9 are 15, each placed so
  * the glyphs share a bottom edge.
  *
  * The target wraps `value / divisor` in ASPSX's zero and INT_MIN traps
@@ -166,9 +167,9 @@ static void draw_digits(s32 value, s32 digits, GsSPRITE* sprite, GsOT* ot) {
     s32 saved_y;
 
     sprite->w = 8;
-    sprite->v = 0x31;
+    sprite->v = 49;
     saved_y = sprite->y;
-    sprite->cx = 0x70;
+    sprite->cx = 112;
 
     for (i = 0; i < digits - 1; i++) {
         divisor = divisor * 10;
@@ -178,14 +179,14 @@ static void draw_digits(s32 value, s32 digits, GsSPRITE* sprite, GsOT* ot) {
         if (value >= divisor || i == digits - 1) {
             digit = value / divisor;
             digit = digit % 10;
-            sprite->u = digit * 8 - 0x58;
+            sprite->u = digit * 8 - 88;
             if (digit < 6) {
-                sprite->v = 0x34;
-                sprite->h = 0xc;
+                sprite->v = 52;
+                sprite->h = 12;
                 sprite->y += 4;
             } else {
-                sprite->v = 0x31;
-                sprite->h = 0xf;
+                sprite->v = 49;
+                sprite->h = 15;
                 sprite->y++;
             }
             GsSortFastSprite(sprite, ot, g_hud_ot_priority);
@@ -200,7 +201,7 @@ static void draw_digits(s32 value, s32 digits, GsSPRITE* sprite, GsOT* ot) {
 /* Draws value right-aligned in `digits` columns like
  * draw_digits, but also draws the columns ahead of the
  * first significant digit: a zero glyph when `zero_pad` is set, otherwise the
- * 8x8 filler glyph at (0xd0, 0x28). */
+ * 8x8 filler glyph at (208, 40). */
 static void draw_filled_digits(s32 value, s32 digits, GsSPRITE* sprite, GsOT* ot, s32 zero_pad) {
     s32 divisor = 1;
     s32 y;
@@ -209,7 +210,7 @@ static void draw_filled_digits(s32 value, s32 digits, GsSPRITE* sprite, GsOT* ot
 
     sprite->w = 8;
     y = sprite->y;
-    sprite->h = 0x10;
+    sprite->h = 16;
     for (; i < digits - 1; i++) {
         divisor *= 10;
     }
@@ -218,30 +219,30 @@ static void draw_filled_digits(s32 value, s32 digits, GsSPRITE* sprite, GsOT* ot
         if (value >= divisor || i == digits - 1) {
             digit = value / divisor;
             digit = digit % 10;
-            sprite->cx = 0x70;
-            sprite->u = digit * 8 - 0x58;
+            sprite->cx = 112;
+            sprite->u = digit * 8 - 88;
             if (digit < 6) {
-                sprite->v = 0x34;
-                sprite->h = 0xC;
+                sprite->v = 52;
+                sprite->h = 12;
                 sprite->y += 4;
             } else {
-                sprite->v = 0x31;
-                sprite->h = 0xF;
+                sprite->v = 49;
+                sprite->h = 15;
                 sprite->y += 1;
             }
             GsSortFastSprite(sprite, ot, g_hud_ot_priority);
             sprite->y = y;
         } else {
             if (zero_pad != 0) {
-                sprite->u = 0xA8;
-                sprite->cx = 0x70;
-                sprite->v = 0x31;
-                sprite->h = 0xF;
+                sprite->u = 168;
+                sprite->cx = 112;
+                sprite->v = 49;
+                sprite->h = 15;
                 sprite->y += 1;
             } else {
-                sprite->u = 0xD0;
-                sprite->v = 0x28;
-                sprite->cx = 0x70;
+                sprite->u = 208;
+                sprite->v = 40;
+                sprite->cx = 112;
                 sprite->h = 8;
                 sprite->y += 4;
             }
@@ -254,14 +255,14 @@ static void draw_filled_digits(s32 value, s32 digits, GsSPRITE* sprite, GsOT* ot
 }
 
 /* Draws the world map's date: the month's zodiac sequence for the month
- * script variable, then the day as one or two digit sequences 0x1A pixels to
+ * script variable, then the day as one or two digit sequences 26 pixels to
  * its right, in the tinted HUD color. Nothing is drawn while
  * WORLD_MAP_FLAG_HIDE_CALENDAR_DATE is set. */
 void calendar_draw_date(GsOT* ot) {
     display_object_animated_t request;
     CVECTOR color;
-    s32 first;
-    s32 second;
+    s32 month;
+    s32 day;
 
     if (g_world_map_flags & WORLD_MAP_FLAG_HIDE_CALENDAR_DATE) {
         return;
@@ -279,21 +280,21 @@ void calendar_draw_date(GsOT* ot) {
     request.color.g = color.g;
     request.color.b = color.b;
 
-    first = script_variable_get(SCRIPT_VAR_MONTH);
-    second = script_variable_get(SCRIPT_VAR_DAY);
-    request.sequence = first + (DISPLAY_OBJECT_ANIM_MONTH_FIRST - 1);
+    month = script_variable_get(SCRIPT_VAR_MONTH);
+    day = script_variable_get(SCRIPT_VAR_DAY);
+    request.sequence = DISPLAY_OBJECT_ANIM_MONTH_FIRST + month - 1;
     display_object_draw_animated(&request, ot);
 
-    request.position.x += 0x1A;
+    request.position.x += 26;
     request.position.y -= 4;
-    if (second >= 10) {
+    if (day >= 10) {
         request.anim_counter = 0;
         request.frame_index = 0;
-        request.sequence = second / 10 + DISPLAY_OBJECT_ANIM_DIGIT_FIRST;
+        request.sequence = day / 10 + DISPLAY_OBJECT_ANIM_DIGIT_FIRST;
         display_object_draw_animated(&request, ot);
         request.position.x += 8;
     }
-    request.sequence = second % 10 + DISPLAY_OBJECT_ANIM_DIGIT_FIRST;
+    request.sequence = day % 10 + DISPLAY_OBJECT_ANIM_DIGIT_FIRST;
     display_object_draw_animated(&request, ot);
 }
 
@@ -334,6 +335,6 @@ void location_draw_label(GsOT* ot) {
     request.color.r = color.r;
     request.color.g = color.g;
     request.color.b = color.b;
-    request.sequence = g_location_selected + (DISPLAY_OBJECT_ANIM_LOCATION_NAME_FIRST - 1);
+    request.sequence = DISPLAY_OBJECT_ANIM_LOCATION_NAME_FIRST + g_location_selected - 1;
     display_object_draw_animated(&request, ot);
 }

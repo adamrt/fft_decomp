@@ -42,10 +42,10 @@ void music_queue_add(music_queue_command_e command, s32 value) {
  * fades in to `volume`, and UNLOAD releases a slot (0: the current one); the
  * WAIT commands wait for the load or count down the fade. The dispatch loop is a
  * backward goto: a `for (;;)` loop lets loop.c hoist the queue addresses
- * into saved registers, which the target never does. The if/else in case 4
- * keeps CSE from carrying the value's address across the join. Cases 2,
- * 0x10 and 0x11 jump into the default arm's reset as the target does; a
- * duplicated reset is cross-jumped into the last copy instead. */
+ * into saved registers, which the target never does. The if/else in the UNLOAD
+ * case keeps CSE from carrying the value's address across the join. FADE_OUT,
+ * WAIT_LOAD and WAIT_FADE_OUT jump into the default arm's reset as the target
+ * does; a duplicated reset is cross-jumped into the last copy instead. */
 void music_queue_update(void) {
     s32 i;
     s32 value;
@@ -115,6 +115,7 @@ next:
             g_music_queue.music.flags &= ~MUSIC_QUEUE_PLAYING;
         }
         g_music_queue.music.tracks[slot - 1] = 0;
+        /* fallthrough */
     default:
     clear_command:
         g_music_queue.current_command = MUSIC_QUEUE_COMMAND_NONE;
@@ -144,13 +145,13 @@ next:
 }
 
 /* Queue a music change: fade out what is playing, start `value` (a packed
- * slot and music id) and fade it in over 0x10 steps. */
+ * slot and music id) and fade it in, both with fade value 16. */
 void music_queue_start_track(s32 value) {
     if (g_music_queue.music.flags & MUSIC_QUEUE_PLAYING) {
-        music_queue_add(MUSIC_QUEUE_COMMAND_FADE_OUT, 0x10);
+        music_queue_add(MUSIC_QUEUE_COMMAND_FADE_OUT, 16);
     }
     music_queue_add(MUSIC_QUEUE_COMMAND_PLAY_TRACK, value);
-    music_queue_add(MUSIC_QUEUE_COMMAND_FADE_IN, 0x10);
+    music_queue_add(MUSIC_QUEUE_COMMAND_FADE_IN, 16);
 }
 
 /* Twin of file_wait_pending with the music queue as the wait condition:

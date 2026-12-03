@@ -380,10 +380,7 @@ static void location_opcode_request_text(void) {
 }
 
 /* LOCATION_OPCODE_REQUEST_DEEP_DUNGEON_ENTRY (0x1e)
- * Stage the three operands for a deep-dungeon entry request.
- *
- * Each operand advances the script IP before the request becomes ready.
- */
+ * Stage the three operands for a deep-dungeon entry request. */
 static void location_opcode_request_deep_dungeon_entry(void) {
     g_location_script_state.args[0] = g_location_script_state.data[g_location_script_state.ip];
     g_location_script_state.ip++;
@@ -395,10 +392,7 @@ static void location_opcode_request_deep_dungeon_entry(void) {
 }
 
 /* LOCATION_OPCODE_REQUEST_SET_VAR (0x1f)
- * Stage the two operands for the deferred SetVar2 request.
- *
- * This opcode only prepares the request; a later dispatcher performs it.
- */
+ * Stage the two operands for the deferred SetVar2 request. */
 static void location_opcode_request_set_var(void) {
     g_location_script_state.args[0] = g_location_script_state.data[g_location_script_state.ip];
     g_location_script_state.ip++;
@@ -408,10 +402,7 @@ static void location_opcode_request_set_var(void) {
 }
 
 /* LOCATION_OPCODE_REQUEST_DRAW_PATH (0x20)
- * Stage the two operands for a deferred DrawPath request.
- *
- * The request flag is published after both operands and IP updates.
- */
+ * Stage the two operands for a deferred DrawPath request. */
 static void location_opcode_request_draw_path(void) {
     g_location_script_state.args[0] = g_location_script_state.data[g_location_script_state.ip];
     g_location_script_state.ip++;

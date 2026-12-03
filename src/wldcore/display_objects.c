@@ -10,11 +10,7 @@
 #include "psx/libgte.h"
 #include "psx/types.h"
 
-/* Asset directories stay in the original image; these pointer cells select
- * this program's animation catalog. */
-extern display_object_sequence_header_t* g_display_object_sequence_table[];
-extern display_object_cel_header_t* g_display_object_cel_table[];
-
+/* Pointer cells that select this program's animation catalog. */
 static display_object_sequence_header_t** s_display_object_sequences = g_display_object_sequence_table;
 static display_object_cel_header_t** s_display_object_cels = g_display_object_cel_table;
 
@@ -43,8 +39,8 @@ void display_object_init_pools(void) {
         g_display_object_gs_image_pool[i].flags = DISPLAY_OBJECT_IMAGE;
         g_display_object_gs_image_pool[i].priority = 1;
         clut = &g_display_object_gs_image_pool[i].clut;
-        clut->x = 0x3c0;
-        clut->y = 0x1f0;
+        clut->x = 960;
+        clut->y = 496;
         color = &g_display_object_gs_image_pool[i].color;
         color->b = color->g = color->r = 0x80;
     }
@@ -169,13 +165,13 @@ step_frame:
     clut_y = (cel->packed_clut_origin & 0xffff0000) >> 16;
     for (i = 0; i < part_count; i++) {
         index = ((part_count - i) * 2) | 1;
-        sprite.attribute = words[index] & 0x80000000;
+        sprite.attribute = words[index] & GsDOFF;
         if (object->flags & DISPLAY_OBJECT_SEMI_TRANSPARENT) {
-            sprite.attribute |= 0x40000000;
+            sprite.attribute |= GsALON;
             sprite.attribute |= (object->flags & DISPLAY_OBJECT_BLEND_RATE_MASK) << 22;
             mode = (object->flags & DISPLAY_OBJECT_BLEND_RATE_MASK) >> 6;
         } else {
-            sprite.attribute |= words[index] & 0x70000000;
+            sprite.attribute |= words[index] & 0x70000000; /* GsALON and the two-bit rate field */
             mode = (words[index] >> 28) & 3;
         }
         /* Pointer indexing reverses this address-add instruction's operands. */
@@ -217,7 +213,7 @@ step_frame:
  * applies the global fade tint. A nonzero palette picks the CLUT
  * (palette - 1) * 16 pixels right of the record's. POP_IN draws the window
  * growing: calculate_scaled_rectangle gives the centered part shown at
- * step anim_counter / 2, and the flag clears itself after the full-size step.
+ * step pop_in_step / 2, and the flag clears itself after the full-size step.
  *
  * A field-to-field copy narrows the load to the store's mode at expand time;
  * routing the value through a named local of the field's own width does not,
@@ -225,7 +221,7 @@ step_frame:
  * no local is involved (`sprite.u = object->bounds.x + fx` is `lbu`), so the
  * locals and their absence both follow the target's load widths.
  *
- * - The anim test is `>= 4`: the target puts the counter-step arm at the
+ * - The pop-in test is `>= 4`: the target puts the counter-step arm at the
  *   branch target and the clear-and-toggle arm in the fall-through.
  * - `frame.x` and `frame.y` need their own locals, or the `sb` sites re-load
  *   them narrowed instead of reusing the `lhu` value.

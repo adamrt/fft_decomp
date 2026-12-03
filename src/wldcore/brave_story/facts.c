@@ -46,7 +46,7 @@ void brave_story_open_fact_list(void) {
     } else {
         i = 8;
     }
-    layout.text_width = 0x8C;
+    layout.text_width = 140;
     origin.x = 88;
     layout.visible_rows = i;
     origin.y = 80;
@@ -56,7 +56,7 @@ void brave_story_open_fact_list(void) {
     g_world_map_flags |= WORLD_MAP_FLAG_HIDE_CONTEXT_VALUE;
     g_display_object_gs_image_pool[g_menu_stack_records[g_menu_stack_depth - 1].brave_story.casualty_image].flags
         |= DISPLAY_OBJECT_HIDDEN;
-    thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0x19, TEXT_ID_BRAVE_STORY_INTRO, 0);
+    thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_BRAVE_STORY_INTRO, 0);
     record_index = g_menu_stack_depth;
     g_menu_blocked_buttons = PSX_PAD_CIRCLE | PSX_PAD_CROSS | PSX_PAD_SELECT;
     g_menu_stack_ot_offset = 9;
@@ -77,7 +77,7 @@ void brave_story_suspend_fact_list(menu_stack_record_t* unused_level) {
 }
 
 /* Input step of the Facts list; twin of tutorial_update_topic_list_input
- * with help message 0x108f, handing a confirmed entry's value to
+ * with HELP_TEXT_ID_FACTS, handing a confirmed entry's value to
  * open_fact_detail. */
 void brave_story_update_fact_list_input(menu_stack_record_t* level) {
     if ((g_world_map_flags & WORLD_MAP_FLAG_INPUT_BLOCKED) && !thread_is_running(WORLD_MAP_THREAD_SLOT_WINDOW_PANEL)) {
@@ -102,7 +102,7 @@ void brave_story_update_fact_list_input(menu_stack_record_t* level) {
         g_world_map_flags |= WORLD_MAP_FLAG_INPUT_BLOCKED;
     } else if ((g_world_map_input_new_button_presses & PSX_PAD_SELECT) && level->panel.entry_count != 0) {
         brave_story_suspend_fact_list(level);
-        menu_stack_open_message(0x108F, 1);
+        menu_stack_open_message(HELP_TEXT_ID_FACTS, 1);
     } else if ((g_world_map_input_new_button_presses & PSX_PAD_CIRCLE) && level->panel.entry_count != 0
         && g_file_cd_state.state == FILE_LOAD_STATE_IDLE) {
         sound_play_effect(SOUND_SFX_CONFIRM);
@@ -143,7 +143,7 @@ static void open_fact_detail(s32 value) {
     }
     g_text_window.base.x = -122;
     g_text_window.base.y = -40;
-    g_text_window.text_width = 0xdc;
+    g_text_window.text_width = 220;
     g_text_window.rows_per_page = 8;
     g_text_window.priority = 9;
     g_text_window.image_coordinate_mode = coordinate_mode;
@@ -162,7 +162,7 @@ static void open_fact_detail(s32 value) {
     g_display_object_animated_pool[g_menu_stack_records[g_menu_stack_depth - 1].brave_story.treasure_completion_star]
         .flags |= DISPLAY_OBJECT_HIDDEN;
     g_text_substitution_values[0] = value + TEXT_ID_FACT_NAME_BASE;
-    thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, 0x19, TEXT_ID_BRAVE_STORY_ENTRY_INFO, 0);
+    thread_set_parameters(WORLD_MAP_THREAD_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_BRAVE_STORY_ENTRY_INFO, 0);
     g_menu_stack_types[g_menu_stack_depth] = MENU_STACK_LEVEL_BRAVE_STORY_FACT;
     g_menu_stack_depth++;
 }
