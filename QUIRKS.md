@@ -116,6 +116,12 @@ and mark code that a cleanup must not "fix". Details live in the named file.
 - `build_action_preview`: a skipped
   preview leaves `s_unit_view_preview_target_action` null, and its
   `attack_accuracy` is read (from kernel RAM) before the null test.
+- `battle_unit_status_staging_clear`: the event interpreter calls it before
+  `battle_unit_status_staging_run` first sets `g_unit_status_staging_data`, so
+  the first event writes through NULL and zeroes kernel RAM 0x39c-0x3c5.
+- `unit_panel_draw_backdrops`: a status banner stopped with
+  `thread_set_parameters(slot, 0, 0, 1)` still runs for a frame with a NULL
+  record, and `position.x` is read from kernel RAM address 0.
 - The Formation screen's `rebuild_lists` (`src/world/formation/screen.c`):
   the Soldier Office (context 0x65) lists only monsters, yet it stages unit 0
   (`formation_grid_init`, then `formation_stage_selected_unit`) even when that

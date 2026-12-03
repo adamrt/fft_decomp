@@ -23,6 +23,10 @@ static s32 s_menu_panel_backdrop_state[2] = { 0 };
  * gradient in by 0xc per frame up to 0x78 and back out again, alternating
  * between two primitive buffers so the previous frame stays queued. The
  * EQUIP twin watches threads 13 and 14.
+ *
+ * Retail bug: a banner that thread_set_parameters(slot, 0, 0, 1) told to stop
+ * still runs for a frame with a NULL record, so position.x is read from kernel
+ * RAM address 0 (nonzero, so no panel opens).
  */
 void unit_panel_draw_backdrops(void) {
     menu_gradient_panel_prims_t* prims;

@@ -1362,7 +1362,9 @@ void status_queue_current_graphics(s32 battle_unit_id, s32 change_type) {
     }
 }
 
-/* Resets every unit slot's status staging state and inflict-status mode to none. */
+/* Resets every unit slot's status staging state and inflict-status mode to none.
+ * Retail bug: before battle_unit_status_staging_run first sets the pointer it is NULL, so the
+ * first event clears kernel RAM 0x39c-0x3c5 instead. */
 void battle_unit_status_staging_clear(void) {
     s32 i;
 
