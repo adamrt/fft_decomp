@@ -43,8 +43,8 @@ typedef char movie_mdec_state_size_must_be_56[(sizeof(movie_mdec_state_t) == 56)
 
 extern movie_stream_status_e g_movie_stream_status;
 extern movie_mdec_state_t g_movie_mdec_stream_state;
-extern u32 g_movie_cd_stream_ring_buffer[0x30 * 512]; /* 0x30 sectors: an StHEADER and 504 payload words each */
-extern u32 g_movie_mdec_output_buffer_0[2880];        /* one 24-column, 240-row slice: w * h / 2 words */
+extern u32 g_movie_cd_stream_ring_buffer[48 * 512]; /* 48 sectors: an StHEADER and 504 payload words each */
+extern u32 g_movie_mdec_output_buffer_0[2880];      /* one 24-column, 240-row slice: w * h / 2 words */
 extern u32 g_movie_mdec_output_buffer_1[2880];
 extern s32 g_movie_width;
 extern s32 g_movie_height;
@@ -63,9 +63,6 @@ static void present_frame(void);
 static void start_cd_read(const CdlLOC* location);
 static void update_stream_frame(void);
 static void wait_for_mdec_output(movie_mdec_state_t* state, s32 unused);
-
-/* Each graphics buffer's ordering table holds 16 32-bit entries. */
-#define CONTROLLER_OTAG_BUFFER_BYTES 64
 
 /* Entry point of OPEN.BIN for the title sequence. Runs until a controller clears
  * SYSTEM_RUNTIME_FLAG_RUNNING and returns g_title_result: 0 for a new
@@ -96,12 +93,12 @@ title_result_e open_title_entrypoint(s32 skip_movie) {
             controller_stack_dispatch_current();
 
             graphics_buffer_index = g_gfx_active_buffer_index;
-            /* index * 64 + base: the retail addu sums the offset first. */
-            current_otag = (u32*)(graphics_buffer_index * CONTROLLER_OTAG_BUFFER_BYTES + (u32)otag_0);
+            /* The buffer offset plus the base: the retail addu sums the offset first. */
+            current_otag = (u32*)(graphics_buffer_index * sizeof(g_gfx_otags[0]) + (u32)otag_0);
             display_object_draw_list(current_otag, g_display_object_queue, g_display_object_queue_count);
 
             graphics_buffer_index = g_gfx_active_buffer_index;
-            current_otag = (u32*)(graphics_buffer_index * CONTROLLER_OTAG_BUFFER_BYTES + (u32)otag_1);
+            current_otag = (u32*)(graphics_buffer_index * sizeof(g_gfx_otags[0]) + (u32)otag_1);
             DrawOTag(current_otag - 1);
             DrawSync(0);
             update_input_with_soft_reset();
@@ -142,15 +139,15 @@ void open_ending_entrypoint(void) {
             gfx_begin_frame();
             update_stream_frame();
             graphics_buffer_index = g_gfx_active_buffer_index;
-            /* index * 64 + base: the retail addu sums the offset first. */
-            current_otag = (u32*)(graphics_buffer_index * CONTROLLER_OTAG_BUFFER_BYTES + (u32)otag_0);
+            /* The buffer offset plus the base: the retail addu sums the offset first. */
+            current_otag = (u32*)(graphics_buffer_index * sizeof(g_gfx_otags[0]) + (u32)otag_0);
             ending_draw_script(current_otag, graphics_buffer_index);
             controller_stack_dispatch_current();
             DrawSync(0);
             update_input_with_soft_reset();
             VSync(g_system_vsync_mode);
             present_frame();
-            current_otag = (u32*)((g_gfx_active_buffer_index ^ 1) * CONTROLLER_OTAG_BUFFER_BYTES + (u32)otag_1);
+            current_otag = (u32*)((g_gfx_active_buffer_index ^ 1) * sizeof(g_gfx_otags[0]) + (u32)otag_1);
             DrawOTag(current_otag - 1);
             system_frame_stub();
         } while (g_system_runtime_flags & SYSTEM_RUNTIME_FLAG_RUNNING);
@@ -175,7 +172,7 @@ void movie_start_stream(s32 sector, s32 end_frame, s32 video_end_frame, s32 cd_m
     g_movie_stream_status = MOVIE_STREAM_PLAYING;
     g_movie_end_frame = end_frame;
     g_movie_video_end_frame = video_end_frame;
-    init_mdec_state(&g_movie_mdec_stream_state, 0, 8, 0, 0xf8);
+    init_mdec_state(&g_movie_mdec_stream_state, 0, 8, 0, 248);
 
     for (;;) {
         init_stream(sector, upload_mdec_slice);
@@ -285,14 +282,14 @@ static void init_mdec_state(movie_mdec_state_t* state, s32 x0, s32 y0, s32 x1, s
     state->output_ready = 0;
 }
 
-/* Prepare the MDEC and the 0x30-sector CD ring for a movie and aim the drive at
+/* Prepare the MDEC and the 48-sector CD ring for a movie and aim the drive at
  * it: a one-sector read with no destination makes the file loader seek to
  * `sector` and leaves its position in the loader descriptor, which is then
  * set as the read location. */
 static void init_stream(s32 sector, psyq_interrupt_callback_t output_callback) {
     DecDCTReset(0);
     DecDCToutCallback(output_callback);
-    StSetRing(g_movie_cd_stream_ring_buffer, 0x30);
+    StSetRing(g_movie_cd_stream_ring_buffer, 48);
     StSetStream(1, 0, -1, 0, 0); /* 24-bit mode, from frame 0, no end frame, no callbacks */
 
     file_request_read_quiet(&g_file_cd_state, sector, 1, 0);
@@ -355,7 +352,7 @@ static s32 decode_next_frame(movie_mdec_state_t* state) {
     return 1;
 }
 
-#define MOVIE_ACQUIRE_MAX_ATTEMPTS 0x80
+#define MOVIE_ACQUIRE_MAX_ATTEMPTS 128
 
 /* Wait for the next movie frame (at most 129 vertical blanks), track the
  * stream position, adopt a changed frame size (clearing the screen), and size

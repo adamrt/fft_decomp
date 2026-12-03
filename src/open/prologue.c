@@ -57,6 +57,7 @@ typedef char prologue_size_must_be_56[(sizeof(prologue_t) == 56) ? 1 : -1];
 
 extern prologue_t g_prologue;
 extern POLY_GT4 g_prologue_line_primitives[2][14];
+
 static void prepare_crossfade(s32 file_index);
 static void draw_text_lines(s32 intensity);
 static void update_crossfade(void);
@@ -196,7 +197,7 @@ s32 prologue_update(void) {
         {
             s16* step = &g_prologue.step;
 
-            g_prologue.timer = -0x10;
+            g_prologue.timer = -16;
             (*step)++;
         }
     }
@@ -260,21 +261,21 @@ static void draw_text_lines(s32 intensity) {
             }
             width = g_prologue.line_widths[i - 1] - g_prologue.timer;
             if (g_prologue.timer < 0) {
-                width = g_prologue.timer + 0x10;
-            } else if (width >= 0x11) {
-                width = 0x10;
+                width = g_prologue.timer + 16;
+            } else if (width > 16) {
+                width = 16;
             }
             u = g_prologue.timer;
             if (u < 0) {
                 u = 0;
             }
-            v = g_prologue.line_texture_rows[i - 1] * 0x10;
+            v = g_prologue.line_texture_rows[i - 1] * 16;
             setRGB1(&prims[prim_index], 0, 0, 0);
             setRGB1(&prims[prim_index + 1], 0, 0, 0);
             setRGB3(&prims[prim_index], 0, 0, 0);
             setRGB3(&prims[prim_index + 1], 0, 0, 0);
             left = u - g_prologue.line_widths[i - 1] / 2;
-            top_y = (i - 1) * 0x14 - g_prologue.step_count * 10;
+            top_y = (i - 1) * 20 - g_prologue.step_count * 10;
         } else {
             /* Line i: the revealed part of the line in progress, or a whole finished line. */
             if (i == g_prologue.step - 1) {
@@ -286,13 +287,13 @@ static void draw_text_lines(s32 intensity) {
             if (width <= 0) {
                 continue;
             }
-            v = g_prologue.line_texture_rows[i] * 0x10;
+            v = g_prologue.line_texture_rows[i] * 16;
             setRGB1(&prims[prim_index], intensity, intensity, intensity);
             setRGB1(&prims[prim_index + 1], intensity / 2, intensity / 2, intensity / 2);
             setRGB3(&prims[prim_index], intensity, intensity, intensity);
             setRGB3(&prims[prim_index + 1], intensity / 2, intensity / 2, intensity / 2);
             left = -(g_prologue.line_widths[i] / 2);
-            top_y = i * 0x14 - g_prologue.step_count * 10;
+            top_y = i * 20 - g_prologue.step_count * 10;
         }
 
         setRGB0(&prims[prim_index], intensity, intensity, intensity);
@@ -300,7 +301,7 @@ static void draw_text_lines(s32 intensity) {
         setRGB2(&prims[prim_index], intensity, intensity, intensity);
         setRGB2(&prims[prim_index + 1], intensity / 2, intensity / 2, intensity / 2);
 
-        clut = GetClut(0, 0x1e3);
+        clut = GetClut(0, 483);
         prims[prim_index + 1].clut = clut;
         prims[prim_index].clut = clut;
         prims[prim_index].tpage = GetTPage(0, 1, g_prologue.tpage_x, g_prologue.tpage_y);
@@ -430,8 +431,8 @@ static void update_crossfade(void) {
                         if (source_pixel != destination_pixel) {
                             for (component = 2; component >= 0; component--) {
                                 previous_components = pixel >> 5;
-                                source_component = source_pixel & 0x1F;
-                                destination_component = destination_pixel & 0x1F;
+                                source_component = source_pixel & 0x1f;
+                                destination_component = destination_pixel & 0x1f;
                                 if (source_component != destination_component) {
                                     difference = source_component - destination_component;
                                     component_delta_q8 = difference << 8;

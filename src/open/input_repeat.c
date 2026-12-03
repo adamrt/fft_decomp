@@ -21,15 +21,15 @@ static input_directional_repeat_t s_input_directional_repeat;
 /* Clear the direction repeat counters and take the repeat delay and period from
  * MAIN's input timings. */
 void input_init_repeat(void) {
-    s32 first_limit = g_input_repeat_initial_delay;
-    s32 second_limit = g_input_repeat_period;
+    s32 initial_delay = g_input_repeat_initial_delay;
+    s32 period = g_input_repeat_period;
 
     s_input_directional_repeat.counter_right = 0;
     s_input_directional_repeat.counter_left = 0;
     s_input_directional_repeat.counter_down = 0;
     s_input_directional_repeat.counter_up = 0;
-    s_input_directional_repeat.initial_delay = first_limit;
-    s_input_directional_repeat.period = second_limit;
+    s_input_directional_repeat.initial_delay = initial_delay;
+    s_input_directional_repeat.period = period;
 }
 
 /* Return the newly pressed buttons in `buttons`, or else Up or Down when that
@@ -37,8 +37,8 @@ void input_init_repeat(void) {
  *
  * A new press clears the four direction counters. A held direction counts once
  * per call; after the initial delay it fires and subtracts the repeat period.
- * Unlike WLDCORE, only Up
- * and Down repeat: the other two counters are cleared and never counted. */
+ * Unlike WLDCORE, only Up and Down repeat: the other two counters are cleared
+ * and never counted. */
 u32 input_update_repeat(u32 buttons) {
     s32 next;
     u32 pressed = g_input_new_button_presses;

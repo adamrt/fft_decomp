@@ -20,15 +20,15 @@ void window_build_render_record_image(s32 index, RECT quad, s32 image_page_offse
 
     g_display_object_gpu_image_pool[index].flags
         &= ~(DISPLAY_OBJECT_8BIT_CLUT | DISPLAY_OBJECT_BLANK | DISPLAY_OBJECT_HIDDEN);
-    g_display_object_gpu_image_pool[index].position.x = quad.x - 0x80;
-    g_display_object_gpu_image_pool[index].position.y = quad.y - 0x78;
+    g_display_object_gpu_image_pool[index].position.x = quad.x - 128;
+    g_display_object_gpu_image_pool[index].position.y = quad.y - 120;
     g_display_object_gpu_image_pool[index].image_page_offset = image_page_offset;
     clut = &g_display_object_gpu_image_pool[index].clut;
-    clut->y = 0x1E0;
+    clut->y = 480;
     clut->x = 0;
     g_display_object_gpu_image_pool[index].bounds = quad;
     halfword_x = quad.x / 4;
-    page_x = image_page_offset * 64 + 0x180;
+    page_x = image_page_offset * 64 + 384;
     g_display_object_gpu_image_pool[index].vram_position.x = halfword_x + page_x;
     g_display_object_gpu_image_pool[index].vram_position.y = quad.y;
     color = &g_display_object_gpu_image_pool[index].color;
@@ -40,7 +40,7 @@ void window_build_render_record_image(s32 index, RECT quad, s32 image_page_offse
 /* Upload a window record's image to its place in VRAM.
  *
  * The record's quad is in 4-bit texels within its texture page, four to a
- * VRAM halfword, so the image goes to x = quad.x / 4 + 0x180 + 64 * image_page_offset
+ * VRAM halfword, so the image goes to x = quad.x / 4 + 384 + 64 * image_page_offset
  * (texture page 6 + image_page_offset) with width quad.w / 4. */
 void window_load_render_record_image(s32 record_index, u32* image) {
     RECT destination;
@@ -50,7 +50,7 @@ void window_load_render_record_image(s32 record_index, u32* image) {
 
     halfword_x = g_display_object_gpu_image_pool[record_index].bounds.x / 4;
     image_page_offset = g_display_object_gpu_image_pool[record_index].image_page_offset;
-    page_x = (image_page_offset << 6) + 0x180;
+    page_x = (image_page_offset << 6) + 384;
     destination.x = halfword_x + page_x;
     destination.y = g_display_object_gpu_image_pool[record_index].bounds.y;
     destination.w = g_display_object_gpu_image_pool[record_index].bounds.w / 4;
@@ -117,7 +117,7 @@ void display_object_init_image(
     quad_base = &g_display_object_gpu_image_pool[0].bounds;
     quad = quad_base + record_index * (sizeof(display_object_gpu_image_t) / sizeof(RECT));
     quad->x = (vram_position.x & 0x3f) * 2;
-    quad->y = vram_position.y & 0xFF;
+    quad->y = vram_position.y & 0xff;
     quad->w = image_size.x * 2;
     quad->h = image_size.y;
     color = &g_display_object_gpu_image_pool[record_index].color;

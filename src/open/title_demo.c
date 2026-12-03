@@ -35,7 +35,7 @@ void movie_update_title_demo(controller_record_t* unused_record) {
         g_gfx_active_buffer_index = 1;
         g_system_runtime_flags |= SYSTEM_RUNTIME_FLAG_DISPLAY_BLANKED;
         g_controller_depth--;
-        movie_start_logo(DISC_SECTOR_OPEN_FFTST_STR, 0x278a, 0x3df, 0x2de);
+        movie_start_logo(DISC_SECTOR_OPEN_FFTST_STR, 10122, 991, 734);
     } else if (g_input_new_button_presses & PSX_PAD_START) {
         movie_stop_stream(1);
     }

@@ -1,5 +1,5 @@
 /* The title controller stack carries the logo movies, title and sound
- * menus, and the new-game flow through Ramza’s name and birthday confirmation. */
+ * menus, and the new-game flow through Ramza's name and birthday confirmation. */
 
 #include "fft/front/title.h"
 #include "fft/front/controller_stack.h"
@@ -34,6 +34,15 @@
 #include "psx/pad.h"
 #include "psx/types.h"
 
+/* The birthday screens' entries of OPEN's text (section 23). */
+typedef enum birthday_text_id {
+    TEXT_ID_BIRTHDAY_TITLE = 0xb800,
+    TEXT_ID_BIRTHDAY_MONTH_FIELD = 0xb801,      /* prints the month name in substitution value 0 */
+    TEXT_ID_BIRTHDAY_DAY_FIELD = 0xb802,        /* prints the day in substitution value 0 */
+    TEXT_ID_BIRTHDAY_MONTH_NAME_FIRST = 0xb803, /* January to December */
+    TEXT_ID_BIRTHDAY_CONFIRM_MENU = 0xb80f      /* the confirmation prompt window */
+} birthday_text_id_e;
+
 extern prologue_entry_t** g_prologue_entries;
 extern u8 g_birthday_title_image[];
 extern u8 g_birthday_window_image[];
@@ -46,6 +55,10 @@ static void update_new_game(controller_record_t* record);
 static void update_birthday_menu(controller_record_t* record);
 static void update_birthday_confirmation(controller_record_t* record);
 static void start_opening_movie(s32 start_sector, s32 unused_stream_length, s32 end_frame);
+static void build_birthday_window(birthday_date_state_t* menu);
+static void push_birthday_confirmation(void);
+static void push_birthday_menu(void);
+static void push_sound_menu(void);
 
 typedef void (*controller_handler_t)(controller_record_t* record);
 /* One callback for each controller_handler_e value, 0 through 12. */
@@ -69,27 +82,21 @@ static controller_handler_t s_controller_handlers[13] = {
  * Direct member stores shrink push_sound_menu's frame by eight bytes. */
 extern s32 g_controller_selected_options[];
 
-static void build_birthday_window(birthday_date_state_t* menu);
-static void push_birthday_confirmation(void);
-static void push_birthday_menu(void);
-static void push_sound_menu(void);
-
-/* First controller of the title sequence: the FFTST.STR logo movie (sector
- * 0x153d6, 0x278a sectors; the stream ends at frame 0x3df and the video alone at
- * frame 0x2de, so its CD audio plays on under the title menu), or the title
- * menu at once when use_alternate is set. */
-void title_start_sequence(s32 use_alternate) {
+/* First controller of the title sequence: the FFTST.STR logo movie (10122 sectors; the stream ends
+ * at frame 991 and the video alone at frame 734, so its CD audio plays on under the title menu), or
+ * the title menu at once when skip_movie is set. */
+void title_start_sequence(s32 skip_movie) {
     g_controller_depth = 0;
-    if (use_alternate == 0) {
+    if (skip_movie == 0) {
         g_gfx_active_buffer_index = 0;
-        movie_start_logo(DISC_SECTOR_OPEN_FFTST_STR, 0x278A, 0x3DF, 0x2DE);
+        movie_start_logo(DISC_SECTOR_OPEN_FFTST_STR, 10122, 991, 734);
     } else {
         title_push_menu(0);
     }
 }
 
 /* Run the current controller c: handler
- * g_controller_handlers[g_controller_handler_indices[c - 1]] on record
+ * s_controller_handlers[g_controller_handler_indices[c - 1]] on record
  * g_controller_records[c - 1]. */
 void controller_stack_dispatch_current(void) {
     s32 controller = g_controller_depth;
@@ -137,7 +144,6 @@ static void update_logo_movie(controller_record_t* record) {
 static void start_opening_movie(s32 start_sector, s32 unused_stream_length, s32 end_frame) {
     s32 controller;
 
-    (void)unused_stream_length;
     movie_start_stream(start_sector, end_frame, -1, 0x94);
     g_system_runtime_flags &= ~SYSTEM_RUNTIME_FLAG_DISPLAY_BLANKED;
     controller = g_controller_depth;
@@ -171,15 +177,17 @@ static void update_opening_movie(controller_record_t* unused_record) {
 }
 
 /* Build the title menu (logo, four items and cursor) and push its controller.
+ * cd_end_position is the CD sector at which the menu stops the audio still
+ * playing from the logo movie.
  *
  * The target builds the records base and the x/y view in v0 and copies them
  * into their saved registers. That needs the two short-lived temporaries
  * entry and field: each is referenced again later in the function, so CSE
  * keeps them as the canonical copies, and local allocation then rewrites
  * their remaining setup uses to records and positions. */
-void title_push_menu(s32 argument) {
+void title_push_menu(s32 cd_end_position) {
     RECT rect;
-    s32 unused[4];
+    s32 unused[4]; /* unreferenced; measured: keeps the target's stack frame */
     s32 i;
     s32 record;
     s32 y;
@@ -208,45 +216,45 @@ void title_push_menu(s32 argument) {
     field = &records->position.x;
     positions = (display_object_position_stride_t*)field;
     g_controller_records[g_controller_depth].title.render_indices[0] = record;
-    g_display_object_animated_pool[record].sequence = 0x11;
+    g_display_object_animated_pool[record].sequence = TITLE_ANIM_LOGO;
     g_display_object_animated_pool[record].priority = 4;
     g_display_object_animated_pool[record].anim_counter = 0;
     g_display_object_animated_pool[record].frame_index = 0;
     positions[record].x = 0;
     positions[record].y = 100;
 
-    for (i = 0, y = 0x1e; i < 4; i++) {
+    for (i = 0, y = 30; i < 4; i++) {
         record = display_object_append_animated(g_display_object_queue, &g_display_object_queue_count);
         g_controller_records[g_controller_depth].title.render_indices[i + 1] = record;
-        g_display_object_animated_pool[record].sequence = i + 3;
+        g_display_object_animated_pool[record].sequence = TITLE_ANIM_MENU_ENTRY_FIRST + i;
         g_display_object_animated_pool[record].priority = 4;
         records[record].anim_counter = 0;
         g_display_object_animated_pool[record].frame_index = 0;
         positions[record].y = y;
-        y += 0xc;
+        y += 12;
         positions[record].x = -24;
     }
 
     record = display_object_append_animated(g_display_object_queue, &g_display_object_queue_count);
     g_controller_records[g_controller_depth].title.cursor_record = record;
     entry = &g_display_object_animated_pool[record];
-    entry->sequence = 0x13;
+    entry->sequence = TITLE_ANIM_MENU_CURSOR;
     g_display_object_animated_pool[record].priority = 4;
     g_display_object_animated_pool[record].anim_counter = 0;
     g_display_object_animated_pool[record].frame_index = 0;
     g_display_object_animated_pool[record].flags |= DISPLAY_OBJECT_HIDDEN;
     position = &g_display_object_animated_pool[record].position;
-    position->x = 0x60;
-    position->y = 0x58;
+    position->x = 96;
+    position->y = 88;
 
     if (g_system_runtime_flags & SYSTEM_RUNTIME_FLAG_DISPLAY_BLANKED) {
-        fade_tile_start_in(0x20);
+        fade_tile_start_in(32);
     }
 
     controller = g_controller_depth;
     g_controller_records[controller].title.cursor = TITLE_MENU_NEW_GAME;
     g_controller_records[controller].title.idle_timer = 0;
-    g_controller_records[controller].title.cd_end_position = argument;
+    g_controller_records[controller].title.cd_end_position = cd_end_position;
     g_controller_records[controller].title.state = TITLE_STATE_MENU;
     g_controller_records[controller].title.exiting = 0;
     record = g_controller_records[controller].title.render_indices[g_controller_records[controller].title.cursor + 1];
@@ -300,7 +308,7 @@ static void update_title_menu(controller_record_t* record) {
     }
 
     /* Stop the CD audio as the exit timer runs out: pause at 3, then hold at 2 until the
-     * pause completes, pausing again after a disk error (status 5). */
+     * pause completes, pausing again after a disk error. */
     if (state->exiting != 0) {
         if (g_system_runtime_flags & SYSTEM_RUNTIME_FLAG_CD_AUDIO_PLAYING) {
             state->exit_timer--;
@@ -312,7 +320,7 @@ static void update_title_menu(controller_record_t* record) {
             remaining = state->exit_timer;
             if (remaining == 2) {
                 status = CdSync(1, loc);
-                if (status == 5) {
+                if (status == CdlDiskError) {
                     CdControl(CdlPause, 0, 0);
                 } else if (status != remaining) {
                     state->exit_timer++;
@@ -333,8 +341,8 @@ static void update_title_menu(controller_record_t* record) {
     if (g_system_runtime_flags & SYSTEM_RUNTIME_FLAG_CD_AUDIO_PLAYING) {
         CdControlB(CdlGetlocL, 0, loc);
         if (CdPosToInt((CdlLOC*)loc) >= state->cd_end_position) {
-            sound_set_cd_mix_and_volume(0, 0x20);
-            state->exit_timer = 0x20;
+            sound_set_cd_mix_and_volume(0, 32);
+            state->exit_timer = 32;
             state->exiting = 1;
             return;
         }
@@ -354,20 +362,20 @@ static void update_title_menu(controller_record_t* record) {
         switch (demo) {
         case 1:
             start_sector = DISC_SECTOR_OPEN_FFTPR_STR;
-            stream_length = 0x1d60;
-            end_frame = 0x2b7;
+            stream_length = 7520;
+            end_frame = 695;
             cd_mix_level = 0x7a;
             break;
         case 2:
             start_sector = DISC_SECTOR_OPEN_FFTUNIT_STR;
-            stream_length = 0x8691;
-            end_frame = 0xd4d;
+            stream_length = 34449;
+            end_frame = 3405;
             cd_mix_level = 0x73;
             break;
         default:
             start_sector = DISC_SECTOR_OPEN_FFTPRE_STR;
-            stream_length = 0x38d0;
-            end_frame = 0x54e;
+            stream_length = 14544;
+            end_frame = 1358;
             cd_mix_level = 0x85;
             break;
         }
@@ -458,17 +466,17 @@ static void update_title_menu(controller_record_t* record) {
 
     /* After 601 idle frames with the CD audio stopped, fade out into a demo movie. */
     state->idle_timer++;
-    if (!(flags & SYSTEM_RUNTIME_FLAG_CD_AUDIO_PLAYING) && state->idle_timer >= 0x259) {
+    if (!(flags & SYSTEM_RUNTIME_FLAG_CD_AUDIO_PLAYING) && state->idle_timer >= 601) {
         state->state = TITLE_STATE_DEMO_MOVIE;
         g_fade_tile.ot_index = 2;
-        fade_tile_start_out(0x20);
+        fade_tile_start_out(32);
         g_system_runtime_flags |= SYSTEM_RUNTIME_FLAG_INPUT_DISABLED;
         return;
     }
 
     if (g_input_new_button_presses & (PSX_PAD_CIRCLE | PSX_PAD_START)) {
-        sound_set_cd_mix_and_volume(0, 0x64);
-        state->exit_timer = 0x32;
+        sound_set_cd_mix_and_volume(0, 100);
+        state->exit_timer = 50;
         state->exiting = 1;
         sound_play_sfx(SOUND_SFX_CONFIRM);
 
@@ -478,7 +486,7 @@ static void update_title_menu(controller_record_t* record) {
         case TITLE_MENU_CONTINUE:
         case TITLE_MENU_TUTORIAL:
             g_fade_tile.ot_index = 2;
-            fade_tile_start_out(0x20);
+            fade_tile_start_out(32);
             g_system_runtime_flags |= SYSTEM_RUNTIME_FLAG_INPUT_DISABLED;
             return;
         case TITLE_MENU_SOUND:
@@ -536,12 +544,12 @@ static void push_sound_menu(void) {
         record = display_object_append_animated(g_display_object_queue, &g_display_object_queue_count);
         g_controller_records[g_controller_depth].sound_menu.entry_render_indices[i] = record;
         g_display_object_animated_pool[record].priority = 4;
-        g_display_object_animated_pool[record].sequence = i + 7;
+        g_display_object_animated_pool[record].sequence = TITLE_ANIM_SOUND_ENTRY_FIRST + i;
         (&g_display_object_animated_pool[record])->anim_counter = 0;
         g_display_object_animated_pool[record].frame_index = 0;
         position = &g_display_object_animated_pool[record].position;
-        position->y = i * 0xc + 0x1e;
-        position->x = -0x14;
+        position->y = i * 12 + 30;
+        position->x = -20;
     }
 
     g_controller_selected_options[g_controller_depth * 25 + 1] = 0;
@@ -627,7 +635,7 @@ static void update_sound_menu(controller_record_t* record) {
  * controller (handler 4) at step 0 as the screen is revealed. */
 void prologue_start(void) {
     s32 controller;
-    s32 stack_padding[4];
+    s32 unused[4]; /* unreferenced; measured: keeps the target's stack frame */
 
     suzuki_sound_set_master_volume(0, 1);
     music_set_track(MUSIC_NEW_GAME);
@@ -636,7 +644,7 @@ void prologue_start(void) {
     file_request_opnbk_image(1, g_file_destination);
     file_wait_pending();
     prologue_init_sequence(12, 3, g_prologue_entries);
-    fade_tile_start_in(0x20);
+    fade_tile_start_in(32);
 
     controller = g_controller_depth;
     g_controller_records[controller].new_game.step = NEW_GAME_STEP_PROLOGUE;
@@ -742,7 +750,7 @@ static void update_new_game(controller_record_t* record) {
  */
 static void push_birthday_menu(void) {
     RECT quad;
-    s32 unused[4];
+    s32 unused[4]; /* unreferenced; measured: keeps the target's stack frame */
     s32 record;
     s32 controller;
     s32 half_width;
@@ -750,7 +758,7 @@ static void push_birthday_menu(void) {
 
     record = display_object_append_animated(g_display_object_queue, &g_display_object_queue_count);
     g_controller_records[g_controller_depth].birthday_date.cursor_record = record;
-    g_display_object_animated_pool[record].sequence = 0xC;
+    g_display_object_animated_pool[record].sequence = TITLE_ANIM_DATE_CURSOR;
     g_display_object_animated_pool[record].priority = 4;
     g_display_object_animated_pool[record].anim_counter = 0;
     g_display_object_animated_pool[record].frame_index = 0;
@@ -761,11 +769,11 @@ static void push_birthday_menu(void) {
     quad.y = 0;
     quad.w = 128;
     quad.h = 64;
-    window_init_text_record(record, quad, 0, 0xB800, g_birthday_title_image);
+    window_init_text_record(record, quad, 0, TEXT_ID_BIRTHDAY_TITLE, g_birthday_title_image);
     position = &g_display_object_gpu_image_pool[0].position;
     position = (point32_t*)((u8*)position + record * sizeof(display_object_gpu_image_t));
     half_width = quad.w / 2;
-    position->y = -0x60;
+    position->y = -96;
     position->x = -half_width;
     g_display_object_gpu_image_pool[record].priority = 4;
     g_controller_records[g_controller_depth].birthday_date.month = 1;
@@ -776,12 +784,10 @@ static void push_birthday_menu(void) {
     g_display_object_gpu_image_pool[g_controller_records[controller].birthday_date.window_image].flags
         |= DISPLAY_OBJECT_POP_IN;
     g_display_object_animated_pool[g_controller_records[controller].birthday_date.cursor_record].position.x
-        = g_display_object_gpu_image_pool[g_controller_records[controller].birthday_date.window_image].position.x
-        + 0x46;
+        = g_display_object_gpu_image_pool[g_controller_records[controller].birthday_date.window_image].position.x + 70;
     g_controller_depth = controller + 1;
     g_display_object_animated_pool[g_controller_records[controller].birthday_date.cursor_record].position.y
-        = g_display_object_gpu_image_pool[g_controller_records[controller].birthday_date.window_image].position.y
-        + 0x18;
+        = g_display_object_gpu_image_pool[g_controller_records[controller].birthday_date.window_image].position.y + 24;
     g_controller_records[controller].birthday_date.selecting_month = 0;
     g_controller_handler_indices[controller] = CONTROLLER_BIRTHDAY_DATE;
 }
@@ -807,28 +813,26 @@ static void build_birthday_window(birthday_date_state_t* menu) {
     quad.h = 32;
     window_build_render_record_image(index, quad, 0, (u32*)g_birthday_window_image);
 
-    /* The month names are text entries 0xB803 (January) to 0xB80E. Entry 0xB801
-     * prints the substituted month name and 0xB802 the substituted day. */
-    text_id = menu->month + 0xB802;
+    text_id = TEXT_ID_BIRTHDAY_MONTH_NAME_FIRST + menu->month - 1;
     text_measure_pixels(&width, &rows, text_find_entry(text_id));
 
-    position.x = 0x1C - width / 2;
+    position.x = 28 - width / 2;
     position.y = 8;
     substitution = g_text_substitution_values;
     *substitution = text_id;
-    window_render_text_entry(index, 0xB801, position, g_birthday_window_image);
+    window_render_text_entry(index, TEXT_ID_BIRTHDAY_MONTH_FIELD, position, g_birthday_window_image);
 
     position.x = 48;
     position.y = 8;
     *substitution = menu->day;
-    window_render_text_entry(index, 0xB802, position, g_birthday_window_image);
+    window_render_text_entry(index, TEXT_ID_BIRTHDAY_DAY_FIELD, position, g_birthday_window_image);
 
     window_load_render_record_image(index, (u32*)g_birthday_window_image);
 
     translation = &g_display_object_gpu_image_pool[0].position;
     translation = (point32_t*)((u8*)translation + index * sizeof(display_object_gpu_image_t));
     translation->x = -(quad.w / 2);
-    translation->y = -0x10;
+    translation->y = -16;
     g_display_object_gpu_image_pool[index].priority = 4;
     g_display_object_gpu_image_pool[index].flags &= ~DISPLAY_OBJECT_POP_IN;
 }
@@ -838,13 +842,13 @@ static void restore_birthday_menu(birthday_date_state_t* menu) {
     display_object_gpu_image_t* images = g_display_object_gpu_image_pool;
     /* The target reserves a 24-byte frame it never touches, as in the twin
      * dim_birthday_menu. */
-    s32 unused_scratch[6];
+    s32 unused[6];
     s32 cursor;
     s32 cursor_last;
     display_object_gpu_image_t* window;
     display_object_gpu_image_t* title;
 
-    g_display_object_animated_pool[menu->cursor_record].sequence = 12;
+    g_display_object_animated_pool[menu->cursor_record].sequence = TITLE_ANIM_DATE_CURSOR;
 
     cursor = menu->cursor_record;
     g_display_object_animated_pool[cursor].anim_counter = 0;
@@ -863,16 +867,16 @@ static void restore_birthday_menu(birthday_date_state_t* menu) {
 }
 
 /* Recolor the birthday menu's render records for the confirmation prompt:
- * the date cursor takes sequence 10 and palette 7, the retained title actor is grayed, and
+ * the date cursor takes TITLE_ANIM_DATE_CURSOR_DIMMED and palette 7, the retained title actor is grayed, and
  * the title and date windows take palette 2 (the CLUT 16 entries right of
  * clut).
  *
  * The target reserves a 24-byte frame it never touches (the stack adjustment
  * is even scheduled into the last load-delay slot), retained here as an unused local. */
 static void dim_birthday_menu(birthday_date_state_t* state) {
-    s32 unused_scratch[6];
+    s32 unused[6]; /* unreferenced; measured: keeps the target's stack frame */
 
-    g_display_object_animated_pool[state->cursor_record].sequence = 10;
+    g_display_object_animated_pool[state->cursor_record].sequence = TITLE_ANIM_DATE_CURSOR_DIMMED;
     g_display_object_animated_pool[state->cursor_record].frame_index
         = g_display_object_animated_pool[state->cursor_record].anim_counter = 0;
 
@@ -887,7 +891,7 @@ static void dim_birthday_menu(birthday_date_state_t* state) {
 }
 
 #define BIRTHDAY_MONTH_COUNT 12
-#define BIRTHDAY_CURSOR_STEP 0x20
+#define BIRTHDAY_CURSOR_STEP 32
 
 /* Per-frame handler of the birthday date-entry controller (handler 5).
  *
@@ -897,7 +901,7 @@ static void dim_birthday_menu(birthday_date_state_t* state) {
  * previous month, a month wraps between December and January and clamps the day
  * to the new month's length. Each change releases the date window record (the
  * last one allocated) and rebuilds it. Left selects the month field and Right the
- * day field, moving the cursor 0x20 pixels.
+ * day field, moving the cursor 32 pixels.
  *
  * February has 28 days in g_calendar_month_lengths, so 29 February cannot be
  * entered. */
@@ -987,21 +991,21 @@ static void update_birthday_menu(controller_record_t* record) {
  */
 static void push_birthday_confirmation(void) {
     RECT quad;
-    s32 unused[12];
+    s32 unused[12]; /* unreferenced; measured: keeps the target's stack frame */
     s32 record;
     s32 controller;
     point32_t* position;
 
     record = display_object_append_animated(g_display_object_queue, &g_display_object_queue_count);
     g_controller_records[g_controller_depth].birthday_confirmation.cursor_record = record;
-    g_display_object_animated_pool[record].sequence = 2;
+    g_display_object_animated_pool[record].sequence = TITLE_ANIM_CONFIRM_CURSOR;
     g_display_object_animated_pool[record].priority = 3;
     g_display_object_animated_pool[record].anim_counter = 0;
     g_display_object_animated_pool[record].frame_index = 0;
 
     record = display_object_append_animated(g_display_object_queue, &g_display_object_queue_count);
     g_controller_records[g_controller_depth].birthday_confirmation.label_record = record;
-    g_display_object_animated_pool[record].sequence = 0xE;
+    g_display_object_animated_pool[record].sequence = TITLE_ANIM_CONFIRM_LABEL;
     g_display_object_animated_pool[record].priority = 3;
     g_display_object_animated_pool[record].anim_counter = 0;
     g_display_object_animated_pool[record].frame_index = 0;
@@ -1012,18 +1016,18 @@ static void push_birthday_confirmation(void) {
     quad.y = 96;
     quad.w = 40;
     quad.h = 48;
-    window_init_text_record(record, quad, 0, 0xB80F, g_birthday_title_image);
+    window_init_text_record(record, quad, 0, TEXT_ID_BIRTHDAY_CONFIRM_MENU, g_birthday_title_image);
     controller = g_controller_depth;
     position = &g_display_object_gpu_image_pool[0].position;
     position = (point32_t*)((u8*)position + record * sizeof(display_object_gpu_image_t));
-    position->x = 0x3C;
-    position->y = 0x28;
+    position->x = 60;
+    position->y = 40;
     g_display_object_gpu_image_pool[record].priority = 3;
 
     g_display_object_animated_pool[g_controller_records[controller].birthday_confirmation.cursor_record].position.x
         = g_display_object_gpu_image_pool[record].position.x + 4;
     g_display_object_animated_pool[g_controller_records[controller].birthday_confirmation.cursor_record].position.y
-        = g_display_object_gpu_image_pool[record].position.y + 0xC;
+        = g_display_object_gpu_image_pool[record].position.y + 12;
     g_display_object_animated_pool[g_controller_records[controller].birthday_confirmation.label_record].position.x
         = g_display_object_gpu_image_pool[record].position.x + 2;
     g_controller_depth = controller + 1;
@@ -1058,7 +1062,7 @@ static void update_birthday_confirmation(controller_record_t* record) {
         g_display_object_animated_count -= 3;
         g_display_object_queue_count -= 6;
         g_controller_depth -= 2;
-        start_opening_movie(DISC_SECTOR_OPEN_FFTOP_STR, 0x64D8, 0x9E4);
+        start_opening_movie(DISC_SECTOR_OPEN_FFTOP_STR, 25816, 2532);
         return;
     }
 
@@ -1077,8 +1081,8 @@ static void update_birthday_confirmation(controller_record_t* record) {
             member->birthday_day = value;
             member->zodiac
                 = ((value & (PARTY_BIRTHDAY_DAY_HIGH_BIT_MASK << 8)) >> 8) | ((month - 1) << PARTY_ZODIAC_SHIFT);
-            music_set_target_volume(0, 0x60);
-            fade_tile_start_out(0x20);
+            music_set_target_volume(0, 96);
+            fade_tile_start_out(32);
             g_system_runtime_flags |= SYSTEM_RUNTIME_FLAG_INPUT_DISABLED;
             return;
         }

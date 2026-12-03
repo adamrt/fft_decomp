@@ -64,7 +64,7 @@ void ending_init(void) {
     source.y = 256;
     source.w = 64;
     source.h = 256;
-    MoveImage(&source, 0x3c0, 0);
+    MoveImage(&source, 960, 0);
     DrawSync(0);
 
     g_system_vsync_mode = 0;
@@ -84,7 +84,7 @@ void gfx_restore_frame_bin_page(void) {
     source.y = 0;
     source.w = 64;
     source.h = 256;
-    MoveImage(&source, 0x3c0, 0x100);
+    MoveImage(&source, 960, 256);
     DrawSync(0);
 }
 
@@ -110,13 +110,13 @@ void gfx_init_screen_environments(s32 clear_first) {
     }
 
     if (g_system_runtime_flags & SYSTEM_RUNTIME_FLAG_WIDE_SCREEN) {
-        SetDefDrawEnv(&g_gfx_screen_environments[0].draw, 0, 0, 0x140, 0xf0);
-        SetDefDispEnv(&g_gfx_screen_environments[0].disp, 0, 0xf0, 0x140, 0xf0);
-        SetDefDrawEnv(&g_gfx_screen_environments[1].draw, 0, 0xf0, 0x140, 0xf0);
-        SetDefDispEnv(&g_gfx_screen_environments[1].disp, 0, 0, 0x140, 0xf0);
-        center_x = 0xa0;
-        g_gfx_screen_environments[0].draw.ofs[1] = 0x78;
-        g_gfx_screen_environments[1].draw.ofs[1] = 0x168;
+        SetDefDrawEnv(&g_gfx_screen_environments[0].draw, 0, 0, 320, 240);
+        SetDefDispEnv(&g_gfx_screen_environments[0].disp, 0, 240, 320, 240);
+        SetDefDrawEnv(&g_gfx_screen_environments[1].draw, 0, 240, 320, 240);
+        SetDefDispEnv(&g_gfx_screen_environments[1].disp, 0, 0, 320, 240);
+        center_x = 160;
+        g_gfx_screen_environments[0].draw.ofs[1] = 120;
+        g_gfx_screen_environments[1].draw.ofs[1] = 360;
         g_gfx_screen_environments[0].draw.isbg = g_gfx_screen_environments[1].draw.isbg = 0;
         g_gfx_screen_environments[0].draw.dfe = g_gfx_screen_environments[1].draw.dfe = 1;
         g_fade_tile.rect.x = -160;
@@ -139,13 +139,13 @@ void gfx_init_screen_environments(s32 clear_first) {
             rect.h = 480;
         }
     } else {
-        SetDefDrawEnv(&g_gfx_screen_environments[0].draw, 0, 0, 0x100, 0xf0);
-        SetDefDispEnv(&g_gfx_screen_environments[0].disp, 0, 0xf0, 0x100, 0xf0);
-        SetDefDrawEnv(&g_gfx_screen_environments[1].draw, 0, 0xf0, 0x100, 0xf0);
-        SetDefDispEnv(&g_gfx_screen_environments[1].disp, 0, 0, 0x100, 0xf0);
-        center_x = 0x80;
-        g_gfx_screen_environments[0].draw.ofs[1] = 0x78;
-        g_gfx_screen_environments[1].draw.ofs[1] = 0x168;
+        SetDefDrawEnv(&g_gfx_screen_environments[0].draw, 0, 0, 256, 240);
+        SetDefDispEnv(&g_gfx_screen_environments[0].disp, 0, 240, 256, 240);
+        SetDefDrawEnv(&g_gfx_screen_environments[1].draw, 0, 240, 256, 240);
+        SetDefDispEnv(&g_gfx_screen_environments[1].disp, 0, 0, 256, 240);
+        center_x = 128;
+        g_gfx_screen_environments[0].draw.ofs[1] = 120;
+        g_gfx_screen_environments[1].draw.ofs[1] = 360;
         g_gfx_screen_environments[0].draw.isbg = g_gfx_screen_environments[1].draw.isbg = 0;
         g_fade_tile.rect.x = -128;
         g_fade_tile.rect.y = -120;

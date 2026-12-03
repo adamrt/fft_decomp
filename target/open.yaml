@@ -24,7 +24,7 @@ units:
   - {name: title_demo, source: src/open/title_demo.c}
   - {name: card_warning, source: src/open/card_warning.c}
   - {name: prologue, source: src/open/prologue.c, bss: [{addr: 0x8008556c, size: 4, hash: df3f619804a92fdb}, {addr: 0x80085570, size: 4, hash: df3f619804a92fdb}, {addr: 0x80085574, size: 4, hash: df3f619804a92fdb}]}
-  - {name: ending, source: src/open/ending.c, data: [{addr: 0x80074034, size: 64, hash: afec11e3b0e0d793}]}
+  - {name: ending, source: src/open/ending.c, data: [{addr: 0x80074034, size: 64, hash: afec11e3b0e0d793}], bss: [{addr: 0x8008fc1c, size: 80, hash: 5b6fb58e61fa4759}]}
   - {name: memcard, source: src/lib/memcard.c}
   - {name: card_checks, source: src/open/card_checks.c}
 
@@ -274,7 +274,7 @@ data:
   - {addr: 0x8008fc10, name: s_movie_aligned_height}
   - {addr: 0x8008fc14, name: g_system_vsync_mode}
   - {addr: 0x8008fc18, name: g_movie_current_frame}
-  - {addr: 0x8008fc1c, name: g_ending_credit_band_primitives}
+  - {addr: 0x8008fc1c, name: s_ending_credit_band_primitives}
   - {addr: 0x8008fc6c, name: g_display_object_gpu_sprite_packets}
   - {addr: 0x8009046c, name: g_music_test_sound_handle}
   - {addr: 0x80090470, name: g_ending_script_glyph_primitives}

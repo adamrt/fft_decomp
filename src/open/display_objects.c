@@ -16,11 +16,7 @@ typedef struct sprite_packet {
 } sprite_packet_t;
 typedef char sprite_packet_size_must_be_32[sizeof(sprite_packet_t) == 32 ? 1 : -1];
 
-/* Asset directories stay in the original image; these pointer cells select
- * this program's animation catalog. */
-extern display_object_sequence_header_t* g_display_object_sequence_table[];
-extern display_object_cel_header_t* g_display_object_cel_table[];
-
+/* Pointer cells that select this program's animation catalog. */
 static display_object_sequence_header_t** s_display_object_sequences = g_display_object_sequence_table;
 static display_object_cel_header_t** s_display_object_cels = g_display_object_cel_table;
 
@@ -97,9 +93,9 @@ void display_object_draw_list(u32* otag, void** list, s32 count) {
 /* Advances one OPEN sprite actor's animation and emits its parts into an
  * ordering table.
  *
- * The actor names an animation in the table at g_display_object_sequences; each animation is
+ * The actor names an animation in the table at s_display_object_sequences; each animation is
  * a frame count followed by {sprite_id, duration} pairs, and a duration of
- * 0xffff holds the frame indefinitely. The named sprite in g_display_object_cels is a
+ * 0xffff holds the frame indefinitely. The named sprite in s_display_object_cels is a
  * part list whose odd 32-bit entries carry the texture page, semi-transparency and
  * palette bits and whose byte fields give the part offset, size and texture
  * coordinates. Each part consumes one DR_MODE + SPRT pair from the shared
@@ -131,8 +127,9 @@ static void draw_animated(display_object_animated_t* actor, u32* ot) {
 
     actor->anim_counter++;
     /* A goto loop: as a for/while loop, GCC's loop pass hoists the 0xffff
-     * constant into a register, which the target does not. Frame records follow the serialized header. Pointer addition
-     * keeps the index-first address sum; array indexing reverses it. */
+     * constant into a register, which the target does not. Frame records follow
+     * the serialized header. Pointer addition keeps the index-first address sum;
+     * array indexing reverses it. */
 loop:
     value = (anim->frames + actor->frame_index)->duration;
     if (value == actor->anim_counter && value != 0xffff) {
@@ -178,9 +175,9 @@ loop:
                 0);
         }
         g_display_object_gpu_sprite_packets[g_gfx_active_buffer_index][s_display_object_gpu_sprite_count].sprt.x0
-            = (x = actor->position.x, x + PART(value)->x_offset - 0x80);
+            = (x = actor->position.x, x + PART(value)->x_offset - 128);
         g_display_object_gpu_sprite_packets[g_gfx_active_buffer_index][s_display_object_gpu_sprite_count].sprt.y0
-            = (y = actor->position.y, y + PART(value)->y_offset - 0x80);
+            = (y = actor->position.y, y + PART(value)->y_offset - 128);
         g_display_object_gpu_sprite_packets[g_gfx_active_buffer_index][s_display_object_gpu_sprite_count].sprt.u0
             = PART(value)->u;
         g_display_object_gpu_sprite_packets[g_gfx_active_buffer_index][s_display_object_gpu_sprite_count].sprt.v0

@@ -20,8 +20,8 @@
 
 /* New Game on the title menu. With a memory card in either slot the new-game
  * prologue starts at once. With none the frame image is saved to
- * g_system_work_buffer_0 and blanked, animation 0x12 is shown on the black screen
- * and the title-exit controller (handler 12) is pushed: Cross returns to the
+ * g_system_work_buffer_0 and blanked, the card warning animation is shown on the black screen
+ * and the card warning controller (handler 12) is pushed: Cross returns to the
  * title menu, Circle or Start starts the prologue anyway. */
 void title_start_new_game(void) {
     s32* source;
@@ -31,7 +31,7 @@ void title_start_new_game(void) {
     point32_t* position;
     s32 controller;
     s32 card_present;
-    s32 frame_padding[2];
+    s32 unused[2]; /* unreferenced; measured: the target frame holds 8 more bytes */
 
     card_present = title_check_card_slots();
     index = 0;
@@ -49,21 +49,21 @@ void title_start_new_game(void) {
         destination++;
     }
 
-    fade_tile_start_in(0x10);
+    fade_tile_start_in(16);
     record = display_object_append_animated(g_display_object_queue, &g_display_object_queue_count);
-    g_display_object_animated_pool[record].sequence = 0x12;
+    g_display_object_animated_pool[record].sequence = TITLE_ANIM_CARD_WARNING;
     g_display_object_animated_pool[record].anim_counter = 0;
     g_display_object_animated_pool[record].frame_index = 0;
     position = &g_display_object_animated_pool[record].position;
     controller = g_controller_depth;
     position->x = -4;
     position->y = -16;
-    g_controller_records[controller].card_warning.state = 0;
+    g_controller_records[controller].card_warning.state = TITLE_CARD_WARNING_INPUT;
     g_controller_handler_indices[controller] = CONTROLLER_TITLE_CARD_WARNING;
     g_controller_depth = controller + 1;
 }
 
-/* Per-frame handler of the title-exit controller (handler 12), pushed when New
+/* Per-frame handler of the card warning controller (handler 12), pushed when New
  * Game is chosen with no memory card inserted.
  *
  * Cross, or Circle or Start, records the choice and fades the screen to black.
@@ -105,11 +105,11 @@ void title_update_card_warning(controller_record_t* record) {
     buttons = g_input_new_button_presses;
     if (buttons & PSX_PAD_CROSS) {
         sound_play_sfx(SOUND_SFX_CANCEL);
-        fade_tile_start_out(0x20);
+        fade_tile_start_out(32);
         record->card_warning.state = TITLE_CARD_WARNING_CANCEL;
     } else if (buttons & (PSX_PAD_CIRCLE | PSX_PAD_START)) {
         sound_play_sfx(SOUND_SFX_CONFIRM);
-        fade_tile_start_out(0x20);
+        fade_tile_start_out(32);
         record->card_warning.state = TITLE_CARD_WARNING_CONFIRM;
     }
 }

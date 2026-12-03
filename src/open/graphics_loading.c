@@ -13,18 +13,18 @@
 /* Seven OPNBK images use eight sector boundaries. */
 static const s32 s_opnbk_sector_offsets[8] = { 0, 75, 135, 172, 209, 246, 283, 403 };
 
-/* Load the title screen's graphics: upload the three TIMs at sectors 0, 0x11 and
- * 0x22 of OPNTEX.BIN, then read OPNBK image 0 as the frame image. */
+/* Load the title screen's graphics: upload the three TIMs at sectors 0, 17 and
+ * 34 of OPNTEX.BIN, then read OPNBK image 0 as the frame image. */
 void title_load_graphics(void) {
-    file_request_pending_read(&g_file_cd_state, DISC_SECTOR_OPEN_OPNTEX_BIN, 0x11, g_file_destination);
+    file_request_pending_read(&g_file_cd_state, DISC_SECTOR_OPEN_OPNTEX_BIN, 17, g_file_destination);
     file_wait_pending();
     gfx_load_opntex(g_file_destination);
 
-    file_request_pending_read(&g_file_cd_state, DISC_SECTOR_OPEN_OPNTEX_BIN + 0x11, 0x11, g_file_destination);
+    file_request_pending_read(&g_file_cd_state, DISC_SECTOR_OPEN_OPNTEX_BIN + 17, 17, g_file_destination);
     file_wait_pending();
     gfx_load_opntex(g_file_destination);
 
-    file_request_pending_read(&g_file_cd_state, DISC_SECTOR_OPEN_OPNTEX_BIN + 0x22, 0x21, g_file_destination);
+    file_request_pending_read(&g_file_cd_state, DISC_SECTOR_OPEN_OPNTEX_BIN + 34, 33, g_file_destination);
     file_wait_pending();
     gfx_load_opntex(g_file_destination);
 
@@ -33,13 +33,13 @@ void title_load_graphics(void) {
 }
 
 /* Load the ending's graphics from OPNTEX.BIN and OPNBK.BIN: the TIM at sector
- * 0x65 (the script's glyph page, uploaded at once), OPNBK image 6 (uploaded as
+ * 101 (the script's glyph page, uploaded at once), OPNBK image 6 (uploaded as
  * the 512x240 picture at VRAM (512, 256)) and the 16 OPNTEX frames from sector
- * 0x76, which stay at g_gfx_opntex_data for the script to upload. */
+ * 118, which stay at g_gfx_opntex_data for the script to upload. */
 void ending_load_graphics(void) {
     RECT frame;
 
-    file_request_pending_read(&g_file_cd_state, DISC_SECTOR_OPEN_OPNTEX_BIN + 0x65, 0x11, g_file_destination);
+    file_request_pending_read(&g_file_cd_state, DISC_SECTOR_OPEN_OPNTEX_BIN + 101, 17, g_file_destination);
     file_wait_pending();
     gfx_load_opntex(g_file_destination);
 
@@ -53,19 +53,19 @@ void ending_load_graphics(void) {
     LoadImage(&frame, g_gfx_opntex_data);
     DrawSync(0);
 
-    file_request_pending_read(&g_file_cd_state, DISC_SECTOR_OPEN_OPNTEX_BIN + 0x76, 0x170, g_gfx_opntex_data);
+    file_request_pending_read(&g_file_cd_state, DISC_SECTOR_OPEN_OPNTEX_BIN + 118, 368, g_gfx_opntex_data);
     file_wait_pending();
 }
 
-/* Upload the two TIMs at sectors 0x43 and 0x54 of OPNTEX.BIN: the text pages at
+/* Upload the two TIMs at sectors 67 and 84 of OPNTEX.BIN: the text pages at
  * VRAM (256, 256) and (320, 256) that the new-game prologue draws its lines from.
  * The only caller is prologue_start. */
 void prologue_load_text_pages(void) {
-    file_request_pending_read(&g_file_cd_state, DISC_SECTOR_OPEN_OPNTEX_BIN + 0x43, 0x11, g_file_destination);
+    file_request_pending_read(&g_file_cd_state, DISC_SECTOR_OPEN_OPNTEX_BIN + 67, 17, g_file_destination);
     file_wait_pending();
     gfx_load_opntex(g_file_destination);
 
-    file_request_pending_read(&g_file_cd_state, DISC_SECTOR_OPEN_OPNTEX_BIN + 0x54, 0x11, g_file_destination);
+    file_request_pending_read(&g_file_cd_state, DISC_SECTOR_OPEN_OPNTEX_BIN + 84, 17, g_file_destination);
     file_wait_pending();
     gfx_load_opntex(g_file_destination);
 }
@@ -106,7 +106,7 @@ s32 file_cd_poll_sync(void) {
     return 0;
 }
 
-/* Upload an OPNTEX image, preceded by its CLUT when flag bit 3 is set.
+/* Upload an OPNTEX image, preceded by its CLUT when the TIM has one.
  *
  * The second 32-bit value holds the flags. Each block is a byte length (including itself), the
  * VRAM position packed as y << 16 | x, the size packed as h << 16 | w, then
@@ -116,10 +116,10 @@ void gfx_load_opntex(u32* tim) {
     RECT rect;
     s32 offset;
     /* Unused; the target's frame is 16 bytes larger than rect needs. */
-    s32 stack_padding[4];
+    s32 unused[4];
 
     /* Packed 32-bit RECT reads preserve the retail lw/lhu mix. */
-    if (tim[1] & 8) {
+    if (tim[1] & PSYQ_TIM_HAS_CLUT) {
         offset = (tim[2] >> 2) + 2;
         rect.x = tim[3];
         rect.y = tim[3] >> 16;

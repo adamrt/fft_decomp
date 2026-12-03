@@ -26,7 +26,7 @@ typedef struct ending_glyph_metrics {
     u8 advance;
 } ending_glyph_metrics_t;
 
-/* Serialized ending-script opcodes, in the order of g_ending_opcode_handlers. */
+/* Serialized ending-script opcodes, in the order of s_ending_opcode_handlers. */
 typedef enum ending_opcode {
     ENDING_OPCODE_END = 0x00,
     ENDING_OPCODE_CREATE_POSITIONED_TEXT = 0x01,
@@ -62,12 +62,20 @@ static void ending_opcode_start_opntex_fade_in(s16* command);
 static void ending_opcode_start_opntex_fade_out(s16* command);
 static void ending_opcode_wait_for_xa_audio_idle(s16* unused_entry);
 static void ending_opcode_start_opntex_sequence(s16* command);
+static void update_opntex_sequence(void);
+static void start_fftend_movie(s32 start_sector, s32 unused_stream_length, s32 end_frame);
+static u8* add_pointer_offset(u8* base, s32 byte_offset);
+static void start_script(void);
+static void update_opntex_fade(void);
+static void update_text_scroll(void);
+static void update_xa_audio(void);
+static s32 decode_hex_digit(s32 character);
 
 extern ending_glyph_metrics_t* g_ending_script_font_metrics;
 extern POLY_FT4 g_ending_script_glyph_primitives[2][672];
 
 /* Two horizontal bands, one at the top and one at the bottom of the screen. */
-extern POLY_FT4 g_ending_credit_band_primitives[2];
+static POLY_FT4 s_ending_credit_band_primitives[2];
 
 /* One per display buffer. */
 extern POLY_FT4 g_ending_fade_primitives[2];
@@ -94,17 +102,8 @@ static ending_opcode_handler_t s_ending_opcode_handlers[16] = {
     ending_opcode_start_opntex_sequence,
 };
 
-static void update_opntex_sequence(void);
-static void start_fftend_movie(s32 start_sector, s32 unused, s32 end_frame);
-static u8* add_pointer_offset(u8* base, s32 byte_offset);
-static void start_script(void);
-static void update_opntex_fade(void);
-static void update_text_scroll(void);
-static void update_xa_audio(void);
-static s32 decode_hex_digit(s32 character);
-
-/* Each OPNTEX frame occupies 23 * 0x800 bytes of the loaded data. */
-#define TITLE_OPNTEX_FRAME_SECTORS 23
+/* Each OPNTEX frame occupies 23 2048-byte sectors of the loaded data. */
+#define OPNTEX_FRAME_SECTORS 23
 
 /* Prepare the ending script: set both 512x240 screen environments centered on the origin, clear
  * VRAM under them, reset the dispatch state and point its cursor at the start of the script data,
@@ -116,14 +115,14 @@ static void init_script(void) {
     s32 j;
     POLY_FT4* prim;
 
-    SetDefDrawEnv(&g_gfx_screen_environments[0].draw, 0, 0, 0x200, 0xf0);
-    SetDefDispEnv(&g_gfx_screen_environments[0].disp, 0, 0xf0, 0x200, 0xf0);
-    SetDefDrawEnv(&g_gfx_screen_environments[1].draw, 0, 0xf0, 0x200, 0xf0);
-    SetDefDispEnv(&g_gfx_screen_environments[1].disp, 0, 0, 0x200, 0xf0);
-    g_gfx_screen_environments[0].draw.ofs[0] = 0x100;
-    g_gfx_screen_environments[0].draw.ofs[1] = 0x78;
-    g_gfx_screen_environments[1].draw.ofs[0] = 0x100;
-    g_gfx_screen_environments[1].draw.ofs[1] = 0x168;
+    SetDefDrawEnv(&g_gfx_screen_environments[0].draw, 0, 0, 512, 240);
+    SetDefDispEnv(&g_gfx_screen_environments[0].disp, 0, 240, 512, 240);
+    SetDefDrawEnv(&g_gfx_screen_environments[1].draw, 0, 240, 512, 240);
+    SetDefDispEnv(&g_gfx_screen_environments[1].disp, 0, 0, 512, 240);
+    g_gfx_screen_environments[0].draw.ofs[0] = 256;
+    g_gfx_screen_environments[0].draw.ofs[1] = 120;
+    g_gfx_screen_environments[1].draw.ofs[0] = 256;
+    g_gfx_screen_environments[1].draw.ofs[1] = 360;
     g_gfx_screen_environments[0].draw.isbg = g_gfx_screen_environments[1].draw.isbg = 0;
     g_fade_tile.rect.x = -256;
     g_fade_tile.rect.y = -120;
@@ -138,8 +137,8 @@ static void init_script(void) {
     DrawSync(0);
 
     g_ending_script_state.dispatch.flags = ENDING_SCRIPT_DISPATCH_RUNNING;
-    g_ending_script_state.dispatch.tpage = (s16)GetTPage(0, 2, 0x300, 0);
-    g_ending_script_state.dispatch.clut = (s16)GetClut(0, 0x1e0);
+    g_ending_script_state.dispatch.tpage = (s16)GetTPage(0, 2, 768, 0);
+    g_ending_script_state.dispatch.clut = (s16)GetClut(0, 480);
     g_ending_script_state._unread_1674 = 0;
     g_ending_script_state.dispatch.scrolled_distance = 0;
     g_ending_script_state.dispatch.scroll_fraction = 0;
@@ -155,25 +154,25 @@ static void init_script(void) {
     g_ending_script_state.opntex.fade_intensity = 0;
 
     for (i = 0; i < 2; i++) {
-        prim = &g_ending_credit_band_primitives[i];
+        prim = &s_ending_credit_band_primitives[i];
         SetPolyFT4(prim);
         SetSemiTrans(prim, 1);
-        g_ending_credit_band_primitives[i].tpage = GetTPage(0, 2, 0x300, 0);
-        g_ending_credit_band_primitives[i].clut = GetClut(0x10, 0x1e0);
+        s_ending_credit_band_primitives[i].tpage = GetTPage(0, 2, 768, 0);
+        s_ending_credit_band_primitives[i].clut = GetClut(16, 480);
         setRGB0(prim, 0x80, 0x80, 0x80);
     }
 
-    setUV4(&g_ending_credit_band_primitives[0], 248, 0, 249, 0, 248, 48, 249, 48);
-    setXY4(&g_ending_credit_band_primitives[0], -256, 72, 256, 72, -256, 120, 256, 120);
-    setUV4(&g_ending_credit_band_primitives[1], 252, 0, 253, 0, 252, 48, 253, 48);
-    setXY4(&g_ending_credit_band_primitives[1], -256, -120, 256, -120, -256, -72, 256, -72);
+    setUV4(&s_ending_credit_band_primitives[0], 248, 0, 249, 0, 248, 48, 249, 48);
+    setXY4(&s_ending_credit_band_primitives[0], -256, 72, 256, 72, -256, 120, 256, 120);
+    setUV4(&s_ending_credit_band_primitives[1], 252, 0, 253, 0, 252, 48, 253, 48);
+    setXY4(&s_ending_credit_band_primitives[1], -256, -120, 256, -120, -256, -72, 256, -72);
 
     for (i = 0; i < 2; i++) {
         prim = &g_ending_fade_primitives[i];
         SetPolyFT4(prim);
         SetSemiTrans(prim, 1);
-        g_ending_fade_primitives[i].tpage = GetTPage(1, 2, 0x200, 0);
-        g_ending_fade_primitives[i].clut = GetClut(0, 0x1e1);
+        g_ending_fade_primitives[i].tpage = GetTPage(1, 2, 512, 0);
+        g_ending_fade_primitives[i].clut = GetClut(0, 481);
         setRGB0(prim, 0, 0, 0);
         setUV4(prim, 0, 0, 255, 0, 0, 180, 255, 180);
         setXY4(prim, -256, -90, 256, -90, -256, 90, 256, 90);
@@ -193,7 +192,7 @@ static void init_script(void) {
  * Updates the text scroll, the XA audio, the OPNTEX sequence and the picture
  * fade, then executes script entries. An entry is a row of 16-bit values at
  * data_base + byte_offset whose first value, the opcode, indexes
- * g_ending_opcode_handlers. A handler advances byte_offset itself; one that has to
+ * s_ending_opcode_handlers. A handler advances byte_offset itself; one that has to
  * wait clears ENDING_SCRIPT_DISPATCH_CONTINUE to end the frame and is entered again
  * on the next, and opcode 0 clears ENDING_SCRIPT_DISPATCH_RUNNING. */
 static s32 update_script_frame(void) {
@@ -251,8 +250,8 @@ void ending_draw_script(u32* otag, s32 graphics_buffer_index) {
         if (g_ending_script_state.opntex.fade_intensity != 0) {
             AddPrim((void*)otag[15], &g_ending_fade_primitives[graphics_buffer_index]);
         }
-        AddPrim((void*)otag[8], &g_ending_credit_band_primitives[0]);
-        AddPrim((void*)otag[8], &g_ending_credit_band_primitives[1]);
+        AddPrim((void*)otag[8], &s_ending_credit_band_primitives[0]);
+        AddPrim((void*)otag[8], &s_ending_credit_band_primitives[1]);
         for (i = 0; i < 16; i++) {
             if (g_ending_script_state.records[i].flags & ENDING_SCRIPT_RECORD_ACTIVE) {
                 prim_index = i * 42;
@@ -345,7 +344,7 @@ static s32 build_text_record(u8* text) {
         } else if (ch == '^') {
             text++;
             value = decode_hex_digit(*text++);
-            g_ending_script_state.dispatch.clut = GetClut(value * 16, 0x1e0);
+            g_ending_script_state.dispatch.clut = GetClut(value * 16, 480);
             i--;
         } else if (ch == '<') {
             text++;
@@ -433,7 +432,7 @@ static s32 build_text_record(u8* text) {
  * scroll_speed is the speed in 1/256 pixel per frame; a negative step scrolls up.
  * The whole pixels moved are added to the y of every active text record and, as a
  * distance, to the scrolled distance opcode 6 waits on. A record that leaves y
- * 0x10..0x100 is released. */
+ * 16..256 is released. */
 static void update_text_scroll(void) {
     s32 step = g_ending_script_state.dispatch.scroll_speed;
     s32 work;
@@ -459,8 +458,8 @@ static void update_text_scroll(void) {
     for (index = 0; index < 16; index++) {
         if (g_ending_script_state.records[index].flags & ENDING_SCRIPT_RECORD_ACTIVE) {
             g_ending_script_state.records[index].position.y += work;
-            if (g_ending_script_state.records[index].position.y < 0x10
-                || g_ending_script_state.records[index].position.y > 0x100) {
+            if (g_ending_script_state.records[index].position.y < 16
+                || g_ending_script_state.records[index].position.y > 256) {
                 g_ending_script_state.records[index].flags ^= ENDING_SCRIPT_RECORD_ACTIVE;
             }
         }
@@ -508,7 +507,7 @@ static void update_xa_audio(void) {
             g_ending_script_state.control_state += file_cd_poll_sync();
 
             /* The frame counter was cleared when the seek was issued. */
-            if (g_system_wait_frames >= 0x79 && g_ending_script_state.control_state == 5) {
+            if (g_system_wait_frames >= 121 && g_ending_script_state.control_state == 5) {
                 file_cd_reset();
                 g_ending_script_state.control_state = 0;
             }
@@ -550,7 +549,7 @@ static void update_xa_audio(void) {
     /* Give the stream two seconds (120 frames) to settle before checking on it. */
     if (g_ending_script_state.dispatch.flags & ENDING_SCRIPT_DISPATCH_XA_PLAYING) {
         g_ending_script_state.xa_wait_frames++;
-        if (g_ending_script_state.xa_wait_frames < 0x78) {
+        if (g_ending_script_state.xa_wait_frames < 120) {
             return;
         }
 
@@ -709,7 +708,7 @@ static void update_opntex_sequence(void) {
     }
 
     source = g_gfx_opntex_data;
-    source += frame * TITLE_OPNTEX_FRAME_SECTORS * (0x800 / sizeof(u32));
+    source += frame * OPNTEX_FRAME_SECTORS * (0x800 / sizeof(u32));
     gfx_load_opntex(source);
     g_ending_script_state.dispatch.flags |= ENDING_SCRIPT_DISPATCH_INCREASE_FADE_INTENSITY;
     g_ending_script_state.opntex.fade_elapsed_frames = 0;
@@ -721,17 +720,16 @@ static void update_opntex_sequence(void) {
         = g_ending_script_state.opntex.frame_duration - g_ending_script_state.opntex_control_value;
 }
 
-/* Start FFTEND.STR (sector 0x21908, ending at frame 0x571) as the first
+/* Start FFTEND.STR (14424 sectors, ending at frame 1393) as the first
  * controller. */
 void movie_start_ending(void) {
     g_controller_depth = 0;
     g_gfx_active_buffer_index = 0;
-    start_fftend_movie(DISC_SECTOR_OPEN_FFTEND_STR, 0x3858, 0x571);
+    start_fftend_movie(DISC_SECTOR_OPEN_FFTEND_STR, 14424, 1393);
 }
 
-/* Start the ending movie at CD mix level 0x7e and push handler 9. The second
- * argument, the stream's length in sectors, is not read. */
-static void start_fftend_movie(s32 start_sector, s32 unused, s32 end_frame) {
+/* Start the ending movie at CD mix level 0x7e and push handler 9. */
+static void start_fftend_movie(s32 start_sector, s32 unused_stream_length, s32 end_frame) {
     s32 controller;
 
     movie_start_stream(start_sector, end_frame, -1, 0x7e);
@@ -835,9 +833,9 @@ static void ending_opcode_create_positioned_text(s16* command) {
                     / 2;
         }
         if (x & 0x100) {
-            s32 glyph = x & 0xFF;
+            s32 glyph = x & 0xff;
 
-            x = 0x100 - g_ending_script_state.records[index].glyphs[glyph].x
+            x = 256 - g_ending_script_state.records[index].glyphs[glyph].x
                 - g_ending_script_state.records[index].glyphs[glyph].w / 2;
         }
         g_ending_script_state.records[index].position.x = x;
@@ -1013,7 +1011,7 @@ static void ending_opcode_stop_xa_audio(s16* unused_entry) {
  * Upload frame command[1] of the loaded OPNTEX data as the picture and
  * set its fade intensity to 0, which hides it. Four bytes. */
 static void ending_opcode_load_opntex_frame(s16* command) {
-    gfx_load_opntex(g_gfx_opntex_data + command[1] * TITLE_OPNTEX_FRAME_SECTORS * (0x800 / sizeof(u32)));
+    gfx_load_opntex(g_gfx_opntex_data + command[1] * OPNTEX_FRAME_SECTORS * (0x800 / sizeof(u32)));
     g_ending_script_state.opntex.fade_intensity = 0;
     g_ending_script_state.dispatch.cursor.byte_offset += 4;
 }

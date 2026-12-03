@@ -24,9 +24,23 @@ title_result_e open_title_entrypoint(s32 skip_movie);
 /* Load OPEN and return the title sequence's route to the resident game loop. */
 title_result_e overlay_run_title(s32 skip_movie);
 void title_init_sequence(s32 skip_movie);
-void title_start_sequence(s32 use_alternate);
+void title_start_sequence(s32 skip_movie);
 void title_load_graphics(void);
 s32 title_check_card_slots(void);
+
+/* The rows of OPEN's animation catalog (display_object_animated_t.sequence) that the title
+ * controllers play. */
+typedef enum title_animation {
+    TITLE_ANIM_CONFIRM_CURSOR = 2,      /* the birthday confirmation's cursor */
+    TITLE_ANIM_MENU_ENTRY_FIRST = 3,    /* the title menu entries, by title_menu_entry_e */
+    TITLE_ANIM_SOUND_ENTRY_FIRST = 7,   /* Mono, Stereo and Wide */
+    TITLE_ANIM_DATE_CURSOR_DIMMED = 10, /* the date cursor under the confirmation prompt */
+    TITLE_ANIM_DATE_CURSOR = 12,
+    TITLE_ANIM_CONFIRM_LABEL = 14,
+    TITLE_ANIM_LOGO = 17,
+    TITLE_ANIM_CARD_WARNING = 18, /* the no-memory-card notice */
+    TITLE_ANIM_MENU_CURSOR = 19
+} title_animation_e;
 
 /* title menu */
 /* title_menu_state_t.cursor: the four title menu entries. */
@@ -75,7 +89,7 @@ typedef char title_sound_type_menu_size_must_be_36[sizeof(title_sound_type_menu_
 
 extern s32 g_title_demo_movie_index;
 
-void title_push_menu(s32 argument);
+void title_push_menu(s32 cd_end_position);
 void title_start_new_game(void);
 
 /* card warning */
@@ -106,7 +120,7 @@ typedef struct new_game_state {
     /* 0x00 */ u8 _unused_00[0x10];
     /* 0x10 */ s32 step; /* new_game_step_e */
     /* 0x14 */ u8 _unused_14[0x0c];
-    /* 0x20 */ s32 name_text_id;
+    /* 0x20 */ s32 _unused_20;
 } new_game_state_t;
 
 void title_prepare_party(s32 party_mode, s32 world_load_mode);
@@ -116,8 +130,7 @@ void title_prepare_party(s32 party_mode, s32 world_load_mode);
 typedef struct birthday_date_state {
     s32 cursor_record;         /* 0x00: cursor moved between month and day */
     s32 retained_title_record; /* 0x04: title-menu actor index; the date constructor does not set it */
-    s32 title_image;           /* 0x08: birthday title image (0xb800); palette 2 on
-                                      confirmation, 0 on restore */
+    s32 title_image;           /* 0x08: birthday title image; palette 2 on confirmation, 0 on restore */
     s32 window_image;          /* 0x0c: flags bit 8 blocks input */
     s32 _unused_10[4];
     s32 month;           /* 0x20: 1..12 */

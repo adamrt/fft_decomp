@@ -27,8 +27,8 @@ void fade_tile_start_out(u32 duration) {
 
 /* Advance the screen overlay fade and queue its full-screen tile.
  *
- * A fade-out lowers the subtractive level from 0xff to 0 and clears
- * SYSTEM_RUNTIME_FLAG_DISPLAY_BLANKED on its second frame; a fade-in raises
+ * A fade-in lowers the subtractive level from 0xff to 0 and clears
+ * SYSTEM_RUNTIME_FLAG_DISPLAY_BLANKED on its second frame; a fade-out raises
  * the level to 0xff and sets the flag on its last frame. While the fade is active
  * the TILE and its DR_MODE go into ordering-table entry ot_index.
  *
@@ -73,7 +73,7 @@ void fade_tile_update(u32* ot) {
         TILE* tiles = g_fade_tile.tiles;
         SetTile(&tiles[g_gfx_active_buffer_index]);
         SetSemiTrans(&tiles[g_gfx_active_buffer_index], 1);
-        SetDrawMode(&g_fade_tile.modes[g_gfx_active_buffer_index], 1, 0, GetTPage(0, g_fade_tile.abr, 0x100, 0), 0);
+        SetDrawMode(&g_fade_tile.modes[g_gfx_active_buffer_index], 1, 0, GetTPage(0, g_fade_tile.abr, 256, 0), 0);
         g_fade_tile.tiles[g_gfx_active_buffer_index].x0 = g_fade_tile.rect.x;
         g_fade_tile.tiles[g_gfx_active_buffer_index].y0 = g_fade_tile.rect.y;
         g_fade_tile.tiles[g_gfx_active_buffer_index].w = g_fade_tile.rect.w;

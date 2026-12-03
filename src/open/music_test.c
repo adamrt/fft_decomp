@@ -44,12 +44,16 @@ static u8 s_music_test_music_ids[96]
           MUSIC_TEST_TRACK_IDS_16(49), MUSIC_TEST_TRACK_IDS_16(65), MUSIC_TEST_TRACK_IDS_16(81) };
 #undef MUSIC_TEST_TRACK_IDS_16
 
-static void start_text_message(s32 parameter, s32 use_world_text);
+/* The music test's sections of OPEN's text, by list row: the track titles and the composers' comments. */
+enum { TEXT_ID_MUSIC_TEST_TRACK_NAME_BASE = 0xc000, TEXT_ID_MUSIC_TEST_COMMENT_BASE = 0xc800 };
+
+static void start_text_message(s32 text_id, s32 use_world_text);
+
 /* Fills the music-test list's column layout and menu entry, then starts the
  * AT list thread on them. The window is the extent's width plus a 24-pixel
  * margin, rounded down to a multiple of four; its height fields start at 0. */
 static void start_list_thread(s32 thread_id, s32 limit, point32_t* extent, point32_t* origin) {
-    s32 width = (extent->x + 0x18) & 0xFFFC;
+    s32 width = (extent->x + 24) & 0xfffc;
 
     g_music_test_list_state.row_count = extent->y;
     g_music_test_list_state.hidden_rows = limit - extent->y;
@@ -64,8 +68,8 @@ static void start_list_thread(s32 thread_id, s32 limit, point32_t* extent, point
     g_music_test_list_params.vram_origin.y = 256;
     g_music_test_list_params.inner_width = width;
     g_music_test_list_params.inner_height = 0;
-    g_music_test_list_params.window.x = origin->x - 0x80;
-    g_music_test_list_params.window.y = origin->y - 0x78;
+    g_music_test_list_params.window.x = origin->x - 128;
+    g_music_test_list_params.window.y = origin->y - 120;
     g_music_test_list_params.window.w = width;
     g_music_test_list_params.window.h = 0;
     g_music_test_list_params.text_image.source.x = 0;
@@ -89,7 +93,7 @@ static void start_list_thread(s32 thread_id, s32 limit, point32_t* extent, point
 }
 
 /* Open the music test: read OPNBK image 1 as the background, fill the 96-entry
- * track list (text ids 0xc000 + entry, flags clear) and push the music test
+ * track list (TEXT_ID_MUSIC_TEST_TRACK_NAME_BASE + entry, flags clear) and push the music test
  * controller (handler 7) at MUSIC_TEST_STEP_OPEN as the screen is revealed.
  *
  * The list is drawn by the WORLD menu frame, which this turns on with Circle,
@@ -104,7 +108,7 @@ void music_test_open_menu(void) {
     file_wait_pending();
 
     for (i = 0; i < 96; i++) {
-        s_music_test_list_entries[i] = i + 0xc000;
+        s_music_test_list_entries[i] = i + TEXT_ID_MUSIC_TEST_TRACK_NAME_BASE;
         g_music_test_list_entry_flags[i] = 0;
     }
 
@@ -115,7 +119,7 @@ void music_test_open_menu(void) {
     four = 4;
     g_music_test_menu_otag_index = four;
     g_system_runtime_flags |= SYSTEM_RUNTIME_FLAG_WORLD_MENU_FRAME;
-    fade_tile_start_in(0x20);
+    fade_tile_start_in(32);
 
     controller = g_controller_depth;
     g_controller_records[controller].music_test.music_id = 0;
@@ -131,12 +135,12 @@ void music_test_open_menu(void) {
  *
  * Circle fades out any current track and queues the selected entry's music.
  * Cross stops playback or, when idle, closes the menu, reloads OPNBK image 0
- * and returns to the title menu. Select opens the thread-2 text window
- * on text id 0xC800 + entry: the list shows text 0xC000 + entry, section 24
- * of OPEN.LZW (the 96 track titles), and Select the same entry of section 25
- * (the composers' comments); both are still the Japanese text in this
- * release. Up and Down are withheld from the list for ten frames after each
- * selection.
+ * and returns to the title menu. Select opens the thread-2 text window on
+ * TEXT_ID_MUSIC_TEST_COMMENT_BASE + entry: the list shows
+ * TEXT_ID_MUSIC_TEST_TRACK_NAME_BASE + entry, section 24 of OPEN.LZW (the 96
+ * track titles), and Select the same entry of section 25 (the composers'
+ * comments); both are still the Japanese text in this release. Up and Down are withheld from the list for ten frames
+ * after each selection.
  */
 void music_test_update_menu(controller_record_t* record) {
     music_test_state_t* state = &record->music_test;
@@ -156,12 +160,12 @@ void music_test_update_menu(controller_record_t* record) {
             extent.y = 11;
             origin.x = 140;
             origin.y = 20;
-            start_list_thread(MUSIC_TEST_THREAD_SLOT_LIST, 0x60, &extent, &origin);
+            start_list_thread(MUSIC_TEST_THREAD_SLOT_LIST, 96, &extent, &origin);
             state->step = MUSIC_TEST_STEP_IDLE;
         }
     } else if (state->step == MUSIC_TEST_STEP_START_TRACK) {
         if (!music_is_loading()) {
-            g_music_test_sound_handle = music_play_slot(state->music_slot, 0x7F, 0x10);
+            g_music_test_sound_handle = music_play_slot(state->music_slot, 127, 16);
             state->step = MUSIC_TEST_STEP_IDLE;
         }
     } else if (state->step == MUSIC_TEST_STEP_FADE_OUT) {
@@ -175,7 +179,7 @@ void music_test_update_menu(controller_record_t* record) {
     } else if (state->step == MUSIC_TEST_STEP_CLOSE) {
         if (!thread_is_running(MUSIC_TEST_THREAD_SLOT_LIST)) {
             state->step = MUSIC_TEST_STEP_FADE_OUT;
-            fade_tile_start_out(0x20);
+            fade_tile_start_out(32);
         }
     } else if (state->delay != 0) {
         /* A queued change: once the old track has faded, release its slot and
@@ -207,30 +211,30 @@ void music_test_update_menu(controller_record_t* record) {
             state->blink_frames = 1;
             g_menu_blocked_buttons |= PSX_PAD_UP | PSX_PAD_DOWN;
             if (state->music_id != 0) {
-                state->delay = 0x20;
-                music_set_target_volume(0, 0x78);
+                state->delay = 32;
+                music_set_target_volume(0, 120);
             } else {
                 state->delay = 1;
             }
             state->music_id = s_music_test_music_ids[g_music_test_list_params.selected_index];
         } else if (buttons & PSX_PAD_CROSS) {
             if (state->music_id != 0) {
-                music_set_target_volume(0, 0x78);
+                music_set_target_volume(0, 120);
                 state->music_id = 0;
-                state->delay = 0x20;
+                state->delay = 32;
             } else {
                 state->step = MUSIC_TEST_STEP_CLOSE;
                 thread_set_parameters(MUSIC_TEST_THREAD_SLOT_LIST, 0, 0, 1);
                 g_system_runtime_flags |= SYSTEM_RUNTIME_FLAG_INPUT_DISABLED;
             }
         } else if (buttons & PSX_PAD_SELECT) {
-            start_text_message(g_music_test_list_params.selected_index + 0xC800, 0);
+            start_text_message(g_music_test_list_params.selected_index + TEXT_ID_MUSIC_TEST_COMMENT_BASE, 0);
         }
     }
 }
 
 /* Start the text message thread and push the controller that waits for it. */
-static void start_text_message(s32 parameter, s32 use_world_text) {
+static void start_text_message(s32 text_id, s32 use_world_text) {
     {
         s32 controller = g_controller_depth;
 
@@ -242,7 +246,7 @@ static void start_text_message(s32 parameter, s32 use_world_text) {
     }
 
     thread_start(THREAD_SCREEN_SLOT_MESSAGE, message_dialog_thread);
-    thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x33, parameter, 0);
+    thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_BOX_TYPE_HELP | DIALOG_POSITION_CENTER, text_id, 0);
 
     {
         s32 controller = g_controller_depth;
