@@ -5,6 +5,7 @@
 
 #include "fft/game/battle_unit.h"
 #include "fft/game/job.h"
+#include "fft/game/unit_raw_stat.h"
 #include "psx/types.h"
 
 /* The persistent roster, g_party_units, holds 16 formation slots

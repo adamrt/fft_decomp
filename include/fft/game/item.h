@@ -4,6 +4,7 @@
 /* Items: item and equipment data, IDs and the party's inventory. */
 
 #include "fft/game/battle_unit.h"
+#include "fft/game/element.h"
 #include "fft/game/status.h"
 #include "psx/libgpu.h"
 #include "psx/types.h"
@@ -385,6 +386,9 @@ enum {
     ITEM_ID_END = 254 /* one past the last item; ENTD's Random and None follow */
 };
 
+/* Items in each group with its own secondary-data table; headgear and body armor share one. */
+enum { ITEM_SHIELD_COUNT = 16, ITEM_HELM_ARMOR_COUNT = 64, ITEM_ACCESSORY_COUNT = 32, ITEM_CONSUMABLE_COUNT = 14 };
+
 /* item records */
 /* Primary item record, one per item id. */
 typedef struct item_data {
@@ -455,13 +459,13 @@ typedef struct armor_data {
  * bonuses to battle units; WORLD's item_list_build_stat_preview reads the same
  * first five bytes for equipment previews. */
 typedef struct item_attribute {
-    u8 attributes[UNIT_ATTRIBUTE_COUNT]; /* 0x00; unit_attribute_index_e */
-    u8 move;                             /* 0x03 */
-    u8 jump;                             /* 0x04 */
-    u8 innate[STATUS_BYTE_COUNT];        /* 0x05 */
-    u8 immunity[STATUS_BYTE_COUNT];      /* 0x0a */
-    u8 starting[STATUS_BYTE_COUNT];      /* 0x0f */
-    u8 elemental_affinity[5];            /* 0x14; elemental_affinity_index_e */
+    u8 attributes[UNIT_ATTRIBUTE_COUNT];             /* 0x00; unit_attribute_index_e */
+    u8 move;                                         /* 0x03 */
+    u8 jump;                                         /* 0x04 */
+    u8 innate[STATUS_BYTE_COUNT];                    /* 0x05 */
+    u8 immunity[STATUS_BYTE_COUNT];                  /* 0x0a */
+    u8 starting[STATUS_BYTE_COUNT];                  /* 0x0f */
+    u8 elemental_affinity[ELEMENTAL_AFFINITY_COUNT]; /* 0x14; elemental_affinity_index_e */
 } item_attribute_t;
 typedef char item_attribute_size_must_be_25[(sizeof(item_attribute_t) == 25) ? 1 : -1];
 
@@ -476,15 +480,12 @@ typedef struct item_poach {
 typedef char item_poach_size_must_be_2[(sizeof(item_poach_t) == 2) ? 1 : -1];
 
 extern item_data_t g_item_primary_data[ITEM_ID_COUNT];
-extern item_secondary_data_t g_item_secondary_data[ITEM_ID_END - ITEM_ID_CONSUMABLE_FIRST];
+extern item_secondary_data_t g_item_secondary_data[ITEM_CONSUMABLE_COUNT];
 extern weapon_data_t g_item_weapon_data[ITEM_ID_SHIELD_FIRST];
-extern item_evade_t
-    g_item_shield_data[ITEM_ID_HEADGEAR_FIRST - ITEM_ID_SHIELD_FIRST]; /* unit right/left shield evade slots */
-extern armor_data_t g_item_helm_armor_secondary_data[ITEM_ID_ACCESSORY_FIRST - ITEM_ID_HEADGEAR_FIRST];
-extern item_evade_t
-    g_item_accessory_data[ITEM_ID_CONSUMABLE_FIRST - ITEM_ID_ACCESSORY_FIRST]; /* unit accessory evade slots */
+extern item_evade_t g_item_shield_data[ITEM_SHIELD_COUNT]; /* unit right/left shield evade slots */
+extern armor_data_t g_item_helm_armor_secondary_data[ITEM_HELM_ARMOR_COUNT];
+extern item_evade_t g_item_accessory_data[ITEM_ACCESSORY_COUNT]; /* unit accessory evade slots */
 extern item_attribute_t g_item_attributes[];
-extern u8 g_item_ability_item_ids[14];
 
 const item_data_t* item_get_data(s32 item_id);
 s32 item_get_type(s32 item_id);

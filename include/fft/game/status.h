@@ -79,9 +79,9 @@ typedef enum status_id {
  * they stay one aggregate that a whole-block byte copy can span; status readers
  * use the named sets. */
 typedef struct status_sets {
-    u8 innate[5];
-    u8 immunity[5];
-    u8 current[5];
+    u8 innate[STATUS_BYTE_COUNT];
+    u8 immunity[STATUS_BYTE_COUNT];
+    u8 current[STATUS_BYTE_COUNT];
 } status_sets_t;
 typedef char status_sets_size_must_be_15[(sizeof(status_sets_t) == 15) ? 1 : -1];
 
@@ -89,9 +89,9 @@ typedef char status_sets_size_must_be_15[(sizeof(status_sets_t) == 15) ? 1 : -1]
  * records. This differs from status_sets_t, whose third set is the
  * mutable current-status mask. */
 typedef struct initial_status_sets {
-    u8 innate[5];
-    u8 immunity[5];
-    u8 starting[5];
+    u8 innate[STATUS_BYTE_COUNT];
+    u8 immunity[STATUS_BYTE_COUNT];
+    u8 starting[STATUS_BYTE_COUNT];
 } initial_status_sets_t;
 typedef char initial_status_sets_size_must_be_15[(sizeof(initial_status_sets_t) == 15) ? 1 : -1];
 
@@ -109,12 +109,16 @@ typedef struct status_effect_data {
 typedef char status_effect_data_size_must_be_16[(sizeof(status_effect_data_t) == 16) ? 1 : -1];
 
 /* Flags that build the shared status-check sets during main initialization
- * (status_check_set_e). The records also set bits 0x08, 0x10, 0x20 and
- * 0x40 of flags_1 and 0x20 of flags_2, which nothing reads. */
+ * (status_check_set_e). The UNKNOWN bits of flags_1 are set in the records
+ * but nothing reads them. */
 typedef enum status_effect_flags_1 {
     STATUS_EFFECT_FLAG_1_KO = 0x01,
     STATUS_EFFECT_FLAG_1_UNIT_LOST = 0x02,
     STATUS_EFFECT_FLAG_1_CHECK_SET_2 = 0x04,
+    STATUS_EFFECT_FLAG_1_UNKNOWN_08 = 0x08, /* Confusion, Transparent, Charm, Sleep */
+    STATUS_EFFECT_FLAG_1_UNKNOWN_10 = 0x10, /* Poison, Regen */
+    STATUS_EFFECT_FLAG_1_UNKNOWN_20 = 0x20, /* Defending, Performing */
+    STATUS_EFFECT_FLAG_1_UNKNOWN_40 = 0x40, /* Crystal, Treasure */
     STATUS_EFFECT_FLAG_1_FREEZE_CT = 0x80
 } status_effect_flags_1_e;
 
@@ -124,7 +128,7 @@ typedef enum status_effect_flags_2 {
     STATUS_EFFECT_FLAG_2_CHECK_SET_7 = 0x04,
     STATUS_EFFECT_FLAG_2_SCRIPT_FILTER_EXCLUDED = 0x08,
     STATUS_EFFECT_FLAG_2_MOUNT_REMOVAL = 0x10,
-    STATUS_EFFECT_FLAG_2_IGNORE_ATTACKS = 0x20,
+    STATUS_EFFECT_FLAG_2_IGNORE_ATTACKS = 0x20, /* nothing reads it */
     STATUS_EFFECT_FLAG_2_PREVENT_REACTION = 0x80
 } status_effect_flags_2_e;
 
@@ -178,7 +182,7 @@ typedef enum status_infliction_type {
  * selects how the five-byte status set is applied. */
 typedef struct status_infliction_data {
     u8 type; /* status_infliction_type_e bit flags */
-    u8 statuses[5];
+    u8 statuses[STATUS_BYTE_COUNT];
 } status_infliction_data_t;
 typedef char status_infliction_data_size_must_be_6[(sizeof(status_infliction_data_t) == 6) ? 1 : -1];
 
@@ -240,6 +244,9 @@ typedef enum status_display_change {
     STATUS_DISPLAY_CHANGE_ADD = 1,
     STATUS_DISPLAY_CHANGE_KEEP = 2 /* leave pending changes untouched */
 } status_display_change_e;
+
+/* The map unit's unit_status_flags_1_4_e or _5_6_e flag of each status, by STATUS_HANDLER_INDEX. */
+extern u32 g_status_mask_by_handler_index[STATUS_COUNT + 1];
 
 s32 status_init_display_flags(s32 battle_unit_id);
 s32 status_queue_display_flag_change(s32 handler_index, s32 change_type, s32 battle_unit_id);

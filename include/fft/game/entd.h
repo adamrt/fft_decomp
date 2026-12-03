@@ -32,7 +32,8 @@ typedef enum entd_equipment_slot {
 } entd_equipment_slot_e;
 
 enum {
-    ENTD_VALUE_RANDOM = 254 /* in an ENTD equipment, level or secondary skillset byte: pick one at random */
+    ENTD_VALUE_RANDOM = 254, /* in an ENTD equipment, level or secondary skillset byte: pick one at random */
+    ENTD_UNIT_ID_NONE = 255  /* in unit_id: loading assigns an unused id, counting down from 254 */
 };
 
 /*

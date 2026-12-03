@@ -6,8 +6,10 @@
  * BATTLE's battle unit lookups, tile queries, field placement, mount and status queries and the event library's
  * status staging. */
 
+#include "fft/game/element.h"
 #include "fft/game/job.h"
 #include "fft/game/status.h"
+#include "fft/game/unit_raw_stat.h"
 #include "psx/libgte.h"
 #include "psx/types.h"
 
@@ -179,6 +181,8 @@ typedef enum unit_movement_set_2 {
     UNIT_MOVEMENT_SET_2_MOVE_MP_UP = 0x80
 } unit_movement_set_2_e;
 
+/* The US names of the two water abilities read backwards: Move in Water keeps a
+ * unit on the surface and Walk on Water lets it wade in. */
 typedef enum unit_movement_set_3 {
     UNIT_MOVEMENT_SET_3_MOVE_FIND_ITEM = 0x01,
     UNIT_MOVEMENT_SET_3_SILENT_WALK = 0x02,
@@ -268,34 +272,8 @@ enum { UNIT_LEVEL_MAX = 99, UNIT_LEVEL_UP_EXPERIENCE = 100, UNIT_LEVEL_EXPERIENC
 /* Calculated stat caps; eggs use the full u16 range for HP and MP. */
 enum { UNIT_HP_MP_MAX = 999, UNIT_ATTACK_STAT_MAX = 99, UNIT_SPEED_MAX = 50, UNIT_BRAVE_FAITH_MAX = 100 };
 
-/* Five 24-bit raw values serialized in HP, MP, Speed, PA, MA order. */
-typedef enum unit_raw_stat_index {
-    UNIT_RAW_STAT_HP = 0,
-    UNIT_RAW_STAT_MP = 1,
-    UNIT_RAW_STAT_SPEED = 2,
-    UNIT_RAW_STAT_PHYSICAL_ATTACK = 3,
-    UNIT_RAW_STAT_MAGIC_ATTACK = 4,
-    UNIT_RAW_STAT_COUNT = 5
-} unit_raw_stat_index_e;
-
-enum {
-    UNIT_RAW_STAT_SERIALIZED_BYTES = 3,
-    UNIT_RAW_STAT_DATA_BYTE_COUNT = UNIT_RAW_STAT_COUNT * UNIT_RAW_STAT_SERIALIZED_BYTES
-};
-
-/* The save format stores each unsigned 24-bit value in three bytes. */
-typedef struct unit_raw_stat {
-    u8 low;
-    u8 middle;
-    u8 high;
-} unit_raw_stat_t;
-typedef char unit_raw_stat_size_must_be_3[(sizeof(unit_raw_stat_t) == UNIT_RAW_STAT_SERIALIZED_BYTES) ? 1 : -1];
-
-/* HP, MP, speed, physical attack and magic attack in UNIT_RAW_STAT_* order.
- * Generation, growth and derived-stat calculation select all five entries by index;
- * saved and battle units copy the complete record. */
-typedef unit_raw_stat_t unit_raw_stats_t[UNIT_RAW_STAT_COUNT];
-typedef char unit_raw_stats_size_must_be_15[(sizeof(unit_raw_stats_t) == UNIT_RAW_STAT_DATA_BYTE_COUNT) ? 1 : -1];
+/* A unit whose Brave is below this is Chicken, and regains 1 Brave each turn. */
+enum { UNIT_BRAVE_CHICKEN_LIMIT = 10 };
 
 /* Physical attack, magic attack and speed, in the order units and item
  * attribute records store them. */
@@ -308,6 +286,13 @@ typedef enum unit_attribute_index {
 
 /* CT points needed for a unit turn; speed supplies points each clocktick. */
 enum { UNIT_TURN_CT_THRESHOLD = 100 };
+
+/* battle_unit_t.charged_ability_ct of a unit that is not charging. */
+enum { UNIT_CHARGED_ABILITY_CT_NONE = 0xff };
+
+/* battle_unit_t.death_counter: the turns a dead unit has left before it leaves the
+ * battle, or NEVER for an immortal or formation unit. */
+enum { UNIT_DEATH_COUNTER_START = 3, UNIT_DEATH_COUNTER_NEVER = 0xff };
 
 /* battle_unit_t.equipment_stats (0x03c-0x046), filled by
  * set_equipment_stats: each hand's weapon power and weapon evade
@@ -520,44 +505,44 @@ typedef char unit_ai_setup_size_must_be_7[(sizeof(unit_ai_setup_t) == UNIT_AI_SE
  * keeps BATTLE_UNIT_SLOT_COUNT of them in g_battle_units; a live
  * map_unit_t points to it through map_unit_t.battle_unit (0x134). */
 typedef struct battle_unit {
-    u8 character_identity;                   /* 0x000 */
-    u8 active_battle_unit_id;                /* 0x001; active battle slot, or 0xff; not an ENTD definition index */
-    u8 formation_index;                      /* 0x002 */
-    u8 job_id;                               /* 0x003 */
-    u8 sprite_palette;                       /* 0x004 */
-    u8 team_flags;                           /* 0x005 */
-    u8 unit_flags;                           /* 0x006; mixed sex, monster, guest, and formation flags */
-    u8 death_counter;                        /* 0x007 */
-    unit_birthday_t birthday;                /* 0x008; zodiac is the high nibble */
-    u16 innate_abilities[4];                 /* 0x00a */
-    u8 primary_skillset;                     /* 0x012 */
-    u8 secondary_skillset;                   /* 0x013 */
-    unit_abilities_t abilities;              /* 0x014; reaction, support, movement */
-    u8 equipment[UNIT_EQUIPMENT_SLOT_COUNT]; /* 0x01a; unit_equipment_slot_e */
-    u8 experience;                           /* 0x021 */
-    u8 level;                                /* 0x022 */
-    u8 original_brave;                       /* 0x023 */
-    u8 brave;                                /* 0x024 */
-    u8 original_faith;                       /* 0x025 */
-    u8 faith;                                /* 0x026 */
-    u8 transparent_removal_flag;             /* 0x027 */
-    u16 hp;                                  /* 0x028 */
-    u16 max_hp;                              /* 0x02a */
-    u16 mp;                                  /* 0x02c */
-    u16 max_mp;                              /* 0x02e */
-    u8 base_attributes[3];                   /* 0x030; unit_attribute_index_e */
-    u8 equipment_attributes[3];              /* 0x033; unit_attribute_index_e */
-    u8 attributes[3];                        /* 0x036; unit_attribute_index_e */
-    u8 ct;                                   /* 0x039 */
-    u8 move;                                 /* 0x03a */
-    u8 jump;                                 /* 0x03b */
+    u8 character_identity;    /* 0x000 */
+    u8 active_battle_unit_id; /* 0x001; active battle slot, or 0xff; not an ENTD definition index */
+    u8 formation_index;       /* 0x002 */
+    u8 job_id;                /* 0x003 */
+    u8 sprite_palette;        /* 0x004 */
+    u8 team_flags;            /* 0x005 */
+    u8 unit_flags;            /* 0x006; mixed sex, monster, guest, and formation flags */
+    u8 death_counter;         /* 0x007 */
+    unit_birthday_t birthday; /* 0x008; zodiac is the high nibble */
+    u16 innate_abilities[JOB_INNATE_ABILITY_COUNT];      /* 0x00a */
+    u8 primary_skillset;                                 /* 0x012 */
+    u8 secondary_skillset;                               /* 0x013 */
+    unit_abilities_t abilities;                          /* 0x014; reaction, support, movement */
+    u8 equipment[UNIT_EQUIPMENT_SLOT_COUNT];             /* 0x01a; unit_equipment_slot_e */
+    u8 experience;                                       /* 0x021 */
+    u8 level;                                            /* 0x022 */
+    u8 original_brave;                                   /* 0x023 */
+    u8 brave;                                            /* 0x024 */
+    u8 original_faith;                                   /* 0x025 */
+    u8 faith;                                            /* 0x026 */
+    u8 transparent_removal_flag;                         /* 0x027 */
+    u16 hp;                                              /* 0x028 */
+    u16 max_hp;                                          /* 0x02a */
+    u16 mp;                                              /* 0x02c */
+    u16 max_mp;                                          /* 0x02e */
+    u8 base_attributes[UNIT_ATTRIBUTE_COUNT];            /* 0x030; unit_attribute_index_e */
+    u8 equipment_attributes[UNIT_ATTRIBUTE_COUNT];       /* 0x033; unit_attribute_index_e */
+    u8 attributes[UNIT_ATTRIBUTE_COUNT];                 /* 0x036; unit_attribute_index_e */
+    u8 ct;                                               /* 0x039 */
+    u8 move;                                             /* 0x03a */
+    u8 jump;                                             /* 0x03b */
     u8 equipment_stats[UNIT_EQUIPMENT_STAT_COUNT];       /* 0x03c; unit_equipment_stat_index_e */
     u8 x;                                                /* 0x047 */
     unit_position_t position;                            /* 0x048 */
     u8 equipment_categories[4];                          /* 0x04a */
     status_sets_t status_sets;                           /* 0x04e; innate / immunity / current */
     u8 status_ct[STATUS_TIMED_COUNT];                    /* 0x05d */
-    u8 elemental_affinity[5];                            /* 0x06d; elemental_affinity_index_e */
+    u8 elemental_affinity[ELEMENTAL_AFFINITY_COUNT];     /* 0x06d; elemental_affinity_index_e */
     unit_raw_stats_t raw_stats;                          /* 0x072 */
     job_stat_growth_t stat_growths[UNIT_RAW_STAT_COUNT]; /* 0x081; job_data_t.stat_growths */
     /* Active R/S/M flags: one contiguous 88-bit set indexed by ability ID. */
@@ -574,7 +559,7 @@ typedef struct battle_unit {
     u8 primary_skillset_name[8];     /* 0x14c */
     u8 secondary_skillset_name[8];   /* 0x154 */
     u8 ko_count;                     /* 0x15c */
-    u8 charged_ability_ct;           /* 0x15d; clockticks until the charged action resolves; 0xff when not charging */
+    u8 charged_ability_ct;           /* 0x15d; clockticks until the charged action resolves */
     u8 monster_graphic;              /* 0x15e; copied from job data and consumed by WORLD formation graphics */
     u8 spritesheet_id;               /* 0x15f */
     u8 job_portrait_palette;         /* 0x160 */
@@ -589,17 +574,17 @@ typedef struct battle_unit {
     u8 existence;                    /* 0x183; unit_existence_state_e */
     u8 equipped_flags;               /* 0x184; unit_equipped_flags_e */
     u8 _unused_185;
-    u8 has_turn;            /* 0x186 */
-    u8 movement_taken;      /* 0x187 */
-    u8 action_taken;        /* 0x188 */
-    u8 ability_outcome;     /* 0x189 */
-    u8 battle_unit_id;      /* 0x18a; index in g_battle_units */
-    u8 ability_ct;          /* 0x18b */
-    action_data_t action;   /* 0x18c through 0x1b7 */
-    u8 auto_battle_setting; /* 0x1b8; ai_autobattle_mode_e */
-    u8 auto_battle_target;  /* 0x1b9 */
-    u8 initial_team_flags;  /* 0x1ba */
-    u8 inflicted_status[5]; /* 0x1bb */
+    u8 has_turn;                            /* 0x186 */
+    u8 movement_taken;                      /* 0x187 */
+    u8 action_taken;                        /* 0x188 */
+    u8 ability_outcome;                     /* 0x189 */
+    u8 battle_unit_id;                      /* 0x18a; index in g_battle_units */
+    u8 ability_ct;                          /* 0x18b */
+    action_data_t action;                   /* 0x18c through 0x1b7 */
+    u8 auto_battle_setting;                 /* 0x1b8; ai_autobattle_mode_e */
+    u8 auto_battle_target;                  /* 0x1b9 */
+    u8 initial_team_flags;                  /* 0x1ba */
+    u8 inflicted_status[STATUS_BYTE_COUNT]; /* 0x1bb */
 } battle_unit_t;
 typedef char battle_unit_size_must_be_448[(sizeof(battle_unit_t) == 448) ? 1 : -1];
 
@@ -670,13 +655,15 @@ void battle_unit_apply_level_growth(battle_unit_t* unit, s32 level_down);
 void battle_unit_record_casualty(const battle_unit_t* unit);
 
 /* battle unit lookups */
-/* Results of battle_unit_find_id_by_character_identity that are not a battle unit id. */
+/* Results of battle_unit_find_id_by_character_identity, and the id battle_unit_find_by_unit_id stores, that are not
+ * a battle unit id. */
 typedef enum unit_character_slot {
     UNIT_CHARACTER_SLOT_SELECTOR = -1, /* the identity is a selector value, not a character */
     UNIT_CHARACTER_SLOT_OFF_FIELD = -2,
-    UNIT_CHARACTER_SLOT_UNAVAILABLE = -3, /* a crystal or a treasure, or a disabled unit */
+    UNIT_CHARACTER_SLOT_UNAVAILABLE = -3, /* a crystal or a treasure, or a disabled unit; also no unit by unit id */
     UNIT_CHARACTER_SLOT_IN_PARTY = -4,    /* only in the party roster */
-    UNIT_CHARACTER_SLOT_ABSENT = -5
+    UNIT_CHARACTER_SLOT_ABSENT = -5,
+    UNIT_CHARACTER_SLOT_PENDING_REMOVAL = -6 /* by unit id only */
 } unit_character_slot_e;
 
 battle_unit_t* battle_unit_get(u32 battle_unit_id);

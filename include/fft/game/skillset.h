@@ -176,7 +176,7 @@ typedef enum skillset_id {
     SKILLSET_ID_NONE = 255 /* empty ENTD skillset; ends a skillset or AI ability list */
 } skillset_id_e;
 
-enum { SKILLSET_ID_MONSTER_FIRST = 176, SKILLSET_ID_END = 224 };
+enum { SKILLSET_ID_MONSTER_FIRST = 176, SKILLSET_ID_END = 224, SKILLSET_MONSTER_COUNT = 48 };
 
 /* Human skillsets contain 16 action slots followed by six reaction/support/movement
  * slots. Monster records contain four ids; the shared scratch list reserves 24. */

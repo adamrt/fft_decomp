@@ -4,7 +4,9 @@
 /* Jobs: the job records and ids, the career a unit keeps for the generic jobs (unlocks, learned abilities, levels
  * and JP), and the job lookups and level, JP and unlock calculations. */
 
+#include "fft/game/element.h"
 #include "fft/game/status.h"
+#include "fft/game/unit_raw_stat.h"
 #include "psx/types.h"
 
 struct party_unit;
@@ -13,7 +15,7 @@ struct party_unit;
 /* The jump value and the stepping-stone flag of job_data_t.jump. */
 enum { JOB_JUMP_VALUE_MASK = 0x7f, JOB_JUMP_STEPPING_STONE = 0x80 };
 
-/* One pair for HP, MP, Speed, PA or MA. Unit growth uses the first byte;
+/* One pair per unit_raw_stat_index_e. Unit growth uses the first byte;
  * deriving the battle stat uses the second. */
 typedef struct job_stat_growth {
     u8 growth;
@@ -21,24 +23,27 @@ typedef struct job_stat_growth {
 } job_stat_growth_t;
 typedef char job_stat_growth_size_must_be_2[(sizeof(job_stat_growth_t) == 2) ? 1 : -1];
 
+/* Innate abilities a job gives, and battle_unit_t keeps. */
+enum { JOB_INNATE_ABILITY_COUNT = 4 };
+
 /*
  * 0x30-byte job record (g_job_data_pointer). The named fields are those copied
  * by copy_job_data, set_encounter_abilities and
  * set_equipment_stats into battle_unit_t.
  */
 typedef struct job_data {
-    u8 skillset;                       /* 0x00 */
-    u8 innate_abilities[8];            /* 0x01; four little-endian u16 ability ids, byte-copied */
-    u8 equipment_categories[4];        /* 0x09 */
-    job_stat_growth_t stat_growths[5]; /* 0x0d; HP, MP, Speed, PA, MA; copied to battle_unit_t 0x81 */
-    u8 move;                           /* 0x17 */
-    u8 jump;                           /* 0x18; JOB_JUMP_* */
-    u8 class_evade;                    /* 0x19; battle_unit_t equipment-stat slot 0x43 */
-    initial_status_sets_t status_sets; /* 0x1a */
-    u8 elemental_affinity[4];          /* 0x29; affinity indices 0 through 3 */
-    u8 spritesheet_id;                 /* 0x2d */
-    u8 job_portrait_palette;           /* 0x2e */
-    u8 monster_graphic;                /* 0x2f; copied to battle_unit_t 0x15e */
+    u8 skillset;                                         /* 0x00 */
+    u8 innate_abilities[JOB_INNATE_ABILITY_COUNT * 2];   /* 0x01; little-endian u16 ability ids, byte-copied */
+    u8 equipment_categories[4];                          /* 0x09 */
+    job_stat_growth_t stat_growths[UNIT_RAW_STAT_COUNT]; /* 0x0d; copied to battle_unit_t 0x81 */
+    u8 move;                                             /* 0x17 */
+    u8 jump;                                             /* 0x18; JOB_JUMP_* */
+    u8 class_evade;                                      /* 0x19; battle_unit_t equipment-stat slot 0x43 */
+    initial_status_sets_t status_sets;                   /* 0x1a */
+    u8 elemental_affinity[ELEMENTAL_AFFINITY_JOB_COUNT]; /* 0x29 */
+    u8 spritesheet_id;                                   /* 0x2d; sprite_sheet_id_e of a monster job, else 0 */
+    u8 job_portrait_palette;                             /* 0x2e */
+    u8 monster_graphic;                                  /* 0x2f; copied to battle_unit_t 0x15e */
 } job_data_t;
 typedef char job_data_size_must_be_48[(sizeof(job_data_t) == 48) ? 1 : -1];
 
@@ -285,6 +290,8 @@ enum { UNIT_JOB_LEVEL_MAX = 8, UNIT_JOB_POINT_MAX = 9999 };
  * in its low nibble. */
 enum {
     UNIT_CAREER_JOB_COUNT = JOB_ID_GENERIC_COUNT,
+    /* Chemist through Mime; every unit has Squire. */
+    UNIT_UNLOCKABLE_JOB_COUNT = 19,
     UNIT_UNLOCKED_JOB_BYTE_COUNT = 3,
     /* Mime has JP and a packed job level, but no learned-ability row. */
     UNIT_LEARNED_ABILITY_JOB_COUNT = UNIT_CAREER_JOB_COUNT - 1,
@@ -343,7 +350,7 @@ typedef char unit_career_data_size_must_be_150[(sizeof(unit_career_data_t) == UN
 /* levels, JP and unlocks */
 /* Total JP needed to reach job levels 1 through 8, indexed by level - 1. */
 extern u16 g_job_jp_requirements_by_level[UNIT_JOB_LEVEL_MAX];
-extern u8 g_job_unlock_requirements[UNIT_CAREER_JOB_COUNT - 1][UNIT_JOB_LEVEL_BYTE_COUNT];
+extern u8 g_job_unlock_requirements[UNIT_UNLOCKABLE_JOB_COUNT][UNIT_JOB_LEVEL_BYTE_COUNT];
 
 u32 job_calculate_level(u16 job_jp);
 u32 job_calculate_unlocks(const u8* packed_job_levels, u32 gender_flags);

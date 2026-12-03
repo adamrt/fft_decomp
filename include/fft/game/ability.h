@@ -1,7 +1,7 @@
 #ifndef ABILITY_H
 #define ABILITY_H
 
-/* Abilities: their ids, records and secondary data, the skillset rows that list them, the Math Skill flags, elements,
+/* Abilities: their ids, records and secondary data, the skillset rows that list them, the Math Skill flags,
  * learning abilities and the Two Swords and Two Hands checks. */
 
 #include "fft/game/battle_unit.h"
@@ -28,6 +28,20 @@ enum {
     /* 0x1fe/0x1ff request a random R/S/M pick; select_rsm returns
      * any smaller id unchanged. */
     ABILITY_ID_RANDOM_FIRST = 510
+};
+
+/* Abilities in each group: the length of the group's table, indexed from its first id. */
+enum {
+    ABILITY_ITEM_COUNT = 14,
+    ABILITY_THROW_COUNT = 12,
+    ABILITY_JUMP_COUNT = 12,
+    ABILITY_CHARGE_COUNT = 8,
+    ABILITY_REACTION_COUNT = 32,
+    ABILITY_SUPPORT_COUNT = 32,
+    /* reaction, support and movement, up to the two random ids */
+    ABILITY_RSM_COUNT = 88,
+    /* math, reaction, support and movement, through the two random ids */
+    ABILITY_MATH_RSM_COUNT = 98
 };
 
 /* Ability ids, ABILITY_ID_<SKILLSET>_<NAME>. NAME is the ability's name in the
@@ -522,6 +536,7 @@ typedef enum ability_id {
     ABILITY_ID_MOVEMENT_MOVE_MP_UP = 494,
     ABILITY_ID_MOVEMENT_MOVE_GET_EXP = 495,
     ABILITY_ID_MOVEMENT_MOVE_GET_JP = 496,
+    ABILITY_ID_MOVEMENT_CANNOT_ENTER_WATER = 497, /* no name text; UNIT_MOVEMENT_SET_2_CANNOT_ENTER_WATER */
     ABILITY_ID_MOVEMENT_TELEPORT = 498,
     ABILITY_ID_MOVEMENT_TELEPORT_2 = 499,
     ABILITY_ID_MOVEMENT_ANY_WEATHER = 500,
@@ -548,8 +563,23 @@ typedef enum ability_type_flag {
 
 enum { ABILITY_TYPE_FLAG_CANNOT_LEARN_WITH_JP_SHIFT = 7 };
 
-/* The ID-range classification returned by ability_get_records.
- * Values 0..8 are not the serialized low type_flags nibble, numbered 1..9. */
+/* The low nibble of ability_data_t.type_flags: each ability's id range, one
+ * more than its ability_type_e, and NONE for id 0 and the two random ids. No
+ * code reads it; ability_get_records classifies by id instead. */
+typedef enum ability_class {
+    ABILITY_CLASS_NONE = 0,
+    ABILITY_CLASS_DEFAULT = 1,
+    ABILITY_CLASS_ITEM = 2,
+    ABILITY_CLASS_THROW = 3,
+    ABILITY_CLASS_JUMP = 4,
+    ABILITY_CLASS_CHARGE = 5,
+    ABILITY_CLASS_MATH = 6,
+    ABILITY_CLASS_REACTION = 7,
+    ABILITY_CLASS_SUPPORT = 8,
+    ABILITY_CLASS_MOVEMENT = 9
+} ability_class_e;
+
+/* The ID-range classification returned by ability_get_records. */
 typedef enum ability_type {
     ABILITY_TYPE_DEFAULT = 0,
     ABILITY_TYPE_ITEM = 1,
@@ -577,7 +607,7 @@ typedef char ability_ai_flags_size_must_be_4[(sizeof(ability_ai_flags_t) == 4) ?
 typedef struct ability_data {
     u16 jp_cost;                 /* 0x00 */
     u8 learn_rate;               /* 0x02; learn-on-hit roll out of 100 */
-    u8 type_flags;               /* 0x03; ability_type_flag_e high bits; serialized class in the low nibble */
+    u8 type_flags;               /* 0x03; ability_type_flag_e, with ability_class_e in the low nibble */
     ability_ai_flags_t ai_flags; /* 0x04 */
 } ability_data_t;
 typedef char ability_data_size_must_be_8[(sizeof(ability_data_t) == 8) ? 1 : -1];
@@ -620,6 +650,7 @@ typedef enum ability_secondary_flags_3 {
 } ability_secondary_flags_3_e;
 
 typedef enum ability_secondary_flags_4 {
+    ABILITY_SECONDARY_FLAG_4_UNKNOWN_01 = 0x01, /* set on many abilities; no code reads it */
     ABILITY_SECONDARY_FLAG_4_EVADEABLE = 0x02,
     ABILITY_SECONDARY_FLAG_4_REQUIRES_MATERIA_BLADE = 0x04,
     ABILITY_SECONDARY_FLAG_4_REQUIRES_SWORD = 0x08,
@@ -631,18 +662,105 @@ typedef enum ability_secondary_flags_4 {
 
 /* One-based formula IDs of abilities, weapons and items: BATTLE resolves an
  * action through the formula table of action resolution (s_formulas in
- * battle/calc/formulas.c), indexed by id - 1. Only IDs tested by the
- * code are named. */
+ * battle/calc/formulas.c), indexed by id - 1. Each name is its handler's, less
+ * the formula_ prefix; ids 0x11, 0x13, 0x18, 0x19 and 0x46 select empty handlers
+ * that nothing uses. */
 typedef enum ability_formula {
-    ABILITY_FORMULA_WEAPON_DAMAGE = 1, /* also stands in for 0 and for ids past the table */
-    ABILITY_FORMULA_GUN_DAMAGE = 3,
-    ABILITY_FORMULA_WEAPON_ABSORB_HP = 6,
-    ABILITY_FORMULA_WEAPON_HEAL = 7,
-    ABILITY_FORMULA_MULTIHIT_TRUTH_MAGIC = 30,
-    ABILITY_FORMULA_UN_TRUTH = 31,
-    ABILITY_FORMULA_FIXED_MULTIHIT_MAGIC = 94,
-    ABILITY_FORMULA_THROW_DAMAGE = 99,
-    ABILITY_FORMULA_JUMP_DAMAGE = 100
+    ABILITY_FORMULA_WEAPON_DAMAGE = 0x01, /* also stands in for 0 and for ids past the table */
+    ABILITY_FORMULA_WEAPON_DAMAGE_WITH_PROC = 0x02,
+    ABILITY_FORMULA_GUN_DAMAGE = 0x03,
+    ABILITY_FORMULA_MAGIC_GUN = 0x04,
+    ABILITY_FORMULA_WEAPON_DAMAGE_WITHOUT_ELEMENT_OR_WEATHER = 0x05,
+    ABILITY_FORMULA_WEAPON_ABSORB_HP = 0x06,
+    ABILITY_FORMULA_WEAPON_HEAL = 0x07, /* the Healing Staff */
+    ABILITY_FORMULA_MAGICAL_DAMAGE = 0x08,
+    ABILITY_FORMULA_MAGIC_HP_PERCENT_DAMAGE = 0x09,
+    ABILITY_FORMULA_HIT_FAITH_MA_X_PERCENT = 0x0a,
+    ABILITY_FORMULA_HIT_FAITH_MA_X_PERCENT_NO_EVADE = 0x0b,
+    ABILITY_FORMULA_MAGICAL_HEAL = 0x0c,
+    ABILITY_FORMULA_HEAL_Y_PERCENT_FAITH = 0x0d,
+    ABILITY_FORMULA_DAMAGE_HP_PERCENT_HIT_FAITH_MA_X_PERCENT = 0x0e,
+    ABILITY_FORMULA_ABSORB_MP_Y_PERCENT = 0x0f,
+    ABILITY_FORMULA_MAGIC_HP_ABSORB = 0x10,
+    ABILITY_FORMULA_SET_QUICK = 0x12,
+    ABILITY_FORMULA_SET_GOLEM = 0x14,
+    ABILITY_FORMULA_RETURN_2 = 0x15,
+    ABILITY_FORMULA_MUTE = 0x16,
+    ABILITY_FORMULA_GRAVI_2 = 0x17,
+    ABILITY_FORMULA_DESTROY_SWORD_STAT_RUIN = 0x1a,
+    ABILITY_FORMULA_MAGIC_RUIN = 0x1b,
+    ABILITY_FORMULA_SONG = 0x1c,
+    ABILITY_FORMULA_DANCE = 0x1d,
+    ABILITY_FORMULA_MULTIHIT_TRUTH_MAGIC = 0x1e,
+    ABILITY_FORMULA_UN_TRUTH = 0x1f,
+    ABILITY_FORMULA_DRAW_OUT_DAMAGE = 0x20,
+    ABILITY_FORMULA_BIZEN_BOAT = 0x21,
+    ABILITY_FORMULA_DRAW_OUT_STATUS = 0x22,
+    ABILITY_FORMULA_MURASAME = 0x23,
+    ABILITY_FORMULA_ELEMENTAL = 0x24,
+    ABILITY_FORMULA_BATTLE_SKILL_EQUIPMENT_BREAK = 0x25,
+    ABILITY_FORMULA_STEAL_EQUIPMENT = 0x26,
+    ABILITY_FORMULA_STEAL_GIL = 0x27,
+    ABILITY_FORMULA_STEAL_EXP = 0x28,
+    ABILITY_FORMULA_CHARM = 0x29,
+    ABILITY_FORMULA_TALK_SKILL = 0x2a,
+    ABILITY_FORMULA_BATTLE_SKILL_STAT_BREAK = 0x2b,
+    ABILITY_FORMULA_MAGIC_BREAK = 0x2c,
+    ABILITY_FORMULA_HOLY_SWORD = 0x2d,
+    ABILITY_FORMULA_MIGHTY_SWORD = 0x2e,
+    ABILITY_FORMULA_DARK_SWORD = 0x2f,
+    ABILITY_FORMULA_NIGHT_SWORD = 0x30,
+    ABILITY_FORMULA_DAMAGE_PA_PLUS_Y_HALF_TIMES_PA = 0x31,
+    ABILITY_FORMULA_REPEATING_FIST = 0x32,
+    ABILITY_FORMULA_STIGMA_MAGIC = 0x33,
+    ABILITY_FORMULA_CHAKRA = 0x34,
+    ABILITY_FORMULA_HEAL_Y_PERCENT_HIT_PA_X_PERCENT = 0x35,
+    ABILITY_FORMULA_ADD_PA_Y = 0x36,
+    ABILITY_FORMULA_DAMAGE_RANDOM_Y_TIMES_PA = 0x37,
+    ABILITY_FORMULA_APPLY_STATUS_TO_ACTION = 0x38,
+    ABILITY_FORMULA_YELL = 0x39,
+    ABILITY_FORMULA_CHEER_UP = 0x3a,
+    ABILITY_FORMULA_ADD_BRAVE_X_STATS_Y = 0x3b,
+    ABILITY_FORMULA_SACRIFICE_HP_TO_HEAL = 0x3c,
+    ABILITY_FORMULA_HIT_MA_X_PERCENT_MAGICAL_EVADE = 0x3d,
+    ABILITY_FORMULA_DAMAGE_TARGET_HP_MINUS_ONE_ALWAYS_HIT = 0x3e,
+    ABILITY_FORMULA_SNIPE_AIM = 0x3f,
+    ABILITY_FORMULA_SEAL_EVIL = 0x40,
+    ABILITY_FORMULA_GALAXY_STOP = 0x41,
+    ABILITY_FORMULA_WORK = 0x42,
+    ABILITY_FORMULA_DAMAGE_CASTER_MISSING_HP = 0x43,
+    ABILITY_FORMULA_DIFFERENCE = 0x44,
+    ABILITY_FORMULA_CLIMHAZZARD = 0x45,
+    ABILITY_FORMULA_BLOOD_SUCK = 0x47,
+    ABILITY_FORMULA_POTION = 0x48,
+    ABILITY_FORMULA_ETHER = 0x49,
+    ABILITY_FORMULA_ELIXIR = 0x4a,
+    ABILITY_FORMULA_PHOENIX_DOWN = 0x4b,
+    ABILITY_FORMULA_HEAL_MA_TIMES_Y = 0x4c,
+    ABILITY_FORMULA_ABSORB_HP_Y_PERCENT_HIT_MA_X_PERCENT = 0x4d,
+    ABILITY_FORMULA_DAMAGE_MA_TIMES_Y = 0x4e,
+    ABILITY_FORMULA_GOBLIN_PUNCH = 0x4f,
+    ABILITY_FORMULA_HIT_MA_X_PERCENT_PHYSICAL_EVADE = 0x50,
+    ABILITY_FORMULA_HIT_MA_X_PERCENT_NO_EVADE = 0x51,
+    ABILITY_FORMULA_SELF_DESTRUCT = 0x52,
+    ABILITY_FORMULA_DAMAGE_Y_PERCENT_HIT_MA_X_PERCENT = 0x53,
+    ABILITY_FORMULA_MAGIC_SPIRIT = 0x54,
+    ABILITY_FORMULA_BEAKING = 0x55,
+    ABILITY_FORMULA_CIRCLE = 0x56,
+    ABILITY_FORMULA_PLEASE_EAT = 0x57,
+    ABILITY_FORMULA_MOLDBALL_VIRUS = 0x58,
+    ABILITY_FORMULA_LEVEL_BLAST = 0x59,
+    ABILITY_FORMULA_DRAGON_TAME = 0x5a,
+    ABILITY_FORMULA_DRAGON_CARE = 0x5b,
+    ABILITY_FORMULA_DRAGON_POWER_UP = 0x5c,
+    ABILITY_FORMULA_DRAGON_LEVEL_UP = 0x5d,
+    ABILITY_FORMULA_FIXED_MULTIHIT_MAGIC = 0x5e,
+    ABILITY_FORMULA_NANOFLARE = 0x5f,
+    ABILITY_FORMULA_DAMAGE_MA_PLUS_Y_HALF_TIMES_MA_NO_EVADE = 0x60,
+    ABILITY_FORMULA_LOWER_BRAVE_Y = 0x61,
+    ABILITY_FORMULA_LOOK_OF_FRIGHT = 0x62,
+    ABILITY_FORMULA_THROW_DAMAGE = 0x63,
+    ABILITY_FORMULA_JUMP_DAMAGE = 0x64
 } ability_formula_e;
 
 /* Valid formula IDs are 1..0x64; handlers are indexed by ID minus one. */
@@ -667,13 +785,16 @@ typedef struct ability_secondary_data {
     u8 x;                    /* 0x09; multi-hit formulas take the hit count from it */
     u8 y;                    /* 0x0a */
     u8 status_infliction_id; /* 0x0b; selects a status_infliction_data_t record */
-    u8 ct;                   /* 0x0c; charge clockticks; masked 0x7f except by the AI; no retail record sets bit 7 */
+    u8 ct;                   /* 0x0c; charge clockticks under ABILITY_CT_MASK; no retail record sets bit 7 */
     u8 mp_cost;              /* 0x0d; AI ability-list eligibility compares this with max MP */
 } ability_secondary_data_t;
 typedef char ability_secondary_data_size_must_be_14[(sizeof(ability_secondary_data_t) == 14) ? 1 : -1];
 
 /* An ability_secondary_data_t range or AoE that covers every panel of the map. */
 enum { ABILITY_RANGE_WHOLE_MAP = 0xff };
+
+/* The bits of ability_secondary_data_t.ct that every reader but the AI keeps. */
+enum { ABILITY_CT_MASK = 0x7f };
 
 /* Jump ability record, 12 of them at g_ability_jump_data: horizontal
  * range and vertical reach. */
@@ -702,17 +823,19 @@ typedef char ability_secondary_pointer_size_must_be_4[(sizeof(ability_secondary_
 
 extern ability_secondary_data_t g_ability_range_data[ABILITY_ID_ITEM_FIRST];
 
+/* The item_id_e each Item ability uses, indexed by ability id - ABILITY_ID_ITEM_FIRST. */
+extern u8 g_item_ability_item_ids[ABILITY_ITEM_COUNT];
 /* The item_type_e each Throw ability throws, indexed by ability id - ABILITY_ID_THROW_FIRST. */
-extern u8 g_ability_throw_item_types[ABILITY_ID_JUMP_FIRST - ABILITY_ID_THROW_FIRST];
-extern ability_jump_record_t g_ability_jump_data[12];
-extern ability_charge_record_t g_ability_charge_data[8];
+extern u8 g_ability_throw_item_types[ABILITY_THROW_COUNT];
+extern ability_jump_record_t g_ability_jump_data[ABILITY_JUMP_COUNT];
+extern ability_charge_record_t g_ability_charge_data[ABILITY_CHARGE_COUNT];
 
 /* One secondary-data byte per ability from ABILITY_ID_MATH_FIRST on (math,
  * reaction, support, movement). */
-extern u8 g_ability_math_rsm_data[ABILITY_ID_COUNT - ABILITY_ID_MATH_FIRST];
+extern u8 g_ability_math_rsm_data[ABILITY_MATH_RSM_COUNT];
 
 /* Indexed by reaction ability id - ABILITY_ID_REACTION_FIRST. */
-extern u8 g_ability_reaction_behavior_flags[ABILITY_ID_SUPPORT_FIRST - ABILITY_ID_REACTION_FIRST];
+extern u8 g_ability_reaction_behavior_flags[ABILITY_REACTION_COUNT];
 
 ability_type_e ability_get_records(
     s32 id, const ability_data_t** out_ability_data, ability_secondary_pointer_t* out_secondary_data);
@@ -755,32 +878,6 @@ enum {
 };
 
 extern u8 g_ability_calculator_primes[CALCULATOR_PRIME_COUNT];
-
-/* elements */
-/* Element bits shared by abilities, equipment, jobs and unit affinity sets. */
-typedef enum element_flags {
-    ELEMENT_DARK = 0x01,
-    ELEMENT_HOLY = 0x02,
-    ELEMENT_WATER = 0x04,
-    ELEMENT_EARTH = 0x08,
-    ELEMENT_WIND = 0x10,
-    ELEMENT_ICE = 0x20,
-    ELEMENT_LIGHTNING = 0x40,
-    ELEMENT_FIRE = 0x80
-} element_flags_e;
-
-/* Shared ordering for job, item-attribute, and map unit affinity arrays.
- * Job records contain only the first four entries; item and map unit records
- * also contain Strengthen. */
-typedef enum elemental_affinity_index {
-    ELEMENTAL_AFFINITY_ABSORB = 0,
-    ELEMENTAL_AFFINITY_NULLIFY = 1,
-    ELEMENTAL_AFFINITY_HALF = 2,
-    ELEMENTAL_AFFINITY_WEAK = 3,
-    ELEMENTAL_AFFINITY_STRENGTHEN = 4
-} elemental_affinity_index_e;
-
-enum { ELEMENTAL_AFFINITY_COUNT = 5 };
 
 /* learning */
 u32 ability_get_learned(const battle_unit_t* unit, u32 job_index);
