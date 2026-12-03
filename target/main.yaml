@@ -8,7 +8,7 @@ source_dir: src/main
 profile: gcc-2.6.3_O2_aspsx-2.34
 
 units:
-  - {name: cd_file, source: src/main/cd_file.c, profile: gcc-2.6.3_O2_aspsx-2.21, data: [{addr: 0x8004eaf4, size: 36, hash: 6db65fd59fd356f6}]}
+  - {name: cd_file, source: src/main/cd_file.c, profile: gcc-2.6.3_O2_aspsx-2.21, data: [{addr: 0x8004eaf4, size: 36, hash: 6db65fd59fd356f6}], bss: [{addr: 0x80032a68, size: 16, hash: 374708fff7719dd5}]}
   - {name: suzuki_smd_lifecycle, source: src/lib/suzuki/smd_lifecycle.c}
   - {name: suzuki_sfx, source: src/lib/suzuki/sfx.c}
   - {name: suzuki_smd_controls, source: src/lib/suzuki/smd_controls.c}
@@ -1161,7 +1161,7 @@ data:
   - {addr: 0x80032a5c, name: g_suzuki_sound_root_counter_2_event}
   - {addr: 0x80032a60, name: g_suzuki_sound_sfx_music}
   - {addr: 0x80032a64, name: g_suzuki_sound_heap_end}
-  - {addr: 0x80032a68, name: g_loading_otags}
+  - {addr: 0x80032a68, name: s_loading_otags}
   - {addr: 0x80032a78, name: g_psyq_etc_pad_buttons}
   - {addr: 0x80032a7c, name: g_psyq_cd_sync_result}
   - {addr: 0x80032a84, name: g_psyq_cd_ready_result}
@@ -1383,8 +1383,6 @@ data:
   - {addr: 0x80066234, name: g_unit_deployed_coords}
   - {addr: 0x80066238, name: g_encounter_current_unit}
   - {addr: 0x8006623c, name: g_crystal_pickup_result}
-  - {addr: 0x80066254, name: g_crystal_learnable_abilities}
-  - {addr: 0x8006628e, name: g_crystal_treasure_item_id}
   - {addr: 0x800662d0, name: g_status_check_sets}
   - {addr: 0x80066308, name: s_party_highest_level}
   - {addr: 0x800a778c, name: g_game_flow_state}

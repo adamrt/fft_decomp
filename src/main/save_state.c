@@ -9,6 +9,7 @@
 #include "fft/script/script.h"
 #include "fft/script/script_variable.h"
 #include "fft/sys/input.h"
+#include "fft/sys/suzuki.h"
 #include "fft/sys/system.h"
 #include "fft/world/save.h"
 #include "psx/libgpu.h"
@@ -29,15 +30,14 @@ void system_report_error(s32 allocator_id, s32 error_code) {
 }
 
 /* The error hook of the file loads, the heap, the SMD loads and the battle sprite code. */
-void system_handle_error(int error_code) {
+void system_handle_error(s32 error_code) {
     system_report(0, error_code);
     s_system_error_hook_word = 0;
 }
 
 /* Error hook BATTLE calls, mostly when a unit lookup by id fails: the code is
- * dropped (system_report_error is empty) and
- * g_system_error_hook_word is cleared. */
-void system_handle_pointer_exception(int error_code) {
+ * dropped (system_report_error is empty) and s_system_error_hook_word is cleared. */
+void system_handle_pointer_exception(s32 error_code) {
     system_report_error(0, error_code);
     s_system_error_hook_word = 0;
 }
@@ -51,7 +51,7 @@ u32* gfx_get_battle_otag(void) {
 }
 
 /* Make the other of BATTLE's two render buffers the current one and clear its
- * 0x180-entry ordering table. */
+ * ordering table. */
 void gfx_swap_render_buffers(void) {
     render_buffer_t* buffer = g_render_buffers;
     u32* otag;
@@ -61,14 +61,30 @@ void gfx_swap_render_buffers(void) {
     }
     otag = buffer->otag;
     g_render_current_buffer = buffer;
-    ClearOTagR(otag, 0x180);
+    ClearOTagR(otag, RENDER_OTAG_LENGTH);
 }
 
 /* save state */
 
 /* Resident event variables survive overlay loads and are preserved in save images. */
 s32 g_script_variable_storage[0x100];
-static const game_options_t s_game_options_defaults = { 0x00201648 };
+static const game_options_t s_game_options_defaults = {
+    .fields = {
+        .cursor_movement = GAME_CURSOR_MOVEMENT_TYPE_A,
+        .cursor_repeat_speed = GAME_CURSOR_REPEAT_SPEED_REGULAR,
+        .multi_height_cursor_speed = GAME_MULTI_HEIGHT_CURSOR_SPEED_REGULAR,
+        .finger_cursor_repeat_speed = GAME_FINGER_CURSOR_REPEAT_SPEED_REGULAR,
+        .message_display_speed = GAME_MESSAGE_DISPLAY_SPEED_REGULAR,
+        .navigation_messages = GAME_OPTION_ON,
+        .ability_names = GAME_OPTION_ON,
+        .effect_messages = GAME_OPTION_ON,
+        .sound_mode = SUZUKI_SOUND_TYPE_STEREO,
+        .show_unequippable_items = GAME_OPTION_ON,
+        .display_gained_exp_jp = GAME_OPTION_ON,
+        .target_flashing = GAME_OPTION_ON,
+        .max_equip_at_job_change = GAME_OPTION_ON,
+    },
+};
 
 /* Set with the input repeat timings; no reader has been identified. */
 extern u8 g_menu_scroll_unread_setting;
@@ -76,7 +92,7 @@ extern u8 g_menu_scroll_unread_setting;
 /* Clear the 32-bit script/save values and restore the new-game calendar, input
  * timings and packed game options. */
 void save_init_state(void) {
-    int i;
+    s32 i;
     u32 value;
 
     for (i = sizeof(g_script_variable_storage) / sizeof(g_script_variable_storage[0]) - 1; i >= 0; i--) {
@@ -101,7 +117,7 @@ void save_init_state(void) {
 
 /* Uncalled return-zero wrapper; the resident bank's raw word 0xff gates the
  * BATTLE call. This word is distinct from logical script variable 0xff. */
-int overlay_call_battle_return_zero(void) {
+s32 overlay_call_battle_return_zero(void) {
     if (g_script_variable_storage[0xff] == 0) {
         return 0;
     }

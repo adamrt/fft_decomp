@@ -16,8 +16,8 @@
 static void* alloc_smd_block(u32 size);
 static s32 free_smd_block(void* ptr);
 static void clear_smd_table(void);
-static suzuki_smd_header_t* load_smd_file(int sector, u32 size);
-static void* load_file_into_buffer(int sector, u32 size, void* destination);
+static suzuki_smd_header_t* load_smd_file(s32 sector, u32 size);
+static void* load_file_into_buffer(s32 sector, u32 size, void* destination);
 
 /* callbacks */
 
@@ -69,7 +69,7 @@ void file_cd_read_callback(u8 event, u8* result) {
 /* sound requests */
 
 extern u8 g_sound_system_sed_data[0x2400]; /* SYSTEM_SED_SIZE less the 0x400 its last sector overruns */
-extern u8 g_sound_env_sed_data[0xc00];     /* ENV_SED_SIZE less the 0x400 the last sector spills */
+extern u8 g_sound_env_sed_data[0xc00];     /* ENV_SED_SIZE less the 0x400 its last sector overruns */
 extern s32 g_sound_background_sfx_id;      /* the background sound sound_play_background started, 0 for none */
 
 /* Scenario-music playback state. current_music is the Suzuki music record of
@@ -224,8 +224,8 @@ s32 music_load_into_slot(s32 music_id, s32 slot) {
 
 /* music_load_into_slot into the first free scenario slot (1 or
  * 2); returns 0 when both are taken. */
-int music_load_into_free_slot(int music_id) {
-    int i;
+s32 music_load_into_free_slot(s32 music_id) {
+    s32 i;
     suzuki_smd_header_t* smd;
 
     for (i = 0; i < 2; i++) {
@@ -240,7 +240,7 @@ int music_load_into_free_slot(int music_id) {
 }
 
 /* Always 0. Callers poll it after opening music and start the track once it returns 0. */
-int music_is_loading(void) {
+s32 music_is_loading(void) {
     return 0;
 }
 
@@ -280,8 +280,8 @@ static s32 start_music_load_into_slot(s32 music_id, s32 slot) {
  * as in start_music_load_into_slot, a read that cannot start leaks its
  * SMD block). music_poll_scenario_load creates the music record once
  * the file has arrived. */
-int music_start_load_into_free_slot(int music_id) {
-    int i;
+s32 music_start_load_into_free_slot(s32 music_id) {
+    s32 i;
     suzuki_smd_header_t* buffer;
 
     for (i = 0; i < 2; i++) {
@@ -308,7 +308,7 @@ int music_start_load_into_free_slot(int music_id) {
 
 /* Finish the asynchronous scenario load and create the music record for
  * loading_slot (1 or 2). */
-int music_poll_scenario_load(void) {
+s32 music_poll_scenario_load(void) {
     if (g_music.slots.loading_slot == 0) {
         return 0;
     }
@@ -383,13 +383,13 @@ suzuki_music_t* music_play_slot(s32 slot, s32 volume, s32 fade) {
 
 /* Returns the slot of the current music (g_music.state.current_slot),
  * not a music id. */
-static int get_current_music_slot(void) {
+static s32 get_current_music_slot(void) {
     return g_music.state.current_slot;
 }
 
 /* Fades the current music to volume over time ticks without remembering
  * the volume. */
-int music_set_volume(int volume, int time) {
+s32 music_set_volume(s32 volume, s32 time) {
     if (g_music.state.current_music != 0) {
         suzuki_smd_set_music_volume(g_music.state.current_music, volume, time);
         return 1;
@@ -398,7 +398,7 @@ int music_set_volume(int volume, int time) {
 }
 
 /* Fades the current music back to the remembered volume over time ticks. */
-int music_restore_volume(int time) {
+s32 music_restore_volume(s32 time) {
     if (g_music.state.current_music != 0) {
         suzuki_smd_set_music_volume(g_music.state.current_music, g_music.state.target_volume, time);
         return 1;
@@ -408,7 +408,7 @@ int music_restore_volume(int time) {
 
 /* Fades the current music to volume over time ticks and remembers the
  * volume for music_restore_volume. */
-int music_set_target_volume(int volume, int time) {
+s32 music_set_target_volume(s32 volume, s32 time) {
     if (g_music.state.current_music != 0) {
         g_music.state.target_volume = volume;
         suzuki_smd_set_music_volume(g_music.state.current_music, volume, time);
@@ -419,7 +419,7 @@ int music_set_target_volume(int volume, int time) {
 
 /* Change the current music's tempo scale to value over time ticks; returns 0 when no music is
  * current. Nothing in the tree calls it. */
-static int fade_music_tempo_scale(int value, int time) {
+static s32 fade_music_tempo_scale(s32 value, s32 time) {
     if (g_music.state.current_music != 0) {
         suzuki_smd_set_tempo_scale(g_music.state.current_music, value, time);
         return 1;
@@ -429,7 +429,7 @@ static int fade_music_tempo_scale(int value, int time) {
 
 /* Shift the current music's pitch to value over time ticks; returns 0 when no music is current.
  * Nothing in the tree calls it. */
-static int fade_music_pitch_shift(int value, int time) {
+static s32 fade_music_pitch_shift(s32 value, s32 time) {
     if (g_music.state.current_music != 0) {
         suzuki_smd_set_pitch_shift(g_music.state.current_music, value, time);
         return 1;
@@ -439,7 +439,7 @@ static int fade_music_pitch_shift(int value, int time) {
 
 /* Shift the current music's balance to value over time ticks; returns 0 when no music is current.
  * Nothing in the tree calls it. */
-static int fade_music_balance_shift(int value, int time) {
+static s32 fade_music_balance_shift(s32 value, s32 time) {
     if (g_music.state.current_music != 0) {
         suzuki_smd_set_balance_shift(g_music.state.current_music, value, time);
         return 1;
@@ -450,7 +450,7 @@ static int fade_music_balance_shift(int value, int time) {
 /* Requests a tune (music_tune_e) unless one is pending or playing: the
  * scenario music fades out and music_update_tunes starts the tune once
  * it has stopped. */
-int music_play_tune(int tune) {
+s32 music_play_tune(s32 tune) {
     if (tune != 0) {
         if (g_music.slots.tune == 0) {
             music_set_target_volume(0, 120);
@@ -462,8 +462,8 @@ int music_play_tune(int tune) {
 
 /* Cancels a pending tune, or fades a playing one out to volume 0 over time
  * ticks (0: at once). */
-int music_fade_out_tune(int time) {
-    int tune = g_music.slots.tune;
+s32 music_fade_out_tune(s32 time) {
+    s32 tune = g_music.slots.tune;
 
     if (tune != 0) {
         if (tune & MUSIC_TUNE_PENDING) {
@@ -517,7 +517,7 @@ s32 music_update_tunes(void) {
         }
         *handle = 0;
         g_music.slots.tune = 0;
-        return music_set_target_volume(0x7f, 0x78);
+        return music_set_target_volume(0x7f, 120);
     }
     return 0;
 }
@@ -532,13 +532,13 @@ void music_unload_all(void) {
 }
 
 /* Return the music record loaded in slot (slots count from 1; an unloaded slot holds 0). */
-static suzuki_music_t* get_music_by_slot(int slot) {
+static suzuki_music_t* get_music_by_slot(s32 slot) {
     return g_music.slots.music[slot - 1];
 }
 
 /* Stop the current music and unload the slot it played from. */
 void music_unload_current_scenario(void) {
-    int slot = g_music.state.current_slot;
+    s32 slot = g_music.state.current_slot;
 
     music_stop();
     music_unload_scenario_slot(slot);
@@ -547,8 +547,8 @@ void music_unload_current_scenario(void) {
 /* Replaces the playing scenario music: stops and unloads it, loads music
  * file music_id (music_id_e) into a free slot and starts it at full
  * volume. */
-void music_set_track(int music_id) {
-    int slot;
+void music_set_track(s32 music_id) {
+    s32 slot;
 
     if (g_music.state.current_smd != 0) {
         slot = g_music.state.current_slot;
@@ -563,26 +563,26 @@ void music_set_track(int music_id) {
 
 /* Play a sound effect on the fixed SFX channels 6-7 (suzuki_sound_play_direct_sfx), which channel
  * stealing never takes; menus use it for their confirm, cancel and cursor sounds. */
-void sound_play_sfx(int sound_id) {
+void sound_play_sfx(s32 sound_id) {
     suzuki_sound_play_direct_sfx(sound_id);
 }
 
 /* Plays a sound on a free SFX channel pair, or on the oldest stealable one. */
-void sound_play_sfx_on_free_channel(int sound_id) {
+void sound_play_sfx_on_free_channel(s32 sound_id) {
     suzuki_sound_play_sfx(sound_id);
 }
 
 /* Plays a background sound on SFX channels 4-5 and remembers its id in
  * g_sound_background_sfx_id, so sound_stop_background can
  * stop it and sound_replay_background can start it again. */
-void sound_play_background(int sound_id) {
+void sound_play_background(s32 sound_id) {
     g_sound_background_sfx_id = sound_id;
     suzuki_sound_play_background_sfx(sound_id);
 }
 
 /* Starts the remembered background sound again. */
 void sound_replay_background(void) {
-    int sound_id = g_sound_background_sfx_id;
+    s32 sound_id = g_sound_background_sfx_id;
 
     if (sound_id != 0) {
         suzuki_sound_play_background_sfx(sound_id);
@@ -592,7 +592,7 @@ void sound_replay_background(void) {
 /* Sets the volume of the SFX channels playing sound_id: volume is the new
  * channel velocity, and 0 stops them (and forgets a remembered background
  * sound). */
-void sound_set_sfx_volume(int sound_id, int volume) {
+void sound_set_sfx_volume(s32 sound_id, s32 volume) {
     if (g_sound_background_sfx_id == sound_id && volume == 0) {
         g_sound_background_sfx_id = 0;
     }
@@ -608,7 +608,7 @@ void sound_stop_all_sfx(void) {
 
 /* Stops the SFX channels playing sound_id, forgetting it if it is the
  * remembered background sound. */
-void sound_stop_sfx(int sound_id) {
+void sound_stop_sfx(s32 sound_id) {
     if (sound_id == g_sound_background_sfx_id) {
         g_sound_background_sfx_id = 0;
     }
@@ -618,7 +618,7 @@ void sound_stop_sfx(int sound_id) {
 /* Stops the remembered background sound but keeps its id, so
  * sound_replay_background can restart it. */
 void sound_stop_background(void) {
-    int sound_id = g_sound_background_sfx_id;
+    s32 sound_id = g_sound_background_sfx_id;
 
     if (sound_id != 0) {
         suzuki_sound_stop_sfx_channels(sound_id);
@@ -726,7 +726,7 @@ static s32 free_smd_block(void* ptr) {
 
 /* Mark every page of the music (SMD) heap free. */
 static void clear_smd_table(void) {
-    int index = HEAP_SMD_PAGE_COUNT - 1;
+    s32 index = HEAP_SMD_PAGE_COUNT - 1;
     u8* entry = &g_heap_smd_allocator_table[HEAP_SMD_PAGE_COUNT - 1];
 
     for (; index >= 0; index--, entry--) {
@@ -848,7 +848,7 @@ s32 heap_free(void* pointer) {
 
 /* Mark every page of the game heap free; startup and each later game reset call it. */
 void heap_clear_game_table(void) {
-    int index = HEAP_GAME_PAGE_COUNT - 1;
+    s32 index = HEAP_GAME_PAGE_COUNT - 1;
     u8* entry = &g_heap_game_allocator_table[HEAP_GAME_PAGE_COUNT - 1];
 
     for (; index >= 0; index--, entry--) {
@@ -858,19 +858,16 @@ void heap_clear_game_table(void) {
 
 /* file loading */
 
-/*
- * Start an asynchronous disc read through the shared file header.
- *
- * Overlay callers pass a byte count; the lower-level builder takes sectors.
- * Discard any partial sector rather than rounding the request up.
- */
+/* Start an asynchronous read through g_file_cd_state without the Now Loading message. Callers
+ * pass a byte count; only size >> 11 whole sectors are read, so a partial final sector is
+ * dropped rather than rounded up. */
 s32 file_request_read_bytes(s32 sector, u32 size, void* destination) {
     return file_request_read_quiet(&g_file_cd_state, sector, size >> 11, destination);
 }
 
 /* Return the shared CD descriptor's load state: nonzero while a read through g_file_cd_state
  * is in progress. */
-int file_get_load_state(void) {
+s32 file_get_load_state(void) {
     return g_file_cd_state.state;
 }
 
@@ -878,7 +875,7 @@ int file_get_load_state(void) {
  * bytes and only whole sectors are read. A full heap reports
  * SYSTEM_ERROR_SMD_LOAD and returns 0; the loader then only seeks, because
  * it skips the read for a null destination. */
-static suzuki_smd_header_t* load_smd_file(int sector, u32 size) {
+static suzuki_smd_header_t* load_smd_file(s32 sector, u32 size) {
     suzuki_smd_header_t* buffer = alloc_smd_block(size);
 
     if (buffer == 0) {
@@ -924,7 +921,7 @@ static void* load_into_heap(s32 sector, u32 size) {
  * message. size is in bytes and only whole sectors (size >> 11) are read. Waits
  * for the shared loader to be idle, then polls it once per frame until the read
  * ends. Always returns destination. */
-static void* load_file_into_buffer(int sector, u32 size, void* destination) {
+static void* load_file_into_buffer(s32 sector, u32 size, void* destination) {
     while (file_request_read_quiet(&g_file_cd_state, sector, size >> 11, destination) != 0) {
         VSync(0);
         system_frame_stub();
@@ -940,7 +937,7 @@ static void* load_file_into_buffer(int sector, u32 size, void* destination) {
 
 /* Blocking load_file_into_buffer that reports SYSTEM_ERROR_FILE_LOAD on a null result;
  * since that loader returns destination, only a null destination trips it. */
-void* file_load_into_buffer_checked(int sector, int size, void* destination) {
+void* file_load_into_buffer_checked(s32 sector, s32 size, void* destination) {
     void* result = load_file_into_buffer(sector, size, destination);
 
     if (result == 0) {
@@ -951,7 +948,7 @@ void* file_load_into_buffer_checked(int sector, int size, void* destination) {
 
 /* Blocking load into a new game-heap block that also reports SYSTEM_ERROR_FILE_LOAD when no
  * block was free (load_into_heap has already reported SYSTEM_ERROR_HEAP_ALLOC). */
-void* file_load_into_heap_checked(int sector, int size) {
+void* file_load_into_heap_checked(s32 sector, s32 size) {
     void* result = load_into_heap(sector, size);
 
     if (result == 0) {

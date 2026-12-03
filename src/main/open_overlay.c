@@ -42,7 +42,7 @@ void menu_init_sort_tables(void) {
     g_menu_sort_orders.formation[4] = FORMATION_SORT_KEY_FAITH;
     g_menu_sort_orders.formation[5] = FORMATION_SORT_KEY_MAX_HP;
     g_menu_sort_orders.formation[6] = FORMATION_SORT_KEY_MAX_MP;
-    g_menu_sort_orders.formation[7] = -1;
+    g_menu_sort_orders.formation[FORMATION_SORT_KEY_COUNT] = -1;
     g_menu_sort_orders.weapons_and_shields[0] = ITEM_SORT_KEY_TYPE;
     g_menu_sort_orders.weapons_and_shields[1] = ITEM_SORT_KEY_PRICE;
     g_menu_sort_orders.weapons_and_shields[2] = ITEM_SORT_KEY_RANKING;
@@ -116,7 +116,7 @@ void memcard_init_events(void) {
 /* title and ending */
 
 /* Load OPEN.BIN into the low overlay area and run its main loop; nonzero skip_movie skips the opening movie.
- * Returns OPEN.BIN's result, 0 meaning go straight into BATTLE.BIN. */
+ * Returns OPEN.BIN's route; TITLE_RESULT_BATTLE goes straight into BATTLE.BIN. */
 title_result_e overlay_run_title(s32 skip_movie) {
     file_load_into_buffer_checked(DISC_SECTOR_OPEN_OPEN_BIN, 0x36800, g_heap_low_overlay_load_address);
     return open_title_entrypoint(skip_movie);

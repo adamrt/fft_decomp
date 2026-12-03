@@ -1,8 +1,8 @@
 /* Power-on and session setup in the resident executable: the Now Loading message that file loads and
  * battle transitions blink, the GPU display and the Squaresoft and SCEA boot logos, hardware and
  * shared-resource setup for the first boot and later session resets, ENTD loading and roster
- * construction for an encounter, the new-game inventory and roster, and the Orbonne caption shown as
- * a new game begins. BATTLE can replace the debug print font with EFC_FNT.TIM. The original compiled
+ * construction for an encounter, the new-game inventory and roster, and an Orbonne caption fade
+ * that nothing calls. BATTLE can replace the debug print font with EFC_FNT.TIM. The original compiled
  * everything from the display setup to the caption as one object; the loading message just before it
  * is unproven but builds the same display buffers. */
 
@@ -41,9 +41,9 @@ static u32 s_loading_frame_counter;
 extern u32 g_loading_visible;
 extern POLY_FT4 g_loading_primitives[2][7];
 
-/* Build the "Now Loading" message: seven glyph quads from texture page 0x1f with
- * the CLUT loaded to VRAM (0x70, 0x1e2), one copy per display buffer, the text
- * starting at (x + 0xa0, y + 0xc8).
+/* Build the "Now Loading" message: seven glyph quads from texture page 0x1f (4bpp at
+ * VRAM (960, 256)) with the CLUT loaded to VRAM (112, 482), one copy per display buffer, the text
+ * starting at (x + 160, y + 200).
  *
  * visible is stored for loading_message_append_to_otag, which blinks the
  * message, and the blink counter restarts. */
@@ -58,7 +58,7 @@ void loading_message_build(u32 visible, s32 x, s32 y) {
     setRGB0(&prims[0], 0x80, 0x80, 0x80);
     SetSemiTrans(&prims[0], 0);
     prims[0].tpage = 0x1f;
-    prims[0].clut = getClut(0x70, 0x1e2);
+    prims[0].clut = getClut(112, 482);
     for (i = 1; i < 7; i++) {
         prims[i] = prims[0];
     }
@@ -102,20 +102,19 @@ void loading_message_build(u32 visible, s32 x, s32 y) {
     setUV4(poly, 235, 164, 240, 164, 235, 172, 240, 172);
     g_loading_primitives[1][6] = *poly;
 
-    /* 16-color palette of the NOW LOADING glyph sheet, loaded to VRAM (0x70, 0x1e2). */
-    LoadClut2((u32*)g_loading_palette, 0x70, 0x1e2);
+    /* 16-color palette of the NOW LOADING glyph sheet, loaded to VRAM (112, 482). */
+    LoadClut2((u32*)g_loading_palette, 112, 482);
 }
 
-/* Build the Now Loading message for BATTLE's screen: x = 0x80 is GFX_BATTLE_SCREEN_X,
- * BATTLE's draw-area origin. */
+/* Build the Now Loading message for BATTLE's screen, offset to BATTLE's draw-area origin. */
 void loading_message_build_offset(u32 visible) {
-    loading_message_build(visible, 0x80, 0);
+    loading_message_build(visible, GFX_BATTLE_SCREEN_X, 0);
 }
 
 /* Link the "Now Loading" quads of the current display buffer into otag while the
  * message is visible. It blinks: 60 calls shown, 60 calls hidden. */
 void loading_message_append_to_otag(u32* otag) {
-    int i;
+    s32 i;
 
     if (g_loading_visible != 0) {
         if (!((s_loading_frame_counter / 60) & 1)) {
@@ -133,24 +132,24 @@ void loading_message_append_to_otag(u32* otag) {
 extern u8 g_psyq_gpu_font_clut_y_offset_immediate;
 extern u32 g_boot_squaresoft_logo_image_words[180 * 16 / 2]; /* 180x16 16-bit pixels */
 
-/* Install EFC_FNT.TIM as the debug print font: load the built-in font at VRAM (0x280, 0) with its
- * CLUT moved to row 0x7f, overwrite both with EFC_FNT.TIM (retrying until it reads) and open a
- * 512-character print stream at (0x88, 0x10) as the dump font. */
+/* Install EFC_FNT.TIM as the debug print font: load the built-in font at VRAM (640, 0) with its
+ * CLUT moved to row 127, overwrite both with EFC_FNT.TIM (retrying until it reads) and open a
+ * 512-character print stream at (136, 16) as the dump font. */
 void gfx_load_debug_font(void) {
     TIM_IMAGE image;
     u32* data;
-    int loaded = 0;
+    s32 loaded = 0;
 
-    g_psyq_gpu_font_clut_y_offset_immediate = 0x7f;
-    FntLoad(0x280, 0);
+    g_psyq_gpu_font_clut_y_offset_immediate = 127;
+    FntLoad(640, 0);
 
     while (!loaded) {
         data = file_load_into_heap_checked(DISC_SECTOR_BATTLE_EFC_FNT_TIM, 0x8800);
         if (data != 0) {
             if (OpenTIM(data) == 0 && ReadTIM(&image) != 0) {
-                LoadTPage(image.paddr, 0, 0, 0x280, 0, image.prect->w * 4, image.prect->h);
+                LoadTPage(image.paddr, 0, 0, 640, 0, image.prect->w * 4, image.prect->h);
                 loaded = 1;
-                LoadClut2(image.caddr, 0x280, 0x7f);
+                LoadClut2(image.caddr, 640, 127);
             }
             heap_release_block(data);
         } else {
@@ -159,7 +158,7 @@ void gfx_load_debug_font(void) {
         }
     }
 
-    SetDumpFnt(FntOpen(0x88, 0x10, 0x100, 0x100, 0, 0x200));
+    SetDumpFnt(FntOpen(136, 16, 256, 256, 0, 512));
     DrawSync(0);
     DrawSync(0);
 }
@@ -168,9 +167,9 @@ void gfx_load_debug_font(void) {
  * the second buffer sits 240 lines below the first (a 480-line mode uses one),
  * both draw environments clear to the given color, and the display is masked
  * until the caller turns it on. image_rect is not used. */
-static void set_up_display(int width, int height, int projection, u8 red, u8 green, u8 blue) {
+static void set_up_display(s32 width, s32 height, s32 projection, u8 red, u8 green, u8 blue) {
     RECT image_rect = { 0, 0, 1024, 512 };
-    int second_y = height == 480 ? 0 : 240;
+    s32 second_y = height == 480 ? 0 : 240;
 
     SetDispMask(0);
     SetGeomOffset(width / 2, height / 2);
@@ -193,9 +192,9 @@ static void set_up_display(int width, int height, int projection, u8 red, u8 gre
 /* Present one frame of the Squaresoft logo fade: swap the display buffers after VSync, upload the
  * 180x16 logo at (70, 112) of the new draw buffer and draw the caller's fade list over it. Returns
  * VSync's result. */
-static int draw_squaresoft_logo(u32* otag, u32* image) {
+static s32 draw_squaresoft_logo(u32* otag, u32* image) {
     RECT destination;
-    int elapsed;
+    s32 elapsed;
 
     g_gfx_screen_polarity = g_gfx_screen_polarity == 0;
     DrawSync(0);
@@ -230,8 +229,8 @@ static void fade_in_squaresoft_logo(void) {
     RECT image_rect = { 0 };
     /* Initialized here, not in a for loop: the bytes need the while loop over it. */
     s16 intensity = 248;
-    int frame;
-    int buffer;
+    s32 frame;
+    s32 buffer;
 
     set_up_display(320, 240, 512, 0, 0, 0);
 
@@ -283,7 +282,7 @@ static void fade_out_squaresoft_logo(void) {
     u32* otag_base;
     /* Initialized here, not in a for loop: the bytes need the while loop over it. */
     s16 intensity = 0;
-    int buffer;
+    s32 buffer;
 
     SetPolyF4(&polygons[0]);
     setRGB0(&polygons[0], 0, 0, 0);
@@ -322,9 +321,9 @@ static void fade_out_squaresoft_logo(void) {
 /* Present one frame of the SCEAP.DAT fade: swap the display buffers after VSync,
  * upload the 320x32 strip at line 104 of the new draw buffer and draw the
  * caller's fade list over it. Returns VSync's result. */
-static int draw_sceap_logo(u32* otag, u32* image) {
+static s32 draw_sceap_logo(u32* otag, u32* image) {
     RECT destination;
-    int elapsed;
+    s32 elapsed;
 
     g_gfx_screen_polarity = g_gfx_screen_polarity == 0;
     DrawSync(0);
@@ -359,7 +358,7 @@ static void show_sceap_logo(void) {
     RECT image_rect = { 0 };
     u32* current_otag;
     s16 intensity;
-    int frame;
+    s32 frame;
 
     set_up_display(320, 240, 512, 0, 0, 0);
     file_load_into_buffer_checked(DISC_SECTOR_SCEAP_DAT, 0x5000, g_heap_high_overlay_load_address);
@@ -426,9 +425,9 @@ static void show_sceap_logo(void) {
  * Unlike set_up_display this also calls ResetGraph(0) and InitGeom, clears
  * the whole 1024x512 VRAM, loads the debug font at (640, 0) and opens a print
  * stream, and leaves background clearing off. The display stays masked. */
-static void reset_display(int width, int height, int projection, u8 red, u8 green, u8 blue) {
+static void reset_display(s32 width, s32 height, s32 projection, u8 red, u8 green, u8 blue) {
     RECT image_rect = { 0, 0, 1024, 512 };
-    int second_y = height == 480 ? 0 : 240;
+    s32 second_y = height == 480 ? 0 : 240;
 
     SetDispMask(0);
     ResetGraph(0);
@@ -469,9 +468,9 @@ static void init_memory_and_cd(void) {
     g_file_cd_state.state = FILE_LOAD_STATE_IDLE;
 }
 
-/* BATTLE/ZODIAC.BIN is a headerless image, not an executable overlay.
- * Sector 0xec61 supplies 0x10000 bytes: 128 * 256 16-bit VRAM transfer
- * values at (640, 0), subsequently rendered as 8-bit indexed texture data. */
+/* Upload BATTLE/ZODIAC.BIN, a headerless image rather than an executable overlay: 0x10000
+ * bytes, 128 * 256 16-bit VRAM transfer values at (640, 0), later drawn as 8-bit indexed
+ * texture data. Then load EVENT/FRAME.BIN through gfx_load_frame_texture. */
 void gfx_load_zodiac_and_frame_textures(void) {
     RECT destination = { 640, 0, 128, 256 };
     u32* image = file_load_into_heap_checked(DISC_SECTOR_BATTLE_ZODIAC_BIN, 0x10000);
@@ -486,7 +485,7 @@ void gfx_load_zodiac_and_frame_textures(void) {
  * the GPU, pad, SPU and CD, show the two logos, open the memory-card events and
  * load the shared sounds and the zodiac frame while the Squaresoft logo is up.
  *
- * rand is seeded with 1, and g_session_initialized is cleared so the first
+ * rand is seeded with 1, and s_session_initialized is cleared so the first
  * boot_reset_session does not repeat the hardware restart. */
 void boot_run_startup(void) {
     heap_clear_game_table();
@@ -529,7 +528,7 @@ void boot_run_startup(void) {
  * the Squaresoft logo again for at least 60 frames while the shared sounds and
  * the zodiac frame reload. */
 void boot_reset_session(void) {
-    int frame;
+    s32 frame;
 
     if (s_session_initialized != 0) {
         heap_clear_game_table();
@@ -571,8 +570,8 @@ void boot_reset_session(void) {
  *
  * Returns 1 once the read is queued, and also for encounter 0, which loads nothing.
  * Returns 0 with the block freed when the loader is busy; the caller retries. */
-int encounter_start_file_load(void) {
-    int lba;
+s32 encounter_start_file_load(void) {
+    s32 lba;
     entd_file_t* entd_set;
 
     if (g_encounter_current_id != 0) {
@@ -609,8 +608,8 @@ int encounter_start_file_load(void) {
  * open-ended) indexes it from its own base. */
 const entd_encounter_t* encounter_get_current(void) {
     /* The bytes need the id read through this pointer; direct reads are 8 bytes shorter. */
-    int* encounter_id = &g_encounter_current_id;
-    int id;
+    s32* encounter_id = &g_encounter_current_id;
+    s32 id;
 
     if (*encounter_id == 0) {
         return (const entd_encounter_t*)-1;
@@ -630,9 +629,9 @@ const entd_encounter_t* encounter_get_current(void) {
 /* Rebuild the party roster from an ENTD encounter: load its file (blocking),
  * empty the roster, save its 16 unit slots through party_save_encounter_unit,
  * and free the file. */
-void encounter_init_party(int encounter_id) {
+void encounter_init_party(s32 encounter_id) {
     const entd_encounter_t* entd;
-    int unit_id;
+    s32 unit_id;
 
     g_encounter_current_id = encounter_id;
     while (encounter_start_file_load() == 0) {
@@ -693,7 +692,7 @@ enum { STARTING_ENCOUNTER_ID = 254, STARTING_WAR_FUNDS = 2000 };
 /* Start a new roster: empty it, then generate Ramza alone (mode 0) or load the
  * party from ENTD encounter 254 (mode 2); any other mode leaves it empty. The
  * inventory is reset to the new-game stock and the war funds to 2000. */
-void party_init_new_game(int mode) {
+void party_init_new_game(s32 mode) {
     menu_screen_init_world_text();
     party_clear();
 
@@ -729,9 +728,9 @@ void vector_set_long(VECTOR* vector, s32 x, s32 y, s32 z) {
  * 480-line mode uses one), both draw environments clear to the given color,
  * and the display is masked until the caller turns it on. image_rect is not
  * used. */
-static void set_up_caption_display(int width, int height, int projection, u8 red, u8 green, u8 blue) {
+static void set_up_caption_display(s32 width, s32 height, s32 projection, u8 red, u8 green, u8 blue) {
     RECT image_rect = { 0, 0, 1024, 512 };
-    int second_y = height == 480 ? 0 : 240;
+    s32 second_y = height == 480 ? 0 : 240;
 
     SetDispMask(0);
     SetGeomOffset(width / 2, height / 2);
@@ -753,10 +752,10 @@ static void set_up_caption_display(int width, int height, int projection, u8 red
 
 /* Present one frame for the Orbonne caption fades: swap the display buffers after VSync, draw otag
  * and flush the debug print stream. Returns VSync's result. */
-static int present_caption_frame(u32* otag) {
+static s32 present_caption_frame(u32* otag) {
     /* Unused local retains the retail stack frame. */
     RECT matching_stack_space;
-    int elapsed;
+    s32 elapsed;
 
     g_gfx_screen_polarity = g_gfx_screen_polarity == 0;
     DrawSync(0);

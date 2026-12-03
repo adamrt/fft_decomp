@@ -59,14 +59,14 @@ static void load_battle_overlay(void) {
  *
  * Each pass empties the inventory to the new-game stock and runs OPEN.BIN (after
  * boot_reset_session, unless the world map asked for the title screen
- * with WORLD_MAP_RESULT_TITLE, which also skips the opening movie). An OPEN.BIN result of 0
+ * with WORLD_MAP_RESULT_TITLE, which also skips the opening movie). TITLE_RESULT_BATTLE
  * goes straight into BATTLE.BIN; otherwise WLDCORE and WORLD run first and leave
  * their result in g_system_frontend_world_result. World map and BATTLE.BIN
  * then alternate until g_game_flow_state asks for a reset or the
  * ending. The ending seeds ATTACK's post-funeral route, plays OPEN.BIN's ending
  * cutscene and runs BATTLE.BIN once more to enter the epilogue. */
 void system_run_game_loop(void) {
-    int open_mode;
+    s32 skip_movie;
 
     g_system_frontend_world_result = WORLD_MAP_RESULT_NONE;
 
@@ -74,13 +74,13 @@ void system_run_game_loop(void) {
         item_init_new_game_inventory();
 
         if (g_system_frontend_world_result == WORLD_MAP_RESULT_TITLE) {
-            open_mode = 1;
+            skip_movie = 1;
         } else {
             boot_reset_session();
-            open_mode = 0;
+            skip_movie = 0;
         }
 
-        if (overlay_run_title(open_mode) == TITLE_RESULT_BATTLE) {
+        if (overlay_run_title(skip_movie) == TITLE_RESULT_BATTLE) {
             g_system_go_straight_to_battle = 1;
             g_system_frontend_world_result = WORLD_MAP_RESULT_NONE;
         } else {

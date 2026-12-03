@@ -51,11 +51,11 @@ s32 file_request_read(file_load_descriptor_t* header, s32 lba, s32 sector_count,
         rect.h = 480;
         ClearImage(&rect, 0, 0, 0);
         DrawSync(0);
-        SetDefDrawEnv(&g_gfx_draw_envs[0], 0, 0, 0x100, 0xf0);
-        SetDefDispEnv(&g_gfx_display_envs[0], 0, 0xf0, 0x100, 0xf0);
-        SetDefDrawEnv(&g_gfx_draw_envs[1], 0, 0xf0, 0x100, 0xf0);
-        SetDefDispEnv(&g_gfx_display_envs[1], 0, 0, 0x100, 0xf0);
-        g_gfx_draw_envs[1].ofs[1] = 0xf0;
+        SetDefDrawEnv(&g_gfx_draw_envs[0], 0, 0, 256, 240);
+        SetDefDispEnv(&g_gfx_display_envs[0], 0, 240, 256, 240);
+        SetDefDrawEnv(&g_gfx_draw_envs[1], 0, 240, 256, 240);
+        SetDefDispEnv(&g_gfx_display_envs[1], 0, 0, 256, 240);
+        g_gfx_draw_envs[1].ofs[1] = 240;
         g_gfx_draw_envs[1].ofs[0] = 0;
         g_gfx_draw_envs[0].ofs[1] = 0;
         g_gfx_draw_envs[0].ofs[0] = 0;
@@ -153,7 +153,7 @@ void file_poll_load(file_load_descriptor_t* header) {
         if (result == 0) {
             header->state = FILE_LOAD_STATE_IDLE;
         } else if (result == header->sector_count || result == -1) {
-            if (g_system_wait_frames > 0x100) {
+            if (g_system_wait_frames > 256) {
                 g_system_wait_frames = 0;
                 header->wait_frames = 0;
                 file_cd_reset();
@@ -174,12 +174,12 @@ void file_poll_load(file_load_descriptor_t* header) {
 
 /* loading indicator */
 
-extern u32 g_loading_otags[2][2];
+static u32 s_loading_otags[2][2];
 
 /* Called by file_poll_load on every poll of an unfinished read. Unless the
  * counter is -1 (message off), the 64th call unmasks the display and from then on
  * every call draws the blinking message on its own, alternating the two display
- * buffers; the counter stays at 0x40 or 0x41. */
+ * buffers; the counter stays at 64 or 65. */
 static void draw_loading_message(void) {
     s32 frame = g_loading_display_frame_counter;
     u32* otag;
@@ -187,11 +187,11 @@ static void draw_loading_message(void) {
     if (frame != FILE_LOADING_DISPLAY_OFF) {
         frame++;
         g_loading_display_frame_counter = frame;
-        if (frame >= 0x40) {
+        if (frame >= 64) {
             frame &= 1;
             PutDrawEnv(&g_gfx_draw_envs[frame]);
             PutDispEnv(&g_gfx_display_envs[frame]);
-            otag = g_loading_otags[frame];
+            otag = s_loading_otags[frame];
             ClearOTag(otag, 2);
             loading_message_append_to_otag(otag);
             DrawOTag(otag);
