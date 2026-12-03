@@ -16,8 +16,8 @@ void menu_text_thread_start_if_idle(s32 thread_id, s32 dialog_type, s32 text_id,
 }
 
 #if !defined(FFT_EVENT_EQUIP)
-/* CARD and WORLD also track a dialog request until it is acknowledged. */
-/* Zero means no pending request; this key is shared across scheduler slots. */
+/* CARD and WORLD also track a dialog request until it is acknowledged. The key is the pending
+ * text id, 0 for none, shared across scheduler slots. */
 extern s32 g_menu_text_active_key;
 
 /* Track one pending dialog by text ID. An idle requested slot acknowledges

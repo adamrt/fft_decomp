@@ -18,7 +18,7 @@ extern u16 g_menu_text_clut_3_mode1;
 
 /* WORLD owns its drawing-color setter; JOBSTTS does not link this accessor. */
 #if defined(FFT_EVENT_BUNIT) || defined(FFT_EVENT_EQUIP) || defined(FFT_EVENT_CARD)
-/* Set the menu text color. BUNIT accepts a null pointer; CARD and EQUIP do not check it. */
+/* Set the menu text color. */
 void menu_gfx_set_draw_color(const rgb24_t* color) {
 #    ifdef FFT_EVENT_BUNIT
     /* CARD and EQUIP dereference the color without this guard. */

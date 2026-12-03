@@ -68,7 +68,8 @@ typedef enum game_finger_cursor_repeat_speed {
     GAME_FINGER_CURSOR_REPEAT_SPEED_REGULAR = 3,
     GAME_FINGER_CURSOR_REPEAT_SPEED_SLOW = 4,
     GAME_FINGER_CURSOR_REPEAT_SPEED_SLOWER = 5,
-    GAME_FINGER_CURSOR_REPEAT_SPEED_SLOWEST = 6
+    GAME_FINGER_CURSOR_REPEAT_SPEED_SLOWEST = 6,
+    GAME_FINGER_CURSOR_REPEAT_SPEED_COUNT = 7
 } game_finger_cursor_repeat_speed_e;
 
 typedef enum game_message_display_speed {
@@ -139,6 +140,21 @@ typedef struct option_page {
 typedef char option_page_size_must_be_400[(sizeof(option_page_t) == 400) ? 1 : -1];
 
 extern option_page_t g_option_pages[2];
+
+/* The first value name of each option row in the menu text (g_option_value_text_id_bases); the row's
+ * value is added to it. */
+typedef enum option_value_text_id {
+    OPTION_VALUE_TEXT_ID_CURSOR_MOVEMENT = 0x5020, /* by game_cursor_movement_e */
+    OPTION_VALUE_TEXT_ID_SPEED = 0x5024,           /* fast, regular, slow */
+    OPTION_VALUE_TEXT_ID_TOGGLE = 0x5027,          /* by game_option_toggle_e */
+    OPTION_VALUE_TEXT_ID_INITIALIZE = 0x5029,      /* Customize or Initialize */
+    OPTION_VALUE_TEXT_ID_FINGER_CURSOR_REPEAT_SPEED = 0x5070,
+    OPTION_VALUE_TEXT_ID_MULTI_HEIGHT_CURSOR_SPEED = 0x5077,
+    OPTION_VALUE_TEXT_ID_SOUND_MODE = 0x507b
+} option_value_text_id_e;
+
+/* The title of the panel that shows the selected row's value. */
+enum { OPTION_TEXT_ID_CURRENT_SETTING = 0x502b };
 
 /* WORLD and OPTION each define one column layout for the game options list. */
 extern menu_text_layout_t g_option_entry_table;

@@ -63,7 +63,7 @@ void* menu_alloc_memory(s32 size) {
     u8* buffer;
 
     /* Reuse size as the page count; a separate local changes the original code. */
-    size = (size & 0xFF) != 0 ? (size >> 8) + 1 : size >> 8;
+    size = (size & 0xff) != 0 ? (size >> 8) + 1 : size >> 8;
     for (;;) {
         for (first_page = 0; first_page < VARIANT_MENU_BUFFER_PAGE_COUNT; first_page++) {
             if (s_menu_buffer_allocation_map[first_page] == 0) {

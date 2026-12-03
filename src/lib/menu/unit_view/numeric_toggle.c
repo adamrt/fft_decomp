@@ -5,9 +5,9 @@
 #include "fft/sys/thread.h"
 #include "psx/types.h"
 
-/* Starts thread 12 on unit_panel_numbers_thread (parameter
- * g_unit_panel_numeric_panel_params) when `enable` is set and the thread
- * is idle; stops it otherwise. */
+/* Starts unit_panel_numbers_thread in the numeric panel slot (parameter
+ * g_unit_panel_numeric_panel_params) when `enable` is set and the slot
+ * is idle; requests it to stop otherwise. */
 void unit_panel_toggle_numbers_thread(s32 enable) {
     if (enable != 0) {
         if (!thread_is_running(THREAD_SCREEN_SLOT_NUMERIC_PANEL)) {

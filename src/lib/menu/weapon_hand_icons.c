@@ -23,22 +23,22 @@ void item_list_draw_weapon_hand_icons(s16 weapon_id) {
         forced = flags & WEAPON_FLAG_FORCED_TWO_HANDS;
         two_hands = flags & WEAPON_FLAG_TWO_HANDS_COMPATIBLE;
         two_swords = flags & WEAPON_FLAG_TWO_SWORDS_COMPATIBLE;
-        y = 0xD1;
-        x = 0xC9;
+        y = 209;
+        x = 201;
         if (forced) {
             rect.x = x;
             rect.y = y;
             rect.w = 8;
             rect.h = 8;
-            menu_gfx_enqueue_textured_quad(&rect, 0xB8, 0x34, 0, 0, 0x1F, 0x7D7C, 8);
+            menu_gfx_enqueue_textured_quad(&rect, 184, 52, 0, 0, 0x1F, getClut(960, 501), 8);
             rect.x = 210;
             rect.w = 21;
-            menu_gfx_enqueue_textured_quad(&rect, 0xBE, 0x58, 0, 0, 0x1F, 0x7D7C, 8);
+            menu_gfx_enqueue_textured_quad(&rect, 190, 88, 0, 0, 0x1F, getClut(960, 501), 8);
             rect.x = 232;
             rect.w = 16;
             rect.y = y;
             rect.h = 10;
-            menu_gfx_enqueue_textured_quad(&rect, 0xC9, 0x6E, 0, 0, 0x1F, 0x7D7C, 8);
+            menu_gfx_enqueue_textured_quad(&rect, 201, 110, 0, 0, 0x1F, getClut(960, 501), 8);
             return;
         }
         if (two_hands) {
@@ -46,41 +46,41 @@ void item_list_draw_weapon_hand_icons(s16 weapon_id) {
             rect.y = y;
             rect.w = 19;
             rect.h = 8;
-            menu_gfx_enqueue_textured_quad(&rect, 0, 0xD0, 0, 0, 0x1F, 0x7D7C, 8);
+            menu_gfx_enqueue_textured_quad(&rect, 0, 208, 0, 0, 0x1F, getClut(960, 501), 8);
             rect.x = 221;
             rect.w = 21;
-            menu_gfx_enqueue_textured_quad(&rect, 0xBE, 0x58, 0, 0, 0x1F, 0x7D7C, 8);
-            y = 0xC5;
+            menu_gfx_enqueue_textured_quad(&rect, 190, 88, 0, 0, 0x1F, getClut(960, 501), 8);
+            y = 197;
         }
         if (two_swords) {
             rect.x = x;
             rect.y = y;
             rect.w = 8;
             rect.h = 8;
-            menu_gfx_enqueue_textured_quad(&rect, 0xB8, 0x34, 0, 0, 0x1F, 0x7D7C, 8);
+            menu_gfx_enqueue_textured_quad(&rect, 184, 52, 0, 0, 0x1F, getClut(960, 501), 8);
             rect.x = 210;
             rect.y = y;
             rect.w = 24;
             rect.h = 8;
-            menu_gfx_enqueue_textured_quad(&rect, 0, 0xC8, 0, 0, 0x1F, 0x7D7C, 8);
+            menu_gfx_enqueue_textured_quad(&rect, 0, 200, 0, 0, 0x1F, getClut(960, 501), 8);
             rect.x = 234;
             rect.w = 4;
-            menu_gfx_enqueue_textured_quad(&rect, 0xCF, 0x58, 0, 0, 0x1F, 0x7D7C, 8);
+            menu_gfx_enqueue_textured_quad(&rect, 207, 88, 0, 0, 0x1F, getClut(960, 501), 8);
         }
         if (!two_hands && !two_swords) {
             rect.x = x;
             rect.y = y;
             rect.w = 6;
             rect.h = 8;
-            menu_gfx_enqueue_textured_quad(&rect, 0xB1, 0x34, 0, 0, 0x1F, 0x7D7C, 8);
+            menu_gfx_enqueue_textured_quad(&rect, 177, 52, 0, 0, 0x1F, getClut(960, 501), 8);
             rect.x = 208;
             rect.w = 17;
-            menu_gfx_enqueue_textured_quad(&rect, 0xBE, 0x58, 0, 0, 0x1F, 0x7D7C, 8);
+            menu_gfx_enqueue_textured_quad(&rect, 190, 88, 0, 0, 0x1F, getClut(960, 501), 8);
             rect.x = 226;
             rect.w = 16;
             rect.y = y;
             rect.h = 10;
-            menu_gfx_enqueue_textured_quad(&rect, 0xC9, 0x6E, 0, 0, 0x1F, 0x7D7C, 8);
+            menu_gfx_enqueue_textured_quad(&rect, 201, 110, 0, 0, 0x1F, getClut(960, 501), 8);
         }
     }
 }

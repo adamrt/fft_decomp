@@ -86,8 +86,8 @@ static void update_item_menu(void) {
     state = g_equipment_screen_state;
     if (state == EQUIPMENT_STATE_COMMAND_MENU) {
         mode = g_equipment_result_rows[0];
-        /* Each row's help text, from entry 0x29 of HELP_TEXT_SECTION_MENU_COMMANDS (0x1000) on. */
-        g_help_message_text_id = g_equipment_command_menu.selected_index + 0x1029;
+        /* Each row's help text, from entry 0x29 of the menu command help on. */
+        g_help_message_text_id = HELP_TEXT_ID_MENU_COMMAND_BASE + 0x29 + g_equipment_command_menu.selected_index;
         if (mode == 1) {
             g_sound_queued_effect_id = SOUND_SFX_INVALID;
             equipment_reset_selection_results();
@@ -254,7 +254,7 @@ static s32 update_equip_menu(void) {
         g_equipment_item_list_refresh = 0;
     }
     unit_panel_toggle_preview_stats_thread(g_equipment_item_preview_active);
-    g_equipment_equip_cursor_position.y = g_equipment_item_slot * 16 + 0x90;
+    g_equipment_equip_cursor_position.y = g_equipment_item_slot * 16 + 144;
     gfx_set_otag_index(0x28);
     menu_draw_sliding_cursor(&g_equipment_equip_cursor_position, &g_equipment_equip_cursor_state,
         g_equipment_item_list_open != 0 || g_menu_input_lock_mode != 0);
@@ -362,7 +362,7 @@ static s32 update_remove_all_prompt(void) {
     s_equipment_clear_all_prompt_frame++;
     if (s_equipment_clear_all_prompt_frame % 2) {
         for (index = 0; index < 5; index++) {
-            g_equipment_remove_all_cursor_position.y = 0x90 + index * 0x10;
+            g_equipment_remove_all_cursor_position.y = 144 + index * 16;
             marker_state = 0;
             menu_draw_sliding_cursor(&g_equipment_remove_all_cursor_position, &marker_state, g_menu_input_lock_mode);
         }

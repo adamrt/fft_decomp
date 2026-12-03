@@ -99,9 +99,9 @@ void help_menu_after_battle_thread(void) {
     thread_current_exit();
 }
 
-/* Rebuild the roster name text section from the battle units: one 0xFE
- * terminated name per battle unit slot, with a terminator appended to a name
- * that fills all 16 bytes. */
+/* Rebuild the roster name text section from the battle units: one name per
+ * battle unit slot, ending at its 0xfe or 0xff terminator, with 0xfe appended
+ * to a name that fills all 16 bytes. */
 void text_build_battle_unit_names(void) {
     u8* output = g_text_section_pointers[TEXT_SECTION_ROSTER_UNIT_NAMES];
     s32 unit_id;
@@ -110,13 +110,13 @@ void text_build_battle_unit_names(void) {
         battle_unit_t* unit = battle_unit_get(unit_id);
         s32 length;
 
-        for (length = 0; length < UNIT_NAME_SIZE; length++) {
+        for (length = 0; length < (s32)sizeof(unit->name); length++) {
             u8 value = unit->name[length];
             *output = value;
             if ((value & 0xfe) != 0xfe) {
                 output++;
-                if (length == UNIT_NAME_SIZE - 1) {
-                    *output++ = 0xfe;
+                if (length == (s32)sizeof(unit->name) - 1) {
+                    *output++ = TEXT_END_WAIT_FOR_CONFIRM;
                 }
             } else {
                 output++;

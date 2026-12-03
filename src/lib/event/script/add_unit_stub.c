@@ -3,6 +3,6 @@
 #include "fft/script/script.h"
 
 /* SCRIPT_OPCODE_ADD_UNIT (0x45)
- * Empty. SCRIPT_OPCODE_ADD_UNIT calls it before it looks the unit up. */
+ * Empty. The interpreter's ADD_UNIT branch calls it before looking the unit up. */
 void script_opcode_add_unit(void) {
 }

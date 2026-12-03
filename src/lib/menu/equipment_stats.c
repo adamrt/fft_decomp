@@ -36,20 +36,19 @@ static void clear_stat_preview(unit_panel_summary_t* summary, unit_panel_record_
  *
  * Populate the Move and Jump bonuses granted by a movement ability.
  *
- * IDs 0x1E6-0x1E8 grant Move +1/+2/+3; 0x1E9-0x1EB grant Jump +1/+2/+3.
- * Other abilities leave both bonuses at 0.
+ * Move+1 to Move+3 and Jump+1 to Jump+3 give their bonus; other abilities leave both at 0.
  */
 static void build_movement_bonus(s16 ability, unit_panel_record_t* out) {
     unit_panel_summary_t summary;
 
     clear_stat_preview(&summary, out);
     if (ability >= ABILITY_ID_MOVEMENT_MOVE_PLUS_1 && ability <= ABILITY_ID_MOVEMENT_MOVE_PLUS_3) {
-        out->state.move = ability - (ABILITY_ID_MOVEMENT_MOVE_PLUS_1 - 1);
+        out->state.move = ability - ABILITY_ID_MOVEMENT_MOVE_PLUS_1 + 1;
     } else {
         out->state.move = 0;
     }
     if (ability >= ABILITY_ID_MOVEMENT_JUMP_PLUS_1 && ability <= ABILITY_ID_MOVEMENT_JUMP_PLUS_3) {
-        out->state.jump = ability - (ABILITY_ID_MOVEMENT_JUMP_PLUS_1 - 1);
+        out->state.jump = ability - ABILITY_ID_MOVEMENT_JUMP_PLUS_1 + 1;
     } else {
         out->state.jump = 0;
     }

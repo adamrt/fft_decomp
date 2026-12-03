@@ -88,7 +88,7 @@ struct suzuki_smd_header {
 };
 
 /* Suzuki sequencer modulator (0x20 bytes). Each channel has four, at
- * channel+0xe0. step is one of the g_suzuki_smd_modulator_waveforms functions,
+ * channel+0xe0. step is one of the s_suzuki_smd_modulator_waveforms functions,
  * called by suzuki_smd_update_modulators (0x8001749c), which adds the scaled
  * result to the channel output selected by target. delay delays the
  * start; while fade_level is below 0x100 the output is scaled by
@@ -124,7 +124,7 @@ typedef enum suzuki_modulator_target {
     SUZUKI_MODULATOR_TARGET_BALANCE = 2
 } suzuki_modulator_target_e;
 
-/* suzuki_modulator_t.waveform: index into g_suzuki_smd_modulator_waveforms,
+/* suzuki_modulator_t.waveform: index into s_suzuki_smd_modulator_waveforms,
  * the low nibble of the waveform byte of the modulator opcodes. Indices
  * 8-15 hold suzuki_smd_modulator_deactivate, which stops the modulator on its
  * first step. suzuki_smd_modulator_calculate_step scales the amplitude of the

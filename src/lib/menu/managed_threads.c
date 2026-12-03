@@ -16,14 +16,13 @@ void menu_managed_thread_stop(s32 thread_id) {
 }
 
 #if !defined(FFT_EVENT_EQUIP)
-/* CARD and WORLD also pump menu frames while waiting or restarting. */
 /* Ask a thread to stop and run input-update frames until it has ended; then
- * clear the managed-thread state. */
-void menu_thread_stop_and_wait(s32 id) {
+ * clear the managed-thread state. CARD and WORLD carry this frame-pumping wait. */
+void menu_thread_stop_and_wait(s32 thread_id) {
     u32 otag;
 
-    while (thread_is_running(id)) {
-        menu_thread_request_stop(id);
+    while (thread_is_running(thread_id)) {
+        menu_thread_request_stop(thread_id);
         menu_input_update_event_state(&otag, 0, 0);
     }
     s_menu_managed_thread_state = 0;
@@ -50,21 +49,20 @@ s32 menu_managed_thread_start_or_poll(s32 thread_id, menu_entry_t* descriptor) {
 }
 
 #if defined(FFT_WORLD)
-/* WORLD retains an uncalled selected-index start between its two start helpers. */
 /* menu_managed_thread_start_or_poll, first setting the entry's selected index when no menu thread is running.
- * Never called. */
-s32 menu_managed_thread_start_or_poll_at_selection(s32 thread_id, menu_entry_t* arg, s16 value) {
+ * Only WORLD has it, between its two start helpers, and nothing calls it. */
+s32 menu_managed_thread_start_or_poll_at_selection(s32 thread_id, menu_entry_t* descriptor, s16 value) {
     if (s_menu_managed_thread_state == 0) {
-        arg->selected_index = value;
+        descriptor->selected_index = value;
     }
-    return menu_managed_thread_start_or_poll(thread_id, arg);
+    return menu_managed_thread_start_or_poll(thread_id, descriptor);
 }
 #endif
 
 #if !defined(FFT_EVENT_EQUIP)
-/* CARD and WORLD also pump menu frames while waiting or restarting. */
 /* Restart the menu thread with the given data, running 20 input-update
- * frames, or poll the running thread's status into s_menu_managed_thread_state. */
+ * frames, or poll the running thread's status into s_menu_managed_thread_state.
+ * Only CARD and WORLD carry it. */
 void menu_managed_thread_replace_or_poll(s32 thread_id, menu_entry_t* descriptor) {
     u32 otag_storage[2];
     s32 i;

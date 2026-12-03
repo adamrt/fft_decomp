@@ -69,12 +69,12 @@ void deploy_help_cursor_thread(void) {
     for (i = 0; i < 2; i++) {
         menu_init_default_poly_ft4(&cursor[i]);
         SetSemiTrans(&cursor[i], 0);
-        cursor[i].tpage = GetTPage(0, 0, 0x3c0, 0x100);
-        cursor[i].clut = 0x7d7c;
+        cursor[i].tpage = GetTPage(0, 0, 960, 256);
+        cursor[i].clut = getClut(960, 501);
         menu_init_default_poly_ft4(&shade[i]);
         SetSemiTrans(&shade[i], 1);
-        shade[i].tpage = GetTPage(0, 2, 0x3c0, 0x100);
-        shade[i].clut = 0x7dbc;
+        shade[i].tpage = GetTPage(0, 2, 960, 256);
+        shade[i].clut = getClut(960, 502);
     }
 
     /* Parameter 1 (Select on the roster view) makes nodes 5, 9 and 10 their own down neighbors; from
@@ -144,8 +144,8 @@ void deploy_help_cursor_thread(void) {
                     if (node->help_base == (s16)HELP_TEXT_ID_SKILLSET_BASE
                         && g_unit_panel_selected_unit_fields.state.generic_monster != 0) {
                         text_id = *node->value | HELP_TEXT_ID_ABILITY_BASE;
-                        value_id = *node->value & 0x7ff;
-                        if (value_id == 0x7ff || value_id == 0) {
+                        value_id = *node->value & TEXT_ID_ENTRY_MASK;
+                        if (value_id == TEXT_ID_ENTRY_MASK || value_id == 0) {
                             *input = 0;
                         } else {
                             g_sound_pending_sfx_id = SOUND_SFX_WINDOW_OPEN;
@@ -221,19 +221,19 @@ void deploy_help_cursor_thread(void) {
             cursor[buffer].u2 = u_mid;
             cursor[buffer].u3 = u_mid;
             cursor[buffer].v0 = 0;
-            cursor[buffer].v1 = 0x10;
+            cursor[buffer].v1 = 16;
             cursor[buffer].v2 = 0;
-            cursor[buffer].v3 = 0x10;
+            cursor[buffer].v3 = 16;
 
             u = 0xb8;
             shade[buffer].u0 = u;
             shade[buffer].u1 = u;
-            shade[buffer].u2 = 0xc8;
-            shade[buffer].u3 = 0xc8;
+            shade[buffer].u2 = 200;
+            shade[buffer].u3 = 200;
             shade[buffer].v0 = 0;
-            shade[buffer].v1 = 0x10;
+            shade[buffer].v1 = 16;
             shade[buffer].v2 = 0;
-            shade[buffer].v3 = 0x10;
+            shade[buffer].v3 = 16;
 
             setXY4(&cursor[buffer], x, y + bob, x + 16, y + bob, x, y + bob + 16, x + 16, y + bob + 16);
             setXY4(&shade[buffer], x + 2, y + bob + 2, x + 18, y + bob + 2, x + 2, y + bob + 18, x + 18, y + bob + 18);
@@ -253,11 +253,11 @@ void deploy_help_cursor_thread(void) {
 
         /* The cursor and its shade switch palettes while the help text is open. */
         if (thread->task_words[MENU_CURSOR_THREAD_WORD_BOB_ACTIVE] != 0) {
-            cursor[buffer].clut = 0x7dfc;
-            shade[buffer].clut = 0x7e3c;
+            cursor[buffer].clut = getClut(960, 503);
+            shade[buffer].clut = getClut(960, 504);
         } else {
-            cursor[buffer].clut = 0x7d7c;
-            shade[buffer].clut = 0x7dbc;
+            cursor[buffer].clut = getClut(960, 501);
+            shade[buffer].clut = getClut(960, 502);
         }
 
         gfx_draw_or_append_gpu_primitive(&cursor[buffer]);
@@ -299,7 +299,7 @@ static void init_section_pointers(deploy_text_header_t* file) {
     src = text_find_entry(text_id);                                                                                    \
     *dst++ = *src++;                                                                                                   \
     while ((dst[-1] & 0xfe) != 0xfe) {                                                                                 \
-        if (dst >= g_scenario_table + 0x4000) {                                                                        \
+        if (dst >= g_scenario_table + sizeof(g_scenario_table)) {                                                      \
             goto end;                                                                                                  \
         }                                                                                                              \
         *dst++ = *src++;                                                                                               \
@@ -307,7 +307,7 @@ static void init_section_pointers(deploy_text_header_t* file) {
 
 /* An id of 0 or with all eleven low bits set stores an empty string. */
 #define APPEND_TEXT_ID(id, base)                                                                                       \
-    if (id == 0 || ((id) & 0x7ff) == 0x7ff) {                                                                          \
+    if (id == 0 || ((id) & TEXT_ID_ENTRY_MASK) == TEXT_ID_ENTRY_MASK) {                                                \
         *dst++ = 0xfe;                                                                                                 \
     } else {                                                                                                           \
         APPEND_TEXT((id) + base);                                                                                      \

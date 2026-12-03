@@ -100,16 +100,16 @@ u8* menu_build_dialog_window_image(s32 width, s32 height, RECT* rect, s32 mode, 
         i = g_threads[g_thread_current_id].task_words[DIALOG_THREAD_WORD_WINDOW_OPTIONS] & 0xF0;
         if (i != 0) {
             if ((mode & DIALOG_TYPE_POSITION_MASK) == DIALOG_POSITION_TOP) {
-                s_menu_window_sprite_position.rect.x -= 0x10;
+                s_menu_window_sprite_position.rect.x -= 16;
             } else {
-                s_menu_window_sprite_position.rect.x += 0x10;
+                s_menu_window_sprite_position.rect.x += 16;
             }
         }
         if (s_menu_window_sprite_position.rect.x < 0x10) {
             s_menu_window_sprite_position.rect.x = 16;
         }
         if (width - 0x10 < s_menu_window_sprite_position.rect.x) {
-            s_menu_window_sprite_position.rect.x = width - 0x10;
+            s_menu_window_sprite_position.rect.x = width - 16;
         }
         text_blit_glyph(
             g_menu_glyph_sheet->pixels, (u8*)buf, &s_menu_window_sprite_glyph, &s_menu_window_sprite_position);
@@ -178,7 +178,7 @@ u8* menu_build_window_frame_image(s32 width, s32 height, RECT* rect, s32 mode) {
             } else {
                 LoadImage(&upload, (u32*)buffer);
                 thread_wait_frames(1);
-                upload.y += 0x60;
+                upload.y += 96;
                 if (i - height >= 0x60) {
                     upload.h = 96;
                 } else {

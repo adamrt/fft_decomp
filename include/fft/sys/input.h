@@ -36,9 +36,10 @@ extern u8 g_input_repeat_period;
 extern u8 g_input_secondary_repeat_period;
 extern s32 g_input_pressed_buttons;
 extern u32 g_input_released_buttons;
-extern u32 g_input_pressed_copy_0;
-extern u32 g_input_pressed_copy_1;
-extern u32 g_input_previous_copy_0;
+/* Last frame's pressed and held buttons. battle_update_input stores the same value in all
+ * four entries each frame, so no entry holds an older frame. */
+extern u32 g_input_previous_history[4];
+extern u32 g_input_pressed_history[4];
 extern u32 g_input_stable_frames;
 
 /* Volatile: update_sound_menu reloads it (lui/lw) for every

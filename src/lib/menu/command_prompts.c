@@ -53,7 +53,6 @@ extern s32 g_command_used_skillset_id;
 extern s32 g_command_used_item_id;
 
 /* Spell announcements and scenario handoff. */
-extern s32 g_script_next_event_id;
 extern s32 g_announcement_spell_quote_last_ability_id;
 
 /* Handed to the crystal pickup panel thread as its second parameter. Nothing stores to it and the thread
@@ -80,11 +79,13 @@ typedef struct request_entry {
 } request_entry_t;
 typedef char request_entry_size_must_be_20[(sizeof(request_entry_t) == 20) ? 1 : -1];
 
-static u8 s_announcement_spell_quote_exception_skillsets[8] = { 1, 2, 3, 4, 0x12, 6, 0x14, 0xff };
+static u8 s_announcement_spell_quote_exception_skillsets[8]
+    = { SKILLSET_ID_ATTACK, SKILLSET_ID_DEFEND, SKILLSET_ID_EQUIP_CHANGE, SKILLSET_ID_BLANK_04, SKILLSET_ID_JUMP,
+          SKILLSET_ID_ITEM, SKILLSET_ID_THROW, SKILLSET_ID_NONE };
 /* System-menu requests: callbacks and their initial message/selection parameters. */
 static request_entry_t s_request_entries[51] = {
     { COMMAND_MENU_MESSAGE_YES_NO, 0x8004, COMMAND_MENU_MESSAGE, COMMAND_MENU_MESSAGE_YES_NO, 1, { 0, 0 },
-        menu_icon_linked_entry_thread, 0, { 0, 0 } }, /* 0 */
+        menu_icon_linked_entry_thread, MENU_PROMPT_MOUNT_CONFIRM, { 0, 0 } }, /* 0 */
     { COMMAND_MENU_MESSAGE, 0x800f, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread,
         MENU_PROMPT_CLOSE, { 0, 0 } }, /* 1 */
     { COMMAND_MENU_TARGET_KIND, 0x5056, COMMAND_MENU_TARGET_KIND, 0xffff, 1, { 0, 0 }, menu_icon_selection_thread, 2,
@@ -112,8 +113,9 @@ static request_entry_t s_request_entries[51] = {
     { 102, 0x8011, COMMAND_MENU_MESSAGE, COMMAND_MENU_MESSAGE_EXECUTE, 1, { 0, 0 }, menu_icon_linked_entry_thread, 9,
         { 0, 0 } }, /* 13 */
     { COMMAND_MENU_NONE, 0x505a, COMMAND_MENU_MESSAGE, 0xffff, 0, { 0, 0 }, command_request_close_thread,
-        MENU_PROMPT_CLOSE, { 0, 0 } },                                                                      /* 14 */
-    { 99, 0x1004, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread, 15, { 0, 0 } }, /* 15 */
+        MENU_PROMPT_CLOSE, { 0, 0 } }, /* 14 */
+    { 99, 0x1004, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread,
+        MENU_PROMPT_MOVE_REJECTED_FIRST, { 0, 0 } }, /* 15 */
     { 99, 0x8006, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread, MENU_PROMPT_CLOSE,
         { 0, 0 } }, /* 16 */
     { 99, 0x8007, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread, MENU_PROMPT_CLOSE,
@@ -122,12 +124,14 @@ static request_entry_t s_request_entries[51] = {
         { 0, 0 } }, /* 18 */
     { 99, 0x8009, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread, MENU_PROMPT_CLOSE,
         { 0, 0 } }, /* 19 */
-    { COMMAND_MENU_MESSAGE, 0x1012, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread, 20,
-        { 0, 0 } }, /* 20 */
-    { COMMAND_MENU_MESSAGE, 0x1015, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread, 21,
-        { 0, 0 } },                                                                                         /* 21 */
-    { 99, 0x1014, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread, 22, { 0, 0 } }, /* 22 */
-    { 99, 0x1016, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread, 23, { 0, 0 } }, /* 23 */
+    { COMMAND_MENU_MESSAGE, 0x1012, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread,
+        MENU_PROMPT_FIGHT_FOR_LIFE_TARGET, { 0, 0 } }, /* 20 */
+    { COMMAND_MENU_MESSAGE, 0x1015, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread,
+        MENU_PROMPT_PROTECT_ALLIES_TARGET, { 0, 0 } }, /* 21 */
+    { 99, 0x1014, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread,
+        MENU_PROMPT_FIGHT_FOR_LIFE_TARGET_DENIED, { 0, 0 } }, /* 22 */
+    { 99, 0x1016, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread,
+        MENU_PROMPT_PROTECT_ALLIES_TARGET_DENIED, { 0, 0 } }, /* 23 */
     { COMMAND_MENU_AUTO_BATTLE_UNIT, 0x506e, COMMAND_MENU_AUTO_BATTLE_UNIT, 0xffff, 1, { 0, 0 },
         menu_icon_selection_thread, MENU_PROMPT_CLOSE, { 0, 0 } }, /* 24 */
     { COMMAND_MENU_AUTO_BATTLE_UNIT, 0x506f, COMMAND_MENU_AUTO_BATTLE_UNIT, 0xffff, 1, { 0, 0 },
@@ -143,8 +147,9 @@ static request_entry_t s_request_entries[51] = {
     { COMMAND_MENU_MESSAGE_YES_NO, 0x1017, COMMAND_MENU_MESSAGE, COMMAND_MENU_MESSAGE_YES_NO, 1, { 0, 0 },
         menu_icon_linked_entry_thread, MENU_PROMPT_CLOSE, { 0, 0 } }, /* 30 */
     { COMMAND_MENU_CRYSTAL_PICKUP, 0x505a, COMMAND_MENU_MESSAGE, 0xffff, 0, { 0, 0 }, command_request_close_thread,
-        MENU_PROMPT_CRYSTAL_OR_TREASURE, { 0, 0 } },                                                        /* 31 */
-    { 99, 0x1013, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread, 32, { 0, 0 } }, /* 32 */
+        MENU_PROMPT_CRYSTAL_OR_TREASURE, { 0, 0 } }, /* 31 */
+    { 99, 0x1013, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread, MENU_PROMPT_TARGET_NO_UNIT,
+        { 0, 0 } }, /* 32 */
     { COMMAND_MENU_MESSAGE_YES_NO, 0x8006, COMMAND_MENU_MESSAGE, COMMAND_MENU_MESSAGE_YES_NO, 1, { 0, 0 },
         menu_icon_linked_entry_thread, MENU_PROMPT_CLOSE, { 0, 0 } }, /* 33 */
     { COMMAND_MENU_MESSAGE, 0x1830, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread,
@@ -160,8 +165,9 @@ static request_entry_t s_request_entries[51] = {
     { COMMAND_MENU_MESSAGE, 0x101c, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread,
         MENU_PROMPT_MOVE_FIND_ITEM, { 0, 0 } }, /* 39 */
     { COMMAND_MENU_MESSAGE, 0x0, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_input_thread,
-        MENU_PROMPT_MOVE_CONFIRM_SILENT, { 0, 0 } },                                                        /* 40 */
-    { 99, 0x100a, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread, 41, { 0, 0 } }, /* 41 */
+        MENU_PROMPT_MOVE_CONFIRM_SILENT, { 0, 0 } }, /* 40 */
+    { 99, 0x100a, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread, MENU_PROMPT_ACT_NO_TARGET,
+        { 0, 0 } }, /* 41 */
     { 106, 0x800c, COMMAND_MENU_MESSAGE, COMMAND_MENU_MESSAGE_EXECUTE, 1, { 0, 0 }, menu_icon_linked_entry_thread, 43,
         { 0, 0 } },                                                                                      /* 42 */
     { 98, 0x5061, COMMAND_MENU_EXECUTE, 0xffff, 1, { 0, 0 }, menu_icon_selection_thread, 43, { 0, 0 } }, /* 43 */
@@ -174,8 +180,9 @@ static request_entry_t s_request_entries[51] = {
     { 99, 0x100f, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread, MENU_PROMPT_CLOSE,
         { 0, 0 } }, /* 47 */
     { COMMAND_MENU_MESSAGE_YES_NO, 0x8005, COMMAND_MENU_MESSAGE, COMMAND_MENU_MESSAGE_YES_NO, 1, { 0, 0 },
-        menu_icon_linked_entry_thread, MENU_PROMPT_CLOSE, { 0, 0 } },                                       /* 48 */
-    { 99, 0x1025, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread, 49, { 0, 0 } }, /* 49 */
+        menu_icon_linked_entry_thread, MENU_PROMPT_CLOSE, { 0, 0 } }, /* 48 */
+    { 99, 0x1025, COMMAND_MENU_MESSAGE, 0xffff, 1, { 0, 0 }, menu_icon_linked_entry_thread, MENU_PROMPT_MOVE_NO_RANGE,
+        { 0, 0 } }, /* 49 */
     { COMMAND_MENU_MESSAGE, 0x508c, COMMAND_MENU_ANNOUNCEMENT, 0xffff, 1, { 0, 0 }, menu_icon_timed_thread,
         MENU_PROMPT_POST_ACTION_RESULT, { 0, 0 } }, /* 50 */
 };
@@ -308,7 +315,7 @@ void command_check_act_restrictions(void) {
 }
 
 /* Check a chosen action-menu row before it opens. With check_unit, deep water, Frog or the menu's
- * own restriction shows its message, plays the invalid sound and ends the thread; an Math Skill
+ * own restriction shows its message, plays the invalid sound and ends the thread; a Math Skill
  * row shows navigation message 0x8009 - value. A row with no message and a negative action mode is
  * confirmed at once without sound. */
 void command_check_row_restrictions(s32 menu, s32 value, s32 check_unit) {
@@ -469,11 +476,12 @@ s32 command_resolve_selection(void) {
 
     g_command_selected_command.kind = command;
     index = option;
-    if (command != 0x12 && (command & 0xFE) != 0xFE) {
+    /* The mask test skips both unresolved commands, TURN_COMMAND_UNRESOLVED_FE and _FF. */
+    if (command != TURN_COMMAND_REFRESH_CONTROL && (command & 0xfe) != 0xfe) {
         menu = g_command_current_id;
         for (i = 0; i < 31; i++) {
             if (menu == g_command_maps[i].menu_id) {
-                if (command != 0xFF) {
+                if (command != TURN_COMMAND_UNRESOLVED_FF) {
                     if (menu == COMMAND_MENU_CRYSTAL_PICKUP) {
                         command = g_crystal_pickup_action;
                         g_command_selected_command.data.action.item_id = g_crystal_pickup_item;
@@ -492,16 +500,17 @@ s32 command_resolve_selection(void) {
             }
         }
         if (i == 31) {
-            command = 7;
+            command = TURN_COMMAND_NO_MENU_RECORD;
         }
         if (i < 16) {
             g_command_resolved_command = command;
         } else if (command == 5 || command == 6) {
             g_command_selected_command.data.action.targeting_type = command;
         }
-        if (command == 1) {
+        if (command == TURN_COMMAND_ACT) {
             g_menu_restore_pending = 1;
         }
+        /* The auto-battle menu's choice, resolved to its TURN_COMMAND_AUTOBATTLE_* command. */
         if (command == 12) {
             if (option < 3) {
                 /* Two partial sums: a single expression orders the additions differently. */
@@ -517,7 +526,7 @@ s32 command_resolve_selection(void) {
             g_command_resolved_command = command;
         }
         g_command_selected_command.kind = command;
-        if ((option & 0xFE) != 0xFE) {
+        if ((option & 0xfe) != 0xfe) {
             option = g_command_skillsets[index];
             if (option == SKILLSET_ID_ATTACK || option == SKILLSET_ID_DEFEND || option == SKILLSET_ID_EQUIP_CHANGE
                 || option == SKILLSET_ID_BLANK_04 || option == SKILLSET_ID_ELEMENTAL || option == SKILLSET_ID_JUMP) {
@@ -769,7 +778,7 @@ static s32 dispatch_request(
                     && script_variable_get(SCRIPT_VAR_BATTLE_NOT_STARTED) == 0) {
                     if (option != MENU_SCENARIO_CHECK_TEST) {
                         script_variable_set(SCRIPT_VAR_CURRENT_EVENT, EVENT_ID_GAME_OVER);
-                        unit_view_request_mode(UNIT_VIEW_MODE_NONE, 0xFF, 0xFF);
+                        unit_view_request_mode(UNIT_VIEW_MODE_NONE, UNIT_VIEW_UNIT_NONE, UNIT_VIEW_UNIT_NONE);
                         g_menu_overlay_state = 1;
                         g_scenario_event_active = 1;
                         script_start_current_event_thread();
@@ -781,7 +790,7 @@ static s32 dispatch_request(
                 if (g_scenario_event_active != 0) {
                     if (scenario_run_conditions() != 0) {
                         if (option != MENU_SCENARIO_CHECK_TEST) {
-                            unit_view_request_mode(UNIT_VIEW_MODE_NONE, 0xFF, 0xFF);
+                            unit_view_request_mode(UNIT_VIEW_MODE_NONE, UNIT_VIEW_UNIT_NONE, UNIT_VIEW_UNIT_NONE);
                             g_menu_overlay_state = 1;
                             script_start_current_event_thread();
                         } else {
@@ -796,7 +805,7 @@ static s32 dispatch_request(
                     return MENU_REQUEST_RESULT_DONE;
                 } else if (script_variable_get(SCRIPT_VAR_BATTLE_NOT_STARTED) != 0) {
                     if (option != MENU_SCENARIO_CHECK_TEST) {
-                        unit_view_request_mode(UNIT_VIEW_MODE_NONE, 0xFF, 0xFF);
+                        unit_view_request_mode(UNIT_VIEW_MODE_NONE, UNIT_VIEW_UNIT_NONE, UNIT_VIEW_UNIT_NONE);
                         g_menu_overlay_state = 1;
                         if (script_variable_get(SCRIPT_VAR_WORLD_DEBUG_BATTLE_STYLE) != 0) {
                             script_variable_set(SCRIPT_VAR_CURRENT_EVENT, EVENT_ID_DEBUG_BATTLE_START);
@@ -810,7 +819,7 @@ static s32 dispatch_request(
                     return MENU_REQUEST_RESULT_EVENT;
                 } else if (battle_check_outcome() == 0) {
                     if (option != MENU_SCENARIO_CHECK_TEST) {
-                        unit_view_request_mode(UNIT_VIEW_MODE_NONE, 0xFF, 0xFF);
+                        unit_view_request_mode(UNIT_VIEW_MODE_NONE, UNIT_VIEW_UNIT_NONE, UNIT_VIEW_UNIT_NONE);
                         g_menu_overlay_state = 1;
                         script_variable_set(SCRIPT_VAR_CURRENT_EVENT, EVENT_ID_BATTLE_WON);
                         g_scenario_event_active = 1;
@@ -835,24 +844,24 @@ static s32 dispatch_request(
         return MENU_REQUEST_RESULT_DONE;
     }
     if (command == MENU_REQUEST_TARGETING_PROMPT) {
-        value = 8;
-        if (g_command_resolved_command == 0 || g_command_resolved_command == 0x19) {
-            value = 7;
+        value = MENU_PROMPT_CLOSE;
+        if (g_command_resolved_command == TURN_COMMAND_MOVE || g_command_resolved_command == TURN_COMMAND_MOVE_SELF) {
+            value = MENU_PROMPT_MOVE_TARGET;
             if (option == MENU_TARGETING_PROMPT_NO_MOVE_RANGE) {
-                value = 0x31;
+                value = MENU_PROMPT_MOVE_NO_RANGE;
             }
-        } else if (g_command_resolved_command == 1) {
+        } else if (g_command_resolved_command == TURN_COMMAND_ACT) {
             g_menu_restore_pending = 1;
-            value = 6;
+            value = MENU_PROMPT_ACT_TARGET;
             if (option == MENU_TARGETING_PROMPT_NO_TARGET) {
-                value = 0x29;
+                value = MENU_PROMPT_ACT_NO_TARGET;
             }
-        } else if (g_command_resolved_command == 0xC) {
-            value = 0x14;
-        } else if (g_command_resolved_command == 0xE) {
-            value = 0x15;
+        } else if (g_command_resolved_command == TURN_COMMAND_AUTOBATTLE_FIGHT_FOR_LIFE_SELECT) {
+            value = MENU_PROMPT_FIGHT_FOR_LIFE_TARGET;
+        } else if (g_command_resolved_command == TURN_COMMAND_AUTOBATTLE_PROTECT_ALLIES_SELECT) {
+            value = MENU_PROMPT_PROTECT_ALLIES_TARGET;
         } else if (g_command_used_skillset_id == SKILLSET_ID_DEFEND) {
-            value = 0x1C;
+            value = MENU_PROMPT_DEFEND_CONFIRM;
         }
         start_request_thread(value);
     } else if (command == MENU_REQUEST_MOVE_FEEDBACK) {
@@ -860,12 +869,14 @@ static s32 dispatch_request(
         if (option == MENU_MOVE_FEEDBACK_CLOSE) {
             start_request_thread(MENU_PROMPT_CLOSE);
         } else if (option == MENU_MOVE_FEEDBACK_MOUNT) {
-            start_request_thread(0);
+            start_request_thread(MENU_PROMPT_MOUNT_CONFIRM);
         } else if (option == MENU_MOVE_FEEDBACK_CRYSTAL) {
-            start_request_thread(0x30);
+            start_request_thread(MENU_PROMPT_CRYSTAL_CONFIRM);
         } else {
+            /* The rejections from row 15 on: option 2 (MENU_MOVE_FEEDBACK_ILLEGAL_MOVE) shows
+             * MENU_PROMPT_MOVE_REJECTED_FIRST. */
             sound_queue_invalid();
-            start_request_thread(option + 0xD);
+            start_request_thread(option + 13);
         }
     } else if (command == MENU_REQUEST_WAIT_MENU) {
         if (g_menu_request_command == MENU_REQUEST_MOVE_FEEDBACK && g_menu_request_option == MENU_MOVE_FEEDBACK_MOUNT) {
@@ -875,7 +886,7 @@ static s32 dispatch_request(
         }
     } else if (command == MENU_REQUEST_ACTION_CONFIRM) {
         if (option == 5) {
-            value = 0x2F;
+            value = MENU_PROMPT_ILLEGAL_RANGE;
         } else if (option == 1) {
             value = 0xB;
         } else if (option == 2 || option == 4) {
@@ -908,8 +919,10 @@ static s32 dispatch_request(
                 g_text_substitution_values[0] = item_id + TEXT_ID_ITEM_NAME_BASE;
             } else {
                 value = action->ability_id & ABILITY_ID_MASK;
+                /* Summon and Draw Out announce the names of their own section, from Moogle on. */
                 if (value >= ABILITY_ID_SUMMON_MAGIC_MOOGLE && value <= ABILITY_ID_DRAW_OUT_CHIRIJIRADEN) {
-                    g_text_substitution_values[0] = value + 0xB7C4;
+                    g_text_substitution_values[0]
+                        = value - ABILITY_ID_SUMMON_MAGIC_MOOGLE + TEXT_ID_SUMMON_DRAW_OUT_NAME_BASE;
                 } else {
                     g_text_substitution_values[0] = value + TEXT_ID_ABILITY_NAME_BASE;
                 }
@@ -919,17 +932,17 @@ static s32 dispatch_request(
     } else if (command == MENU_REQUEST_CLOSE) {
         start_request_thread(MENU_PROMPT_CLOSE);
     } else if (command == MENU_REQUEST_TARGET_CONFIRM) {
-        value = 8;
-        if (option == 1) {
-            value = 0x16;
-        } else if (option == 2) {
-            value = 0x17;
-        } else if (option == 3) {
-            value = 0x20;
-        } else if (g_command_resolved_command == 0xC) {
-            value = 0x1A;
-        } else if (g_command_resolved_command == 0xE) {
-            value = 0x1B;
+        value = MENU_PROMPT_CLOSE;
+        if (option == MENU_TARGET_CONFIRM_FIGHT_FOR_LIFE_DENIED) {
+            value = MENU_PROMPT_FIGHT_FOR_LIFE_TARGET_DENIED;
+        } else if (option == MENU_TARGET_CONFIRM_PROTECT_ALLIES_DENIED) {
+            value = MENU_PROMPT_PROTECT_ALLIES_TARGET_DENIED;
+        } else if (option == MENU_TARGET_CONFIRM_NO_UNIT) {
+            value = MENU_PROMPT_TARGET_NO_UNIT;
+        } else if (g_command_resolved_command == TURN_COMMAND_AUTOBATTLE_FIGHT_FOR_LIFE_SELECT) {
+            value = MENU_PROMPT_FIGHT_FOR_LIFE_CONFIRM;
+        } else if (g_command_resolved_command == TURN_COMMAND_AUTOBATTLE_PROTECT_ALLIES_SELECT) {
+            value = MENU_PROMPT_PROTECT_ALLIES_CONFIRM;
         }
         start_request_thread(value);
     } else if (command == MENU_REQUEST_EFFECT_MESSAGE) {
@@ -1004,7 +1017,7 @@ static s32 dispatch_request(
             entry->text_id = 0x508E;
             start_request_thread(MENU_PROMPT_POST_ACTION_RESULT);
         } else if (option == ACTION_DISPLAY_IMAGE_STOLEN || option == ACTION_DISPLAY_IMAGE_BROKEN) {
-            if (parameter & 0x8000) {
+            if (parameter & MENU_POST_ACTION_RESULT_KATANA_BROKEN) {
                 g_text_substitution_values[0] = (parameter & 0xFF) + TEXT_ID_ITEM_NAME_BASE;
                 entry->text_id = 0x509B;
             } else {

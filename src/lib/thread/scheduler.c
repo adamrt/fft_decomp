@@ -84,17 +84,17 @@ s32 thread_is_running(s32 thread_id) {
 /* Store parameters 1-3 in a slot's record, which the thread reads with
  * thread_current_get_parameter_1..3. thread_start keeps them, and callers also use it to pass new
  * values to a running thread. */
-void thread_set_parameters(s32 thread_id, s32 parameter_1, s32 parameter_2, s32 parameter_3) {
+void thread_set_parameters(s32 thread_id, s32 first, s32 second, s32 third) {
     thread_t* thread = &g_threads[thread_id];
-    thread->function_parameter_1 = parameter_1;
-    thread->function_parameter_2 = parameter_2;
-    thread->function_parameter_3 = parameter_3;
+    thread->function_parameter_1 = first;
+    thread->function_parameter_2 = second;
+    thread->function_parameter_3 = third;
 }
 
 /* Store parameters 1-4 in a slot's record. thread_start clears parameter 4, so callers set them
  * after starting the thread. */
-void thread_set_four_parameters(s32 slot, s32 first, s32 second, s32 third, s32 fourth) {
-    thread_t* thread = &g_threads[slot];
+void thread_set_four_parameters(s32 thread_id, s32 first, s32 second, s32 third, s32 fourth) {
+    thread_t* thread = &g_threads[thread_id];
     thread->function_parameter_1 = first;
     thread->function_parameter_2 = second;
     thread->function_parameter_3 = third;

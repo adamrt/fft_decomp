@@ -50,8 +50,16 @@ extern glyph_blit_t g_menu_text_pen;
 extern s32 g_menu_text_first_line;
 extern s32 g_menu_text_line_limit;
 
-/* Added to glyph palette indices while menu text is drawn. */
+/* Added to glyph palette indices while menu text is drawn: 0, 4 or 8 picks one of the font's
+ * color sets. */
 extern s32 g_menu_text_palette_offset;
+
+/* The palette offset of an unavailable row: an item out of stock, an empty list's placeholder,
+ * auto-battle settings that do not apply, the current location among the destinations, and
+ * the previewed action's AT row. Provisional: named from these uses. The column drawers also
+ * set the window pen to MENU_TEXT_DIMMED_PEN_COLOR, which the sheet-glyph blitter adds to
+ * every nonzero pixel nibble, so number columns shift to the same color set. */
+enum { MENU_TEXT_PALETTE_DIMMED = 4, MENU_TEXT_DIMMED_PEN_COLOR = 0x44444444 };
 
 /* cursor and entries */
 /* The menu renderer's own copy of the same cursor helper. */

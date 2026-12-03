@@ -237,10 +237,10 @@ void war_trophy_list_thread(void) {
         prims->banner.x0 = 136;
         prims->banner.y0 = 120;
         prims->banner.u0 = 8;
-        prims->banner.v0 = 0x78;
+        prims->banner.v0 = 120;
         prims->banner.h = 120;
         prims->banner.w = 240;
-        prims->banner.clut = 0x7cbc;
+        prims->banner.clut = getClut(960, 498);
         mem_copy_bytes_nonempty(&prims[1], g_war_trophy_primitives, sizeof(war_trophy_primitives_t));
 
         frame = 0;
@@ -259,9 +259,9 @@ void war_trophy_list_thread(void) {
                     break;
                 }
 
-                image = menu_build_window_frame_image(0x50, 0x10, &g_war_trophy_image_rect, MENU_WINDOW_FRAME_BUILD);
+                image = menu_build_window_frame_image(80, 16, &g_war_trophy_image_rect, MENU_WINDOW_FRAME_BUILD);
                 mem_zero_words(image, 0x280);
-                g_menu_window_text_pen.stride = 0x50;
+                g_menu_window_text_pen.stride = 80;
                 timer = 0;
                 if (s_war_trophy_entry_types[last] == WAR_TROPHY_ENTRY_ITEM) {
                     menu_text_set_origin(0, 0);
@@ -277,13 +277,13 @@ void war_trophy_list_thread(void) {
                  * is screen x, so each line lands just right of its icon. */
                 if (s_war_trophy_entry_count < 5) {
                     g_war_trophy_image_rect.x = 96;
-                    g_war_trophy_image_rect.y = row * 20 + 0x78;
+                    g_war_trophy_image_rect.y = row * 20 + 120;
                 } else {
                     g_war_trophy_image_rect.x = (row & 1) ? 0x94 : 0x2c;
-                    g_war_trophy_image_rect.y = (row / 2) * 20 + 0x78;
+                    g_war_trophy_image_rect.y = (row / 2) * 20 + 120;
                 }
                 /* Four 4-bit texels per VRAM word, from VRAM x 0x1c0. */
-                g_war_trophy_image_rect.x = g_war_trophy_image_rect.x / 4 + 0x1c0;
+                g_war_trophy_image_rect.x = g_war_trophy_image_rect.x / 4 + 448;
                 /* No-op store, kept from the original code. */
                 g_war_trophy_image_rect.y = g_war_trophy_image_rect.y;
                 loaded = 1;
@@ -303,17 +303,17 @@ void war_trophy_list_thread(void) {
                 if (s_war_trophy_entry_types[i] == WAR_TROPHY_ENTRY_ITEM) {
                     quad->x0 = get_column_x(i, s_war_trophy_entry_count);
                     quad->y0 = get_row_y(i - start, s_war_trophy_entry_count);
-                    quad->x1 = get_column_x(i, s_war_trophy_entry_count) + 0x10;
+                    quad->x1 = get_column_x(i, s_war_trophy_entry_count) + 16;
                     quad->y1 = get_row_y(i - start, s_war_trophy_entry_count);
                     quad->x2 = get_column_x(i, s_war_trophy_entry_count);
-                    quad->y2 = get_row_y(i - start, s_war_trophy_entry_count) + 0x10;
-                    quad->x3 = get_column_x(i, s_war_trophy_entry_count) + 0x10;
-                    quad->y3 = get_row_y(i - start, s_war_trophy_entry_count) + 0x10;
+                    quad->y2 = get_row_y(i - start, s_war_trophy_entry_count) + 16;
+                    quad->x3 = get_column_x(i, s_war_trophy_entry_count) + 16;
+                    quad->y3 = get_row_y(i - start, s_war_trophy_entry_count) + 16;
                     item_set_icon_sprite(&sprite, s_war_trophy_entry_values[i]);
                     setUV4(quad, sprite.u0, sprite.v0, sprite.u0 + 16, sprite.v0, sprite.u0, sprite.v0 + 16,
                         sprite.u0 + 16, sprite.v0 + 16);
                     quad->clut = sprite.clut;
-                    quad->tpage = GetTPage(0, 0, 0x380, 0x120);
+                    quad->tpage = GetTPage(0, 0, 896, 288);
                     gfx_draw_or_append_gpu_primitive(quad);
                 } else {
                     quad->x0 = get_column_x(i, s_war_trophy_entry_count)
@@ -324,13 +324,13 @@ void war_trophy_list_thread(void) {
                     quad->y1 = get_row_y(i - start, s_war_trophy_entry_count) + 4;
                     quad->x2 = get_column_x(i, s_war_trophy_entry_count)
                         + text_count_decimal_digits(s_war_trophy_entry_values[i]) * 7 + 0x12;
-                    quad->y2 = get_row_y(i - start, s_war_trophy_entry_count) + 0xc;
+                    quad->y2 = get_row_y(i - start, s_war_trophy_entry_count) + 12;
                     quad->x3 = get_column_x(i, s_war_trophy_entry_count)
                         + text_count_decimal_digits(s_war_trophy_entry_values[i]) * 7 + 0x24;
-                    quad->y3 = get_row_y(i - start, s_war_trophy_entry_count) + 0xc;
+                    quad->y3 = get_row_y(i - start, s_war_trophy_entry_count) + 12;
                     setUV4(quad, 118, 16, 136, 16, 118, 24, 136, 24);
-                    quad->clut = 0x7cbc;
-                    quad->tpage = GetTPage(0, 0, 0x3c0, 0x100);
+                    quad->clut = getClut(960, 498);
+                    quad->tpage = GetTPage(0, 0, 960, 256);
                     gfx_draw_or_append_gpu_primitive(quad);
                 }
             }
@@ -551,8 +551,8 @@ void war_trophy_gil_ticker_thread(void) {
             }
         }
         gfx_draw_or_append_gpu_primitive(&areas[buffer]);
-        /* The comma appears with the thousands digit. */
-        if (digits >= 4 && i >= 0x31) {
+        /* The comma appears with the thousands digit (j = 3). */
+        if (digits >= 4 && i > 3 * 16) {
             gfx_draw_or_append_gpu_primitive(&s_war_trophy_money_comma_polys[buffer]);
         }
         gfx_draw_or_append_gpu_primitive(&s_war_trophy_money_sign_polys[buffer]);

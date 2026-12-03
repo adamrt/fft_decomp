@@ -57,7 +57,7 @@ static void init_primitive_buffers(save_gfx_context_t* lists) {
 
 /* Partition the ordering tables, the POLY_FT4 pool and the TILE pool across
  * the two graphics contexts and set up their 256x240 draw and display
- * environments (context 0 draws at y 0 and displays y 0xf0, context 1 the
+ * environments (context 0 draws at y 0 and displays y 240, context 1 the
  * reverse).
  *
  * CARD copy of WORLD's menu_gfx_init_contexts reduced to the POLY_FT4
@@ -76,11 +76,11 @@ void save_gfx_init_contexts(save_gfx_context_t* contexts, u32* otags, s32 unused
         s_save_gfx_context_base[i].textured_quads = polygons + g_gfx_poly_ft4_capacity * i;
         s_save_gfx_context_base[i].tiles = tiles + g_gfx_tile_capacity * i;
         init_primitive_buffers(&s_save_gfx_context_base[i]);
-        SetDefDrawEnv(&s_save_gfx_context_base[i].draw_environment, 0, i * 0xf0, 0x100, 0xf0);
-        SetDefDispEnv(&s_save_gfx_context_base[i].display_environment, 0, i == 0 ? 0xf0 : 0, 0x100, 0xf0);
+        SetDefDrawEnv(&s_save_gfx_context_base[i].draw_environment, 0, i * 240, 256, 240);
+        SetDefDispEnv(&s_save_gfx_context_base[i].display_environment, 0, i == 0 ? 240 : 0, 256, 240);
         s_save_gfx_context_base[i].draw_environment.isbg = 0;
         setRGB0(&s_save_gfx_context_base[i].draw_environment, 0, 0, 0);
-        s_save_gfx_context_base[i].draw_environment.ofs[0] = -0x80;
+        s_save_gfx_context_base[i].draw_environment.ofs[0] = -128;
     }
     menu_gfx_present_frame(0, -1);
     menu_gfx_present_frame(0, -1);

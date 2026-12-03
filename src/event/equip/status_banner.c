@@ -119,13 +119,13 @@ void unit_panel_banner_thread(void) {
     unit_panel_init_numeric_frame(&g_menu_portrait_origin, &editor->numeric_frame);
     gfx_set_draw_mode_for_texture_page(&editor->draw_mode_a, MENU_TEXTURE_PAGE_ALLOCATED_IMAGES);
     gfx_set_draw_mode_for_texture_page(&editor->draw_mode_b, MENU_TEXTURE_PAGE_FRAME);
-    menu_init_sprite_array(&editor->label_sprites[0], 7, 0x7CBC);
-    menu_init_sprite_array(&editor->value_sprites[0], 4, 0x7CBC);
+    menu_init_sprite_array(&editor->label_sprites[0], 7, getClut(960, 498));
+    menu_init_sprite_array(&editor->value_sprites[0], 4, getClut(960, 498));
     for (frame = 0; frame < 4; frame++) {
         menu_init_default_poly_ft4(&editor->portrait[frame]);
     }
-    text_alloc_image_rect(&rects[0], 0x38, 0x28, &editor->value_sprites[0], 2);
-    text_alloc_image_rect(&rects[1], 0x60, 0x10, &editor->value_sprites[1], 2);
+    text_alloc_image_rect(&rects[0], 56, 40, &editor->value_sprites[0], 2);
+    text_alloc_image_rect(&rects[1], 96, 16, &editor->value_sprites[1], 2);
     for (frame = 0; frame < 4; frame++) {
         gfx_set_image_primitive_layout(&editor->value_sprites[frame], &g_unit_panel_texture_origin,
             &g_menu_portrait_origin, &g_unit_panel_editor_value_cells[frame]);
@@ -153,10 +153,10 @@ void unit_panel_banner_thread(void) {
     panel_sprites = &panel->sprites[0];
     menu_init_sprite_array(panel_sprites, 7, MENU_CLUT_NORMAL);
     menu_init_default_poly_ft4(&panel->portrait);
-    text_alloc_image_rect(&rects[2], 0x58, 0x20, panel_sprites, 0);
-    text_alloc_image_rect(&rects[3], 0x10, 0xA, &panel->sprites[1], 0);
-    text_alloc_image_rect(&rects[4], 0x10, 0xA, &panel->sprites[2], 0);
-    text_alloc_image_rect(&rects[5], 0x10, 0xA, &panel->sprites[3], 0);
+    text_alloc_image_rect(&rects[2], 88, 32, panel_sprites, 0);
+    text_alloc_image_rect(&rects[3], 16, 10, &panel->sprites[1], 0);
+    text_alloc_image_rect(&rects[4], 16, 10, &panel->sprites[2], 0);
+    text_alloc_image_rect(&rects[5], 16, 10, &panel->sprites[3], 0);
     for (frame = 0; frame < 7; frame++) {
         gfx_set_image_primitive_layout(&panel->sprites[frame], &g_unit_panel_texture_origin, &g_unit_panel_frame_rect,
             &g_unit_panel_sprite_cells[frame]);
@@ -168,7 +168,7 @@ void unit_panel_banner_thread(void) {
     } else {
         panel->portrait.clut = 0x7FBD;
     }
-    panel->portrait.tpage = GetTPage(0, 1, 0x3C0, 0x100);
+    panel->portrait.tpage = GetTPage(0, 1, 960, 256);
     mem_copy_bytes_nonempty(panel + 1, panel, sizeof(menu_status_panel_packet_t));
 
     /* Both portrait slots start on the current unit, so no transition runs until it changes. */
@@ -295,7 +295,7 @@ void unit_panel_banner_thread(void) {
         /* Offset a moves each block to the thread's position; offset b restores the plain offset after it. */
         panel_x = (u16)thread->position.x;
         panel_y_a = g_gfx_draw_offset_y;
-        panel->draw_offset_a.position.x = panel_x - 0x80;
+        panel->draw_offset_a.position.x = panel_x - 128;
         panel_shake_y = (u16)thread->position.y;
         panel->draw_offset_a.position.y = panel_shake_y + panel_y_a;
         SetDrawOffset(&panel->draw_offset_a.packet, (u16*)&panel->draw_offset_a.position);
@@ -306,7 +306,7 @@ void unit_panel_banner_thread(void) {
 
         editor_x = (u16)thread->position.x;
         editor_y_a = g_gfx_draw_offset_y;
-        editor->draw_offset_a.position.x = editor_x - 0x80;
+        editor->draw_offset_a.position.x = editor_x - 128;
         editor_shake_y = (u16)thread->position.y;
         editor->draw_offset_a.position.y = editor_shake_y + editor_y_a;
         SetDrawOffset(&editor->draw_offset_a.packet, (u16*)&editor->draw_offset_a.position);
@@ -404,17 +404,17 @@ void unit_panel_banner_thread(void) {
         }
 
         /* The zodiac sign cell: 24x20 cells in rows of seven, starting at v 0x2A. */
-        panel->sprites[6].u0 = (unit_data->zodiac % 7) * 0x18;
+        panel->sprites[6].u0 = (unit_data->zodiac % 7) * 24;
         zodiac = unit_data->zodiac;
         panel->sprites[6].w = 24;
         panel->sprites[6].h = 20;
-        panel->sprites[6].v0 = (zodiac / 7) * 0x14 + 0x2A;
+        panel->sprites[6].v0 = (zodiac / 7) * 20 + 42;
 
         /* Rebuild the text images only on the first frame and on redraw requests; VRAM keeps them in between. */
         if (frame == 0 || thread->redraw_request != 0) {
             /* Units off the AT list (negative index) show dashes. */
             if (state->list_index < 0) {
-                number_entries[6].format = 0xC00;
+                number_entries[6].format = LARGE_NUMBER_PLACEHOLDER_DASHES;
             } else {
                 number_entries[6].format = 2;
             }
@@ -450,7 +450,7 @@ void unit_panel_banner_thread(void) {
             *pen_stride = 0x58;
             menu_text_set_origin(0, 0);
             text_render_entry_to_image(unit_data->unit_index + TEXT_ID_UNIT_NAME_BASE, name_image, text_pen);
-            menu_text_set_origin(0, 0x10);
+            menu_text_set_origin(0, 16);
             text_render_entry_to_image(unit_data->job_id + TEXT_ID_JOB_NAME_BASE, name_image, text_pen);
             LoadImage(&rects[2], name_image);
 
@@ -468,7 +468,8 @@ void unit_panel_banner_thread(void) {
             if (g_menu_post_battle_unit_changes_active == 0) {
                 menu_text_set_origin(0, 0);
                 value_pixels_c = value_pixels + 0xA0;
-                text_draw_small_number_glyphs(unit_data->roster_slot + 1, 0x4002, value_pixels_c, text_pen);
+                text_draw_small_number_glyphs(
+                    unit_data->roster_slot + 1, SMALL_NUMBER_LEADING_ZEROS | 2, value_pixels_c, text_pen);
                 LoadImage(&rects[5], value_pixels_c);
             } else {
                 LoadImage(&rects[5], value_pixels + 0xA0);

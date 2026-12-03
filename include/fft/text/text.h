@@ -89,9 +89,12 @@ typedef struct text_reader_state {
     const u8* return_cursor; /* 0x1c; cursor to resume at, -1 when none */
     u8 _unused_20[4];
     s32* value_cursor; /* 0x24; next substitution value */
-    s32 pending_width; /* 0x28; explicit digit width from 0xE8, 0xFFFF when none */
+    s32 pending_width; /* 0x28; explicit digit width from 0xE8, or TEXT_NUMBER_WIDTH_NONE */
     s32 glyph_page;    /* 0x2c; pending 0xDx page-prefix byte, 0 otherwise (text_measure_pixels) */
 } text_reader_state_t;
+
+/* text_reader_state_t.pending_width with no explicit width: numbers take their own digit count. */
+enum { TEXT_NUMBER_WIDTH_NONE = 0xffff };
 
 const u8* text_advance_cursor_with_backreferences(text_reader_state_t* state, const u8* cursor);
 
@@ -125,6 +128,11 @@ typedef enum text_id_base {
      * section instead. */
     TEXT_ID_LOCATION_NAME_BASE = 0x9000,
     TEXT_ID_SKILLSET_NAME_SOURCE_BASE = 0xb000, /* section 22, which SMALL also binds as section 2 */
+    /* BATTLE: the names the ability announcement shows for Summon and Draw Out, from
+     * ABILITY_ID_SUMMON_MAGIC_MOOGLE on. */
+    TEXT_ID_SUMMON_DRAW_OUT_NAME_BASE = 0xb800,
+    /* The AT list's names (TEXT_SECTION_AT_LIST), which the list writes when it opens. */
+    TEXT_ID_AT_LIST_BASE = 0xf800,
     /* The sections of EVENT/WORLD.LZW that only the world map uses, each
      * indexed by the id its name gives unless noted. */
     TEXT_ID_WORLD_HELP_MESSAGE_BASE = 0x5800,
@@ -312,8 +320,7 @@ enum {
     MENU_DECIMAL_ZERO_PLACEHOLDER_FLAGS = 0x0804
 };
 
-/* Small-glyph number formats use a digit count in the low byte and these flags in the high byte.
- * Bit 0x4000 has no standalone effect in digit mode. */
+/* Small-glyph number formats use a digit count in the low byte and these flags in the high byte. */
 typedef enum small_number_format_flag {
     SMALL_NUMBER_DOTS_PREFIX = 0x0100,
     SMALL_NUMBER_WIDEN_FOR_100 = 0x0200,
@@ -321,6 +328,9 @@ typedef enum small_number_format_flag {
     SMALL_NUMBER_DASH = 0x0800,             /* BATTLE: dash prefix; WORLD: replace each digit with a dash */
     SMALL_NUMBER_SLASH_PREFIX = 0x1000,
     SMALL_NUMBER_PERCENT_SUFFIX = 0x2000,
+    /* The decimal formatter's MENU_DECIMAL_LEADING_ZEROS, passed with the status banners' unit
+     * numbers; this renderer always draws every digit and never tests it. */
+    SMALL_NUMBER_LEADING_ZEROS = 0x4000,
     SMALL_NUMBER_SLASH_PREFIX_LEFT = 0x8000 /* slash two pixels left of the normal prefix */
 } small_number_format_flag_e;
 
@@ -332,6 +342,13 @@ enum {
     SMALL_NUMBER_PLACEHOLDER_SLASH = 0x01,
     SMALL_NUMBER_DIGIT_COUNT_MASK = 0x00ff,
     SMALL_NUMBER_FORMAT_MASK = 0xff00
+};
+
+/* Large-glyph number formats (text_draw_large_number_glyphs) use a digit count in the low byte,
+ * MENU_DECIMAL_SIGN_PLUS or MENU_DECIMAL_SIGN_MINUS for a sign glyph, and these. */
+enum {
+    LARGE_NUMBER_PLACEHOLDER_DASHES = 0x0c00, /* the complete high byte: two dashes replace the number */
+    LARGE_NUMBER_SLASH_PREFIX = 0x1000
 };
 
 /* Destination rectangle and source cell for a decimal digit. */
@@ -347,7 +364,7 @@ typedef char menu_digit_glyph_size_must_be_16[sizeof(menu_digit_glyph_t) == 16 ?
 extern u32 g_text_decimal_divisors[];
 
 s32 text_count_decimal_digits(s32 value);
-void text_draw_large_number_glyphs(s32 value, s32 digits, u8* pixels, glyph_blit_t* pos);
+void text_draw_large_number_glyphs(s32 value, s32 format, u8* pixels, glyph_blit_t* pos);
 
 /* Draw "Now" in the charge-time column for an immediate ability. */
 void text_draw_charge_time_now(u8* pixels, glyph_blit_t* position);
@@ -369,7 +386,10 @@ typedef enum dialog_box_type {
     DIALOG_BOX_TYPE_CHECK = 0x20,    /* one to four lines titled "Check" */
     DIALOG_BOX_TYPE_HELP = 0x30,     /* one to four lines titled "Help" */
     DIALOG_BOX_TYPE_TWO_LINE = 0x40,
-    DIALOG_BOX_TYPE_EIGHT_LINE = 0x50
+    DIALOG_BOX_TYPE_EIGHT_LINE = 0x50,
+    /* A portrait box above the speaker, or below it when the speaker faces away from the camera;
+     * the dialog opener turns it into DIALOG_BOX_TYPE_PORTRAIT with that position. */
+    DIALOG_BOX_TYPE_PORTRAIT_BY_FACING = 0x70
 } dialog_box_type_e;
 
 /* The low two dialog-type bits place the window vertically. */
@@ -391,14 +411,19 @@ enum {
     DIALOG_TYPE_KEEP_OPEN = 0x80
 };
 
-/* The DIALOG_TYPE_OPTIONS_MASK field of a portrait box, as
- * menu_build_dialog_window_image and the text thread read it. 0x0c is tested with
- * the Help box only and has no name here. */
+/* The DIALOG_TYPE_OPTIONS_MASK field: a portrait box's tail, as menu_build_dialog_window_image
+ * and the text thread read it, and WORLD's mark on a Help box opened by direct call. */
 typedef enum dialog_options {
     DIALOG_OPTIONS_TAIL = 0x00,           /* a tail pointing at the speaker */
     DIALOG_OPTIONS_ALTERNATE_TAIL = 0x04, /* the second tail graphic, 16 rows tall */
-    DIALOG_OPTIONS_NO_TAIL = 0x08         /* plain frame, not placed at the speaker */
+    DIALOG_OPTIONS_NO_TAIL = 0x08,        /* plain frame, not placed at the speaker */
+    /* WORLD's Help box called directly by Select's help-text thread (menu_screen_help_text_thread):
+     * the dialog binds the help text, then returns to that thread instead of exiting it. */
+    DIALOG_OPTIONS_SELECT_HELP = 0x0c
 } dialog_options_e;
+
+/* The dialog type of the speaker's message box at the top of WORLD's screens and the world map. */
+enum { DIALOG_TYPE_MESSAGE_BOX = DIALOG_BOX_TYPE_PORTRAIT | DIALOG_OPTIONS_NO_TAIL | DIALOG_POSITION_TOP };
 
 /* Text window record of the dialog and message-box threads, rendered by
  * message_render_record_image and WORLD's render_box_text_image: they build an

@@ -86,13 +86,13 @@ static void init_images_and_item_lists(void) {
 
 /* Size the primitive pools, load the unit `battle_unit_id` and start the equipment screen threads. */
 void equipment_init(s32 battle_unit_id) {
-    g_gfx_otag_length = 0x40;
-    g_gfx_poly_ft4_capacity = 0x190;
-    g_gfx_line_f2_capacity = 0xA;
-    g_gfx_tile_capacity = 0xA;
-    g_equipment_gfx_draw_move_capacity = 0x14;
+    g_gfx_otag_length = 64;
+    g_gfx_poly_ft4_capacity = 400;
+    g_gfx_line_f2_capacity = 10;
+    g_gfx_tile_capacity = 10;
+    g_equipment_gfx_draw_move_capacity = 20;
     g_equipment_gfx_draw_area_capacity = 6;
-    g_gfx_draw_mode_capacity = 0x1E;
+    g_gfx_draw_mode_capacity = 30;
     g_gfx_poly_f3_capacity = 0;
     g_gfx_poly_ft3_capacity = 0;
     g_gfx_poly_f4_capacity = 0;

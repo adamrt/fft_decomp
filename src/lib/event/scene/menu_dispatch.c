@@ -25,24 +25,22 @@
 
 /* Overlay load bookkeeping and disc tables. */
 /* Each companion overlay's disc sector, byte size and load offset, by overlay_companion_e. */
-static s32 s_overlay_companion_executable_lbas[COMPANION_OVERLAY_BUNIT_SECOND_HALF + 1]
+static s32 s_overlay_companion_executable_lbas[COMPANION_OVERLAY_COUNT]
     = { 0, 2128, 2832, 2256, 2960, 2064, 2192, 2384, 2000, 2640, 2704, 2512, 2576, 2448, 2768, 2896 };
-static s32 s_overlay_companion_executable_sizes[COMPANION_OVERLAY_BUNIT_SECOND_HALF + 1] = { 0, 55296, 131072, 100352,
-    2048, 2048, 129024, 131072, 8192, 131072, 131072, 65536, 8192, 131072, 131072, 131072 };
-static s32 s_overlay_companion_executable_offsets[COMPANION_OVERLAY_BUNIT_SECOND_HALF + 1]
+static s32 s_overlay_companion_executable_sizes[COMPANION_OVERLAY_COUNT] = { 0, 55296, 131072, 100352, 2048, 2048,
+    129024, 131072, 8192, 131072, 131072, 65536, 8192, 131072, 131072, 131072 };
+static s32 s_overlay_companion_executable_offsets[COMPANION_OVERLAY_COUNT]
     = { 0, 0, 0, 131072, 0, 0, 0, 131072, 98304, 0, 131072, 0, 0, 0, 0, 131072 };
 /* Each companion data file's disc sector and byte size, by overlay_companion_file_e. */
 static s32 s_overlay_companion_data_file_lbas[16]
     = { 0, 0, 6292, 5824, 7000, 0, 0, 0, 6292, 6292, 6292, 6292, 6292, 6292, 6292, 6292 };
 static s32 s_overlay_companion_data_file_sizes[16]
     = { 0, 0, 10240, 958464, 14336, 0, 0, 0, 10240, 10240, 10240, 10240, 10240, 10240, 10240, 10240 };
-extern s32 g_overlay_companion_data_file_request_index;
 static s32 s_overlay_companion_data_file_loading = 0;
 static s32 s_overlay_companion_executable_loading = 0;
-extern u8* g_overlay_companion_data_file_buffer;
 
 /* Menu threads and panel rendering. */
-extern s32 g_menu_building_thread_started;
+static s32 s_menu_building_thread_started;
 extern u8 g_menu_idle_action_window_x[56 * 2]; /* two bytes per g_command_idle_action_entries entry */
 extern u8 g_command_restore_unit_id;
 
@@ -163,7 +161,8 @@ static void build_menu_thread(void) {
     thread_current_exit();
 }
 
-enum { IDLE_ACTION_MENU_ENTRY_COUNT = 0x34 };
+/* The entries placed beside the unit: all but the last four (ability preview and egg). */
+enum { IDLE_ACTION_MENU_ENTRY_COUNT = 52 };
 
 /* Open an idle action menu (command_menu_e) for the active-turn unit: place the
  * entry windows beside the unit, restore the row the unit last chose and start
@@ -171,12 +170,12 @@ enum { IDLE_ACTION_MENU_ENTRY_COUNT = 0x34 };
  *
  * Nothing happens while menu input is blocked. The menu is also skipped while the
  * menus are suspended, a help window is open,
- * g_menu_building_thread_started is set (it is cleared here either way) or
+ * s_menu_building_thread_started is set (it is cleared here either way) or
  * menu_id is COMMAND_MENU_NONE.
  *
  * g_menu_idle_action_window_x holds two window x bytes per entry, each
- * 0x80 less than the screen x; the second is used when the unit's projected x is
- * 0x101 or more, and a zero byte leaves the entry's x unchanged. WORLD only
+ * 128 less than the screen x; the second is used when the unit's projected x is
+ * 257 or more, and a zero byte leaves the entry's x unchanged. WORLD only
  * clears the menu-building-started flag and does not read the menu id. */
 void command_open_menu(s32 menu_id) {
 #ifdef FFT_BATTLE
@@ -187,7 +186,7 @@ void command_open_menu(s32 menu_id) {
     menu_entry_t* entry;
 
     if (g_menu_input_mode != MENU_INPUT_BLOCKED) {
-        if ((g_menu_overlay_state == 0) && (g_help_open == 0) && (g_menu_building_thread_started == 0)
+        if ((g_menu_overlay_state == 0) && (g_help_open == 0) && (s_menu_building_thread_started == 0)
             && (menu_id != COMMAND_MENU_NONE)) {
             g_command_current_id = menu_id;
             g_menu_thread_menu_data = g_command_idle_action_entries;
@@ -196,15 +195,15 @@ void command_open_menu(s32 menu_id) {
             i = 0;
             entry = g_menu_thread_menu_data;
             window_x_table = g_menu_idle_action_window_x;
-            /* Two window x bytes per entry; a projected x of 0x101 or more uses the second. */
-            column = screen_position.vx >= 0x101;
+            /* Two window x bytes per entry; a projected x of 257 or more uses the second. */
+            column = screen_position.vx >= 257;
             do {
                 /* The offset-plus-base integer sum is byte-required (addu operand order). */
                 u8* window_x = (u8*)(column + (u32)window_x_table);
 
                 column += 2;
                 if (*window_x != 0) {
-                    entry->window.x = *window_x + 0x80;
+                    entry->window.x = *window_x + 128;
                 }
                 i++;
                 entry++;
@@ -216,21 +215,21 @@ void command_open_menu(s32 menu_id) {
             thread_start(THREAD_SLOT_MENU_BUILDING, build_menu_thread);
             thread_set_parameters(THREAD_SLOT_MENU_BUILDING, menu_id, 0, 0);
         }
-        g_menu_building_thread_started = 0;
+        s_menu_building_thread_started = 0;
     }
 #else
-    g_menu_building_thread_started = 0;
+    s_menu_building_thread_started = 0;
 #endif
 }
 
 /* Open the help menu on the menu-building thread slot unless input is held off, a modal overlay is
  * open, the camera moves, a companion overlay is busy or that slot runs. While a menu other than
- * the mini menu is up it also sets g_menu_building_thread_started, so the next idle action menu is
+ * the mini menu is up it also sets s_menu_building_thread_started, so the next idle action menu is
  * skipped. */
 void help_menu_start_thread(void) {
     if (thread_is_running_asm(THREAD_SLOT_MENU) != 0 || thread_is_running_asm(THREAD_SLOT_MENU_BUILDING) != 0) {
         if (g_command_current_id != COMMAND_MENU_MINI_MENU) {
-            g_menu_building_thread_started = 1;
+            s_menu_building_thread_started = 1;
         }
     }
     if (g_script_input_suppression_frames != 0) {

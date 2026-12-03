@@ -118,8 +118,8 @@ void portrait_party_prepare_textures(void) {
         col = value % 8;
         /* Copy the 32x48 cell (16 bytes by 48 rows of the sheet's 128-byte rows) into the
          * staging buffer and upload it: party slots in rows of seven from (0x100, 0x28). */
-        s_portrait_upload_rect.x = (i % 7) * 8 + 0x100;
-        s_portrait_upload_rect.y = (i / 7) * 0x30 + 0x28;
+        s_portrait_upload_rect.x = (i % 7) * 8 + 256;
+        s_portrait_upload_rect.y = (i / 7) * 48 + 40;
         s_portrait_upload_rect.w = 8;
         s_portrait_upload_rect.h = 48;
         j = 0;
@@ -144,7 +144,7 @@ void portrait_party_prepare_textures(void) {
         /* Upload the portrait's palette, three per VRAM line from (0x100, 0): palette n is in
          * row n / 4 of the sheet's palette block; a monster's alternate palette is in its row
          * from WLDFACE_MONSTER_PALETTE_ROW, at the palette number's column. */
-        s_portrait_palette_upload_rect.x = (i % 3) * 0x10 + 0x100;
+        s_portrait_palette_upload_rect.x = (i % 3) * 16 + 256;
         s_portrait_palette_upload_rect.y = i / 3;
         s_portrait_palette_upload_rect.w = 16;
         s_portrait_palette_upload_rect.h = 1;
@@ -320,8 +320,8 @@ void deploy_prepare_sprites(void) {
             palette_base = (quotient << 15) + ((column * 0x30 + cell_row * 0x3000 + 0x2800) >> 1);
             y = 0;
             source = (s32)buffer + palette_base;
-            s_portrait_upload_rect.x = (i % 5) * 0xC + 0x180;
-            s_portrait_upload_rect.y = (i / 5) * 0x30;
+            s_portrait_upload_rect.x = (i % 5) * 12 + 384;
+            s_portrait_upload_rect.y = (i / 5) * 48;
             s_portrait_upload_rect.w = 12;
             s_portrait_upload_rect.h = 48;
             for (; y < 0x30; y++) {
@@ -335,8 +335,8 @@ void deploy_prepare_sprites(void) {
             palette_base = (quotient << 15) + ((column * 0x18 + cell_row * 0x2800) >> 1);
             y = 8;
             source = (s32)buffer + palette_base;
-            s_portrait_upload_rect.x = (i % 5) * 0xC + 0x180;
-            s_portrait_upload_rect.y = (i / 5) * 0x30;
+            s_portrait_upload_rect.x = (i % 5) * 12 + 384;
+            s_portrait_upload_rect.y = (i / 5) * 48;
             s_portrait_upload_rect.w = 12;
             s_portrait_upload_rect.h = 48;
             for (; y < 0x30; y++) {
@@ -362,8 +362,8 @@ void deploy_prepare_sprites(void) {
         row = code / 4;
         column = code % 4;
         offset = (row * 0x100 + column * 0x40) / 2 + 0xF000;
-        s_portrait_palette_upload_rect.x = (i % 4) * 0x10 + 0x180;
-        s_portrait_palette_upload_rect.y = i / 4 + 0xE0;
+        s_portrait_palette_upload_rect.x = (i % 4) * 16 + 384;
+        s_portrait_palette_upload_rect.y = i / 4 + 224;
         s_portrait_palette_upload_rect.w = 16;
         s_portrait_palette_upload_rect.h = 1;
         LoadImage(&s_portrait_palette_upload_rect, (u32*)(buffer + offset));

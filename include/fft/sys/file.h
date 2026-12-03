@@ -114,7 +114,7 @@ s32 file_request_read_quiet(file_load_descriptor_t* header, s32 sector, s32 sect
 /* Byte-count reads transfer size >> 11 whole sectors, without rounding up. */
 s32 file_request_read_bytes(s32 sector, u32 size, void* destination);
 void file_poll_load(file_load_descriptor_t* state);
-int file_get_load_state(void);
+s32 file_get_load_state(void);
 void file_cd_pause(file_load_descriptor_t* state);
 void file_cd_reset(void);
 void file_cd_read_callback(u8 event, u8* result);
@@ -122,8 +122,8 @@ void file_cd_ready_callback(u8 event, u8* result);
 
 /* Blocking byte-count loads use the same whole-sector rule. Heap loads allocate
  * size bytes, even when a partial final sector would remain unread. */
-void* file_load_into_buffer_checked(int sector, int size, void* destination);
-void* file_load_into_heap_checked(int sector, int size);
+void* file_load_into_buffer_checked(s32 sector, s32 size, void* destination);
+void* file_load_into_heap_checked(s32 sector, s32 size);
 
 /* loading helpers */
 void file_load_sync(s32 lba, s32 size, void* destination);

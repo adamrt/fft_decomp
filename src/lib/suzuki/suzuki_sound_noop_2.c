@@ -1,4 +1,3 @@
-
 /* Empty driver routine, the last before LIBSPU; nothing in the tree calls it or takes its address. */
 void suzuki_sound_noop_2(void) {
 }

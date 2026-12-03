@@ -17,6 +17,8 @@ typedef enum help_text_section {
     HELP_TEXT_SECTION_JOBS = 12,         /* by job id */
     HELP_TEXT_SECTION_ITEMS = 13,        /* by item id */
     HELP_TEXT_SECTION_ABILITIES = 15,    /* by ability id */
+    HELP_TEXT_SECTION_LOCATIONS = 16,    /* by world map location */
+    HELP_TEXT_SECTION_MAPS = 17,         /* by map_id_e */
     HELP_TEXT_SECTION_SKILLSETS = 19,    /* by skillset id */
     HELP_TEXT_SECTION_STATUSES = 20      /* by status id */
 } help_text_section_e;
@@ -24,14 +26,21 @@ typedef enum help_text_section {
 /* The first text id of the help text sections the code adds an id to. help_navigation_record_t.help_base
  * holds the 16-bit form, in which the skillsets' base reads as -0x6800. */
 enum {
+    HELP_TEXT_ID_UNIT_STATUS_BASE = HELP_TEXT_SECTION_UNIT_STATUS << TEXT_ID_SECTION_SHIFT,
     HELP_TEXT_ID_MENU_COMMAND_BASE = HELP_TEXT_SECTION_MENU_COMMANDS << TEXT_ID_SECTION_SHIFT,
     HELP_TEXT_ID_TERRAIN_BASE = HELP_TEXT_SECTION_TERRAIN << TEXT_ID_SECTION_SHIFT,
     HELP_TEXT_ID_JOB_BASE = HELP_TEXT_SECTION_JOBS << TEXT_ID_SECTION_SHIFT,
     HELP_TEXT_ID_ITEM_BASE = HELP_TEXT_SECTION_ITEMS << TEXT_ID_SECTION_SHIFT,
     HELP_TEXT_ID_ABILITY_BASE = HELP_TEXT_SECTION_ABILITIES << TEXT_ID_SECTION_SHIFT,
+    HELP_TEXT_ID_LOCATION_BASE = HELP_TEXT_SECTION_LOCATIONS << TEXT_ID_SECTION_SHIFT,
+    HELP_TEXT_ID_MAP_BASE = HELP_TEXT_SECTION_MAPS << TEXT_ID_SECTION_SHIFT,
     HELP_TEXT_ID_SKILLSET_BASE = HELP_TEXT_SECTION_SKILLSETS << TEXT_ID_SECTION_SHIFT,
     HELP_TEXT_ID_STATUS_BASE = HELP_TEXT_SECTION_STATUSES << TEXT_ID_SECTION_SHIFT
 };
+
+/* The unit name's help: the unit box's help cursor shows it on the name, above the job. A
+ * mixed list column whose text id is no ability, skillset or item name opens it. */
+enum { HELP_TEXT_ID_UNIT_NAME = HELP_TEXT_ID_UNIT_STATUS_BASE + 7 };
 
 /* The dialog type of a help window: a Help box without a tail; the help screens center it. */
 enum {
@@ -78,6 +87,7 @@ extern s32 g_help_message_text_id;
 /* Special select_text_table selectors; other values index ordinary help tables. */
 typedef enum help_request_kind {
     HELP_REQUEST_NONE = 0,
+    HELP_REQUEST_GAME_OPTIONS = 1, /* the help table of the game options' rows */
     HELP_REQUEST_SKILLSET_ROW = 4,
     HELP_REQUEST_ABILITY_ROW = 5,
     HELP_REQUEST_NAVIGATION = 16,

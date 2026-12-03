@@ -101,13 +101,14 @@ static u8 s_unit_status_staging_masks[UNIT_STATUS_STAGING_MASK_COUNT][8] = {
 
 static void change_event_unit_status(s32 event_unit_id, s32 status, s32 which, s32 removal_only);
 
-/* Wait until no thread runs a task from THREAD_TASK_CAMERA to THREAD_TASK_ADD_UNIT, then
- * load the event the current-event variable names unless it is already loaded. Returns
- * 1 when it loaded one, else 0. */
+/* Wait until no thread runs one of the script's scene tasks 4-14 (THREAD_TASK_CAMERA through
+ * THREAD_TASK_ADD_UNIT), then load the event the current-event variable names unless it is
+ * already loaded. Returns 1 when it loaded one, else 0. */
 s32 script_load_next_event(void) {
     s32 task_id;
     s32 event_id;
 
+    /* Repeat until a scan finds none. */
     do {
         thread_yield();
         for (task_id = 4; task_id < 15; task_id++) {
@@ -1092,7 +1093,7 @@ void script_blue_remove_all_enemy_units(void) {
             if (battle_unit_id != -1) {
                 battle_unit = battle_unit_get(battle_unit_id);
                 found = battle_unit_find_by_unit_id(battle_unit->unit_id, &out_index);
-                if ((found->initial_team_flags & UNIT_TEAM_MASK) && out_index != -2) {
+                if ((found->initial_team_flags & UNIT_TEAM_MASK) && out_index != UNIT_CHARACTER_SLOT_OFF_FIELD) {
                     map_unit_start_event_fade_out(i, 2, -0x1F, -0x1F, 0);
                 }
             }
@@ -1124,7 +1125,7 @@ void script_opcode_blue_remove_unit(s32 unit_id) {
         if ((unit->team_flags & UNIT_TEAM_MASK) == UNIT_TEAM_BLUE) {
             continue;
         }
-        if (found_battle_unit_id == -2) {
+        if (found_battle_unit_id == UNIT_CHARACTER_SLOT_OFF_FIELD) {
             continue;
         }
         if (unit->unit_id != unit_id) {
@@ -1159,7 +1160,7 @@ void script_opcode_warp_unit(const script_warp_unit_parameters_t* instruction) {
     unit_id = script_read_s16(cursor.instruction->unit_id_le);
     cursor.placement = &cursor.instruction->placement;
     unit = battle_unit_find_by_unit_id(unit_id, &result);
-    if (result != -2 && result < 0) {
+    if (result != UNIT_CHARACTER_SLOT_OFF_FIELD && result < 0) {
         return;
     }
     for (battle_unit_id = 0; battle_unit_id < BATTLE_UNIT_SLOT_COUNT; battle_unit_id++) {
@@ -1538,7 +1539,7 @@ static void apply_staged_status(s32 battle_unit_id, s32 map_unit_id) {
         if (!(unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_CHARGING)]
                 & (STATUS_BYTE_MASK(STATUS_ID_CHARGING) | STATUS_BYTE_MASK(STATUS_ID_JUMP)
                     | STATUS_BYTE_MASK(STATUS_ID_PERFORMING)))) {
-            unit->charged_ability_ct = 0xff;
+            unit->charged_ability_ct = UNIT_CHARGED_ABILITY_CT_NONE;
         } else {
             unit->charged_ability_ct = g_unit_status_staging_data->charged_ability_ct[battle_unit_id];
         }

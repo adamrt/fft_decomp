@@ -27,7 +27,7 @@
 
 extern u16 g_unit_view_cached_battle_unit_id;
 extern u16 g_unit_view_cached_comparison_id;
-extern u8 g_menu_panel_fade_modes[UNIT_VIEW_MODE_NUMERIC_SUMMARY + 1];
+extern u8 g_menu_panel_fade_modes[UNIT_VIEW_MODE_COUNT];
 
 /* Desired threads for one unit-view mode: four native entrypoints, scheduler slots, and task IDs.
  * UNIT_VIEW_NO_THREAD leaves that slot stopped after any previous task exits. */
@@ -39,7 +39,7 @@ typedef struct view_threads {
 } view_threads_t;
 typedef char view_threads_size_must_be_48[(sizeof(view_threads_t) == 48) ? 1 : -1];
 
-static view_threads_t s_view_threads[7] = {
+static view_threads_t s_view_threads[UNIT_VIEW_MODE_COUNT] = {
     { { UNIT_VIEW_NO_THREAD, UNIT_VIEW_NO_THREAD, UNIT_VIEW_NO_THREAD, UNIT_VIEW_NO_THREAD },
         { THREAD_SLOT_TILE_INFO_PANEL, THREAD_SLOT_UNIT_SUMMARY_PANEL, THREAD_SLOT_RIGHT_UNIT_STATS,
             THREAD_SLOT_HOVERED_UNIT_STATS },
@@ -68,7 +68,8 @@ static view_threads_t s_view_threads[7] = {
     { { status_screen_numbers_thread, unit_view_summary_thread, UNIT_VIEW_NO_THREAD, unit_view_hovered_stats_thread },
         { THREAD_SLOT_TILE_INFO_PANEL, THREAD_SLOT_UNIT_SUMMARY_PANEL, THREAD_SLOT_RIGHT_UNIT_STATS,
             THREAD_SLOT_HOVERED_UNIT_STATS },
-        { THREAD_TASK_NUMERIC_DISPLAY_PANEL, 36, -1, 37 } },
+        { THREAD_TASK_NUMERIC_DISPLAY_PANEL, THREAD_TASK_NUMERIC_UNIT_SUMMARY_PANEL, -1,
+            THREAD_TASK_NUMERIC_HOVERED_UNIT_STATS } },
 };
 static void view_supervisor_thread(void);
 
@@ -148,9 +149,10 @@ void command_start_mini_menu(void) {
 #ifdef FFT_BATTLE
 /* Report whether the menu layer is busy.
  *
- * Returns g_menu_transition_state when it is nonzero (4 during the unit
- * list fade-out), 2 while the menu-building thread runs or while menu input is
- * blocked, 4 when one of threads 4-9 is running, and 0 when all are idle. The `i
+ * Returns g_menu_transition_state when it is nonzero, MENU_ACTIVITY_BUILDING
+ * while the menu-building thread runs or while menu input is blocked,
+ * MENU_ACTIVITY_THREAD when one of threads 4-9 is running, and
+ * MENU_ACTIVITY_IDLE when all are idle. The `i
  * != 3` test inside the scan of threads 4-9 always passes. */
 s32 menu_thread_get_activity(void) {
     s32 i;
@@ -160,7 +162,7 @@ s32 menu_thread_get_activity(void) {
         return g_menu_transition_state;
     }
     if (thread_is_running_asm(THREAD_SLOT_MENU_BUILDING) != 0) {
-        return 2;
+        return MENU_ACTIVITY_BUILDING;
     }
     for (i = 4; i < 10; i++) {
         if (i != 3 && thread_is_running_asm(i) != 0) {
@@ -170,27 +172,27 @@ s32 menu_thread_get_activity(void) {
     if (g_menu_input_mode != MENU_INPUT_BLOCKED) {
         /* Through a local: returning the product directly compiles differently. */
         result = i != 10;
-        return result * 4;
+        return result * MENU_ACTIVITY_THREAD;
     }
-    return 2;
+    return MENU_ACTIVITY_BUILDING;
 }
 #endif
 
 #ifdef FFT_WORLD
-/* Menu activity summary: 2 while the menu-building thread runs, else 4 when
- * any of thread slots 4..8 runs, else 0. */
+/* Menu activity summary: MENU_ACTIVITY_BUILDING while the menu-building thread runs, else
+ * MENU_ACTIVITY_THREAD when any of thread slots 4..8 runs, else MENU_ACTIVITY_IDLE. */
 s32 menu_thread_get_activity(void) {
     s32 i;
 
     if (thread_is_running_asm(THREAD_SLOT_MENU_BUILDING) != 0) {
-        return 2;
+        return MENU_ACTIVITY_BUILDING;
     }
     for (i = 4; i < 9; i++) {
         if (thread_is_running_asm(i) != 0) {
             break;
         }
     }
-    return (i != 9) << 2;
+    return (i != 9) * MENU_ACTIVITY_THREAD;
 }
 #endif
 
@@ -226,11 +228,11 @@ void unit_view_request_mode(s32 mode, s32 unit_a, s32 unit_b) {
     }
     text_build_unit_name_list();
     g_menu_panel_fade_mode = g_menu_panel_fade_modes[mode];
-    if (unit_a != 0xff) {
+    if (unit_a != UNIT_VIEW_UNIT_NONE) {
         g_unit_panel_selected_unit.battle_unit_id = unit_a;
         g_unit_panel_selected_unit_status.unit_index = unit_a;
     }
-    if (unit_b != 0xff) {
+    if (unit_b != UNIT_VIEW_UNIT_NONE) {
         g_unit_panel_comparison_unit_data.battle_unit_id = unit_b;
         g_unit_panel_comparison_unit_status.unit_index = unit_b;
     }

@@ -33,20 +33,20 @@ static s32 s_option_choice_widths[GAME_OPTION_MENU_ROW_COUNT]
 static s32 s_option_choice_counts[GAME_OPTION_MENU_ROW_COUNT] = { 2, 3, 4, 7, 3, 2, 2, 2, 2, 2, 2, 2, 3, 2 };
 /* Each row's first value text; the picker adds the choice index. */
 s32 g_option_value_text_id_bases[GAME_OPTION_MENU_ROW_COUNT] = {
-    0x5020,
-    0x5024,
-    0x5077,
-    0x5070,
-    0x5024,
-    0x5027,
-    0x5027,
-    0x5027,
-    0x5027,
-    0x5027,
-    0x5027,
-    0x5027,
-    0x507b,
-    0x5029,
+    OPTION_VALUE_TEXT_ID_CURSOR_MOVEMENT,
+    OPTION_VALUE_TEXT_ID_SPEED,
+    OPTION_VALUE_TEXT_ID_MULTI_HEIGHT_CURSOR_SPEED,
+    OPTION_VALUE_TEXT_ID_FINGER_CURSOR_REPEAT_SPEED,
+    OPTION_VALUE_TEXT_ID_SPEED,
+    OPTION_VALUE_TEXT_ID_TOGGLE,
+    OPTION_VALUE_TEXT_ID_TOGGLE,
+    OPTION_VALUE_TEXT_ID_TOGGLE,
+    OPTION_VALUE_TEXT_ID_TOGGLE,
+    OPTION_VALUE_TEXT_ID_TOGGLE,
+    OPTION_VALUE_TEXT_ID_TOGGLE,
+    OPTION_VALUE_TEXT_ID_TOGGLE,
+    OPTION_VALUE_TEXT_ID_SOUND_MODE,
+    OPTION_VALUE_TEXT_ID_INITIALIZE,
 };
 /* The picker window; option_choice_thread fills in its position and size. */
 static menu_entry_t s_option_icon_thread_param = { .select_text_table = -1 };

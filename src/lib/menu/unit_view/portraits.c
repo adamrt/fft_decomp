@@ -81,7 +81,7 @@ void portrait_build_transition(const RECT* texture_rect, s32* transition, const 
 
     mem_copy_bytes_nonempty(&first_rect, texture_rect, sizeof(first_rect));
     mem_copy_bytes_nonempty(&second_rect, texture_rect, sizeof(second_rect));
-    second_rect.x += 0x10;
+    second_rect.x += 16;
 
     for (i = 0; i < 4; i++) {
         setXY4(&poly[i], g_menu_portrait_origin.x + 2, g_menu_portrait_origin.y + 2, g_menu_portrait_origin.x + 33,

@@ -174,9 +174,9 @@ static void build_chapter_title_polygons(
             setUV4(poly, 0, 0, 1, 0, 0, 1, 1, 1);
             setXY4(poly, 0, 0, 0, 0, 0, 0, 0, 0);
             if (column != 0) {
-                poly->tpage = getTPage(texture_mode, 1, 0x180, 0);
+                poly->tpage = getTPage(texture_mode, 1, 384, 0);
             } else {
-                poly->tpage = getTPage(texture_mode, 2, 0x180, 0);
+                poly->tpage = getTPage(texture_mode, 2, 384, 0);
             }
             if (texture_mode == 0) {
                 poly->clut = 0xFDB;
@@ -293,12 +293,12 @@ static void build_game_over_polygons(
                     primitive->v1 = ROW->source.y + fade;
                     primitive->u3 = ROW->source.x;
                     primitive->v3 = ROW->source.y + fade;
-                    primitive->x0 = ROW->offset.y + 0x100;
-                    primitive->y0 = ROW->offset.x + 0x80;
+                    primitive->x0 = ROW->offset.y + 256;
+                    primitive->y0 = ROW->offset.x + 128;
                     graphic_id = fade + 0x100;
                     primitive->x1 = ROW->offset.y + graphic_id;
-                    primitive->y1 = ROW->offset.x + 0x80;
-                    primitive->x2 = ROW->offset.y + 0x100;
+                    primitive->y1 = ROW->offset.x + 128;
+                    primitive->x2 = ROW->offset.y + 256;
                     primitive->y2 = ROW->offset.x + (ROW->source.w + 0x80U);
                     primitive->x3 = ROW->offset.y + graphic_id;
                     primitive->y3 = ROW->offset.x + (ROW->source.w + 0x80U);

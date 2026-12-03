@@ -96,8 +96,8 @@ extern rgb24_t g_menu_text_color;
 
 rgb24_t* menu_gfx_get_draw_color(void);
 void menu_gfx_set_draw_color(const rgb24_t* color);
-void menu_gfx_enqueue_draw_area(RECT* rect, s32 idx);
-void menu_gfx_enqueue_draw_mode(s32 dfe, s32 dtd, s32 tpage, RECT* tw, s32 idx);
+void menu_gfx_enqueue_draw_area(RECT* rect, s32 otag_index);
+void menu_gfx_enqueue_draw_mode(s32 dfe, s32 dtd, s32 tpage, RECT* texture_window, s32 otag_index);
 void menu_gfx_enqueue_draw_move(const RECT* rect, s32 u, s32 v, s32 otag_index);
 void menu_gfx_enqueue_oriented_textured_quad(
     const oriented_quad_t* descriptor, const rgb24_t* color, s32 orientation, s32 semitrans, s32 otag_index);
@@ -139,8 +139,8 @@ typedef struct menu_palette_pair {
 } menu_palette_pair_t;
 typedef char menu_palette_pair_size_must_be_64[(sizeof(menu_palette_pair_t) == 64) ? 1 : -1];
 
-/* CLUTs of the normal and dimmed menu colors: GetClut(0x3c0, 0x1f0) and
- * GetClut(0x3c0, 0x1f4). */
+/* CLUTs of the normal and dimmed menu colors: GetClut(960, 496) and GetClut(960, 500). The menus
+ * write the block's other rows as getClut(960, y). */
 enum { MENU_CLUT_NORMAL = 0x7c3c, MENU_CLUT_DIMMED = 0x7d3c };
 
 extern menu_palette_pair_t g_menu_palette_colors;

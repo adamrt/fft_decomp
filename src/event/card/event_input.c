@@ -12,10 +12,10 @@
 #include "psx/types.h"
 
 /*
- * Per-frame event input update: derives the edge/auto-repeat input 32-bit value,
+ * Per-frame event input update: derives the edge/auto-repeat input mask,
  * publishes it, and yields once while tracking thread status changes.
  *
- * CARD's body, without the other bodies' frame_arg latch,
+ * CARD's body, without the other bodies' framebuffer_y latch,
  * the numeric-value flag and the status-panel backdrops; CARD instead sets
  * g_gfx_screen_polarity when `drawenv_y` is nonzero. A held direction
  * or L1/R1 repeats after g_input_repeat_initial_delay frames and then
@@ -71,7 +71,7 @@ void menu_input_update_event_state(u32* otag, u32 input, s32 drawenv_y) {
                 if (input & PSX_PAD_SQUARE) {
                     g_input_event = input & (PSX_PAD_RIGHT | PSX_PAD_LEFT);
                 } else {
-                    g_input_event = input & (PSX_PAD_UP | PSX_PAD_RIGHT | PSX_PAD_DOWN | PSX_PAD_LEFT);
+                    g_input_event = input & PSX_PAD_DPAD_MASK;
                 }
             }
             secondary_delay = g_input_secondary_repeat_period / g_script_event_speed;
@@ -96,12 +96,12 @@ void menu_input_update_event_state(u32* otag, u32 input, s32 drawenv_y) {
         g_script_input_suppression_frames = 5;
     }
 
-    for (thread_id = 1; thread_id < 16; thread_id++) {
+    for (thread_id = 1; thread_id < THREAD_ID_COUNT; thread_id++) {
         g_thread_status_snapshot[thread_id] = thread_is_running_asm(thread_id);
     }
 
     thread_yield();
-    for (thread_id = 1; thread_id < 16; thread_id++) {
+    for (thread_id = 1; thread_id < THREAD_ID_COUNT; thread_id++) {
         status = g_thread_status_snapshot[thread_id];
         if (status != thread_is_running_asm(thread_id)) {
             g_script_input_suppression_frames = 5;

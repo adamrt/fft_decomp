@@ -33,9 +33,6 @@
 #include "psx/pad.h"
 #include "psx/types.h"
 
-extern s32 g_overlay_companion_data_file_request_index;
-extern u8* g_overlay_companion_data_file_buffer;
-
 /* What every caller reserves at the high overlay address: room for the second half of BUNIT or
  * EQUIP, or for HELPMENU or JOBSTTS. */
 enum { MENU_HIGH_OVERLAY_SIZE = 0x20000 };
@@ -124,13 +121,12 @@ void script_dark_screen_thread(void) {
 void script_noop_2(void) {
 }
 
-/* Task 0x46: show message 0xa800 | parameter 2 about the unit whose battle unit id
+/* THREAD_TASK_UNIT_MESSAGE: show entry parameter 2 of SPELL.MES about the unit whose battle unit id
  * is parameter 1.
  *
- * The id also fills the three text substitution values. The text thread runs
- * with window mode 0x11, or 0x12 when the unit is on the upper half of the
- * screen, from SPELL.MES (companion data file 4) loaded into a 16 KiB
- * buffer. WORLD has no unit messages: its copy ends at once. */
+ * The id also fills the three text substitution values. The portrait box opens at the top of
+ * the screen, or at the bottom when the unit is on the upper half of the screen, from SPELL.MES (companion data file 4)
+ * loaded into a 16 KiB buffer. WORLD has no unit messages: its copy ends at once. */
 void announcement_spell_quote_thread(void) {
 #ifdef FFT_BATTLE
     SVECTOR screen_coords;
@@ -145,7 +141,7 @@ void announcement_spell_quote_thread(void) {
     thread_set_parameters(THREAD_SLOT_MENU, 0, 0, 1);
     thread_wait_inactive(THREAD_SLOT_MENU);
     thread_wait_frames(3);
-    window_mode = 0x11;
+    window_mode = DIALOG_BOX_TYPE_PORTRAIT | DIALOG_POSITION_TOP;
     id = thread_current_get_parameter_1();
     g_text_substitution_values[0] = id;
     g_text_substitution_values[1] = id;
@@ -153,10 +149,10 @@ void announcement_spell_quote_thread(void) {
     unit = battle_unit_get(id);
     map_unit_project_screen_position(map_unit_get_id_by_battle_unit_id(id), &screen_coords);
     id = unit->unit_id;
-    if (screen_coords.vy < 0x80) {
-        window_mode = 0x12;
+    if (screen_coords.vy < 128) {
+        window_mode = DIALOG_BOX_TYPE_PORTRAIT | DIALOG_POSITION_BOTTOM;
     }
-    message_id = thread_current_get_parameter_2() | 0xA800;
+    message_id = thread_current_get_parameter_2() | TEXT_SECTION_UNIT_MESSAGE << TEXT_ID_SECTION_SHIFT;
     g_overlay_companion_data_file_buffer = heap_alloc(0x4000);
     load_companion_file(COMPANION_FILE_SPELL_MES);
     g_text_section_pointers[TEXT_SECTION_UNIT_MESSAGE] = g_overlay_companion_data_file_buffer;
@@ -178,14 +174,14 @@ void option_menu_thread(void) {
     option_entrypoint(OPTION_SCREEN_GAME_OPTIONS);
 }
 
-/* Thread entry of menu entry 0x1d: load OPTION.OUT and open its AT list. */
+/* Thread entry of COMMAND_MENU_AT_LIST: load OPTION.OUT and open its AT list. */
 void at_list_open(void) {
     menu_mark_modal_open();
     overlay_companion_load(COMPANION_OVERLAY_OPTION);
     option_entrypoint(OPTION_SCREEN_AT_LIST);
 }
 
-/* Thread started for system function 0x1f (crystal or treasure): load OPTION.OUT
+/* Thread started for MENU_PROMPT_CRYSTAL_OR_TREASURE: load OPTION.OUT
  * and open its crystal pickup panel. */
 void crystal_pickup_panel_thread(void) {
     menu_mark_modal_open();
@@ -209,7 +205,7 @@ static void run_unit_list_thread(void) {
     s32 i;
     s32 unused[2]; /* keeps the original 0x28 frame */
 
-    g_menu_transition_state = 4;
+    g_menu_transition_state = MENU_ACTIVITY_THREAD;
     do {
         thread_yield();
     } while (thread_is_running_asm(THREAD_SLOT_MENU_GRANDCHILD) != 0);
@@ -233,7 +229,7 @@ static void run_unit_list_thread(void) {
     g_menu_overlay_state = 0;
     g_fade_event_level = 0;
     g_menu_transition_state = 0;
-    unit_view_request_mode(UNIT_VIEW_MODE_HOVERED_UNIT, g_unit_panel_selected_unit.battle_unit_id, 0xFF);
+    unit_view_request_mode(UNIT_VIEW_MODE_HOVERED_UNIT, g_unit_panel_selected_unit.battle_unit_id, UNIT_VIEW_UNIT_NONE);
     thread_current_exit();
 }
 
@@ -317,7 +313,7 @@ void equipment_thread(void) {
 
     menu_mark_modal_open();
     saved_view_mode = g_unit_view_mode;
-    unit_view_request_mode(UNIT_VIEW_MODE_NONE, 0xFF, 0xFF);
+    unit_view_request_mode(UNIT_VIEW_MODE_NONE, UNIT_VIEW_UNIT_NONE, UNIT_VIEW_UNIT_NONE);
     g_menu_overlay_state = 1;
     unit_view_wait_panels();
     overlay_companion_load(COMPANION_OVERLAY_EQUIP);
@@ -350,7 +346,7 @@ void equipment_thread(void) {
     }
     free_high_overlay();
     g_menu_overlay_state = 0;
-    unit_view_request_mode(saved_view_mode, 0xFF, 0xFF);
+    unit_view_request_mode(saved_view_mode, UNIT_VIEW_UNIT_NONE, UNIT_VIEW_UNIT_NONE);
     g_sound_suppressed = 0;
     g_script_event_input = 0;
     menu_mark_modal_closed();
@@ -361,7 +357,7 @@ void equipment_thread(void) {
  * the idle action menu and the unit summary for it. */
 void status_screen_open_mounted_unit(void) {
     if (battle_unit_get(g_unit_panel_selected_unit.battle_unit_id)->mount_info != 0) {
-        unit_view_request_mode(UNIT_VIEW_MODE_NONE, 0xFF, 0xFF);
+        unit_view_request_mode(UNIT_VIEW_MODE_NONE, UNIT_VIEW_UNIT_NONE, UNIT_VIEW_UNIT_NONE);
         menu_mark_modal_open();
         g_menu_overlay_state = 1;
         overlay_companion_load(COMPANION_OVERLAY_DEBUGCHR);
@@ -385,7 +381,7 @@ void status_screen_open_mounted_unit(void) {
 
 /* Close the panels, run the requested debug session, then restore menu state. */
 void debug_unit_editor_thread(void) {
-    unit_view_request_mode(UNIT_VIEW_MODE_NONE, 0xFF, 0xFF);
+    unit_view_request_mode(UNIT_VIEW_MODE_NONE, UNIT_VIEW_UNIT_NONE, UNIT_VIEW_UNIT_NONE);
     menu_mark_modal_open();
     g_menu_overlay_state = 1;
     overlay_companion_load(COMPANION_OVERLAY_DEBUGCHR);

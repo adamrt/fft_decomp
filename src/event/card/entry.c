@@ -10,6 +10,7 @@
 #include "fft/gfx/gfx_image.h"
 #include "fft/gfx/gfx_primitive.h"
 #include "fft/gfx/zodiac.h"
+#include "fft/menu/help.h"
 #include "fft/menu/menu.h"
 #include "fft/menu/menu_cursor.h"
 #include "fft/menu/menu_gfx.h"
@@ -104,7 +105,7 @@ static menu_entry_t s_save_initial_prompt[2] = {
         .text_id = (s16)0xc01e, .max_row_index = 0, .thread_count = 0,
         .row_actions = &s_save_prompt_row_action, .thread_entry = menu_icon_linked_entry_thread,
         .header_id = MENU_ICON_HEADER_CHECK,
-        .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+        .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = HELP_REQUEST_NONE,
     },
     {
         .vram_origin = { 384, 48 }, .inner_width = 40, .inner_height = 48,
@@ -112,7 +113,7 @@ static menu_entry_t s_save_initial_prompt[2] = {
         .text_id = (s16)0xd810, .max_row_index = 1, .thread_count = 2,
         .row_actions = (s16*)-2, .thread_entry = menu_icon_selection_thread,
         .header_id = MENU_ICON_HEADER_NONE,
-        .context = (void*)-1, .value = &s_save_prompt_choice, .selected_index = 0, .select_text_table = 0,
+        .context = (void*)-1, .value = &s_save_prompt_choice, .selected_index = 0, .select_text_table = HELP_REQUEST_NONE,
     },
 };
 static u8 s_save_initial_prompt_running = 0;
@@ -123,7 +124,7 @@ static menu_entry_t s_save_slot_select_menu[2] = {
         .text_id = (s16)0xd819, .max_row_index = 0, .thread_count = 0,
         .row_actions = &s_save_prompt_row_action, .thread_entry = menu_icon_linked_entry_thread,
         .header_id = MENU_ICON_HEADER_CHECK,
-        .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+        .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = HELP_REQUEST_NONE,
     },
     {
         .vram_origin = { 430, 0 }, .inner_width = 52, .inner_height = 48,
@@ -131,7 +132,7 @@ static menu_entry_t s_save_slot_select_menu[2] = {
         .text_id = (s16)0xd816, .max_row_index = 1, .thread_count = 2,
         .row_actions = (s16*)-2, .thread_entry = menu_icon_selection_thread,
         .header_id = MENU_ICON_HEADER_NONE,
-        .context = (void*)-1, .value = &s_save_prompt_choice, .selected_index = 0, .select_text_table = 0,
+        .context = (void*)-1, .value = &s_save_prompt_choice, .selected_index = 0, .select_text_table = HELP_REQUEST_NONE,
     },
 };
 static u8 s_save_slot_select_running = 0;
@@ -141,7 +142,7 @@ static menu_entry_t s_save_unavailable_message = {
     .text_id = (s16)0xc010, .max_row_index = 0, .thread_count = 2,
     .row_actions = &s_save_message_row_action, .thread_entry = menu_icon_linked_entry_thread,
     .header_id = MENU_ICON_HEADER_CHECK,
-    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = HELP_REQUEST_NONE,
 };
 
 /* The notice update_scan_result shows before slot selection: the unavailable
@@ -153,7 +154,7 @@ static menu_entry_t s_save_saving_message = {
     .text_id = (s16)0xd812, .max_row_index = 0, .thread_count = 0,
     .row_actions = &s_save_message_row_action, .thread_entry = menu_icon_linked_entry_thread,
     .header_id = MENU_ICON_HEADER_CHECK,
-    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = HELP_REQUEST_NONE,
 };
 static menu_entry_t s_save_checking_message = {
     .vram_origin = { 384, 0 }, .inner_width = 0, .inner_height = 0,
@@ -161,7 +162,7 @@ static menu_entry_t s_save_checking_message = {
     .text_id = (s16)0xd815, .max_row_index = 0, .thread_count = 0,
     .row_actions = &s_save_message_row_action, .thread_entry = menu_icon_linked_entry_thread,
     .header_id = MENU_ICON_HEADER_CHECK,
-    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = HELP_REQUEST_NONE,
 };
 static menu_entry_t s_save_write_error_message = {
     .vram_origin = { 384, 0 }, .inner_width = 0, .inner_height = 0,
@@ -169,7 +170,7 @@ static menu_entry_t s_save_write_error_message = {
     .text_id = (s16)0xc01c, .max_row_index = 0, .thread_count = 0,
     .row_actions = &s_save_message_row_action, .thread_entry = menu_icon_linked_entry_thread,
     .header_id = MENU_ICON_HEADER_CHECK,
-    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = HELP_REQUEST_NONE,
 };
 static u8 s_save_write_step_state = 0;
 static menu_entry_t s_save_format_prompt[2] = {
@@ -179,7 +180,7 @@ static menu_entry_t s_save_format_prompt[2] = {
         .text_id = (s16)0xc013, .max_row_index = 0, .thread_count = 0,
         .row_actions = &s_save_prompt_row_action, .thread_entry = menu_icon_linked_entry_thread,
         .header_id = MENU_ICON_HEADER_CHECK,
-        .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+        .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = HELP_REQUEST_NONE,
     },
     {
         .vram_origin = { 384, 48 }, .inner_width = 40, .inner_height = 48,
@@ -187,7 +188,7 @@ static menu_entry_t s_save_format_prompt[2] = {
         .text_id = (s16)0xd810, .max_row_index = 1, .thread_count = 2,
         .row_actions = (s16*)-2, .thread_entry = menu_icon_selection_thread,
         .header_id = MENU_ICON_HEADER_NONE,
-        .context = (void*)-1, .value = &s_save_prompt_choice, .selected_index = 0, .select_text_table = 0,
+        .context = (void*)-1, .value = &s_save_prompt_choice, .selected_index = 0, .select_text_table = HELP_REQUEST_NONE,
     },
 };
 static menu_entry_t s_save_overwrite_confirm_prompt[2] = {
@@ -197,7 +198,7 @@ static menu_entry_t s_save_overwrite_confirm_prompt[2] = {
         .text_id = (s16)0xc011, .max_row_index = 0, .thread_count = 0,
         .row_actions = &s_save_prompt_row_action, .thread_entry = menu_icon_linked_entry_thread,
         .header_id = MENU_ICON_HEADER_CHECK,
-        .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+        .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = HELP_REQUEST_NONE,
     },
     {
         .vram_origin = { 430, 0 }, .inner_width = 40, .inner_height = 48,
@@ -205,7 +206,7 @@ static menu_entry_t s_save_overwrite_confirm_prompt[2] = {
         .text_id = (s16)0xd810, .max_row_index = 1, .thread_count = 2,
         .row_actions = (s16*)-2, .thread_entry = menu_icon_selection_thread,
         .header_id = MENU_ICON_HEADER_NONE,
-        .context = (void*)-1, .value = &s_save_prompt_choice, .selected_index = 0, .select_text_table = 0,
+        .context = (void*)-1, .value = &s_save_prompt_choice, .selected_index = 0, .select_text_table = HELP_REQUEST_NONE,
     },
 };
 static menu_entry_t s_save_formatting_message = {
@@ -214,7 +215,7 @@ static menu_entry_t s_save_formatting_message = {
     .text_id = (s16)0xd814, .max_row_index = 0, .thread_count = 0,
     .row_actions = &s_save_message_row_action, .thread_entry = menu_icon_linked_entry_thread,
     .header_id = MENU_ICON_HEADER_CHECK,
-    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = HELP_REQUEST_NONE,
 };
 static menu_entry_t s_save_access_error_message = {
     .vram_origin = { 384, 0 }, .inner_width = 0, .inner_height = 0,
@@ -222,7 +223,7 @@ static menu_entry_t s_save_access_error_message = {
     .text_id = (s16)0xc00e, .max_row_index = 0, .thread_count = 0,
     .row_actions = &s_save_message_row_action, .thread_entry = menu_icon_linked_entry_thread,
     .header_id = MENU_ICON_HEADER_CHECK,
-    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = 0,
+    .context = (void*)-1, .value = &s_save_message_selection, .selected_index = 0, .select_text_table = HELP_REQUEST_NONE,
 };
 // clang-format on
 
@@ -625,11 +626,11 @@ static void update_write(s32 slot) {
         return;
     }
 
-    write_result
-        = save_write_file(g_save_file_names[slot], g_save_buffer_pointer, 0x1e00, g_save_slot_file_states[slot]);
+    write_result = save_write_file(
+        g_save_file_names[slot], g_save_buffer_pointer, sizeof(save_image_t), g_save_slot_file_states[slot]);
     menu_thread_stop_and_wait(THREAD_SCREEN_SLOT_MENU);
     header_result = 0;
-    if (write_result == 0x1e00) {
+    if (write_result == sizeof(save_image_t)) {
         g_save_buffer_pointer->summary.slot = slot;
         descriptor = memcard_file_open_retry(g_save_file_names[slot], 2);
         if (descriptor >= 0) {
@@ -643,7 +644,7 @@ static void update_write(s32 slot) {
         }
     }
 
-    if (write_result == 0x1e00 && header_result == 0x80) {
+    if (write_result == sizeof(save_image_t) && header_result == 0x80) {
         g_save_menu_state = SAVE_MENU_SELECT_SAVE;
         g_save_slot_file_states[slot] = SAVE_SLOT_OCCUPIED;
         build_slot_description(0, g_save_slot_descriptions[slot]);
@@ -765,7 +766,7 @@ void save_image_build(s32 slot) {
 /* Reset the save list's scroll and cursor state and fill the 0x1e80-byte
  * save buffer with 0xff. */
 void save_init_screen(void) {
-    s_save_list_scroll_y = 0x18;
+    s_save_list_scroll_y = 24;
     s_save_list_scroll_offset = 0;
     s_save_list_first_visible_row = 0;
     s_save_active_slot = 0;
@@ -1113,17 +1114,17 @@ static void render_slot_text(s32 slot) {
 
     if (slot < 6) {
         rect.x = 256;
-        rect.y = slot * 0x20 + 0x30;
+        rect.y = slot * 32 + 48;
         rect.w = 50;
         rect.h = 32;
     } else if (slot < 11) {
         rect.x = 448;
-        rect.y = (slot - 6) * 0x20 + 0x40;
+        rect.y = (slot - 6) * 32 + 64;
         rect.w = 50;
         rect.h = 32;
     } else {
         rect.x = 384;
-        rect.y = (slot - 11) * 0x20 + 0x60;
+        rect.y = (slot - 11) * 32 + 96;
         rect.w = 50;
         rect.h = 32;
     }
@@ -1362,10 +1363,10 @@ static void update_slot_list(u16 input) {
             texture_page = g_menu_atlas_texture_page;
             source_v = index * 0x20 + 0x30;
         } else if (index < 11) {
-            texture_page = GetTPage(0, 0, 0x1c0, 0);
+            texture_page = GetTPage(0, 0, 448, 0);
             source_v = (index - 6) * 0x20 + 0x40;
         } else {
-            texture_page = GetTPage(0, 0, 0x180, 0);
+            texture_page = GetTPage(0, 0, 384, 0);
             source_v = (index - 11) * 0x20 + 0x60;
         }
         menu_gfx_enqueue_textured_quad(&rect, 0, source_v, 0, 0, texture_page, g_menu_window_clut, 11);
@@ -1380,7 +1381,7 @@ static void update_slot_list(u16 input) {
     if (value >= 4) {
         value = 3;
     }
-    g_save_slot_cursor_position.y = value * 48 + 0x28;
+    g_save_slot_cursor_position.y = value * 48 + 40;
     menu_draw_sliding_cursor(&g_save_slot_cursor_position, &g_save_slot_cursor_animation, scrolling);
 
     /* cursor_clut is unused: both arrows below draw with the mode-0 CLUT. */
@@ -1397,7 +1398,7 @@ static void update_slot_list(u16 input) {
         rect.w = 8;
         rect.h = 16;
         menu_gfx_enqueue_textured_quad(
-            &rect, 0xd8, 0, 0, 0, g_menu_cursor_texture_page, g_menu_cursor_mode0_foreground_clut, 15);
+            &rect, 216, 0, 0, 0, g_menu_cursor_texture_page, g_menu_cursor_mode0_foreground_clut, 15);
     }
     if (g_save_listed_slot_count - s_save_list_first_visible_row >= 5) {
         rect.x = 227;
@@ -1405,7 +1406,7 @@ static void update_slot_list(u16 input) {
         rect.w = 8;
         rect.h = 16;
         menu_gfx_enqueue_textured_quad(
-            &rect, 0xe0, 0, 0, 0, g_menu_cursor_texture_page, g_menu_cursor_mode0_foreground_clut, 15);
+            &rect, 224, 0, 0, 0, g_menu_cursor_texture_page, g_menu_cursor_mode0_foreground_clut, 15);
     }
 }
 

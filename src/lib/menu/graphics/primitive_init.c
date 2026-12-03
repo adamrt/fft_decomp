@@ -18,8 +18,8 @@ void menu_init_default_poly_ft4(POLY_FT4* poly) {
     setRGB0(poly, 0x80, 0x80, 0x80);
     setUV4(poly, 0, 0, 1, 0, 0, 1, 1, 1);
     setXY4(poly, -512, 0, -512, 0, -512, 0, -512, 0);
-    poly->tpage = GetTPage(0, 0, 0x1c0, 0);
-    poly->clut = getClut(0x3c0, 0x1f0);
+    poly->tpage = GetTPage(0, 0, 448, 0);
+    poly->clut = getClut(960, 496);
 }
 
 /* Initialize the fixed sprite of the menu graphics; only BATTLE shades its texture. */
@@ -31,7 +31,7 @@ void menu_init_sprt(SPRT* sprite) {
     SetShadeTex(sprite, 0);
 #endif
     setRGB0(sprite, 0x80, 0x80, 0x80);
-    sprite->x0 = 0x200;
+    sprite->x0 = 512;
     sprite->u0 = 0;
     sprite->v0 = 0;
     sprite->w = 0;

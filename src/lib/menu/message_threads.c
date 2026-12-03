@@ -22,7 +22,7 @@ void message_set_duration(u16 frames) {
     s_message_duration_frames = frames;
 }
 
-/* Size a message entry's window to its text and center it on x = 0x102.
+/* Size a message entry's window to its text and center it on x = 258.
  *
  * Returns the window size in *width and *height: the text's pixel width plus 24 for the
  * frame (then evened by adding its low two bits back), and 16 pixels per line plus 16. The
@@ -41,10 +41,10 @@ static void size_entry_to_text(menu_entry_t* entry, s16* width, s16* height, s32
         *out_pad = (8 - *width) * 5;
         *width = 8;
     }
-    padded = *width + 0x18;
+    padded = *width + 24;
     *width = padded + (padded & 3);
     *height = *height * 16 + 16;
-    entry->window.x = 0x102 - (*width >> 1);
+    entry->window.x = 258 - (*width >> 1);
     w = *width;
     entry->text_image.source.w = w;
     entry->inner_width = w;
@@ -151,7 +151,7 @@ void menu_icon_linked_entry_thread(void) {
     if (linked_index >= 0) {
         /* Unsigned narrowing keeps the retail 16-bit centering expression. */
         g_menu_thread_menu_data[linked_index].window.x
-            = (u16)((width >> 1) - (g_menu_thread_menu_data[linked_index].inner_width - 0x102));
+            = (u16)((width >> 1) - (g_menu_thread_menu_data[linked_index].inner_width - 258));
         g_menu_thread_menu_data[linked_index].window.y = param->window.y + param->window.h;
         thread_start(g_thread_current_id - 1, g_menu_thread_menu_data[linked_index].thread_entry);
         thread_set_parameters(g_thread_current_id - 1, (s32)&g_menu_thread_menu_data[linked_index], 0, 0);

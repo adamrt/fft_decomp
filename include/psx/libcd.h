@@ -26,6 +26,7 @@
 #define CdlModeSpeed  0x80
 #define CdlModeStream 0x100
 
+#define CdlStatError     0x01
 #define CdlStatShellOpen 0x10
 #define CdlStatRead      0x20
 #define CdlStatSeek      0x40

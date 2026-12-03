@@ -1,6 +1,7 @@
 /* The panel background's 4x8 grid of shaded textured quads, each row brighter than the one above. */
 
 #include "fft/gfx/gfx_primitive.h"
+#include "fft/menu/menu_gfx.h"
 #include "psx/libgpu.h"
 #include "psx/types.h"
 
@@ -13,12 +14,12 @@ void gfx_build_gradient_grid_primitives(POLY_GT4* poly) {
     for (row = 0; row < 8; row++) {
         for (column = 0; column < 4; column++) {
             SetPolyGT4(poly);
-            poly->clut = 0x7fbc;
-            poly->tpage = GetTPage(0, 0, 0x3c0, 0x100);
-            intensity = row * 8 + 0x40;
+            poly->clut = getClut(960, 510);
+            poly->tpage = GetTPage(0, 0, 960, 256);
+            intensity = row * 8 + 64;
             setRGB0(poly, intensity, intensity, intensity);
             setRGB1(poly, intensity, intensity, intensity);
-            intensity = (row + 1) * 8 + 0x40;
+            intensity = (row + 1) * 8 + 64;
             setRGB2(poly, intensity, intensity, intensity);
             setRGB3(poly, intensity, intensity, intensity);
             setXY4(poly, column * 64 + 128, row * 32, column * 64 + 192, row * 32, column * 64 + 128, row * 32 + 32,

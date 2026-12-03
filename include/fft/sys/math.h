@@ -9,8 +9,7 @@
 
 /* random numbers */
 /* Includes the lower bound and excludes the upper, in either argument order;
- * equal bounds return that value without drawing a random number. Spelled
- * with rand() first, unlike the effect ribbon's local RAND_BETWEEN. */
+ * equal bounds return that value without drawing a random number. */
 #define RANDOM_BETWEEN(min, max)                                                                                       \
     ((min) == (max) ? (min) : (max) < (min) ? rand() % ((min) - (max)) + (max) : rand() % ((max) - (min)) + (min))
 

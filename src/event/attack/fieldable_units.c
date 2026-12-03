@@ -14,16 +14,13 @@
 void deploy_noop_1(void) {
 }
 
-#define DEPLOY_NAME_BYTES 16
-#define DEPLOY_NAME_END   0xfe
-
 /*
  * Prepare the deployment screen's roster: bind its text sections, flag each
  * of the roster slots that may be fielded and write the party name list.
  *
  * A slot is fieldable when it is occupied, is not a guest slot, is not away
  * on a proposition and is not an egg; every other slot gets an empty name.
- * A name with no terminator within its 16 bytes gets one appended.
+ * A name with no 0xfe or 0xff terminator within its 16 bytes gets 0xfe appended.
  *
  * Outside scenario events the squad is then chosen: normally from the
  * primary-squad script variable, whose unit limit is published. With the
@@ -51,19 +48,19 @@ void deploy_init_roster(void) {
         if (party_unit->party_id == PARTY_ID_NONE || index >= PARTY_GUEST_SLOT_FIRST
             || party_unit->proposition_status != 0 || (party_unit->gender_flags & UNIT_FLAG_EGG)) {
             g_deploy_unit_fieldable[index] = 0;
-            *name_cursor++ = DEPLOY_NAME_END;
+            *name_cursor++ = TEXT_END_WAIT_FOR_CONFIRM;
         } else {
             g_deploy_unit_fieldable[index] = 1;
             g_deploy_fieldable_unit_count++;
-            for (name_index = 0; name_index < DEPLOY_NAME_BYTES; name_index++) {
+            for (name_index = 0; name_index < (s32)sizeof(party_unit->name); name_index++) {
                 *name_cursor = party_unit->name[name_index];
-                if ((*name_cursor & DEPLOY_NAME_END) == DEPLOY_NAME_END) {
+                if ((*name_cursor & 0xfe) == 0xfe) {
                     name_cursor++;
                     break;
                 }
                 name_cursor++;
-                if (name_index == DEPLOY_NAME_BYTES - 1) {
-                    *name_cursor++ = DEPLOY_NAME_END;
+                if (name_index == (s32)sizeof(party_unit->name) - 1) {
+                    *name_cursor++ = TEXT_END_WAIT_FOR_CONFIRM;
                 }
             }
         }
@@ -81,7 +78,7 @@ void deploy_init_roster(void) {
         s32 map_id = script_variable_get(SCRIPT_VAR_CURRENT_MAP);
 
         g_deploy_current_squad_id = 0;
-        for (index = 0; index < 0x300; index++) {
+        for (index = 0; index < 768; index++) {
             if (g_deploy_squad_data[index].map_id == map_id) {
                 g_deploy_current_squad_id = index;
                 break;

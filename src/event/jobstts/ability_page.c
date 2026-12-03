@@ -64,22 +64,22 @@ s32 ability_list_update(void) {
     s32 input;
 
     if (s_ability_list_initialized == 0) {
-        g_menu_row_callbacks[ABILITY_PAGE_ROW_JOB_LEVEL].value = job_list_get_level;
-        g_menu_row_callbacks[ABILITY_PAGE_ROW_TOTAL_JP].value = job_list_get_total_jp;
-        g_menu_row_callbacks[ABILITY_PAGE_ROW_NEXT_LEVEL_JP].value = job_list_get_next_level_jp;
-        g_menu_row_callbacks[ABILITY_PAGE_ROW_CURRENT_JP].value = job_list_get_jp;
-        g_menu_row_callbacks[ABILITY_PAGE_ROW_NON_ACTION_ENABLED].value = ability_list_is_non_action_enabled;
-        g_menu_row_callbacks[ABILITY_PAGE_ROW_JOB_MASTERED].value = job_list_is_mastered;
-        g_menu_row_callbacks[ABILITY_PAGE_ROW_LEARNED].value = ability_list_is_learned;
-        g_menu_row_callbacks[ABILITY_PAGE_ROW_MP_COST].value = ability_list_get_mp_cost;
-        g_menu_row_callbacks[ABILITY_PAGE_ROW_CHARGE_TIME].value = ability_list_get_ct;
-        g_menu_row_callbacks[ABILITY_PAGE_ROW_JP_COST].value = ability_list_get_jp_cost;
-        g_menu_row_callbacks[ABILITY_PAGE_ROW_MOVEMENT_TAB].value = ability_list_is_movement_tab;
-        g_menu_row_callbacks[ABILITY_PAGE_ROW_SUPPORT_TAB].value = ability_list_is_support_tab;
-        g_menu_row_callbacks[ABILITY_PAGE_ROW_REACTION_TAB].value = ability_list_is_reaction_tab;
-        g_menu_row_callbacks[ABILITY_PAGE_ROW_ACTION_TAB].value = ability_list_is_action_tab;
-        g_menu_row_callbacks[ABILITY_PAGE_ROW_NON_ACTION_DISABLED].value = ability_list_is_non_action_disabled;
-        g_menu_row_callbacks[ABILITY_PAGE_ROW_ACTION_ABILITY].value = ability_list_is_action;
+        g_menu_row_callbacks[ABILITY_PAGE_CALLBACK_JOB_LEVEL].value = job_list_get_level;
+        g_menu_row_callbacks[ABILITY_PAGE_CALLBACK_TOTAL_JP].value = job_list_get_total_jp;
+        g_menu_row_callbacks[ABILITY_PAGE_CALLBACK_NEXT_LEVEL_JP].value = job_list_get_next_level_jp;
+        g_menu_row_callbacks[ABILITY_PAGE_CALLBACK_CURRENT_JP].value = job_list_get_jp;
+        g_menu_row_callbacks[ABILITY_PAGE_CALLBACK_NON_ACTION_ENABLED].value = ability_list_is_non_action_enabled;
+        g_menu_row_callbacks[ABILITY_PAGE_CALLBACK_JOB_MASTERED].value = job_list_is_mastered;
+        g_menu_row_callbacks[ABILITY_PAGE_CALLBACK_LEARNED].value = ability_list_is_learned;
+        g_menu_row_callbacks[ABILITY_PAGE_CALLBACK_MP_COST].value = ability_list_get_mp_cost;
+        g_menu_row_callbacks[ABILITY_PAGE_CALLBACK_CHARGE_TIME].value = ability_list_get_ct;
+        g_menu_row_callbacks[ABILITY_PAGE_CALLBACK_JP_COST].value = ability_list_get_jp_cost;
+        g_menu_row_callbacks[ABILITY_PAGE_CALLBACK_MOVEMENT_TAB].value = ability_list_is_movement_tab;
+        g_menu_row_callbacks[ABILITY_PAGE_CALLBACK_SUPPORT_TAB].value = ability_list_is_support_tab;
+        g_menu_row_callbacks[ABILITY_PAGE_CALLBACK_REACTION_TAB].value = ability_list_is_reaction_tab;
+        g_menu_row_callbacks[ABILITY_PAGE_CALLBACK_ACTION_TAB].value = ability_list_is_action_tab;
+        g_menu_row_callbacks[ABILITY_PAGE_CALLBACK_NON_ACTION_DISABLED].value = ability_list_is_non_action_disabled;
+        g_menu_row_callbacks[ABILITY_PAGE_CALLBACK_ACTION_ABILITY].value = ability_list_is_action;
         menu_selection_clear_record(MENU_ABILITY_CATEGORY_ACTION);
         menu_selection_clear_record(MENU_ABILITY_CATEGORY_REACTION);
         menu_selection_clear_record(MENU_ABILITY_CATEGORY_SUPPORT);
@@ -139,6 +139,6 @@ s32 ability_list_update(void) {
     /* The job name title, drawn from where the first call rendered it (0x100, 0xc8). */
     setRECT(&rect, 38, 39, 80, 16);
     menu_gfx_enqueue_textured_quad(
-        &rect, 0, 0xc8, 0, 0, g_status_screen_gfx_background_texture_page, g_menu_window_clut, 0xb);
+        &rect, 0, 200, 0, 0, g_status_screen_gfx_background_texture_page, g_menu_window_clut, 0xb);
     return MENU_JOB_LIST_STEP_ABILITIES;
 }

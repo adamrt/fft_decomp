@@ -24,7 +24,7 @@ void zodiac_backdrop_set_otag(u32* otag) {
  * Thread body of the save screen's zodiac backdrop: draws it every frame
  * until the third thread parameter asks it to stop.
  *
- * It is centered at (0x100, 0x80). The (0, 8) branch for
+ * It is centered at (256, 128). The (0, 8) branch for
  * g_formation_screen_active never runs: nothing in BATTLE, which CARD.OUT
  * links against, writes its copy of that flag.
  * With the first parameter zero it starts at twice its size and shrinks by

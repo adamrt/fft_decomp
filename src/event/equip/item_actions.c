@@ -63,16 +63,16 @@ s8 item_list_update_action_menu(void) {
         g_equipment_item_action_menu_active = 1;
     }
 
-    /* Each row's help text, from entry 0x2f of HELP_TEXT_SECTION_MENU_COMMANDS on. */
+    /* Each row's help text, from entry 0x2f of the menu command help on. */
     g_help_message_text_id
-        = s_equipment_item_action_active_menu->selected_index + HELP_TEXT_ID_MENU_COMMAND_BASE + 0x2f;
+        = HELP_TEXT_ID_MENU_COMMAND_BASE + 0x2f + s_equipment_item_action_active_menu->selected_index;
     g_equipment_item_action_menu_active
         = menu_managed_thread_start_or_poll(EQUIPMENT_THREAD_SLOT_POPUP_MENU, s_equipment_item_action_active_menu);
     if (g_equipment_item_action_menu_active == 0) {
         return MENU_ITEM_LIST_STATE_BROWSE;
     }
     if (g_menu_input_primary_repeat & PSX_PAD_CIRCLE) {
-        if (g_item_action_menu.selected_index == 2) {
+        if (g_item_action_menu.selected_index == ITEM_ACTION_ROW_SORT) {
             g_equipment_item_action_menu_active = 0;
             menu_managed_thread_stop(EQUIPMENT_THREAD_SLOT_POPUP_MENU);
             return MENU_ITEM_LIST_STATE_SORT_ORDER;
@@ -180,7 +180,7 @@ enum {
  */
 void item_list_draw_tabs(s32 unused, s32 slot, s32 override) {
     s16 x = g_equipment_slot_marker_x[slot];
-    s16 base_y = 0x40;
+    s16 base_y = 64;
     oriented_quad_t* marker;
     oriented_quad_t* secondary;
     s32 secondary_x;

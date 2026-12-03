@@ -62,17 +62,17 @@ void conditions_congratulations_thread(void) {
     thread_start(thread_a, conditions_special_thread);
     thread_set_parameters(thread_a, CONDITIONS_BANNER_CONGRATULATIONS, 0, 0);
     if (script_variable_get(SCRIPT_VAR_CURRENT_EVENT) != EVENT_ID_FINAL_BATTLE_WON)
-        input_wait_frames_or_skip(0x1e);
+        input_wait_frames_or_skip(30);
     else
-        thread_wait_frames(0x1e);
+        thread_wait_frames(30);
 
     thread_b = thread_resolve_slot(THREAD_SLOT_FIRST_IDLE);
     thread_start(thread_b, conditions_special_thread);
     thread_set_parameters(thread_b, CONDITIONS_BANNER_BATTLE_COMPLETE, 1, 0);
     if (script_variable_get(SCRIPT_VAR_CURRENT_EVENT) != EVENT_ID_FINAL_BATTLE_WON)
-        input_wait_frames_or_skip(0xb4);
+        input_wait_frames_or_skip(180);
     else
-        thread_wait_frames(0x12c);
+        thread_wait_frames(300);
 
     thread_set_parameters(thread_a, 0, 0, 2);
     thread_set_parameters(thread_b, 0, 0, 2);
@@ -571,7 +571,7 @@ void after_battle_departures_thread(void) {
         thread_wait_inactive(unit_thread);
         thread_set_parameters(message_thread, 0, 0, 2);
         thread_wait_inactive(message_thread);
-        thread_wait_frames(0x1e);
+        thread_wait_frames(30);
         party_unit_remove(unit->formation_index);
     }
     thread_set_parameters(main_thread, CONDITIONS_BANNER_PARTING_SHOT, 0, 2);
@@ -587,7 +587,7 @@ void conditions_hovered_stats_thread(void) {
 
     thread_start(thread_id, unit_view_hovered_stats_thread);
     thread_set_parameters(thread_id, 0, 0, 0);
-    input_wait_frames_or_skip(0x3c);
+    input_wait_frames_or_skip(60);
     thread_set_parameters(thread_id, 0, 0, 1);
     thread_wait_inactive(thread_id);
     thread_current_exit();

@@ -10,9 +10,6 @@
 #include "fft/script/script_variable.h"
 #include "psx/types.h"
 
-/* Spell announcements and scenario handoff. */
-extern s32 g_script_next_event_id;
-
 /* Operand-halfword counts through condition 37. The compiler aligns the
  * following weather table; the original declared extent is unknown. */
 static u8 s_scenario_condition_param_lengths[38] = { 0, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 2, 2, 3, 3, 2, 2, 2, 2,
@@ -166,7 +163,8 @@ static event_scenario_condition_result_e check_condition(
             }
         }
     }
-    if (type == EVENT_SCENARIO_CONDITION_ACTING_UNIT && g_scenario_condition_battle_unit_id != 0xff) {
+    if (type == EVENT_SCENARIO_CONDITION_ACTING_UNIT
+        && g_scenario_condition_battle_unit_id != SCENARIO_CONDITION_BATTLE_UNIT_ID_NONE) {
         unit = battle_unit_get(g_scenario_condition_battle_unit_id);
         if (unit->unit_id == id
             || (unit->unit_id >= SCRIPT_UNIT_ID_DEPLOYED_FIRST && unit->unit_id < SCRIPT_UNIT_ID_DEPLOYED_END

@@ -68,7 +68,7 @@ void unit_panel_numbers_thread(void) {
 
     gfx_set_draw_mode_for_texture_page(&buffer->frame_draw_mode, MENU_TEXTURE_PAGE_FRAME);
     gfx_set_draw_mode_for_texture_page(&buffer->text_draw_mode, MENU_TEXTURE_PAGE_TEXT_IMAGES);
-    SetDrawMode(&buffer->image_draw_mode, 0, 0, GetTPage(0, 2, 0x140, 0), &g_menu_draw_area_template);
+    SetDrawMode(&buffer->image_draw_mode, 0, 0, GetTPage(0, 2, 320, 0), &g_menu_draw_area_template);
     unit_panel_init_numeric_frame(&g_unit_panel_editor_numeric_table.texture_rect, &buffer->numeric_frame);
     menu_init_scaled_draw_area_packets(&buffer->portrait);
 
@@ -84,11 +84,11 @@ void unit_panel_numbers_thread(void) {
     /* EQUIP's preview panel uploads its number images at y 0x6C of the page at x 320, so its
      * number sprites sample there. */
     if (g_thread_current_id != THREAD_SCREEN_SLOT_NUMERIC_PANEL) {
-        buffer->sprites[14].v0 = 0x6C;
-        buffer->sprites[15].v0 = 0x6C;
-        buffer->sprites[16].v0 = 0x6C;
+        buffer->sprites[14].v0 = 108;
+        buffer->sprites[15].v0 = 108;
+        buffer->sprites[16].v0 = 108;
     }
-    buffer->sprites[10].clut = 0x7D7C;
+    buffer->sprites[10].clut = getClut(960, 501);
     mem_copy_bytes_nonempty(&buffer[1], buffer, sizeof(menu_status_panel_numeric_buffer_t));
 
     for (frame = 0;; frame++) {
@@ -99,7 +99,7 @@ void unit_panel_numbers_thread(void) {
         if (frame == 0 || thread->redraw_request != 0) {
             mem_zero_words(number_images, sizeof(*number_images));
             /* Each pen stride is its image's width in 4-bit pixels (four per 16-bit VRAM unit). */
-            g_menu_window_text_pen.stride = 0x14;
+            g_menu_window_text_pen.stride = 20;
             menu_text_set_origin(0, 0);
             if (g_thread_current_id != THREAD_SCREEN_SLOT_NUMERIC_PANEL) {
                 menu_text_render_signed_decimal_entries(number_images->mobility, entries, &g_menu_window_text_pen, 3);
@@ -107,7 +107,7 @@ void unit_panel_numbers_thread(void) {
                 text_draw_number_entries(number_images->mobility, entries, &g_menu_window_text_pen, 3);
             }
 
-            g_menu_window_text_pen.stride = 0x40;
+            g_menu_window_text_pen.stride = 64;
             menu_text_set_origin(0, 0);
             if (g_thread_current_id != THREAD_SCREEN_SLOT_NUMERIC_PANEL) {
                 menu_text_render_signed_decimal_entries(
@@ -116,7 +116,7 @@ void unit_panel_numbers_thread(void) {
                 text_draw_number_entries(number_images->weapons, entries + 3, &g_menu_window_text_pen, 4);
             }
 
-            g_menu_window_text_pen.stride = 0x64;
+            g_menu_window_text_pen.stride = 100;
             menu_text_set_origin(0, 0);
             if (g_thread_current_id != THREAD_SCREEN_SLOT_NUMERIC_PANEL) {
                 menu_text_render_signed_decimal_entries(number_images->combat, entries + 7, &g_menu_window_text_pen, 8);
@@ -135,7 +135,7 @@ void unit_panel_numbers_thread(void) {
         g_gfx_draw_offset_y = -use_offset & 0xF0;
         menu_build_scaled_draw_area_packets(
             &buffer->portrait, &g_unit_panel_editor_numeric_table.draw_area_rect, frame, field_y, &thread->position);
-        buffer->draw_offsets[0].position.x = thread->position.x - 0x80;
+        buffer->draw_offsets[0].position.x = thread->position.x - 128;
         buffer->draw_offsets[0].position.y = thread->position.y + g_gfx_draw_offset_y;
         SetDrawOffset(&buffer->draw_offsets[0].packet, (u16*)&buffer->draw_offsets[0].position);
         buffer->draw_offsets[1].position.x = -128;
@@ -146,18 +146,18 @@ void unit_panel_numbers_thread(void) {
             for (i = 17; i >= 0; i--) {
                 buffer->sprites[i].clut = MENU_CLUT_DIMMED;
             }
-            buffer->sprites[10].clut = 0x7EBC;
-            buffer->sprites[14].clut = 0x7F7D;
-            buffer->sprites[15].clut = 0x7F7D;
-            buffer->sprites[16].clut = 0x7F7D;
+            buffer->sprites[10].clut = getClut(960, 506);
+            buffer->sprites[14].clut = getClut(976, 509);
+            buffer->sprites[15].clut = getClut(976, 509);
+            buffer->sprites[16].clut = getClut(976, 509);
         } else {
             for (i = 17; i >= 0; i--) {
                 buffer->sprites[i].clut = MENU_CLUT_NORMAL;
             }
-            buffer->sprites[10].clut = 0x7D7C;
-            buffer->sprites[14].clut = 0x7FFC;
-            buffer->sprites[15].clut = 0x7FFC;
-            buffer->sprites[16].clut = 0x7FFC;
+            buffer->sprites[10].clut = getClut(960, 501);
+            buffer->sprites[14].clut = getClut(960, 511);
+            buffer->sprites[15].clut = getClut(960, 511);
+            buffer->sprites[16].clut = getClut(960, 511);
         }
 
         unit_panel_set_numeric_frame_colors(&buffer->numeric_frame, thread);

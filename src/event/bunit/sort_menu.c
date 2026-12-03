@@ -2,6 +2,7 @@
  * their ordering while preserving grouped monster entries. */
 
 #include "fft/game/battle_unit.h"
+#include "fft/menu/help.h"
 #include "fft/menu/menu.h"
 #include "fft/menu/menu_list.h"
 #include "fft/party/unit_list.h"
@@ -12,7 +13,7 @@
 static u8 s_unit_list_reorder_list_initialized = 0;
 extern menu_entry_t g_unit_list_reorder_list_desc;
 extern s16 g_unit_list_reorder_list_entries[];
-extern s16 g_unit_list_reorder_list_redraw_request;
+static s16 s_unit_list_reorder_list_redraw_request;
 
 /* Map each listed unit to a grid cell: an ordinary unit takes the next cell in list
  * order; a mount (UNIT_MOUNT_INFO_FLAG_MOUNT) gets the list index of its rider, found
@@ -30,8 +31,9 @@ void unit_list_build_index_map(void) {
             g_unit_list_index_map[unit_index] = reorderable_index;
             reorderable_index++;
         } else {
+            /* Subtracting the flag, not masking the partner id, matches the bytes. */
             g_unit_list_index_map[unit_index]
-                = unit_list_find_by_battle_unit_id((unit->mount_info - UNIT_MOUNT_INFO_FLAG_MOUNT));
+                = unit_list_find_by_battle_unit_id(unit->mount_info - UNIT_MOUNT_INFO_FLAG_MOUNT);
         }
     }
 }
@@ -92,8 +94,9 @@ void unit_list_update_sort_menu(void) {
         g_unit_list_current_menu = UNIT_LIST_MENU_UNIT_LIST;
     }
 
-    /* Each key's help text, from entry 2 of HELP_TEXT_SECTION_MENU_COMMANDS (0x1000) on. */
-    g_text_selection_id = g_unit_list_reorder_list_entries[g_unit_list_reorder_list_desc.selected_index] + 0x1002;
+    /* Each key's help text, from entry 2 of the menu command help on. */
+    g_text_selection_id = HELP_TEXT_ID_MENU_COMMAND_BASE + 2
+        + g_unit_list_reorder_list_entries[g_unit_list_reorder_list_desc.selected_index];
     result = g_unit_list_reorder_result;
     if (result != -1) {
         sel = result;
@@ -114,7 +117,7 @@ void unit_list_update_sort_menu(void) {
         } while (i < UNIT_LIST_SORT_KEY_COUNT);
         opts[UNIT_LIST_SORT_KEY_COUNT] = -1;
         text_concatenate_entries(g_unit_list_text_menu_section, g_unit_list_text_reorder_list_buffer, opts, 1);
-        g_unit_list_reorder_list_redraw_request = 1;
+        s_unit_list_reorder_list_redraw_request = 1;
         unit_list_store_sort_order(1, g_unit_list_reorder_list_entries);
         unit_list_sort(1);
         unit_list_build_grid_cells();

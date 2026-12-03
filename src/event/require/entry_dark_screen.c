@@ -154,8 +154,8 @@ void require_dark_screen_entrypoint(void) {
         }
     }
 
-    SetDrawMode(&g_conditions_burst_draw_modes[0], 0, 0, GetTPage(0, 0, 0x180, 0), &g_menu_draw_area_template);
-    SetDrawMode(&g_conditions_burst_draw_modes[1], 0, 0, GetTPage(0, 0, 0x180, 0), &g_menu_draw_area_template);
+    SetDrawMode(&g_conditions_burst_draw_modes[0], 0, 0, GetTPage(0, 0, 384, 0), &g_menu_draw_area_template);
+    SetDrawMode(&g_conditions_burst_draw_modes[1], 0, 0, GetTPage(0, 0, 384, 0), &g_menu_draw_area_template);
     frame = 0;
     for (phase = 0; phase < 2; phase++) {
         done = 0;
@@ -180,9 +180,9 @@ void require_dark_screen_entrypoint(void) {
                             &s_conditions_burst_matrix, &s_conditions_burst_offset, &s_conditions_burst_rotated_offset);
                         ox = s_conditions_burst_rotated_offset.vx / 0x4000;
                         oy = s_conditions_burst_rotated_offset.vy / 0x4000;
-                        poly->x0 = ox + tile->x + 0x80;
+                        poly->x0 = ox + tile->x + 128;
                         poly->y0 = oy + tile->y;
-                        poly->x3 = tile->x - ox + 0x80;
+                        poly->x3 = tile->x - ox + 128;
                         poly->y3 = tile->y - oy;
                         s_conditions_burst_rotation.vx = 0;
                         s_conditions_burst_rotation.vy = 0;
@@ -195,9 +195,9 @@ void require_dark_screen_entrypoint(void) {
                             &s_conditions_burst_matrix, &s_conditions_burst_offset, &s_conditions_burst_rotated_offset);
                         ox = s_conditions_burst_rotated_offset.vx / 0x4000;
                         oy = s_conditions_burst_rotated_offset.vy / 0x4000;
-                        poly->x1 = ox + tile->x + 0x80;
+                        poly->x1 = ox + tile->x + 128;
                         poly->y1 = oy + tile->y;
-                        poly->x2 = tile->x - ox + 0x80;
+                        poly->x2 = tile->x - ox + 128;
                         poly->y2 = tile->y - oy;
                         if (phase == 0) {
                             tile->angle += angle_step;

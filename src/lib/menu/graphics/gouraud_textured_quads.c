@@ -6,11 +6,8 @@
 #include "psx/libgpu.h"
 #include "psx/types.h"
 
-/*
- * Append a Gouraud-shaded textured rectangle to the selected ordering-table
- * entry. Screen x coordinates use the menu's +0x80 origin; `color` holds four
- * RGB triples, one per corner.
- */
+/* Append a Gouraud-shaded textured rectangle to ordering-table entry otag_index, its x moved
+ * 128 pixels right; `color` holds four RGB triples, one per corner. */
 void gfx_enqueue_gouraud_textured_quad(
     const textured_rect_source_t* rect, const rgb24_t* color, s32 semitrans, s32 otag_index) {
     POLY_GT4* poly = &g_menu_gfx_context->gouraud_textured_quads[g_menu_gfx_poly_gt4_count++];

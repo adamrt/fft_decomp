@@ -140,8 +140,14 @@ void menu_init_stub(void);
 /* Frees every window buffer pair, the tpage-7 VRAM grid and the menu arena, and resets the thread scheduler. */
 void menu_subsystems_reset(void);
 
-/* 2 while a menu is being built, 4 while a menu thread runs, 0 when idle; BATTLE's body first returns
- * g_menu_transition_state when it is set. */
+/* What menu_thread_get_activity reports; BATTLE's body first returns g_menu_transition_state when it
+ * is set, MENU_ACTIVITY_THREAD while BUNIT runs or AT_LIST_SELECTION_ACTIVITY plus a row. */
+typedef enum menu_activity {
+    MENU_ACTIVITY_IDLE = 0,
+    MENU_ACTIVITY_BUILDING = 2, /* the menu-building thread runs, or BATTLE's menu input is blocked */
+    MENU_ACTIVITY_THREAD = 4    /* a menu thread runs */
+} menu_activity_e;
+
 s32 menu_thread_get_activity(void);
 
 /* equipment slots */

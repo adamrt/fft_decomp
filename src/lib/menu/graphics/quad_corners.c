@@ -7,14 +7,11 @@
 #include "psx/libgpu.h"
 #include "psx/types.h"
 
-/*
- * Append a textured menu quad, given by its four corners, to the selected
- * ordering-table entry.
- *
- * Screen x coordinates use the menu's +0x80 origin. With `color` the quad is
- * shaded with that color; otherwise texture shading is disabled.
- */
-void gfx_enqueue_textured_quad_corners(const textured_quad_source_t* src, const rgb24_t* color, s32 semi, s32 idx) {
+/* Append a textured menu quad, given by its four corners, to ordering-table entry otag_index,
+ * each x moved 128 pixels right. With `color` the quad is shaded with that color; otherwise
+ * texture shading is disabled. */
+void gfx_enqueue_textured_quad_corners(
+    const textured_quad_source_t* source, const rgb24_t* color, s32 semitrans, s32 otag_index) {
     POLY_FT4* poly = &g_menu_gfx_context->textured_quads[g_menu_gfx_poly_ft4_count++];
 
     if (color != 0) {
@@ -23,10 +20,11 @@ void gfx_enqueue_textured_quad_corners(const textured_quad_source_t* src, const 
     } else {
         SetShadeTex(poly, 1);
     }
-    SetSemiTrans(poly, semi);
-    setXY4(poly, src->x0 + 128, src->y0, src->x1 + 128, src->y1, src->x2 + 128, src->y2, src->x3 + 128, src->y3);
-    setUV4(poly, src->u0, src->v0, src->u1, src->v1, src->u2, src->v2, src->u3, src->v3);
-    poly->clut = src->clut;
-    poly->tpage = src->tpage;
-    addPrim(&g_menu_gfx_context->otag[idx], poly);
+    SetSemiTrans(poly, semitrans);
+    setXY4(poly, source->x0 + 128, source->y0, source->x1 + 128, source->y1, source->x2 + 128, source->y2,
+        source->x3 + 128, source->y3);
+    setUV4(poly, source->u0, source->v0, source->u1, source->v1, source->u2, source->v2, source->u3, source->v3);
+    poly->clut = source->clut;
+    poly->tpage = source->tpage;
+    addPrim(&g_menu_gfx_context->otag[otag_index], poly);
 }

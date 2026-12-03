@@ -8,20 +8,12 @@
 #include "psx/libgpu.h"
 #include "psx/types.h"
 
-/* ATTACK's button prompts, drawn by its own unit_panel_build_button_prompts: per-sprite first/end cell indices
- * (interleaved pairs), the visible-entry count, each entry's sprite id and fade/blink state, and a 4-byte record per
- * entry whose first 16-bit value biases the draw point's y. */
-extern u8 g_unit_panel_button_prompt_cell_bounds[];
-extern u8 g_unit_panel_button_prompt_count;
-extern u8 g_unit_panel_button_prompt_ids[];
-extern sprite_draw_offset_t g_unit_panel_button_prompt_offsets[];
-
-/* Rebuild and submit the deployment panel's prompt icon groups, one scaled quad per
- * cell, after advancing each group's animation byte by one frame:
+/* ATTACK's own copy: rebuild and submit the deployment panel's prompt icon groups, one scaled quad per
+ * cell, each group raised by its deployment slot offset, after advancing each group's animation byte by one frame:
  *   0xff         hidden;
- *   0            lit (CLUT 0x7d7c);
- *   1            dimmed (CLUT 0x7dfc);
- *   2-0x0a       pressed (CLUT 0x7e7c, one pixel lower), counting down to lit;
+ *   0            lit (CLUT row 501 of the menu block);
+ *   1            dimmed (row 503);
+ *   2-0x0a       pressed (row 505, one pixel lower), counting down to lit;
  *   0x0b-0x40    pressed, counting down to dimmed;
  *   above 0x40   fading in, two steps a frame, at brightness 0xc0 minus the value until
  *                it reaches 0x40 and becomes lit.
@@ -70,11 +62,11 @@ void unit_panel_build_button_prompts(POLY_FT4* poly) {
             }
             if (g_unit_panel_button_prompt_animation[group] == 0
                 || g_unit_panel_button_prompt_animation[group] >= 0x40) {
-                poly->clut = 0x7d7c;
+                poly->clut = getClut(960, 501);
             } else if (g_unit_panel_button_prompt_animation[group] == 1) {
-                poly->clut = 0x7dfc;
+                poly->clut = getClut(960, 503);
             } else if (g_unit_panel_button_prompt_animation[group] < 0x40) {
-                poly->clut = 0x7e7c;
+                poly->clut = getClut(960, 505);
                 poly->y0++;
                 poly->y1++;
                 poly->y2++;
@@ -109,8 +101,8 @@ void gfx_build_gradient_grid_primitives(POLY_GT4* poly) {
     for (row = 0; row < 8; row++) {
         for (column = 0; column < 4; column++) {
             SetPolyGT4(poly);
-            poly->clut = 0x7fbc;
-            poly->tpage = GetTPage(0, 0, 0x3c0, 0x100);
+            poly->clut = getClut(960, 510);
+            poly->tpage = GetTPage(0, 0, 960, 256);
             intensity = row * 8 + 0x40;
             setRGB0(poly, intensity, intensity, intensity);
             setRGB1(poly, intensity, intensity, intensity);

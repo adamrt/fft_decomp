@@ -20,7 +20,7 @@ void equipment_set_unread_input_value(s32 value) {
 /*
  * Per-frame input update for the equipment screen.
  *
- * Reads the pad, then clears all three 32-bit input values during frames 1..3 of the
+ * Reads the pad, then clears all three input masks during frames 1..3 of the
  * screen transition and while the text thread runs. The text state goes 1 on
  * the thread's first frame (which queues the window-open sound), 2 after it
  * and 0 once it has ended, when the message and sound locks are released.

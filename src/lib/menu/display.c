@@ -122,15 +122,15 @@ void menu_text_set_origin(s32 x, s32 y) {
  * (menu_texture_page_e); any page above 3 selects the item icon page at (896, 288). */
 void gfx_set_draw_mode_for_texture_page(DR_MODE* mode, s32 page) {
     if (page == MENU_TEXTURE_PAGE_FRAME) {
-        SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3c0, 0x100), &g_gfx_texture_window);
+        SetDrawMode(mode, 0, 0, GetTPage(0, 0, 960, 256), &g_gfx_texture_window);
     } else if (page == MENU_TEXTURE_PAGE_ALLOCATED_IMAGES) {
-        SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x1c0, 0), &g_gfx_texture_window);
+        SetDrawMode(mode, 0, 0, GetTPage(0, 0, 448, 0), &g_gfx_texture_window);
     } else if (page == MENU_TEXTURE_PAGE_TEXT_IMAGES) {
-        SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x180, 0), &g_gfx_texture_window);
+        SetDrawMode(mode, 0, 0, GetTPage(0, 0, 384, 0), &g_gfx_texture_window);
     } else if (page == MENU_TEXTURE_PAGE_UNIT_SPRITES) {
-        SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x340, 0x100), &g_gfx_texture_window);
+        SetDrawMode(mode, 0, 0, GetTPage(0, 0, 832, 256), &g_gfx_texture_window);
     } else {
-        SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x380, 0x120), &g_gfx_texture_window);
+        SetDrawMode(mode, 0, 0, GetTPage(0, 0, 896, 288), &g_gfx_texture_window);
     }
 }
 
@@ -231,9 +231,9 @@ void text_draw_number(s32 value, u8 digit_count, u8* image, glyph_blit_t* origin
 }
 
 /* Draw value as exactly (format & 0xff) digits, zero-padded and right to left, 7 pixels apart from
- * the menu glyph sheet. The high byte adds marks: 0x1000 a leading glyph, MENU_DECIMAL_SIGN_PLUS
- * (0x400) or MENU_DECIMAL_SIGN_MINUS (0x800) a sign glyph before the digits, and 0xc00 two
- * dashes in place of the number. Hidden numeric values draw
+ * the menu glyph sheet. The high byte adds marks: LARGE_NUMBER_SLASH_PREFIX a slash,
+ * MENU_DECIMAL_SIGN_PLUS or MENU_DECIMAL_SIGN_MINUS a sign glyph before the digits, and
+ * LARGE_NUMBER_PLACEHOLDER_DASHES two dashes in place of the number. Hidden numeric values draw
  * a placeholder per digit; the pen ends after the last digit. */
 void text_draw_large_number_glyphs(s32 value, s32 format, u8* pixels, glyph_blit_t* pos) {
     s32 i;
@@ -245,7 +245,7 @@ void text_draw_large_number_glyphs(s32 value, s32 format, u8* pixels, glyph_blit
     src = &g_menu_large_number_glyph;
     g_menu_large_number_glyph.rect.h = 15;
     cursor = format & 0xFF00;
-    if (cursor == 0xC00) {
+    if (cursor == LARGE_NUMBER_PLACEHOLDER_DASHES) {
         pos->rect.x += 2;
         src->rect.x = 186;
         g_menu_large_number_glyph.rect.y = 13;
@@ -257,7 +257,7 @@ void text_draw_large_number_glyphs(s32 value, s32 format, u8* pixels, glyph_blit
         g_menu_large_number_glyph.rect.w = 8;
         return;
     }
-    if (format & 0x1000) {
+    if (format & LARGE_NUMBER_SLASH_PREFIX) {
         src->rect.x = 200;
         g_menu_large_number_glyph.rect.y = 0;
         text_blit_glyph(g_menu_glyph_sheet->pixels, pixels, src, pos);
@@ -282,7 +282,7 @@ void text_draw_large_number_glyphs(s32 value, s32 format, u8* pixels, glyph_blit
     cursor = pos->rect.x + 7;
     for (i = 0; i < (format & 0xFF); i++) {
         src->rect.y = 0;
-        src->rect.x = (value % 10) * 8 + 0x78;
+        src->rect.x = (value % 10) * 8 + 120;
         if (g_unit_panel_hide_numeric_values != 0) {
             src->rect.x = 72;
             src->rect.y = 16;

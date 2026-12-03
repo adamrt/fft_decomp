@@ -6,7 +6,7 @@
 #include "psx/libgpu.h"
 #include "psx/types.h"
 
-/* Queue a POLY_FT4 at `rect` (shifted 0x80 pixels right, like the other menu quads) on
+/* Queue a POLY_FT4 at `rect` (shifted 128 pixels right, like the other menu quads) on
  * ordering-table entry `ot_index`, textured with `uv`'s cell mirrored as the low byte of
  * `orientation` selects (TEXTURE_UV_FLIP_*). With a `color` the texture is tinted by it;
  * without one it draws unshaded.

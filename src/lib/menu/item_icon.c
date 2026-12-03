@@ -17,5 +17,5 @@ void item_list_build_icon_source(menu_icon_source_t* output, u32 item_id) {
     output->w = 16;
     output->h = 16;
     output->clut = graphic.clut;
-    output->tpage = GetTPage(0, 0, 0x380, 0x120);
+    output->tpage = GetTPage(0, 0, 896, 288);
 }

@@ -4,8 +4,8 @@
 #include "fft/text/text.h"
 #include "psx/types.h"
 
-/* Skip count text entries and return the start of the next one: each entry ends with a 0xFE or
- * 0xFF byte, and the byte after an extended-glyph prefix is skipped so it is never taken for a
+/* Skip count text entries and return the start of the next one: each entry ends with an end
+ * code (0xfe or 0xff), and the byte after an extended-glyph prefix is skipped so it is never taken for a
  * terminator. */
 const u8* menu_text_find_entry_by_index(const u8* data, s16 count, s32 unused_2) {
     while (count != 0) {
@@ -25,8 +25,9 @@ const u8* menu_text_find_entry_by_index(const u8* data, s16 count, s32 unused_2)
 /* Renders a -1 terminated list of text ids into a 4bpp image, one entry per
  * line of `bounds` (x, y, width, line height). Bit 13 of an id draws eight
  * copies of `glyph` instead of a text entry; bits 14-15 select the style.
- * Control bytes: 0xF8 starts a new line, 0xFA adds a 4-pixel space, 0xE3 sets
- * a style override, 0xE7 sets the x position, 0xFE/0xFF end the entry.
+ * TEXT_NEWLINE starts a new line, TEXT_SPACE adds 4 pixels, TEXT_SET_PALETTE
+ * sets the style (operand / 4), TEXT_SET_X_POSITION sets the x position, and an
+ * end code (0xfe or 0xff) ends the entry.
  * `col` is only assigned by the glyph-copy branch; the text branch compares
  * whatever it last held against `max_chars`, which reproduces the target.
  * `text_entry` and `glyph_entry` are distinct copies of &text_ids[k]: one shared local

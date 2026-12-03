@@ -297,10 +297,10 @@ void suzuki_smd_read_instructions(suzuki_music_t* music, suzuki_music_channel_t*
                     length += channel->event_ticks;
                 }
                 switch (channel->gate_time) {
-                case 0x10:
+                case 16:
                     ticks = length;
                     break;
-                case 0xf:
+                case 15:
                     ticks = length - 1;
                     if (ticks == 0) {
                         ticks = 1;
@@ -414,7 +414,7 @@ u8* suzuki_smd_opcode_8f(u8* note_data, suzuki_music_t* music, suzuki_music_chan
  * (0x91), counting the pass and restoring the octave. Without a loop
  * point the channel ends: its SPU voice is queued for key-off (the SFX MUS
  * record also drops the voice from its LFO, noise and reverb masks and from
- * the SFX reservation, and marks envelope and LFO parameters for update),
+ * the SFX reservation, and sets the marks that recalculate those masks),
  * and the read position stays on this opcode. */
 u8* suzuki_smd_end_bar(u8* note_data, suzuki_music_t* music, suzuki_music_channel_t* channel) {
     u32 mask;
@@ -478,7 +478,7 @@ u8* suzuki_smd_time_signature(u8* note_data, suzuki_music_t* music, suzuki_music
     u16 numerator = note_data[0];
     u8 denominator = note_data[1];
 
-    music->ticks_per_beat = 0xc0 / (denominator * music->tick_divisor);
+    music->ticks_per_beat = 192 / (denominator * music->tick_divisor);
     music->beat_unit = denominator;
     music->beats_per_bar = numerator;
     music->beats_per_bar_copy = numerator;

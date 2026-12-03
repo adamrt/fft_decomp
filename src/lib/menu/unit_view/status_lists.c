@@ -55,8 +55,8 @@ void status_screen_status_list_thread(void) {
     s16* flag_a;
     s16* flag_b;
 
-    /* A generic monster's or team kind 1 unit's rows get the inert MENU_ROW_ACTION_NONE (Circle
-     * only records the row); other units' rows open JOBSTTS silently. */
+    /* A generic monster's or an enemy's (team kind 1) rows get the inert MENU_ROW_ACTION_NONE
+     * (Circle only records the row); other units' rows open JOBSTTS silently. */
     for (i = 0; i < 8; i++) {
         flag_a = &g_unit_panel_selected_unit_fields.state.generic_monster;
         flag_b = &g_unit_panel_selected_unit_status.team_kind;

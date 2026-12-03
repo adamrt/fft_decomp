@@ -1,11 +1,12 @@
 /* The two glyph blitters behind menu text: copying a glyph's 4bpp pixels from the glyph sheet
  * into a window image, and expanding a 2bpp 10x14 font glyph into a 4bpp image.
  *
- * Why this is assembly, not C: both save s0-s7, v0, v1 and fp in the scratchpad instead of a
- * stack frame, use trapping add/addi/sub throughout and bgez $zero as their unconditional
- * branch. Across the 4627 game functions matched from C, gcc 2.x emits neither form. Their
- * global loads use the lui/addu $at, $at, $zero form of the thread routines. WORLD and BATTLE
- * place them, then mem_zero_words and mem_copy_bytes_nonempty, in one run of hand-written code.
+ * Why this is assembly, not C: both save s0-s7, v0 and v1 (the first also fp) in the
+ * scratchpad instead of a stack frame, use trapping add/addi/sub throughout and bgez $zero as
+ * their unconditional branch. Across the 4627 game functions matched from C, gcc 2.x emits
+ * neither form. The second's global loads use the lui/addu $at, $at, $zero form of the thread
+ * routines. WORLD and BATTLE place them, then mem_zero_words and mem_copy_bytes_nonempty, in
+ * one run of hand-written code.
  */
 	.set	noreorder
 	.set	noat

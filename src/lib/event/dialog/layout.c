@@ -66,7 +66,7 @@ void text_measure_columns(s16* columns, s16* rows, const u8* text) {
     state->column = 0;
     state->max_column = 0;
     state->row = 0;
-    state->pending_width = 0xFFFF;
+    state->pending_width = TEXT_NUMBER_WIDTH_NONE;
 
     while (1) {
         state->command = *cursor;
@@ -94,21 +94,21 @@ void text_measure_columns(s16* columns, s16* rows, const u8* text) {
             state->pending_width = *cursor;
         } else if (state->command == TEXT_PRINT_NEXT_VALUE) {
             state->value = *state->value_cursor;
-            if (state->pending_width == 0xFFFF) {
+            if (state->pending_width == TEXT_NUMBER_WIDTH_NONE) {
                 state->column += text_count_decimal_digits(state->value);
             } else {
                 state->column += state->pending_width;
-                state->pending_width = 0xFFFF;
+                state->pending_width = TEXT_NUMBER_WIDTH_NONE;
             }
             state->value_cursor++;
         } else if (state->command == TEXT_PRINT_INDEXED_VALUE) {
             cursor = text_advance_cursor_with_backreferences(state, cursor);
             state->value = g_text_substitution_values[*cursor];
-            if (state->pending_width == 0xFFFF) {
+            if (state->pending_width == TEXT_NUMBER_WIDTH_NONE) {
                 state->column += text_count_decimal_digits(state->value);
             } else {
                 state->column += state->pending_width;
-                state->pending_width = 0xFFFF;
+                state->pending_width = TEXT_NUMBER_WIDTH_NONE;
             }
         } else if (state->command == TEXT_SET_GLYPH_DELAY || state->command == TEXT_SET_PALETTE
             || state->command == TEXT_SET_VARIABLE_BASE || state->command == TEXT_STORE_VARIABLE
@@ -179,7 +179,7 @@ void text_measure_pixels(s16* width, s16* rows, const u8* text) {
     state->column = 0;
     state->max_column = 0;
     state->row = 0;
-    state->pending_width = 0xFFFF;
+    state->pending_width = TEXT_NUMBER_WIDTH_NONE;
     state->glyph_page = 0;
 
     while (1) {
@@ -209,21 +209,21 @@ void text_measure_pixels(s16* width, s16* rows, const u8* text) {
             state->pending_width = *cursor;
         } else if (state->command == TEXT_PRINT_NEXT_VALUE) {
             state->value = *state->value_cursor;
-            if (state->pending_width == 0xFFFF) {
+            if (state->pending_width == TEXT_NUMBER_WIDTH_NONE) {
                 state->column += text_count_decimal_digits(state->value) * 6;
             } else {
                 state->column += state->pending_width * 6;
-                state->pending_width = 0xFFFF;
+                state->pending_width = TEXT_NUMBER_WIDTH_NONE;
             }
             state->value_cursor++;
         } else if (state->command == TEXT_PRINT_INDEXED_VALUE) {
             cursor = text_advance_cursor_with_backreferences(state, cursor);
             state->value = g_text_substitution_values[*cursor];
-            if (state->pending_width == 0xFFFF) {
+            if (state->pending_width == TEXT_NUMBER_WIDTH_NONE) {
                 state->column += text_count_decimal_digits(state->value) * 6;
             } else {
                 state->column += state->pending_width * 6;
-                state->pending_width = 0xFFFF;
+                state->pending_width = TEXT_NUMBER_WIDTH_NONE;
             }
         } else if (state->command == TEXT_SET_GLYPH_DELAY || state->command == TEXT_SET_PALETTE
             || state->command == TEXT_SET_VARIABLE_BASE || state->command == TEXT_STORE_VARIABLE

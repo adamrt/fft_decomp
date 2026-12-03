@@ -308,8 +308,8 @@ void script_run_variable_command(s32 opcode, s32 destination_id, s32 source, s32
     }
     /* Two vetoes, skipped while the guard is set so the getters below (which run this
      * function themselves) can read: a variable from SCRIPT_VAR_PERSON_PROFILE_FIRST
-     * up is written only while its value is 0-11, and while progress effects are suppressed
-     * (replay mode) only the variables the conditions below list may change. */
+     * up is written only while its value is 0-11, and during an event replay
+     * (SCRIPT_VAR_EVENT_REPLAY) only the variables the conditions below list may change. */
     if (g_script_variable_write_guard == 0) {
         if (destination_id >= SCRIPT_VAR_PERSON_PROFILE_FIRST) {
             g_script_variable_write_guard = 1;
@@ -321,13 +321,11 @@ void script_run_variable_command(s32 opcode, s32 destination_id, s32 source, s32
         }
         if (g_script_variable_write_guard == 0) {
             g_script_variable_write_guard = 1;
-            replay_mode = script_variable_get(SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS);
+            replay_mode = script_variable_get(SCRIPT_VAR_EVENT_REPLAY);
             g_script_variable_write_guard = 0;
             if (replay_mode != 0
-                && (destination_id < SCRIPT_VAR_SCENARIO_LOCAL_FIRST
-                    || destination_id >= SCRIPT_VAR_SCENARIO_LOCAL_FIRST + 32)
-                && (destination_id < SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS
-                    || destination_id >= SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS + 4)
+                && (destination_id < SCRIPT_VAR_SCENARIO_LOCAL_FIRST || destination_id >= SCRIPT_VAR_SCENARIO_LOCAL_END)
+                && (destination_id < SCRIPT_VAR_EVENT_REPLAY || destination_id >= SCRIPT_VAR_EVENT_REPLAY + 4)
                 && destination_id != SCRIPT_VAR_TEXT_STORE_INDEX
                 && (destination_id < SCRIPT_VAR_CURRENT_ENTD || destination_id >= SCRIPT_VAR_CURRENT_ENTD + 8)
                 && destination_id >= SCRIPT_VAR_WAR_FUNDS && destination_id != SCRIPT_VAR_MAP_ARRANGEMENT

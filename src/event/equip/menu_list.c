@@ -97,17 +97,17 @@ menu_instruction_t* menu_opcode_draw_formatted_number(menu_instruction_t* data) 
         value &= ~MENU_NUMBER_VALUE_DISABLED;
     }
     if (data->number.style == 1) {
-        glyph.u = 0x78;
+        glyph.u = 120;
         glyph.v = 1;
         glyph.w = 8;
         glyph.h = 14;
     } else if (data->number.style == 0) {
-        glyph.u = 0x78;
-        glyph.v = 0x10;
+        glyph.u = 120;
+        glyph.v = 16;
         glyph.w = 6;
         glyph.h = 11;
     } else {
-        glyph.u = 0x20;
+        glyph.u = 32;
         glyph.v = 0;
         glyph.w = 10;
         glyph.h = 16;
@@ -121,7 +121,7 @@ menu_instruction_t* menu_opcode_draw_formatted_number(menu_instruction_t* data) 
             glyph.rect.w = 6;
             glyph.rect.h = 3;
             glyph.rect.x = dash_x - 1;
-            menu_gfx_enqueue_textured_quad(&glyph.rect, 0xBA, 0x13, 0, g_menu_gfx_semitransparency,
+            menu_gfx_enqueue_textured_quad(&glyph.rect, 186, 19, 0, g_menu_gfx_semitransparency,
                 g_menu_atlas_texture_page, clut, g_menu_gfx_otag_index);
             value = cell;
         }
@@ -140,7 +140,7 @@ menu_instruction_t* menu_opcode_draw_formatted_number(menu_instruction_t* data) 
             minus_rect.y = y + 2;
             minus_rect.w = 6;
             minus_rect.h = 11;
-            menu_gfx_enqueue_textured_quad(&minus_rect, 0xBA, 0x10, 0, g_menu_gfx_semitransparency,
+            menu_gfx_enqueue_textured_quad(&minus_rect, 186, 16, 0, g_menu_gfx_semitransparency,
                 g_menu_atlas_texture_page, clut, g_menu_gfx_otag_index);
             negative = 0;
         } else {
@@ -157,10 +157,10 @@ menu_instruction_t* menu_opcode_draw_formatted_number(menu_instruction_t* data) 
             } else {
                 if (digit < 8) {
                     glyph.v = 0;
-                    glyph.u = glyph.w * digit + 0x20;
+                    glyph.u = glyph.w * digit + 32;
                 } else {
-                    glyph.v = 0x10;
-                    glyph.u = glyph.w * (digit - 8) + 0x20;
+                    glyph.v = 16;
+                    glyph.u = glyph.w * (digit - 8) + 32;
                 }
                 menu_gfx_enqueue_textured_quad(&glyph.rect, glyph.u, glyph.v, 0, g_menu_gfx_semitransparency,
                     g_menu_atlas_texture_page, g_menu_window_clut, g_menu_gfx_otag_index);
@@ -203,8 +203,8 @@ menu_instruction_t* menu_opcode_draw_right_aligned_number(menu_instruction_t* cm
     glyph_rect.w = 8;
     glyph_rect.h = 16;
     for (j = 0; j < count; j++) {
-        menu_gfx_enqueue_textured_quad(&glyph_rect, (digits[j] - '0') * 8 + 0xA8, 0x30, 0, 0,
-            g_menu_cursor_texture_page, g_menu_text_clut_1_mode0, g_menu_gfx_otag_index);
+        menu_gfx_enqueue_textured_quad(&glyph_rect, (digits[j] - '0') * 8 + 168, 48, 0, 0, g_menu_cursor_texture_page,
+            g_menu_text_clut_1_mode0, g_menu_gfx_otag_index);
         glyph_rect.x += 8;
     }
     return menu_next_instruction(cmd);
@@ -285,10 +285,10 @@ void menu_draw_sliding_cursor(const point16_t* anchor, u16* state, s32 mode) {
     rect.y = anchor->y;
     rect.w = 16;
     rect.h = 16;
-    menu_gfx_enqueue_textured_quad(&rect, 0xA8, 0, 0, 0, g_menu_cursor_texture_page, clut, g_menu_gfx_otag_index);
+    menu_gfx_enqueue_textured_quad(&rect, 168, 0, 0, 0, g_menu_cursor_texture_page, clut, g_menu_gfx_otag_index);
     rect.x += 2;
     rect.y += 2;
-    menu_gfx_enqueue_textured_quad(&rect, 0xB8, 0, 0, 1, 0x5F, shadow_clut, g_menu_gfx_otag_index);
+    menu_gfx_enqueue_textured_quad(&rect, 184, 0, 0, 1, 0x5F, shadow_clut, g_menu_gfx_otag_index);
 }
 
 /* Skip a command plus, for group opcodes 1 and 2, the child commands it counts;
@@ -475,7 +475,7 @@ menu_instruction_t* menu_opcode_update_scrollable_list(menu_instruction_t* comma
                             entry_ids = &g_menu_list_row_text_ids[0];
                             *entry_ids = g_menu_list_entries[j + 1];
                             rect.x = 256;
-                            rect.y = g_menu_list_visible_rows * g_menu_list_row_height + 0x30;
+                            rect.y = g_menu_list_visible_rows * g_menu_list_row_height + 48;
                             rect.w = g_menu_list_vram_width;
                             rect.h = g_menu_list_row_height;
                             text_render_id_rows_to_vram(g_menu_list_text_table, entry_ids, &rect, 0);
@@ -507,8 +507,8 @@ menu_instruction_t* menu_opcode_update_scrollable_list(menu_instruction_t* comma
                     rect.x = 256;
                     rect.w = g_menu_list_vram_width;
                     rect.h = height;
-                    rect.y = (j - 1) * height + 0x30;
-                    menu_gfx_enqueue_draw_move(&rect, 0x100, height * j + 0x30, ot_index - 1);
+                    rect.y = (j - 1) * height + 48;
+                    menu_gfx_enqueue_draw_move(&rect, 256, height * j + 48, ot_index - 1);
                 }
             }
         }
@@ -526,10 +526,10 @@ menu_instruction_t* menu_opcode_update_scrollable_list(menu_instruction_t* comma
             g_menu_list_selected_index++;
             if (g_menu_list_text_table != 0) {
                 rect.x = 256;
-                rect.y = g_menu_list_row_height + 0x30;
+                rect.y = g_menu_list_row_height + 48;
                 rect.w = g_menu_list_vram_width;
                 rect.h = g_menu_list_row_height * g_menu_list_visible_rows;
-                menu_gfx_enqueue_draw_move(&rect, 0x100, 0x30, ot_index - 1);
+                menu_gfx_enqueue_draw_move(&rect, 256, 48, ot_index - 1);
             }
         }
     }
@@ -539,14 +539,14 @@ menu_instruction_t* menu_opcode_update_scrollable_list(menu_instruction_t* comma
             rect.y = command->list.y - 5;
             rect.w = g_menu_list_vram_width * 4;
             rect.h = g_menu_list_row_height * g_menu_list_visible_rows + 10;
-            menu_gfx_enqueue_textured_quad(&rect, 0, g_menu_list_scroll_offset + 0x2b, 0, g_menu_gfx_semitransparency,
+            menu_gfx_enqueue_textured_quad(&rect, 0, g_menu_list_scroll_offset + 43, 0, g_menu_gfx_semitransparency,
                 g_menu_atlas_texture_page, g_menu_window_clut, g_menu_gfx_otag_index);
         } else {
             rect.x = command->list.x;
             rect.y = command->list.y;
             rect.w = g_menu_list_vram_width * 4;
             rect.h = g_menu_list_row_height * g_menu_list_visible_rows;
-            menu_gfx_enqueue_textured_quad(&rect, 0, 0x30, 0, g_menu_gfx_semitransparency, g_menu_atlas_texture_page,
+            menu_gfx_enqueue_textured_quad(&rect, 0, 48, 0, g_menu_gfx_semitransparency, g_menu_atlas_texture_page,
                 g_menu_window_clut, g_menu_gfx_otag_index);
         }
     }
@@ -556,7 +556,7 @@ menu_instruction_t* menu_opcode_update_scrollable_list(menu_instruction_t* comma
             rect.y = command->list.arrow_up_y;
             rect.w = 8;
             rect.h = 16;
-            menu_gfx_enqueue_textured_quad(&rect, 0xd8, 0, 0, g_menu_gfx_semitransparency, g_menu_cursor_texture_page,
+            menu_gfx_enqueue_textured_quad(&rect, 216, 0, 0, g_menu_gfx_semitransparency, g_menu_cursor_texture_page,
                 g_menu_cursor_mode0_foreground_clut, g_menu_gfx_otag_index);
         }
         if (g_menu_scroll_base_index < g_menu_list_entry_count - g_menu_list_visible_rows) {
@@ -564,7 +564,7 @@ menu_instruction_t* menu_opcode_update_scrollable_list(menu_instruction_t* comma
             rect.y = command->list.arrow_down_y;
             rect.w = 8;
             rect.h = 16;
-            menu_gfx_enqueue_textured_quad(&rect, 0xe0, 0, 0, g_menu_gfx_semitransparency, g_menu_cursor_texture_page,
+            menu_gfx_enqueue_textured_quad(&rect, 224, 0, 0, g_menu_gfx_semitransparency, g_menu_cursor_texture_page,
                 g_menu_cursor_mode0_foreground_clut, g_menu_gfx_otag_index);
         }
         if (g_menu_list_entry_count > g_menu_list_visible_rows) {
@@ -578,8 +578,8 @@ menu_instruction_t* menu_opcode_update_scrollable_list(menu_instruction_t* comma
             rect.h = 8;
             rect.x = g_menu_window_right_x;
             rect.y = j;
-            menu_gfx_enqueue_textured_quad(&rect, 0x10, 0x10, 0, g_menu_gfx_semitransparency,
-                g_menu_cursor_texture_page, g_menu_cursor_mode0_foreground_clut, g_menu_gfx_otag_index);
+            menu_gfx_enqueue_textured_quad(&rect, 16, 16, 0, g_menu_gfx_semitransparency, g_menu_cursor_texture_page,
+                g_menu_cursor_mode0_foreground_clut, g_menu_gfx_otag_index);
         }
     }
     if (command->list.show_cursor != 0) {

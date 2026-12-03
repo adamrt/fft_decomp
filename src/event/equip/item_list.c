@@ -25,7 +25,7 @@ extern s8 g_equipment_unit_banner_enabled;
 static s8 s_equipment_slot_item_browser_initialized = 0;
 
 /* List index whose stat preview was last built; -1 forces a rebuild. */
-extern s8 g_equipment_slot_item_browser_previewed_index;
+static s8 s_equipment_slot_item_browser_previewed_index;
 extern s8 g_equipment_substate;                        /* menu_item_list_state_e */
 extern u8 g_equipment_status_label_image[64 * 2 * 11]; /* its RECT: 64 x 11 halfwords */
 extern RECT g_equipment_status_label_image_rect;
@@ -133,7 +133,7 @@ s32 item_list_update_browse_state(void) {
     if (s_equipment_slot_item_browser_initialized == 0) {
         s_equipment_slot_item_browser_initialized = 1;
         category = g_menu_selected_slot;
-        g_equipment_slot_item_browser_previewed_index = -1;
+        s_equipment_slot_item_browser_previewed_index = -1;
         equipment_build_item_list(g_equipment_unit_selected_index, category + 1,
             g_menu_selected_slot != ITEM_MENU_TAB_OTHER ? category + 1 : ITEM_LIST_FILTER_OTHER, g_item_list_entries,
             ITEM_LIST_MODE_ALL);
@@ -169,7 +169,7 @@ s32 item_list_update_browse_state(void) {
         equipment_build_item_list(g_equipment_unit_selected_index, category + 1,
             g_menu_selected_slot != ITEM_MENU_TAB_OTHER ? category + 1 : ITEM_LIST_FILTER_OTHER, g_item_list_entries,
             ITEM_LIST_MODE_ALL);
-        g_equipment_slot_item_browser_previewed_index = -1;
+        s_equipment_slot_item_browser_previewed_index = -1;
         menu_selection_restore_record(g_menu_selected_slot, &selected, &scroll, g_item_list_entries);
         menu_scrollable_list_init(
             g_item_list_entries, selected, scroll, g_text_section_pointers[TEXT_SECTION_ITEM_NAMES]);
@@ -183,13 +183,13 @@ s32 item_list_update_browse_state(void) {
         g_sound_queued_effect_id = SOUND_SFX_INVALID;
     }
     /* A new highlighted row: preview its item (`slot` now holds the entry). */
-    if (g_menu_list_selected_index != g_equipment_slot_item_browser_previewed_index) {
+    if (g_menu_list_selected_index != s_equipment_slot_item_browser_previewed_index) {
         if (g_menu_list_entry_count != 0) {
             slot = g_item_list_entries[g_menu_list_selected_index];
         } else {
             slot = 0;
         }
-        g_equipment_slot_item_browser_previewed_index = g_menu_list_selected_index;
+        s_equipment_slot_item_browser_previewed_index = g_menu_list_selected_index;
         item_list_build_stat_preview(slot, &g_unit_panel_selected_unit_stat_summary, &g_item_preview_stat_detail, 0);
         g_unit_panel_unit_status_panel_params.redraw_request = 1;
         g_unit_panel_preview_stats_thread_params.redraw_request = 1;

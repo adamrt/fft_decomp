@@ -17,7 +17,7 @@ void unit_panel_toggle_banner_thread(s32 enable) {
     }
 }
 
-/* Open the comparison status panel thread (slot 7, unit_panel_banner_thread on
+/* Open the comparison status panel thread (unit_panel_banner_thread on
  * g_unit_panel_comparison_display_thread_params) if it is not already running, or with enable 0 ask it
  * to stop. */
 void unit_panel_toggle_comparison_thread(s32 enable) {

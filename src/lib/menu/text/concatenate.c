@@ -5,7 +5,8 @@
 #include "psx/types.h"
 
 /* Concatenate the text for each entry of a -1 terminated id list into `out`,
- * optionally separating entries with 0xF8, and terminate with 0xFE. */
+ * optionally separating entries with TEXT_NEWLINE, and terminate with
+ * TEXT_END_WAIT_FOR_CONFIRM; with separators the last newline is overwritten. */
 void text_concatenate_entries(const u8* text_table, u8* out, const s16* text_ids, s32 separate) {
     const s16* ids;
     const u8* src;

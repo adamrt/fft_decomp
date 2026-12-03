@@ -14,8 +14,9 @@
 #include "psx/pad.h"
 #include "psx/types.h"
 
-/* Flat view of both 40-packet buffers. The separate base binding preserves
- * conditions_special_thread's native address calculations. */
+/* Flat view of both 40-packet buffers, a second label at g_gfx_poly_gt4_buffers. The draw loops of
+ * conditions_special_thread need this separate base: spelled &g_gfx_poly_gt4_buffers[buffer][quad_index],
+ * they compile 24 bytes shorter. */
 extern POLY_GT4 g_gfx_poly_gt4_flat_pool[80];
 
 /* One color record per display-condition quad; the fourth byte of each
@@ -80,7 +81,7 @@ static void init_banner_polys(s32 x, s32 y) {
     /* The y-centered pointer preserves the retail base address; RECT fields change it. */
     palette_origin = &g_conditions_banner_palette_rect.y;
     do {
-        POLY_GT4* poly = &g_gfx_poly_gt4_flat_pool[count];
+        POLY_GT4* poly = &g_gfx_poly_gt4_buffers[0][count];
         SetPolyGT4(poly);
         SetShadeTex(poly, 0);
         SetSemiTrans(poly, 1);
@@ -149,59 +150,59 @@ static void init_small_banner_polys(s32 x, s32 y) {
 /* Full, unanimated quad: the reveal offset is not yet applied. */
 #define STORE_QUAD_FULL(poly, index)                                                                                   \
     poly->u0 = QUAD(index).source.x;                                                                                   \
-    poly->v0 = QUAD(index).source.y - 0x80;                                                                            \
+    poly->v0 = QUAD(index).source.y - 128;                                                                             \
     poly->u1 = QUAD(index).source.x + QUAD(index).source.w;                                                            \
-    poly->v1 = QUAD(index).source.y - 0x80;                                                                            \
+    poly->v1 = QUAD(index).source.y - 128;                                                                             \
     poly->u2 = QUAD(index).source.x;                                                                                   \
-    poly->v2 = QUAD(index).source.y - 0x80 + QUAD(index).source.h;                                                     \
+    poly->v2 = QUAD(index).source.y - 128 + QUAD(index).source.h;                                                      \
     poly->u3 = QUAD(index).source.x + QUAD(index).source.w;                                                            \
-    poly->v3 = QUAD(index).source.y - 0x80 + QUAD(index).source.h;                                                     \
-    poly->x0 = QUAD(index).offset.x + 0x100;                                                                           \
-    poly->y0 = QUAD(index).offset.y + 0x78;                                                                            \
-    poly->x1 = QUAD(index).offset.x + 0x100 + QUAD(index).source.w;                                                    \
-    poly->y1 = QUAD(index).offset.y + 0x78;                                                                            \
-    poly->x2 = QUAD(index).offset.x + 0x100;                                                                           \
-    poly->y2 = QUAD(index).offset.y + 0x78 + QUAD(index).source.h;                                                     \
-    poly->x3 = QUAD(index).offset.x + 0x100 + QUAD(index).source.w;                                                    \
-    poly->y3 = QUAD(index).offset.y + 0x78 + QUAD(index).source.h
+    poly->v3 = QUAD(index).source.y - 128 + QUAD(index).source.h;                                                      \
+    poly->x0 = QUAD(index).offset.x + 256;                                                                             \
+    poly->y0 = QUAD(index).offset.y + 120;                                                                             \
+    poly->x1 = QUAD(index).offset.x + 256 + QUAD(index).source.w;                                                      \
+    poly->y1 = QUAD(index).offset.y + 120;                                                                             \
+    poly->x2 = QUAD(index).offset.x + 256;                                                                             \
+    poly->y2 = QUAD(index).offset.y + 120 + QUAD(index).source.h;                                                      \
+    poly->x3 = QUAD(index).offset.x + 256 + QUAD(index).source.w;                                                      \
+    poly->y3 = QUAD(index).offset.y + 120 + QUAD(index).source.h
 
 /* Reveal: keep the bottom edge fixed while raising the top edge. */
 #define STORE_QUAD_REVEAL(poly, index, reveal_pixels)                                                                  \
     poly->u0 = QUAD(index).source.x;                                                                                   \
-    poly->v0 = (QUAD(index).source.y + (QUAD(index).source.h - 0x80)) - reveal_pixels;                                 \
+    poly->v0 = (QUAD(index).source.y + (QUAD(index).source.h - 128)) - reveal_pixels;                                  \
     poly->u1 = QUAD(index).source.x + QUAD(index).source.w;                                                            \
-    poly->v1 = (QUAD(index).source.y + (QUAD(index).source.h - 0x80)) - reveal_pixels;                                 \
+    poly->v1 = (QUAD(index).source.y + (QUAD(index).source.h - 128)) - reveal_pixels;                                  \
     poly->u2 = QUAD(index).source.x;                                                                                   \
-    poly->v2 = QUAD(index).source.y + (QUAD(index).source.h - 0x80);                                                   \
+    poly->v2 = QUAD(index).source.y + (QUAD(index).source.h - 128);                                                    \
     poly->u3 = QUAD(index).source.x + QUAD(index).source.w;                                                            \
-    poly->v3 = QUAD(index).source.y + (QUAD(index).source.h - 0x80);                                                   \
-    poly->x0 = QUAD(index).offset.x + 0x100;                                                                           \
-    poly->y0 = QUAD(index).offset.y + (QUAD(index).source.h + 0x78) - reveal_pixels;                                   \
-    poly->x1 = QUAD(index).offset.x + 0x100 + QUAD(index).source.w;                                                    \
-    poly->y1 = QUAD(index).offset.y + (QUAD(index).source.h + 0x78) - reveal_pixels;                                   \
-    poly->x2 = QUAD(index).offset.x + 0x100;                                                                           \
-    poly->y2 = QUAD(index).offset.y + 0x78 + QUAD(index).source.h;                                                     \
-    poly->x3 = QUAD(index).offset.x + 0x100 + QUAD(index).source.w;                                                    \
-    poly->y3 = QUAD(index).offset.y + 0x78 + QUAD(index).source.h
+    poly->v3 = QUAD(index).source.y + (QUAD(index).source.h - 128);                                                    \
+    poly->x0 = QUAD(index).offset.x + 256;                                                                             \
+    poly->y0 = QUAD(index).offset.y + (QUAD(index).source.h + 120) - reveal_pixels;                                    \
+    poly->x1 = QUAD(index).offset.x + 256 + QUAD(index).source.w;                                                      \
+    poly->y1 = QUAD(index).offset.y + (QUAD(index).source.h + 120) - reveal_pixels;                                    \
+    poly->x2 = QUAD(index).offset.x + 256;                                                                             \
+    poly->y2 = QUAD(index).offset.y + 120 + QUAD(index).source.h;                                                      \
+    poly->x3 = QUAD(index).offset.x + 256 + QUAD(index).source.w;                                                      \
+    poly->y3 = QUAD(index).offset.y + 120 + QUAD(index).source.h
 
 /* Hide: keep the bottom edge fixed while lowering the top edge. */
 #define STORE_QUAD_HIDE(poly, index, hide_pixels)                                                                      \
     poly->u0 = QUAD(index).source.x;                                                                                   \
-    poly->v0 = QUAD(index).source.y - 0x80 + hide_pixels;                                                              \
+    poly->v0 = QUAD(index).source.y - 128 + hide_pixels;                                                               \
     poly->u1 = QUAD(index).source.x + QUAD(index).source.w;                                                            \
-    poly->v1 = QUAD(index).source.y - 0x80 + hide_pixels;                                                              \
+    poly->v1 = QUAD(index).source.y - 128 + hide_pixels;                                                               \
     poly->u2 = QUAD(index).source.x;                                                                                   \
-    poly->v2 = QUAD(index).source.y + ((hide_pixels) - 0x80) + (QUAD(index).source.h - hide_pixels);                   \
+    poly->v2 = QUAD(index).source.y + ((hide_pixels) - 128) + (QUAD(index).source.h - hide_pixels);                    \
     poly->u3 = QUAD(index).source.x + QUAD(index).source.w;                                                            \
-    poly->v3 = QUAD(index).source.y + ((hide_pixels) - 0x80) + (QUAD(index).source.h - hide_pixels);                   \
-    poly->x0 = QUAD(index).offset.x + 0x100;                                                                           \
-    poly->y0 = QUAD(index).offset.y + 0x78 + hide_pixels;                                                              \
-    poly->x1 = QUAD(index).offset.x + 0x100 + QUAD(index).source.w;                                                    \
-    poly->y1 = QUAD(index).offset.y + 0x78 + hide_pixels;                                                              \
-    poly->x2 = QUAD(index).offset.x + 0x100;                                                                           \
-    poly->y2 = QUAD(index).offset.y + ((hide_pixels) + 0x78) + (QUAD(index).source.h - hide_pixels);                   \
-    poly->x3 = QUAD(index).offset.x + 0x100 + QUAD(index).source.w;                                                    \
-    poly->y3 = QUAD(index).offset.y + ((hide_pixels) + 0x78) + (QUAD(index).source.h - hide_pixels)
+    poly->v3 = QUAD(index).source.y + ((hide_pixels) - 128) + (QUAD(index).source.h - hide_pixels);                    \
+    poly->x0 = QUAD(index).offset.x + 256;                                                                             \
+    poly->y0 = QUAD(index).offset.y + 120 + hide_pixels;                                                               \
+    poly->x1 = QUAD(index).offset.x + 256 + QUAD(index).source.w;                                                      \
+    poly->y1 = QUAD(index).offset.y + 120 + hide_pixels;                                                               \
+    poly->x2 = QUAD(index).offset.x + 256;                                                                             \
+    poly->y2 = QUAD(index).offset.y + ((hide_pixels) + 120) + (QUAD(index).source.h - hide_pixels);                    \
+    poly->x3 = QUAD(index).offset.x + 256 + QUAD(index).source.w;                                                      \
+    poly->y3 = QUAD(index).offset.y + ((hide_pixels) + 120) + (QUAD(index).source.h - hide_pixels)
 
 /* Show a general condition banner (DisplayConditions 8 and up) from its BONUS.BIN image: wipe in
  * the lower three pieces and then the upper three over 20 frames, hold for hold_frames, then wipe
@@ -369,9 +370,8 @@ void conditions_noop_1(void) {
  * `table` and `color_table` are function-lifetime copies of the table
  * addresses; the target rematerializes them in each loop instead of folding
  * them into the loads. The buffer copy and the small-array address use
- * g_gfx_poly_gt4_buffers, the second symbol at the address of
- * g_gfx_poly_gt4_flat_pool: sharing that base lets the hoisted
- * small-array address derive from the copy source, which keeps it live in s0. */
+ * g_gfx_poly_gt4_buffers and the draw loops g_gfx_poly_gt4_flat_pool: sharing the first base lets the
+ * hoisted small-array address derive from the copy source, which keeps it live in s0. */
 void conditions_special_thread(void) {
     s32 banner_id;
     s32 use_small_array;
@@ -400,7 +400,7 @@ void conditions_special_thread(void) {
     for (quad_index = 0; quad_index < quad_count; quad_index++) {
         u8* parameters = &table[banner_id];
         POLY_GT4* poly
-            = &(use_small_array == 0 ? g_gfx_poly_gt4_flat_pool : &g_gfx_poly_gt4_buffers[0][32])[quad_index];
+            = &(use_small_array == 0 ? g_gfx_poly_gt4_buffers[0] : &g_gfx_poly_gt4_buffers[0][32])[quad_index];
 
         setUV4(poly, QUAD.source.x, QUAD.source.y, QUAD.source.x + QUAD.source.w, QUAD.source.y, QUAD.source.x,
             QUAD.source.y + QUAD.source.h, QUAD.source.x + QUAD.source.w, QUAD.source.y + QUAD.source.h);

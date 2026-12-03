@@ -3,6 +3,7 @@
 
 #include "fft/battle/at_list.h"
 #include "fft/battle/crystal.h"
+#include "fft/menu/help.h"
 #include "fft/menu/menu.h"
 #include "fft/menu/menu_input.h"
 #include "fft/menu/option.h"
@@ -62,7 +63,7 @@ void option_entrypoint(s32 menu_type) {
     if (menu_type == OPTION_SCREEN_GAME_OPTIONS) {
         tutorial_pulse_wait_value(SCRIPT_TUTORIAL_WAIT_GAME_OPTIONS);
         thread_start(g_thread_current_id - 1, option_game_options_thread);
-        menu->select_text_table = 1;
+        menu->select_text_table = HELP_REQUEST_GAME_OPTIONS;
         menu->context = &g_option_entry_table;
         thread_set_parameters(g_thread_current_id - 1, menu, 0, 0);
         thread_wait_inactive(g_thread_current_id - 1);

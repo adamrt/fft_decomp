@@ -88,11 +88,11 @@ s32 job_list_update(void) {
     s32 mask;
 
     if (s_job_list_menu_initialized == 0) {
-        g_menu_row_callbacks[0].value = calculate_level;
-        g_menu_row_callbacks[2].value = calculate_job_list_jp;
-        g_menu_row_callbacks[5].value = calculate_next_level_jp;
-        g_menu_row_callbacks[6].value = calculate_total_jp;
-        g_menu_row_callbacks[13].value = calculate_mastered;
+        g_menu_row_callbacks[JOB_LIST_CALLBACK_LEVEL].value = calculate_level;
+        g_menu_row_callbacks[JOB_LIST_CALLBACK_JP].value = calculate_job_list_jp;
+        g_menu_row_callbacks[JOB_LIST_CALLBACK_NEXT_LEVEL_JP].value = calculate_next_level_jp;
+        g_menu_row_callbacks[JOB_LIST_CALLBACK_TOTAL_JP].value = calculate_total_jp;
+        g_menu_row_callbacks[JOB_LIST_CALLBACK_MASTERED].value = calculate_mastered;
         job_list_build(0, g_job_list_job_ids, 0);
         menu_selection_restore_record(4, &selected, &scroll, g_job_list_job_ids);
         menu_scrollable_list_init(

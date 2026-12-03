@@ -10,10 +10,9 @@
 #include "psx/types.h"
 
 #if !defined(FFT_WORLD)
-/* WORLD initializes its list-rendering state in a separate native body. */
 /* Point the scrollable list menu at a new -1 terminated entry list and reset
  * its render state. The scroll base is reset only when the selected index
- * is 0. */
+ * is 0. WORLD has its own body for this. */
 void menu_scrollable_list_init_core(const s16* entries, s32 selected_index, u8* text_table) {
     g_menu_list_entries = entries;
     g_menu_list_text_table = text_table;
@@ -54,8 +53,8 @@ void menu_scrollable_list_init(const s16* entries, s32 selected_index, s32 scrol
 }
 
 #if defined(FFT_EVENT_EQUIP) || defined(FFT_EVENT_JOBSTTS)
-/* EQUIP and JOBSTTS keep the draw-on-initialize helper beside list setup. */
-/* Set up a scrollable list at a scroll base and draw it with the given menu script. */
+/* Set up a scrollable list at a scroll base and draw it with the given menu script; only EQUIP
+ * and JOBSTTS carry it. */
 void menu_scrollable_list_open_at_scroll_base(
     const s16* entries, s32 selected_index, s32 scroll_base_index, u8* text_table, const menu_instruction_t* script) {
     menu_scrollable_list_init(entries, selected_index, scroll_base_index, text_table);

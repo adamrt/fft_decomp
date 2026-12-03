@@ -22,7 +22,7 @@ void menu_selection_clear_record(s32 index) {
 void menu_selection_set_record(s32 index, s32 selected_index, s32 scroll_base_index, const s16* entries) {
     s_menu_selection_records[index].selected_index = selected_index;
     s_menu_selection_records[index].scroll_base_index = scroll_base_index;
-    s_menu_selection_records[index].entry_id = entries[selected_index] & 0x3FF;
+    s_menu_selection_records[index].entry_id = entries[selected_index] & 0x3ff;
 }
 
 /* Keep the saved cursor when it still names the same entry; otherwise find

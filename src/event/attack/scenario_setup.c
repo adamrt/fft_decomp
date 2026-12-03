@@ -216,7 +216,7 @@ s32 scenario_load_setup(void) {
     }
 
     /* Publish the battle setup: map, arrangement, weather, time of day, the ENTD (the story
-     * ENTD while progress effects are suppressed) and the squads. */
+     * ENTD during an event replay) and the squads. */
     count = 0;
     for (i = 0; i < 2; i++) {
         if (squads[i] != 0) {
@@ -230,7 +230,7 @@ s32 scenario_load_setup(void) {
     script_variable_set(SCRIPT_VAR_WEATHER, weather & 0xf);
     script_variable_set(SCRIPT_VAR_TIME_OF_DAY, daytime);
     if (entd != 0) {
-        if (script_variable_get(SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS) != 0) {
+        if (script_variable_get(SCRIPT_VAR_EVENT_REPLAY) != 0) {
             script_variable_set(SCRIPT_VAR_CURRENT_ENTD, squads[3]);
         } else {
             script_variable_set(SCRIPT_VAR_CURRENT_ENTD, entd);

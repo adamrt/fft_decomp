@@ -58,16 +58,16 @@ menu_window_buffer_t* menu_alloc_window_buffer_pair(void) {
                 buffer->scroll_range = 1;
                 buffer->scroll_position = 1;
                 menu_init_sprite_array(buffer->sprites, 4, MENU_CLUT_NORMAL);
-                menu_init_sprite_array(buffer->icon_sprites, 3, 0x7e7c);
-                SetDrawMode(&buffer->draw_mode, 0, 0, GetTPage(0, 2, 0x3c0, 0x100), &g_gfx_texture_window);
+                menu_init_sprite_array(buffer->icon_sprites, 3, getClut(960, 505));
+                SetDrawMode(&buffer->draw_mode, 0, 0, GetTPage(0, 2, 960, 256), &g_gfx_texture_window);
                 SetSemiTrans(&buffer->sprites[0], 0);
                 SetSemiTrans(&buffer->sprites[1], 1);
-                buffer->sprites[0].u0 = 0xa8;
-                buffer->sprites[1].u0 = 0xb8;
-                buffer->sprites[0].clut = 0x7d7c;
-                buffer->sprites[1].clut = 0x7dbc;
-                buffer->sprites[2].clut = 0x7cbc;
-                buffer->icon_sprites[0].u0 = 0xd8;
+                buffer->sprites[0].u0 = 168;
+                buffer->sprites[1].u0 = 184;
+                buffer->sprites[0].clut = getClut(960, 501);
+                buffer->sprites[1].clut = getClut(960, 502);
+                buffer->sprites[2].clut = getClut(960, 498);
+                buffer->icon_sprites[0].u0 = 216;
                 buffer->sprites[0].w = 16;
                 buffer->sprites[0].h = 16;
                 buffer->sprites[1].w = 16;
@@ -83,14 +83,14 @@ menu_window_buffer_t* menu_alloc_window_buffer_pair(void) {
                 buffer->icon_sprites[2].w = 8;
                 buffer->icon_sprites[2].h = 8;
                 buffer->icon_sprites[0].v0 = 0;
-                buffer->icon_sprites[1].u0 = 0xe0;
+                buffer->icon_sprites[1].u0 = 224;
                 buffer->icon_sprites[1].v0 = 0;
-                buffer->icon_sprites[2].u0 = 0x10;
-                buffer->icon_sprites[2].v0 = 0x10;
+                buffer->icon_sprites[2].u0 = 16;
+                buffer->icon_sprites[2].v0 = 16;
                 menu_init_default_poly_ft4(&buffer->quads[0]);
                 menu_init_default_poly_ft4(&buffer->quads[1]);
-                buffer->quads[0].tpage = GetTPage(0, 0, 0x3c0, 0x100);
-                buffer->quads[1].tpage = GetTPage(0, 0, 0x340, 0x100);
+                buffer->quads[0].tpage = GetTPage(0, 0, 960, 256);
+                buffer->quads[1].tpage = GetTPage(0, 0, 832, 256);
                 buffer++;
             }
             return s_menu_window_buffer_slots[index];
@@ -212,7 +212,7 @@ void menu_draw_active_window_frames(void) {
         window->icon_sprites[0].x0 = window->quads[0].x0 + offset;
         window->icon_sprites[0].y0 = window->quads[0].y0 + 8;
         window->icon_sprites[1].x0 = window->quads[0].x0 + offset;
-        window->icon_sprites[1].y0 = window->quads[0].y0 + height - 0x1A;
+        window->icon_sprites[1].y0 = window->quads[0].y0 + height - 26;
         if (window->box_type == DIALOG_BOX_TYPE_PORTRAIT) {
             if (window->dialog_selector == 1) {
                 window->icon_sprites[0].y0 -= 4;
@@ -251,8 +251,8 @@ void menu_draw_active_window_frames(void) {
              * CLUT at x = 0x1C0 + 16 (n % 4), y = 0xFE + n / 4. */
             u = window->portrait_code << 5;
             setUV4(&window->quads[1], u, 206, u + 31, 206, u, 254, u + 31, 254);
-            window->quads[1].tpage = GetTPage(0, 0, 0x1C0, 0);
-            window->quads[1].clut = GetClut(window->portrait_code % 4 * 16 + 0x1C0, window->portrait_code / 4 + 0xFE);
+            window->quads[1].tpage = GetTPage(0, 0, 448, 0);
+            window->quads[1].clut = GetClut(window->portrait_code % 4 * 16 + 448, window->portrait_code / 4 + 254);
 #else
             portrait_build_wldface_poly(&window->quads[1], window->portrait_code);
 #endif

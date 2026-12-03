@@ -28,7 +28,8 @@ typedef enum overlay_companion {
     COMPANION_OVERLAY_ETC = 12,               /* EVENT/ETC.OUT */
     COMPANION_OVERLAY_ATTACK = 13,            /* EVENT/ATTACK.OUT */
     COMPANION_OVERLAY_CARD = 14,              /* EVENT/CARD.OUT */
-    COMPANION_OVERLAY_BUNIT_SECOND_HALF = 15  /* loaded above the heap reservation */
+    COMPANION_OVERLAY_BUNIT_SECOND_HALF = 15, /* loaded above the heap reservation */
+    COMPANION_OVERLAY_COUNT = 16              /* rows of the load tables; row 0 is empty */
 } overlay_companion_e;
 
 /* Companion data file requests (the second LBA and size tables). */
@@ -52,6 +53,9 @@ typedef enum overlay_companion_state {
 extern s32 g_overlay_companion_overlay_state;
 extern s32 g_overlay_companion_overlay_primitives;
 extern s32 g_overlay_companion_executable_request_index;
+/* The pending companion data file (overlay_companion_file_e) and the buffer it is read into. */
+extern s32 g_overlay_companion_data_file_request_index;
+extern u8* g_overlay_companion_data_file_buffer;
 
 /* Publishes an executable request and waits for it to clear. */
 void overlay_companion_load(s32 request_index);

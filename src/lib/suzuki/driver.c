@@ -28,7 +28,7 @@ typedef char suzuki_spu_allocator_storage_size_must_be_56[sizeof(g_suzuki_sound_
 extern u32 g_suzuki_unknown_80032a34;
 extern s16 g_suzuki_unknown_80032a58;
 
-static CdlATV s_suzuki_sound_cd_mix; /* 0x80032a3c; written by Put Sound Type */
+static CdlATV s_suzuki_sound_cd_mix; /* 0x80032a3c; written by suzuki_sound_put_type */
 /* Output mixing and transfer state. */
 static s16 s_suzuki_sound_decoded_data_result; /* last decoded-data read result */
 extern s32 g_suzuki_sound_spu_event;           /* OpenEvent handle of suzuki_sound_spu_event_handler */
@@ -492,7 +492,7 @@ s32 suzuki_sound_spu_event_handler(void) {
  *
  * The low nibble of mode selects it: 1 writes size bytes from data, 2 reads
  * them into data, 3 and 4 read the decoded CD/voice buffers (all, or CD only)
- * with the result in g_suzuki_sound_decoded_data_result. The status bits 0x10-0x40 stay set until
+ * with the result in s_suzuki_sound_decoded_data_result. The status bits 0x10-0x40 stay set until
  * the transfer callback clears them. The empty case 5 is part of the
  * target's five-entry jump table. */
 void suzuki_sound_transfer_spu_data(u32 spu_address, void* data, u32 size, s32 mode) {

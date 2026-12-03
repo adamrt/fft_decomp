@@ -574,8 +574,8 @@ s32 unit_grid_update(s16 allow_banner_toggle, s16 allow_browse, s16 show_stat_pa
             cell.x = col * 62 + 6;
             cell.y = y;
             if (unit == g_unit_list_grid_selected_cell) {
-                g_unit_list_grid_cursor_target.x = col * 62 + 0x22;
-                g_unit_list_grid_cursor_target.y = y + 0x19;
+                g_unit_list_grid_cursor_target.x = col * 62 + 34;
+                g_unit_list_grid_cursor_target.y = y + 25;
             }
             if (y < -0x3C || y >= 0xF0)
                 continue;
@@ -610,7 +610,7 @@ s32 unit_grid_update(s16 allow_banner_toggle, s16 allow_browse, s16 show_stat_pa
                     rect.w = 6;
                     rect.h = 11;
                     menu_gfx_enqueue_textured_quad(
-                        &rect, 0xB4, 0x10, color, 0, g_menu_atlas_texture_page, g_menu_alternate_number_clut, 8);
+                        &rect, 180, 16, color, 0, g_menu_atlas_texture_page, g_menu_alternate_number_clut, 8);
                     if (g_unit_list_stat_mode == MENU_UNIT_READOUT_HP) {
                         clut = g_unit_list_grid_hp_gauge_clut;
                         gradient = g_unit_list_grid_hp_gauge_colors;
@@ -625,7 +625,7 @@ s32 unit_grid_update(s16 allow_banner_toggle, s16 allow_browse, s16 show_stat_pa
                     rect.y = top + 8;
                     rect.w = 37;
                     rect.h = 3;
-                    menu_gfx_enqueue_textured_quad(&rect, 0xD8, 0xCA, color, 0, g_menu_cursor_texture_page, clut, 7);
+                    menu_gfx_enqueue_textured_quad(&rect, 216, 202, color, 0, g_menu_cursor_texture_page, clut, 7);
                     bar_points[0].x = g_unit_list_grid_gauge_offsets.top_x + cell.x;
                     bar_points[0].y = g_unit_list_grid_gauge_offsets.top_y + top + 8;
                     if (g_unit_list_max_stat_value != 0) {
@@ -684,7 +684,7 @@ s32 unit_grid_update(s16 allow_banner_toggle, s16 allow_browse, s16 show_stat_pa
                     rect.w = 3;
                     rect.h = 3;
                     menu_gfx_enqueue_textured_quad(
-                        &rect, 0x3B, 0x15, color, 0, g_menu_cursor_texture_page, g_menu_alternate_number_clut, 8);
+                        &rect, 59, 21, color, 0, g_menu_cursor_texture_page, g_menu_alternate_number_clut, 8);
                     rect.x = cell.x + 26;
                     rect.y = label_y4;
                     rect.w = g_unit_list_grid_label_tiles[7].w;
@@ -697,7 +697,7 @@ s32 unit_grid_update(s16 allow_banner_toggle, s16 allow_browse, s16 show_stat_pa
                     rect.w = 3;
                     rect.h = 3;
                     menu_gfx_enqueue_textured_quad(
-                        &rect, 0x3B, 0x15, color, 0, g_menu_cursor_texture_page, g_menu_alternate_number_clut, 8);
+                        &rect, 59, 21, color, 0, g_menu_cursor_texture_page, g_menu_alternate_number_clut, 8);
                     g_unit_list_grid_brave_number.x = cell.x + 13;
                     g_unit_list_grid_brave_number_wide.y = g_unit_list_grid_brave_number.y = upper_y4;
                     g_unit_list_grid_brave_number_wide.value = g_unit_list_grid_brave_number.value = unit_index;
@@ -785,7 +785,7 @@ void unit_grid_draw_background(s32 y) {
     rect.clut = 0x40;
     rect.h = 32;
     rect.tpage = 0x20;
-    rect.v = 0xD8;
+    rect.v = 216;
     rect.y = y;
     for (i = 0; y < 0x101; y += 0x20, i++) {
         for (col = 0; col < 5; col++) {
@@ -799,7 +799,7 @@ void unit_grid_draw_background(s32 y) {
 
     rect.clut = g_unit_list_gfx_background_clut;
     rect.tpage = g_menu_cursor_texture_page;
-    for (; rect.y < 0xF0; rect.y += 0x20, row++) {
+    for (; rect.y < 240; rect.y += 32, row++) {
         if (rect.y >= -0x20) {
             for (col = 0; col < 4; col++) {
                 rect.x = g_unit_list_gfx_background_tile_layout[row % 2][col * 2];
@@ -824,8 +824,8 @@ static void init_cursor_trail(void) {
         g_unit_list_cursor_trail_points[i].x = term;
         i--;
     } while (i >= 0);
-    g_unit_list_cursor_shadow_sprite.source.tpage = GetTPage(0, 2, 0x3C0, 0x100);
-    g_unit_list_cursor_sprite.source.tpage = GetTPage(0, 1, 0x3C0, 0x100);
+    g_unit_list_cursor_shadow_sprite.source.tpage = GetTPage(0, 2, 960, 256);
+    g_unit_list_cursor_sprite.source.tpage = GetTPage(0, 1, 960, 256);
 }
 
 /* Advance the rhombus-cursor trail toward target and draw it.
@@ -852,7 +852,7 @@ static void update_cursor_trail(point16_t* target) {
         i = j;
     }
     if (g_unit_list_cursor_trail_points[7].x == -1) {
-        g_unit_list_cursor_trail_points[7].x = target->x - 0x1F;
+        g_unit_list_cursor_trail_points[7].x = target->x - 31;
         g_unit_list_cursor_trail_points[7].y = target->y - 1;
     } else {
         /* The (c - target) grouping keeps the constant on i * 3, as in the
@@ -860,7 +860,7 @@ static void update_cursor_trail(point16_t* target) {
         i = g_unit_list_cursor_trail_points[7].x;
         g_unit_list_cursor_trail_points[7].x = (i * 3 - (0x1F - target->x)) >> 2;
         if (i == abs(g_unit_list_cursor_trail_points[7].x)) {
-            g_unit_list_cursor_trail_points[7].x = target->x - 0x1F;
+            g_unit_list_cursor_trail_points[7].x = target->x - 31;
         }
         i = g_unit_list_cursor_trail_points[7].y;
         g_unit_list_cursor_trail_points[7].y = (i * 3 - (1 - target->y)) >> 2;
@@ -891,20 +891,20 @@ static void update_cursor_trail(point16_t* target) {
         g_unit_list_cursor_sprite.position.y = g_unit_list_cursor_trail_points[i].y - 1;
         menu_gfx_enqueue_oriented_textured_quad(&g_unit_list_cursor_shadow_sprite, color, TEXTURE_UV_FLIP_NONE, 1, 3);
         menu_gfx_enqueue_oriented_textured_quad(&g_unit_list_cursor_sprite, color, TEXTURE_UV_FLIP_NONE, 1, 4);
-        g_unit_list_cursor_shadow_sprite.position.x += 0x1F;
-        g_unit_list_cursor_sprite.position.x += 0x1F;
+        g_unit_list_cursor_shadow_sprite.position.x += 31;
+        g_unit_list_cursor_sprite.position.x += 31;
         menu_gfx_enqueue_oriented_textured_quad(&g_unit_list_cursor_shadow_sprite, color, TEXTURE_UV_FLIP_X, 1, 3);
         menu_gfx_enqueue_oriented_textured_quad(&g_unit_list_cursor_sprite, color, TEXTURE_UV_FLIP_X, 1, 4);
         x2 = g_unit_list_cursor_trail_points[i].x;
         g_unit_list_cursor_sprite.h = g_unit_list_cursor_sprite.source.h = g_unit_list_cursor_shadow_sprite.h
             = g_unit_list_cursor_shadow_sprite.source.h = 15;
         g_unit_list_cursor_sprite.position.x = g_unit_list_cursor_shadow_sprite.position.x = x2;
-        g_unit_list_cursor_shadow_sprite.position.y = g_unit_list_cursor_trail_points[i].y + 0x10;
-        g_unit_list_cursor_sprite.position.y = g_unit_list_cursor_trail_points[i].y + 0xF;
+        g_unit_list_cursor_shadow_sprite.position.y = g_unit_list_cursor_trail_points[i].y + 16;
+        g_unit_list_cursor_sprite.position.y = g_unit_list_cursor_trail_points[i].y + 15;
         menu_gfx_enqueue_oriented_textured_quad(&g_unit_list_cursor_shadow_sprite, color, TEXTURE_UV_FLIP_Y, 1, 3);
         menu_gfx_enqueue_oriented_textured_quad(&g_unit_list_cursor_sprite, color, TEXTURE_UV_FLIP_Y, 1, 4);
-        g_unit_list_cursor_shadow_sprite.position.x += 0x1F;
-        g_unit_list_cursor_sprite.position.x += 0x1F;
+        g_unit_list_cursor_shadow_sprite.position.x += 31;
+        g_unit_list_cursor_sprite.position.x += 31;
         menu_gfx_enqueue_oriented_textured_quad(&g_unit_list_cursor_shadow_sprite, color, TEXTURE_UV_FLIP_XY, 1, 3);
         menu_gfx_enqueue_oriented_textured_quad(&g_unit_list_cursor_sprite, color, TEXTURE_UV_FLIP_XY, 1, 4);
     }
@@ -966,7 +966,7 @@ static void draw_unit_sprite(s16 unit, s32 x, s32 y) {
         }
         /* The (s16) keeps the 0x1C offset on dx instead of letting fold
          * reassociate it onto x. */
-        quad.x = x + (s16)(dx + 0x1C);
+        quad.x = x + (s16)(dx + 28);
         quad.y = cells[i].y_shift + (y + base_y);
         if (g_unit_list_pointers[unit]->mount_info & UNIT_MOUNT_INFO_FLAG_RIDER) {
             quad.y -= 8;
@@ -988,9 +988,9 @@ static void draw_unit_sprite(s16 unit, s32 x, s32 y) {
     if (g_unit_list_pointers[unit]->mount_info & UNIT_MOUNT_INFO_FLAG_MOUNT) {
         return;
     }
-    g_unit_list_shadow_sprite.position.x = x + 0x12;
+    g_unit_list_shadow_sprite.position.x = x + 18;
     g_unit_list_shadow_sprite.position.y = y + base_y - 4;
-    g_unit_list_shadow_sprite.source.tpage = GetTPage(0, 2, 0x3C0, 0x100);
+    g_unit_list_shadow_sprite.source.tpage = GetTPage(0, 2, 960, 256);
     menu_gfx_enqueue_oriented_textured_quad(&g_unit_list_shadow_sprite, 0, TEXTURE_UV_FLIP_NONE, 1, 5);
     g_unit_list_dot_sprite.position.x = x;
     g_unit_list_dot_sprite.position.y = y;
@@ -999,7 +999,7 @@ static void draw_unit_sprite(s16 unit, s32 x, s32 y) {
     } else {
         g_unit_list_dot_sprite.source.clut = 0x3F13;
     }
-    g_unit_list_dot_sprite.source.tpage = GetTPage(0, 1, 0x3C0, 0x100);
+    g_unit_list_dot_sprite.source.tpage = GetTPage(0, 1, 960, 256);
     if (unit == g_unit_selected_index) {
         g_unit_list_dot_glow_timer += g_unit_list_dot_glow_direction * 2;
         if (g_unit_list_dot_glow_timer > 0x28) {

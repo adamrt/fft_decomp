@@ -20,7 +20,7 @@ static s32 s_menu_panel_backdrop_state[2] = { 0 };
  *
  * Banner tasks in slots 8 and 7 request a panel when display->position.x is zero;
  * display->position.y selects which of the two opens. Each panel fades its
- * gradient in by 0xc per frame up to 0x78 and back out again, alternating
+ * gradient in by 12 per frame up to 120 and back out again, alternating
  * between two primitive buffers so the previous frame stays queued. The
  * EQUIP twin watches threads 13 and 14.
  *
@@ -56,7 +56,7 @@ void unit_panel_draw_backdrops(void) {
     }
     /* Both requests jump past the fade-out updates; an if/else-if/else form adds two instructions. */
     if (active != 0) {
-        if ((display->position.y == 0x90) && !(display->flags & MENU_STATUS_PANEL_HIDDEN)) {
+        if ((display->position.y == 144) && !(display->flags & MENU_STATUS_PANEL_HIDDEN)) {
             s_menu_panel_backdrop_state[0] = MENU_INDICATOR_STATE_FADING_OUT;
             s_menu_panel_backdrop_state[1] = MENU_INDICATOR_STATE_FADING_IN;
             goto draw_panels;
@@ -77,13 +77,13 @@ draw_panels:
         flip = s_menu_panel_backdrop_packet_index[i] ^ 1;
         s_menu_panel_backdrop_packet_index[i] = flip;
         prims = &s_menu_panel_backdrop_packets[i][flip];
-        SetDrawMode(&prims->draw_mode, 0, 0, GetTPage(0, 2, 0x3c0, 0x100), &g_menu_draw_area_template);
+        SetDrawMode(&prims->draw_mode, 0, 0, GetTPage(0, 2, 960, 256), &g_menu_draw_area_template);
         SetTile(&prims->center);
         setRGB0(&prims->center, 0, 0, 0);
         SetSemiTrans(&prims->center, 1);
-        y = 0xb2;
+        y = 178;
         if (i == 0) {
-            y = 0x23;
+            y = 35;
         }
         setXY0(&prims->center, 128, y);
         setWH(&prims->center, 256, 50);
@@ -91,19 +91,19 @@ draw_panels:
             SetTile(&prims->top[j]);
             setRGB0(&prims->top[j], 0, 0, 0);
             SetSemiTrans(&prims->top[j], 1);
-            y = 0xa9;
+            y = 169;
             setWH(&prims->top[j], 256, 1);
             if (i == 0) {
-                y = 0x1a;
+                y = 26;
             }
             setXY0(&prims->top[j], 128, y + j);
             SetTile(&prims->bottom[j]);
             setRGB0(&prims->bottom[j], 0, 0, 0);
             SetSemiTrans(&prims->bottom[j], 1);
-            y = 0xe4;
+            y = 228;
             setWH(&prims->bottom[j], 256, 1);
             if (i == 0) {
-                y = 0x55;
+                y = 85;
             }
             setXY0(&prims->bottom[j], 128, y + j);
         }
@@ -111,13 +111,13 @@ draw_panels:
             setRGB0(&prims->center, 0, 0, 0);
         } else {
             if (s_menu_panel_backdrop_state[i] == MENU_INDICATOR_STATE_FADING_IN) {
-                if (s_menu_panel_backdrop_brightness[i] < 0x78) {
-                    s_menu_panel_backdrop_brightness[i] += 0xc;
+                if (s_menu_panel_backdrop_brightness[i] < 120) {
+                    s_menu_panel_backdrop_brightness[i] += 12;
                 }
             }
             if (s_menu_panel_backdrop_state[i] == MENU_INDICATOR_STATE_FADING_OUT) {
                 if (s_menu_panel_backdrop_brightness[i] != 0) {
-                    s_menu_panel_backdrop_brightness[i] -= 0xc;
+                    s_menu_panel_backdrop_brightness[i] -= 12;
                 } else {
                     s_menu_panel_backdrop_state[i] = MENU_INDICATOR_STATE_HIDDEN;
                 }
@@ -128,7 +128,7 @@ draw_panels:
             s_menu_panel_backdrop_fade_work[i] = s_menu_panel_backdrop_brightness[i];
             for (j = 0; j < 9; j++) {
                 if (s_menu_panel_backdrop_fade_work[i] != 0) {
-                    s_menu_panel_backdrop_fade_work[i] -= 0xc;
+                    s_menu_panel_backdrop_fade_work[i] -= 12;
                 }
                 k = 8 - j;
                 setRGB0(&prims->top[k], s_menu_panel_backdrop_fade_work[i], s_menu_panel_backdrop_fade_work[i],

@@ -16,7 +16,7 @@ units:
   - {name: texture_allocator, source: src/lib/menu/graphics/texture_allocator.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, data: [{addr: 0x8019a0d0, size: 240, hash: 2dfba633817046c7}], bss: [{addr: 0x8019b348, size: 16, hash: 374708fff7719dd5}, {addr: 0x8019b358, size: 16, hash: 374708fff7719dd5}]}
   - {name: buffer_allocator, source: src/lib/menu/buffer_allocator.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, rodata: [{addr: 0x800e002c, size: 35, hash: 71ab64b86f9f515c}], bss: [{addr: 0x8019b368, size: 28912, hash: 47996e5448a55144}]}
   - {name: numbers_frame, source: src/lib/menu/unit_view/numeric_frame.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, data: [{addr: 0x80154cc4, size: 12, hash: 642244b4f91cdc02}, {addr: 0x80154cd0, size: 96, hash: 54145c650f08eb0b}]}
-  - {name: dialog_messages, source: src/lib/event/dialog/typewriter.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, data: [{addr: 0x80153368, size: 12, hash: 15ec7bf0b50732b4}, {addr: 0x80153374, size: 12, hash: 15ec7bf0b50732b4}, {addr: 0x80153380, size: 3, hash: 709e80c88487a241}], bss: [{addr: 0x8019a348, size: 4, hash: df3f619804a92fdb}, {addr: 0x8019a34c, size: 16, hash: 374708fff7719dd5}, {addr: 0x8019a35c, size: 8, hash: af5570f5a1810b7a}, {addr: 0x8019a364, size: 2016, hash: d263c7c60b6f9806}, {addr: 0x8019ab44, size: 252, hash: 913c6e2c32d99e4b}, {addr: 0x8019ac40, size: 14, hash: e7ecebbc590bc88b}]}
+  - {name: dialog_messages, source: src/lib/event/dialog/typewriter.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, data: [{addr: 0x80153364, size: 4, hash: 26b25d457597a7b0}, {addr: 0x80153368, size: 12, hash: 15ec7bf0b50732b4}, {addr: 0x80153374, size: 12, hash: 15ec7bf0b50732b4}, {addr: 0x80153380, size: 3, hash: 709e80c88487a241}], bss: [{addr: 0x8019a348, size: 4, hash: df3f619804a92fdb}, {addr: 0x8019a34c, size: 16, hash: 374708fff7719dd5}, {addr: 0x8019a35c, size: 8, hash: af5570f5a1810b7a}, {addr: 0x8019a364, size: 2016, hash: d263c7c60b6f9806}, {addr: 0x8019ab44, size: 252, hash: 913c6e2c32d99e4b}, {addr: 0x8019ac40, size: 14, hash: e7ecebbc590bc88b}]}
   - {name: text_layout, source: src/lib/event/dialog/layout.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck}
   - {name: dialog_cursor, source: src/lib/event/dialog/cursor.c, rodata: [{addr: 0x800e0050, size: 3, hash: 0b782fc3030dbdf3}]}
   - {name: dialog_helpers, source: src/lib/event/dialog/window_support.c, data: [{addr: 0x80154d38, size: 112, hash: d25818f8775b3f28}], bss: [{addr: 0x801a256c, size: 8, hash: af5570f5a1810b7a}]}
@@ -36,7 +36,7 @@ units:
   - {name: fade_primitives, source: src/lib/menu/graphics/fade_primitives.c, bss: [{addr: 0x801a63d8, size: 632, hash: a8fe888f287d6d55}]}
   - {name: menu_overlays, source: src/lib/event/scene/menu_overlays.c, rodata: [{addr: 0x800e0054, size: 25, hash: f71a695df31c3f94}]}
   - {name: event_resources, source: src/lib/event/scene/resources.c, data: [{addr: 0x801531a0, size: 16, hash: f1e39985d8b141f3}]}
-  - {name: overlay_dispatch, source: src/lib/event/scene/menu_dispatch.c, data: [{addr: 0x80156388, size: 64, hash: 0f2feebf78d87864}, {addr: 0x801563c8, size: 64, hash: 51367e340f1ac863}, {addr: 0x80156408, size: 64, hash: 151c9b5dad6c0798}, {addr: 0x80156448, size: 64, hash: f4e41580f490b0cd}, {addr: 0x80156488, size: 64, hash: 712390e4a99eb779}, {addr: 0x801564c8, size: 4, hash: df3f619804a92fdb}, {addr: 0x801564cc, size: 4, hash: df3f619804a92fdb}]}
+  - {name: overlay_dispatch, source: src/lib/event/scene/menu_dispatch.c, data: [{addr: 0x80156388, size: 64, hash: 0f2feebf78d87864}, {addr: 0x801563c8, size: 64, hash: 51367e340f1ac863}, {addr: 0x80156408, size: 64, hash: 151c9b5dad6c0798}, {addr: 0x80156448, size: 64, hash: f4e41580f490b0cd}, {addr: 0x80156488, size: 64, hash: 712390e4a99eb779}, {addr: 0x801564c8, size: 4, hash: df3f619804a92fdb}, {addr: 0x801564cc, size: 4, hash: df3f619804a92fdb}], bss: [{addr: 0x80156690, size: 4, hash: df3f619804a92fdb}]}
   - {name: music_tracks, source: src/lib/sound/tracks.c}
   - {name: scene_menus, source: src/lib/event/scene/menu_sessions.c, data: [{addr: 0x801564d0, size: 336, hash: aee19a4a8c26100e}]}
   - {name: script_calendar, source: src/lib/event/script/calendar.c}
@@ -1283,7 +1283,7 @@ data:
   - {addr: 0x80153356, name: g_message_speaker_swap_unit_a}
   - {addr: 0x80153358, name: g_message_speaker_swap_unit_b}
   - {addr: 0x80153360, name: g_menu_request_busy}
-  - {addr: 0x80153364, name: g_text_glyphs_per_wait}
+  - {addr: 0x80153364, name: s_text_glyphs_per_wait}
   - {addr: 0x80153368, name: g_text_slot_owner_thread_ids}
   - {addr: 0x80153374, name: g_text_slot_glyph_counts}
   - {addr: 0x80153380, name: s_text_slot_source_columns}
@@ -1388,7 +1388,7 @@ data:
   - {addr: 0x801564c8, name: s_overlay_companion_data_file_loading}
   - {addr: 0x801564cc, name: s_overlay_companion_executable_loading}
   - {addr: 0x801564d0, name: s_view_threads}
-  - {addr: 0x80156690, name: g_menu_building_thread_started}
+  - {addr: 0x80156690, name: s_menu_building_thread_started}
   - {addr: 0x801566b0, name: g_menu_panel_fade_modes}
   - {addr: 0x801566b8, name: g_menu_saved_vsync_interval}
   - {addr: 0x801566ba, name: g_menu_vsync_interval_forced}

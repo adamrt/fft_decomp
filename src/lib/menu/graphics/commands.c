@@ -223,7 +223,7 @@ menu_instruction_t* menu_opcode_draw_window_frame(menu_instruction_t* command) {
     rect.w = 5;
     rect.h = partial_height;
     menu_gfx_enqueue_textured_quad(
-        &rect, 0x1A, 8, 0, g_menu_gfx_semitransparency, g_menu_atlas_texture_page, clut, priority);
+        &rect, 26, 8, 0, g_menu_gfx_semitransparency, g_menu_atlas_texture_page, clut, priority);
     for (row = 0; row < full_rows; row++) {
         rect.x = left;
         rect.y = top + (9 + partial_height) + row * 16;
@@ -236,7 +236,7 @@ menu_instruction_t* menu_opcode_draw_window_frame(menu_instruction_t* command) {
         rect.w = 5;
         rect.h = 16;
         menu_gfx_enqueue_textured_quad(
-            &rect, 0x1A, 8, 0, g_menu_gfx_semitransparency, g_menu_atlas_texture_page, clut, priority);
+            &rect, 26, 8, 0, g_menu_gfx_semitransparency, g_menu_atlas_texture_page, clut, priority);
     }
 
     g_menu_window_interior_command.x = command->window.x;

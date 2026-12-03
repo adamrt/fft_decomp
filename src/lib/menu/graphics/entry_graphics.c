@@ -66,7 +66,7 @@ void menu_build_window_sprites(RECT* rect, menu_entry_t* param, menu_icon_record
     rect->h = param->inner_height;
     record->bob_timer = 0;
     record->bob_active = 0;
-    menu_init_sprite_array(record->base.sprites, 4, 0x7cfc);
+    menu_init_sprite_array(record->base.sprites, 4, getClut(960, 499));
     gfx_set_image_primitive_layout(record->base.sprites, &param->vram_origin, &param->window, &param->text_image);
     SetSemiTrans(&record->base.sprites[1], 0);
     SetSemiTrans(&record->base.sprites[2], 1);
@@ -75,9 +75,9 @@ void menu_build_window_sprites(RECT* rect, menu_entry_t* param, menu_icon_record
     record->base.sprites[1].h = size;
     record->base.sprites[2].w = size;
     record->base.sprites[2].h = size;
-    record->base.sprites[1].u0 = 0xa8;
+    record->base.sprites[1].u0 = 168;
     record->base.sprites[1].v0 = 0;
-    record->base.sprites[2].u0 = 0xb8;
+    record->base.sprites[2].u0 = 184;
     record->base.sprites[2].v0 = 0;
     kind = param->header_id;
     /* The range test below reads its own 16-bit copy of the kind. */
@@ -86,9 +86,9 @@ void menu_build_window_sprites(RECT* rect, menu_entry_t* param, menu_icon_record
     if (kind == MENU_ICON_HEADER_MENU_WITH_ARROW) {
         const image_layout_t* image_params;
 
-        menu_init_sprite_array(record->icons[0], 1, 0x7cfc);
-        record->icons[0]->u0 = 0x30;
-        record->icons[0]->v0 = 0x10;
+        menu_init_sprite_array(record->icons[0], 1, getClut(960, 499));
+        record->icons[0]->u0 = 48;
+        record->icons[0]->v0 = 16;
         record->icons[0]->w = size;
         record->icons[0]->h = 8;
         image_params = param->context;
@@ -104,9 +104,9 @@ void menu_build_window_sprites(RECT* rect, menu_entry_t* param, menu_icon_record
     } else {
         /* The native test also accepts 10 through 15, beyond the five header groups. */
         if (index >= 5 && index < 0x10) {
-            menu_init_sprite_array(record->icons[0], 1, 0x7cfc);
-            menu_init_sprite_array(record->icons[1], 1, 0x7cfc);
-            menu_init_sprite_array(record->icons[2], 1, 0x7cfc);
+            menu_init_sprite_array(record->icons[0], 1, getClut(960, 499));
+            menu_init_sprite_array(record->icons[1], 1, getClut(960, 499));
+            menu_init_sprite_array(record->icons[2], 1, getClut(960, 499));
             /* `kind` stays unscaled and the x4 is spelled `<< 2` inline. Written
              * `kind * 4 + n`, fold collapses it to one x48 whose 3-op synth is an
              * instruction short; `(kind << 2) + n` selects the target's 4-op form. */
@@ -126,7 +126,7 @@ void menu_build_window_sprites(RECT* rect, menu_entry_t* param, menu_icon_record
         }
     }
     gfx_set_draw_mode_from_origin(&record->base.first_draw_mode, &param->vram_origin);
-    SetDrawMode(&record->base.draw_mode, 0, 0, GetTPage(0, 2, 0x3c0, 0x100), &g_gfx_texture_window);
+    SetDrawMode(&record->base.draw_mode, 0, 0, GetTPage(0, 2, 960, 256), &g_gfx_texture_window);
 }
 
 /* Give a menu sprite or quad the dimmed menu CLUT while the previous thread is running or
@@ -149,9 +149,9 @@ void menu_select_icon_sprite_clut(SPRT* sprite) {
     s32 clut;
 
     if (thread_is_previous_running() || g_menu_input_lock_mode == 1) {
-        clut = 0x7c7c;
+        clut = getClut(960, 497);
     } else {
-        clut = 0x7cbc;
+        clut = getClut(960, 498);
     }
     sprite->clut = clut;
 }
@@ -161,14 +161,14 @@ void menu_select_icon_sprite_clut(SPRT* sprite) {
 void menu_select_icon_cluts(menu_icon_sprites_t* frame) {
     if (thread_is_previous_running() || g_menu_input_lock_mode == 1) {
         frame->sprites[0].clut = MENU_CLUT_DIMMED;
-        frame->sprites[1].clut = 0x7dfc;
-        frame->sprites[2].clut = 0x7e3c;
-        frame->sprites[3].clut = 0x7c7c;
+        frame->sprites[1].clut = getClut(960, 503);
+        frame->sprites[2].clut = getClut(960, 504);
+        frame->sprites[3].clut = getClut(960, 497);
     } else {
         frame->sprites[0].clut = MENU_CLUT_NORMAL;
-        frame->sprites[1].clut = 0x7d7c;
-        frame->sprites[2].clut = 0x7dbc;
-        frame->sprites[3].clut = 0x7cbc;
+        frame->sprites[1].clut = getClut(960, 501);
+        frame->sprites[2].clut = getClut(960, 502);
+        frame->sprites[3].clut = getClut(960, 498);
     }
 }
 
@@ -306,10 +306,10 @@ void menu_build_scaled_draw_area_pair_swapped(
     percent = s_menu_cursor_zoom_percentages[step];
     mem_copy_bytes_nonempty(&packets->rects[0], geometry, sizeof(*geometry));
     if (packets->rects[0].x < 0x80) {
-        packets->rects[0].x += 0x80;
-        packets->rects[0].y += 0x78;
+        packets->rects[0].x += 128;
+        packets->rects[0].y += 120;
     } else {
-        packets->rects[0].x -= 0x80;
+        packets->rects[0].x -= 128;
     }
     width = packets->rects[0].w;
     height = packets->rects[0].h;
@@ -323,7 +323,7 @@ void menu_build_scaled_draw_area_pair_swapped(
         packets->rects[1].y = 0;
     } else {
         packets->rects[1].y = 240;
-        packets->rects[0].y += 0xF0;
+        packets->rects[0].y += 240;
     }
     SetDrawArea(&packets->areas[0], &packets->rects[0]);
     SetDrawArea(&packets->areas[1], &packets->rects[1]);

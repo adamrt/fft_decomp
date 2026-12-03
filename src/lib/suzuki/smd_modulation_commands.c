@@ -6,7 +6,9 @@
 
 typedef s32 (*suzuki_modulator_step_t)(suzuki_modulator_t* modulator);
 
-/* Waveform selector in the low four bits of an SMD modulation operand. */
+/* Waveform selector in the low four bits of an SMD modulation operand.
+ * suzuki_smd_modulator_deactivate returns void, so its one step yields the stale $v0 (the
+ * modulator's new flags), which the >> 16 in suzuki_smd_update_modulators reduces to 0. */
 static suzuki_modulator_step_t s_suzuki_smd_modulator_waveforms[16] = {
     suzuki_smd_modulator_step_square,            /* 0x0 */
     suzuki_smd_modulator_step_alternating,       /* 0x1 */
@@ -194,6 +196,7 @@ u8* suzuki_smd_pitch_shift_waveform(u8* note_data, suzuki_music_t* music, suzuki
         modulator->step = s_suzuki_smd_modulator_waveforms[waveform];
         modulator->waveform = waveform;
         modulator->target = SUZUKI_MODULATOR_TARGET_PITCH;
+        /* Added, not ORed: the target adds the flag. */
         modulator->flags = flags + SUZUKI_MODULATOR_ACTIVE;
         suzuki_smd_modulator_reset(modulator);
     }
@@ -317,6 +320,7 @@ u8* suzuki_smd_tremolo_waveform(u8* note_data, suzuki_music_t* music, suzuki_mus
         modulator->step = s_suzuki_smd_modulator_waveforms[waveform];
         modulator->waveform = waveform;
         modulator->target = SUZUKI_MODULATOR_TARGET_VOLUME;
+        /* Added, not ORed: the target adds the flag. */
         modulator->flags = flags + SUZUKI_MODULATOR_ACTIVE;
         suzuki_smd_modulator_reset(modulator);
     }
@@ -461,6 +465,7 @@ u8* suzuki_smd_pan_lfo_waveform(u8* note_data, suzuki_music_t* music, suzuki_mus
         modulator->step = s_suzuki_smd_modulator_waveforms[waveform];
         modulator->waveform = waveform;
         modulator->target = SUZUKI_MODULATOR_TARGET_BALANCE;
+        /* Added, not ORed: the target adds the flag. */
         modulator->flags = flags + SUZUKI_MODULATOR_ACTIVE;
         suzuki_smd_modulator_reset(modulator);
     }

@@ -25,7 +25,7 @@ void text_render_id_rows_to_vram(const u8* text_table, const s16* text_ids, cons
     bounds.x = 0;
     bounds.y = 0;
     bounds.row_stride = destination->w;
-    bounds.line_height = 0x10;
+    bounds.line_height = 16;
     upload_rect.x = destination->x;
     upload_rect.y = destination->y;
     upload_rect.w = destination->w;
@@ -34,11 +34,11 @@ void text_render_id_rows_to_vram(const u8* text_table, const s16* text_ids, cons
     while (*text_ids != -1) {
         row_text_ids[0] = *text_ids;
         row_text_ids[1] = -1;
-        memset(image, 0, 0x800);
+        memset(image, 0, sizeof(image));
         menu_text_render_encoded_ids_to_image(
-            image, &bounds, 0xA, 0x64, text_table, row_text_ids, 0x64, TEXT_ID_ROW_FILL_GLYPH, flags);
+            image, &bounds, 10, 100, text_table, row_text_ids, 100, TEXT_ID_ROW_FILL_GLYPH, flags);
         gfx_load_image_and_wait(&upload_rect, image);
-        upload_rect.y += 0x10;
+        upload_rect.y += 16;
         text_ids++;
     }
 }

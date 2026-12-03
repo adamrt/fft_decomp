@@ -606,12 +606,12 @@ editor:
     for (i = 0; i < 2; i++) {
         menu_init_default_poly_ft4(&s_unit_editor_cursor_polys[i]);
         SetSemiTrans(&s_unit_editor_cursor_polys[i], 0);
-        s_unit_editor_cursor_polys[i].tpage = GetTPage(0, 0, 0x3C0, 0x100);
-        s_unit_editor_cursor_polys[i].clut = 0x7D7C;
+        s_unit_editor_cursor_polys[i].tpage = GetTPage(0, 0, 960, 256);
+        s_unit_editor_cursor_polys[i].clut = getClut(960, 501);
         menu_init_default_poly_ft4(&s_unit_editor_cursor_shade_polys[i]);
         SetSemiTrans(&s_unit_editor_cursor_shade_polys[i], 1);
-        s_unit_editor_cursor_shade_polys[i].tpage = GetTPage(0, 2, 0x3C0, 0x100);
-        s_unit_editor_cursor_shade_polys[i].clut = 0x7DBC;
+        s_unit_editor_cursor_shade_polys[i].tpage = GetTPage(0, 2, 960, 256);
+        s_unit_editor_cursor_shade_polys[i].clut = getClut(960, 502);
     }
 
     s_unit_editor_field_table = g_unit_editor_fields;
@@ -772,7 +772,7 @@ editor:
         }
 
         /* The cursor bobs with the frame count unless a value is being edited, which also switches it to
-         * the 0x7E7C palette. */
+         * the CLUT at (960, 505). */
         buffer = i & 1;
         if (s_unit_editor_current_field->vertical_cursor != 0) {
             /* The upright cursor is the same texture cell transposed. */
@@ -783,9 +783,9 @@ editor:
             s_unit_editor_cursor_polys[buffer].u2 = uv_v_hi;
             s_unit_editor_cursor_polys[buffer].u3 = uv_v_hi;
             s_unit_editor_cursor_polys[buffer].v0 = 0;
-            s_unit_editor_cursor_polys[buffer].v1 = 0x10;
+            s_unit_editor_cursor_polys[buffer].v1 = 16;
             s_unit_editor_cursor_polys[buffer].v2 = 0;
-            s_unit_editor_cursor_polys[buffer].v3 = 0x10;
+            s_unit_editor_cursor_polys[buffer].v3 = 16;
 
             uv_lo = 0xB8;
             s_unit_editor_cursor_shade_polys[buffer].u0 = uv_lo;
@@ -794,9 +794,9 @@ editor:
             s_unit_editor_cursor_shade_polys[buffer].u2 = uv_v_far;
             s_unit_editor_cursor_shade_polys[buffer].u3 = uv_v_far;
             s_unit_editor_cursor_shade_polys[buffer].v0 = 0;
-            s_unit_editor_cursor_shade_polys[buffer].v1 = 0x10;
+            s_unit_editor_cursor_shade_polys[buffer].v1 = 16;
             s_unit_editor_cursor_shade_polys[buffer].v2 = 0;
-            s_unit_editor_cursor_shade_polys[buffer].v3 = 0x10;
+            s_unit_editor_cursor_shade_polys[buffer].v3 = 16;
 
             if (s_unit_editor_field_edit_active == 0) {
                 upright_cursor = PRIM_AT(cursor_prims, buffer);
@@ -804,13 +804,13 @@ editor:
                 bob_y = y - (((i * g_script_event_speed) >> 4) & 3);
                 setXY4(upright_cursor, x, bob_y, x + 16, bob_y, x, bob_y + 16, x + 16, bob_y + 16);
                 setXY4(upright_shadow, x + 2, bob_y + 2, x + 18, bob_y + 2, x + 2, bob_y + 18, x + 18, bob_y + 18);
-                s_unit_editor_cursor_polys[buffer].clut = 0x7D7C;
+                s_unit_editor_cursor_polys[buffer].clut = getClut(960, 501);
             } else {
                 upright_edit_cursor = PRIM_AT(cursor_prims, buffer);
                 upright_edit_shadow = &s_unit_editor_cursor_shade_polys[buffer];
                 setXY4(upright_edit_cursor, x, y, x + 16, y, x, y + 16, x + 16, y + 16);
                 setXY4(upright_edit_shadow, x + 2, y + 2, x + 18, y + 2, x + 2, y + 18, x + 18, y + 18);
-                s_unit_editor_cursor_polys[buffer].clut = 0x7E7C;
+                s_unit_editor_cursor_polys[buffer].clut = getClut(960, 505);
             }
         } else if (s_unit_editor_field_edit_active == 0) {
             cursor = PRIM_AT(cursor_prims, buffer);
@@ -826,18 +826,18 @@ editor:
             cursor->v1 = 0;
             uv_h_mid = 0xA8;
             cursor->u2 = uv_h_mid;
-            cursor->v2 = 0x10;
+            cursor->v2 = 16;
             cursor->u3 = uv_h_hi;
-            cursor->v3 = 0x10;
+            cursor->v3 = 16;
             shadow->u0 = uv_lo;
             shadow->v0 = 0;
             uv_h_far = 0xC8;
             shadow->u1 = uv_h_far;
             shadow->v1 = 0;
             shadow->u2 = uv_h_hi;
-            shadow->v2 = 0x10;
+            shadow->v2 = 16;
             shadow->u3 = uv_h_far;
-            shadow->v3 = 0x10;
+            shadow->v3 = 16;
 
             bob_x = ((i * g_script_event_speed) >> 4) & 3;
             cursor_x = x - bob_x;
@@ -847,7 +847,7 @@ editor:
             shadow_bob_x = bob_x - 2;
             setXY4(shadow, x - shadow_bob_x, y + 2, (x - shadow_bob_x) + 16, y + 2, x - shadow_bob_x, y + 18,
                 (x - shadow_bob_x) + 16, y + 18);
-            s_unit_editor_cursor_polys[buffer].clut = 0x7D7C;
+            s_unit_editor_cursor_polys[buffer].clut = getClut(960, 501);
         } else {
             edit_cursor = PRIM_AT(cursor_prims, buffer);
             edit_shadow = &s_unit_editor_cursor_shade_polys[buffer];
@@ -862,22 +862,22 @@ editor:
             edit_cursor->v1 = 0;
             uv_s_mid = 0xA8;
             edit_cursor->u2 = uv_s_mid;
-            edit_cursor->v2 = 0x10;
+            edit_cursor->v2 = 16;
             edit_cursor->u3 = uv_s_hi;
-            edit_cursor->v3 = 0x10;
+            edit_cursor->v3 = 16;
             edit_shadow->u0 = uv_lo;
             edit_shadow->v0 = 0;
             uv_s_far = 0xC8;
             edit_shadow->u1 = uv_s_far;
             edit_shadow->v1 = 0;
             edit_shadow->u2 = uv_s_hi;
-            edit_shadow->v2 = 0x10;
+            edit_shadow->v2 = 16;
             edit_shadow->u3 = uv_s_far;
-            edit_shadow->v3 = 0x10;
+            edit_shadow->v3 = 16;
 
             setXY4(edit_cursor, x, y, x + 16, y, x, y + 16, x + 16, y + 16);
             setXY4(edit_shadow, x + 2, y + 2, x + 18, y + 2, x + 2, y + 18, x + 18, y + 18);
-            s_unit_editor_cursor_polys[buffer].clut = 0x7E7C;
+            s_unit_editor_cursor_polys[buffer].clut = getClut(960, 505);
         }
 
         gfx_draw_or_append_gpu_primitive(PRIM_AT(cursor_prims, buffer));

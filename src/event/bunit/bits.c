@@ -6,16 +6,16 @@
 /* bit reader */
 static const u8* s_unit_list_bits_cursor;
 extern s32 g_unit_list_bits_index;
-extern u8 g_unit_list_bits_reader_reset;
+static u8 s_unit_list_bits_reader_reset = 0;
 
 /* Start the bit reader on a new data stream. */
 void bits_primary_init(u8* data) {
-    g_unit_list_bits_reader_reset = 1;
+    s_unit_list_bits_reader_reset = 1;
     s_unit_list_bits_cursor = data;
 }
 
 /* Reads a `bit_count`-bit value (taken modulo 32), most significant bit
- * first, from the bitstream at g_unit_list_bits_cursor. The first read after a
+ * first, from the bitstream at s_unit_list_bits_cursor. The first read after a
  * reset starts at bit 7 of the current byte. */
 u32 bits_primary_read(s32 bit_count) {
     u32 accumulator;
@@ -25,9 +25,9 @@ u32 bits_primary_read(s32 bit_count) {
     }
 
     bit_count &= 0x1f;
-    if (g_unit_list_bits_reader_reset != 0) {
+    if (s_unit_list_bits_reader_reset != 0) {
         g_unit_list_bits_index = 7;
-        g_unit_list_bits_reader_reset = 0;
+        s_unit_list_bits_reader_reset = 0;
     }
 
     accumulator = 0;

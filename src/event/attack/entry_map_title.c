@@ -17,7 +17,7 @@ extern RECT g_map_title_palette_rect;
 static s32 s_map_title_closing_past_midpoint = 0;
 
 /* Two buffers of the four shaded title-panel strips. */
-extern POLY_GT4 g_map_title_sprites[2][4];
+static POLY_GT4 s_map_title_sprites[2][4];
 
 /*
  * Builds and submits a 2x2 set of shaded POLY_GT4 panel strips at the current
@@ -140,19 +140,19 @@ void attack_map_title_entrypoint(void) {
 
     for (width = 8; width < 0xf8; width += step) {
         buffer ^= 1;
-        build_title_strips(g_map_title_sprites[buffer], width, 0x80, 0);
+        build_title_strips(s_map_title_sprites[buffer], width, 0x80, 0);
         thread_yield();
     }
 
     for (width = 0; width < 110; width += step) {
         buffer ^= 1;
-        build_title_strips(g_map_title_sprites[buffer], 0xf8, 0x80, 0);
+        build_title_strips(s_map_title_sprites[buffer], 0xf8, 0x80, 0);
         thread_yield();
     }
 
     for (width = 8; width < 0xf9; width += step) {
         buffer ^= 1;
-        build_title_strips(g_map_title_sprites[buffer], width, 0x80, 1);
+        build_title_strips(s_map_title_sprites[buffer], width, 0x80, 1);
         if (width >= 0x81) {
             s_map_title_closing_past_midpoint = 1;
         }

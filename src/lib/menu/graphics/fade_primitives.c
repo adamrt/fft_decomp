@@ -19,7 +19,7 @@ void menu_init_panel_fade_tiles(void) {
     menu_gradient_panel_prims_t* frame = &s_menu_panel_fade_frames[0];
     s32 i;
 
-    SetDrawMode(&frame->draw_mode, 0, 0, GetTPage(0, 2, 0x3c0, 0x100), &g_gfx_texture_window);
+    SetDrawMode(&frame->draw_mode, 0, 0, GetTPage(0, 2, 960, 256), &g_gfx_texture_window);
 
     SetTile(&frame->center);
     setRGB0(&frame->center, 0, 0, 0);
@@ -36,7 +36,7 @@ void menu_init_panel_fade_tiles(void) {
         frame->top[i].w = 256;
         frame->top[i].h = 1;
         frame->top[i].x0 = 128;
-        frame->top[i].y0 = i + 0xa3;
+        frame->top[i].y0 = i + 163;
 
         SetTile(&frame->bottom[i]);
         setRGB0(&frame->bottom[i], 0, 0, 0);
@@ -44,7 +44,7 @@ void menu_init_panel_fade_tiles(void) {
         frame->bottom[i].w = 256;
         frame->bottom[i].h = 1;
         frame->bottom[i].x0 = 128;
-        frame->bottom[i].y0 = i + 0xde;
+        frame->bottom[i].y0 = i + 222;
     }
 
     mem_copy_bytes_nonempty(
@@ -113,7 +113,7 @@ void fade_event_submit_tile(fade_event_tile_t* overlay, s32 level) {
             blend = 1;
             level = -level;
         }
-        SetDrawMode(&overlay->mode, 0, 0, GetTPage(0, blend, 0x3c0, 0x100), &g_gfx_texture_window);
+        SetDrawMode(&overlay->mode, 0, 0, GetTPage(0, blend, 960, 256), &g_gfx_texture_window);
         setRGB0(&overlay->tile, level, level, level);
         if (g_gfx_draw_primitives_immediately != 0) {
             gfx_draw_or_append_gpu_primitive(&overlay->mode);

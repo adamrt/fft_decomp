@@ -128,12 +128,12 @@ void helpmenu_battle_entrypoint(void) {
     for (quad_index = 0; quad_index < 2; quad_index++) {
         menu_init_default_poly_ft4(&cursor_quads[quad_index]);
         SetSemiTrans(&cursor_quads[quad_index], 0);
-        cursor_quads[quad_index].tpage = GetTPage(0, 0, 0x3C0, 0x100);
-        cursor_quads[quad_index].clut = 0x7D7C;
+        cursor_quads[quad_index].tpage = GetTPage(0, 0, 960, 256);
+        cursor_quads[quad_index].clut = getClut(960, 501);
         menu_init_default_poly_ft4(&shadow_quads[quad_index]);
         SetSemiTrans(&shadow_quads[quad_index], 1);
-        shadow_quads[quad_index].tpage = GetTPage(0, 2, 0x3C0, 0x100);
-        shadow_quads[quad_index].clut = 0x7DBC;
+        shadow_quads[quad_index].tpage = GetTPage(0, 2, 960, 256);
+        shadow_quads[quad_index].clut = getClut(960, 502);
     }
 
     /* A running menu thread (slots 4 to 8) with a select-text table gets the help of its selected
@@ -158,7 +158,7 @@ void helpmenu_battle_entrypoint(void) {
                 if (request_kind == HELP_REQUEST_RESULT_ABILITY) {
                     result = request->value;
                     help_id = *result;
-                    help_id &= 0x7FF;
+                    help_id &= TEXT_ID_ENTRY_MASK;
                     help_id |= HELP_TEXT_ID_ABILITY_BASE;
                     g_sound_pending_sfx_id = SOUND_SFX_WINDOW_OPEN;
                     thread_start(help_thread_id - 1, message_dialog_thread);
@@ -185,7 +185,7 @@ void helpmenu_battle_entrypoint(void) {
                 } else if (request_kind == HELP_REQUEST_ABILITY_ROW) {
                     menu_text_layout_t* layout = request->context;
                     help_id = layout->text_ids[0][request->selected_index];
-                    help_id &= 0x7FF;
+                    help_id &= TEXT_ID_ENTRY_MASK;
                     help_id |= HELP_TEXT_ID_ABILITY_BASE;
                     g_sound_pending_sfx_id = SOUND_SFX_WINDOW_OPEN;
                     thread_start(help_thread_id - 1, message_dialog_thread);
@@ -193,7 +193,7 @@ void helpmenu_battle_entrypoint(void) {
                 } else if (request_kind == HELP_REQUEST_ITEM_ROW) {
                     menu_text_layout_t* layout = request->context;
                     help_id = layout->text_ids[0][request->selected_index];
-                    help_id &= 0x7FF;
+                    help_id &= TEXT_ID_ENTRY_MASK;
                     if (help_id == 0) {
                         *s_help_controller_state_ptr = 0;
                         thread_wait_frames(1);
@@ -206,7 +206,7 @@ void helpmenu_battle_entrypoint(void) {
                 } else if (request_kind == HELP_REQUEST_DRAW_OUT_ROW) {
                     menu_text_layout_t* layout = request->context;
                     help_id = layout->text_ids[0][request->selected_index];
-                    help_id &= 0x7FF;
+                    help_id &= TEXT_ID_ENTRY_MASK;
                     if (help_id == 0) {
                         *s_help_controller_state_ptr = 0;
                         thread_wait_frames(1);
@@ -227,7 +227,7 @@ void helpmenu_battle_entrypoint(void) {
                     } else {
                         help_id = layout->text_ids[1][request->selected_index];
                     }
-                    help_id &= 0x7FF;
+                    help_id &= TEXT_ID_ENTRY_MASK;
                     if (help_id == 0) {
                         *s_help_controller_state_ptr = 0;
                         thread_wait_frames(1);
@@ -241,23 +241,23 @@ void helpmenu_battle_entrypoint(void) {
                     menu_text_layout_t* layout = request->context;
                     help_id = layout->text_ids[1][request->selected_index];
                     /* Map a name text id to the help section of the same kind. */
-                    text_section = help_id & 0xF800;
+                    text_section = help_id & TEXT_ID_SECTION_MASK;
                     if (text_section == TEXT_ID_ABILITY_NAME_BASE) {
-                        help_id &= 0x7FF;
+                        help_id &= TEXT_ID_ENTRY_MASK;
                         help_id |= HELP_TEXT_ID_ABILITY_BASE;
                     } else if (text_section == TEXT_ID_SKILLSET_NAME_SOURCE_BASE) {
-                        help_id &= 0x7FF;
+                        help_id &= TEXT_ID_ENTRY_MASK;
                         help_id |= HELP_TEXT_ID_SKILLSET_BASE;
                     } else if (text_section == TEXT_ID_ITEM_NAME_BASE) {
-                        help_id &= 0x7FF;
-                        if ((help_id - ITEM_ID_ASURA_KNIFE) < 0xAU) {
+                        help_id &= TEXT_ID_ENTRY_MASK;
+                        if (help_id >= ITEM_ID_ASURA_KNIFE && help_id <= ITEM_ID_CHIRIJIRADEN) {
                             help_id += ABILITY_ID_DRAW_OUT_ASURA - ITEM_ID_ASURA_KNIFE;
                             help_id |= HELP_TEXT_ID_ABILITY_BASE;
                         } else {
                             help_id |= HELP_TEXT_ID_ITEM_BASE;
                         }
                     } else {
-                        help_id = 0x807;
+                        help_id = HELP_TEXT_ID_UNIT_NAME;
                     }
                     g_sound_pending_sfx_id = SOUND_SFX_WINDOW_OPEN;
                     thread_start(help_thread_id - 1, message_dialog_thread);
@@ -354,8 +354,8 @@ void helpmenu_battle_entrypoint(void) {
                     if (node->help_base == (s16)HELP_TEXT_ID_SKILLSET_BASE
                         && g_help_billboard.state.generic_monster != 0) {
                         help_id = *node->value | HELP_TEXT_ID_ABILITY_BASE;
-                        value_id = *node->value & 0x7FF;
-                        if (value_id == 0x7FF || value_id == 0) {
+                        value_id = *node->value & TEXT_ID_ENTRY_MASK;
+                        if (value_id == TEXT_ID_ENTRY_MASK || value_id == 0) {
                             *s_help_controller_state_ptr = 0;
                         } else {
                             g_sound_pending_sfx_id = SOUND_SFX_WINDOW_OPEN;
@@ -426,19 +426,19 @@ void helpmenu_battle_entrypoint(void) {
             cursor_quads[buffer_index].u2 = u_mid;
             cursor_quads[buffer_index].u3 = u_mid;
             cursor_quads[buffer_index].v0 = 0;
-            cursor_quads[buffer_index].v1 = 0x10;
+            cursor_quads[buffer_index].v1 = 16;
             cursor_quads[buffer_index].v2 = 0;
-            cursor_quads[buffer_index].v3 = 0x10;
+            cursor_quads[buffer_index].v3 = 16;
 
             u = 0xB8;
             shadow_quads[buffer_index].u0 = u;
             shadow_quads[buffer_index].u1 = u;
-            shadow_quads[buffer_index].u2 = 0xC8;
-            shadow_quads[buffer_index].u3 = 0xC8;
+            shadow_quads[buffer_index].u2 = 200;
+            shadow_quads[buffer_index].u3 = 200;
             shadow_quads[buffer_index].v0 = 0;
-            shadow_quads[buffer_index].v1 = 0x10;
+            shadow_quads[buffer_index].v1 = 16;
             shadow_quads[buffer_index].v2 = 0;
-            shadow_quads[buffer_index].v3 = 0x10;
+            shadow_quads[buffer_index].v3 = 16;
 
             setXY4(&cursor_quads[buffer_index], x, y + bob, x + 16, y + bob, x, y + bob + 16, x + 16, y + bob + 16);
             setXY4(&shadow_quads[buffer_index], x + 2, y + bob + 2, x + 18, y + bob + 2, x + 2, y + bob + 18, x + 18,
@@ -456,11 +456,11 @@ void helpmenu_battle_entrypoint(void) {
 
         /* The cursor and its shade switch palettes while the help text is open. */
         if (self->task_words[MENU_CURSOR_THREAD_WORD_BOB_ACTIVE] != 0) {
-            cursor_quads[buffer_index].clut = 0x7DFC;
-            shadow_quads[buffer_index].clut = 0x7E3C;
+            cursor_quads[buffer_index].clut = getClut(960, 503);
+            shadow_quads[buffer_index].clut = getClut(960, 504);
         } else {
-            cursor_quads[buffer_index].clut = 0x7D7C;
-            shadow_quads[buffer_index].clut = 0x7DBC;
+            cursor_quads[buffer_index].clut = getClut(960, 501);
+            shadow_quads[buffer_index].clut = getClut(960, 502);
         }
 
         gfx_draw_or_append_gpu_primitive(&cursor_quads[buffer_index]);
@@ -517,13 +517,13 @@ void helpmenu_after_battle_entrypoint(void) {
         poly = &cursor[frame];
         menu_init_default_poly_ft4(poly);
         SetSemiTrans(poly, 0);
-        poly->tpage = GetTPage(0, 0, 0x3C0, 0x100);
-        poly->clut = 0x7D7C;
+        poly->tpage = GetTPage(0, 0, 960, 256);
+        poly->clut = getClut(960, 501);
         shadow_poly = &shadow[frame];
         menu_init_default_poly_ft4(shadow_poly);
         SetSemiTrans(shadow_poly, 1);
-        shadow_poly->tpage = GetTPage(0, 2, 0x3C0, 0x100);
-        shadow_poly->clut = 0x7DBC;
+        shadow_poly->tpage = GetTPage(0, 2, 960, 256);
+        shadow_poly->clut = getClut(960, 502);
     }
 
     /* Save the text section pointers for close_help to restore, and point the help sections into the
@@ -602,8 +602,8 @@ void helpmenu_after_battle_entrypoint(void) {
                     if (entry->help_base == (s16)HELP_TEXT_ID_SKILLSET_BASE
                         && g_help_billboard.state.generic_monster != 0) {
                         help_id = *entry->value | HELP_TEXT_ID_ABILITY_BASE;
-                        value_id = *entry->value & 0x7FF;
-                        if (value_id == 0x7FF || value_id == 0) {
+                        value_id = *entry->value & TEXT_ID_ENTRY_MASK;
+                        if (value_id == TEXT_ID_ENTRY_MASK || value_id == 0) {
                             *s_help_controller_state_ptr = 0;
                         } else {
                             g_sound_pending_sfx_id = SOUND_SFX_WINDOW_OPEN;
@@ -713,11 +713,11 @@ void helpmenu_after_battle_entrypoint(void) {
 
         /* The cursor and its shade switch palettes while the help text is open. */
         if (self->task_words[MENU_CURSOR_THREAD_WORD_BOB_ACTIVE] != 0) {
-            cursor[buffer_index].clut = 0x7DFC;
-            shadow[buffer_index].clut = 0x7E3C;
+            cursor[buffer_index].clut = getClut(960, 503);
+            shadow[buffer_index].clut = getClut(960, 504);
         } else {
-            cursor[buffer_index].clut = 0x7D7C;
-            shadow[buffer_index].clut = 0x7DBC;
+            cursor[buffer_index].clut = getClut(960, 501);
+            shadow[buffer_index].clut = getClut(960, 502);
         }
 
         gfx_draw_or_append_gpu_primitive(&cursor[buffer_index]);

@@ -6,7 +6,7 @@
 #include "psx/libgpu.h"
 #include "psx/types.h"
 
-/* Draw the two endpoint coordinates with an x bias of 0x80. */
+/* Queue a flat line between the two endpoints, each moved 128 pixels right. */
 void gfx_enqueue_line_f2(const point16_t endpoints[2], const rgb24_t* color, u8 semitrans, s32 otag_index) {
     LINE_F2* line = &g_menu_gfx_context->flat_lines[g_gfx_line_f2_count++];
 

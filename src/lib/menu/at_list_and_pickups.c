@@ -6,6 +6,7 @@
 #include "fft/battle/unit_view.h"
 #include "fft/game/battle_unit.h"
 #include "fft/game/item.h"
+#include "fft/game/skillset.h"
 #include "fft/menu/help.h"
 #include "fft/menu/menu.h"
 #include "fft/menu/menu_input.h"
@@ -56,9 +57,10 @@ void thread_stop_after_yield(void) {
 
 /* Run the menus of a crystal or treasure pickup (g_crystal_pickup_context) and leave the
  * outcome in g_crystal_pickup_action: CRYSTAL_PICKUP_NOTHING shows the nothing-found message
- * (action 0), TREASURE names the treasure item, sold for a quarter of its price at the 99 limit
- * (action 4). A crystal offers its learned-ability list (LEARNED, action 1 when one is taken),
- * the confirm menu (CRYSTAL, action 2) or a choice between the two (CRYSTAL | LEARNED). The
+ * (CHOICE_NONE), TREASURE names the treasure item, sold for a quarter of its price at the 99 limit
+ * (CHOICE_TAKE_TREASURE). A crystal offers its learned-ability list (LEARNED, CHOICE_LEARN_ABILITIES
+ * when one is taken), the confirm menu (CRYSTAL, CHOICE_RESTORE_HP_MP) or a choice between the two
+ * (CRYSTAL | LEARNED). The
  * previous menu table is restored at the end. */
 void crystal_pickup_run_menus(void) {
     crystal_pickup_result_t* context = g_crystal_pickup_context;
@@ -74,7 +76,7 @@ void crystal_pickup_run_menus(void) {
      * Reordering them changes address CSE. */
     g_menu_thread_menu_data = g_crystal_pickup_menu;
     menu = g_crystal_pickup_menu;
-    g_crystal_pickup_menu[CRYSTAL_PICKUP_ENTRY_LIST].select_text_table = 5;
+    g_crystal_pickup_menu[CRYSTAL_PICKUP_ENTRY_LIST].select_text_table = HELP_REQUEST_ABILITY_ROW;
     g_crystal_pickup_menu[CRYSTAL_PICKUP_ENTRY_LIST].context = &g_crystal_pickup_list_layout;
 
     for (index = 0x1ff; index >= 0; index--) {
@@ -107,7 +109,7 @@ void crystal_pickup_run_menus(void) {
     menu->window.y = 64;
     menu->window.w = 112;
     menu->text_image.source.w = 112;
-    menu->inner_width = 0x70;
+    menu->inner_width = 112;
     if (value_count < 8) {
         menu_text_layout_t* layout = menu->context;
 
@@ -131,7 +133,7 @@ void crystal_pickup_run_menus(void) {
             g_thread_current_id - 1, (s32)&g_menu_thread_menu_data[CRYSTAL_PICKUP_ENTRY_MESSAGE], 0, 0);
         thread_wait_inactive(g_thread_current_id - 1);
         thread_wait_frames(2);
-        g_crystal_pickup_action = 0;
+        g_crystal_pickup_action = CRYSTAL_PICKUP_CHOICE_NONE;
         g_menu_thread_menu_data = previous_menu_descriptor;
         g_command_pending_selection[0] = 0;
         /* Thread exit does not return; a source return changes epilogue sharing. */
@@ -158,7 +160,7 @@ void crystal_pickup_run_menus(void) {
             g_thread_current_id - 1, (s32)&g_menu_thread_menu_data[CRYSTAL_PICKUP_ENTRY_MESSAGE], 0, 0);
         thread_wait_inactive(g_thread_current_id - 1);
         thread_wait_frames(2);
-        g_crystal_pickup_action = 4;
+        g_crystal_pickup_action = CRYSTAL_PICKUP_CHOICE_TAKE_TREASURE;
         g_menu_thread_menu_data = previous_menu_descriptor;
         g_command_pending_selection[0] = 0;
         thread_current_exit();
@@ -215,7 +217,7 @@ void crystal_pickup_run_menus(void) {
             thread_set_parameters(THREAD_BORROWED_SLOT_AT_LIST_MENU, 0, 0, 1);
             thread_suspend(THREAD_BORROWED_SLOT_AT_LIST_MENU_CHILD);
             if (g_crystal_pickup_menu_result == 0) {
-                g_crystal_pickup_action = 1;
+                g_crystal_pickup_action = CRYSTAL_PICKUP_CHOICE_LEARN_ABILITIES;
                 break;
             }
             /* Backing out of the list returns to the choice when both are offered. */
@@ -234,7 +236,7 @@ void crystal_pickup_run_menus(void) {
                 g_thread_current_id - 1, (s32)&g_menu_thread_menu_data[CRYSTAL_PICKUP_ENTRY_CONFIRM], 0, 0);
             thread_wait_inactive(g_thread_current_id - 1);
             if (g_crystal_pickup_menu_result == 0) {
-                g_crystal_pickup_action = 2;
+                g_crystal_pickup_action = CRYSTAL_PICKUP_CHOICE_RESTORE_HP_MP;
                 break;
             }
             if (context->result != CRYSTAL_PICKUP_CRYSTAL) {
@@ -242,11 +244,11 @@ void crystal_pickup_run_menus(void) {
             }
         }
 
-        g_crystal_pickup_action = 0;
+        g_crystal_pickup_action = CRYSTAL_PICKUP_CHOICE_NONE;
         break;
     }
 
-    thread_wait_frames(0x14);
+    thread_wait_frames(20);
     g_menu_thread_menu_data = previous_menu_descriptor;
     g_command_pending_selection[0] = 0;
     thread_current_exit();
@@ -314,9 +316,9 @@ static void init_at_list(menu_entry_t* menu) {
         *text++ = 0xfe;
 
         if (s_at_list_descriptors[index].unit_code & AT_ENTRY_ACTION) {
-            g_at_list_secondary_text_ids[entry_count] = index - 0x800;
+            g_at_list_secondary_text_ids[entry_count] = TEXT_ID_AT_LIST_BASE + index;
         } else {
-            g_at_list_primary_text_ids[entry_count] = index - 0x800;
+            g_at_list_primary_text_ids[entry_count] = TEXT_ID_AT_LIST_BASE + index;
         }
 
         if (!(s_at_list_descriptors[index].unit_code & AT_ENTRY_ACTION)) {
@@ -324,7 +326,7 @@ static void init_at_list(menu_entry_t* menu) {
         } else {
             has_special_entry = 1;
             if (s_at_list_descriptors[index].unit_code & AT_ENTRY_JUMP) {
-                g_at_list_primary_text_ids[entry_count] = 0xb012;
+                g_at_list_primary_text_ids[entry_count] = TEXT_ID_SKILLSET_NAME_SOURCE_BASE + SKILLSET_ID_JUMP;
             } else {
                 s32 ability_id = s_at_list_descriptors[index].action_id_low;
 
@@ -355,7 +357,7 @@ static void init_at_list(menu_entry_t* menu) {
         menu->window.y = 32;
         menu->window.w = 232;
         menu->text_image.source.w = 232;
-        menu->inner_width = 0xe8;
+        menu->inner_width = 232;
     } else {
         menu_text_layout_t* layout;
 
@@ -366,14 +368,14 @@ static void init_at_list(menu_entry_t* menu) {
         menu->window.y = 32;
         menu->window.w = 132;
         menu->text_image.source.w = 132;
-        menu->inner_width = 0x84;
+        menu->inner_width = 132;
     }
 
     if (entry_count < 10) {
         menu_text_layout_t* layout;
         menu_text_layout_t* resized_layout;
 
-        menu->window.y = (10 - entry_count) * 8 + 0x20;
+        menu->window.y = (10 - entry_count) * 8 + 32;
         layout = menu->context;
         layout->row_count = entry_count;
         resized_layout = menu->context;
@@ -399,7 +401,7 @@ void at_list_select_unit_thread(void) {
     thread_suspend(g_thread_current_id + 3);
     thread_suspend(g_thread_current_id + 4);
     for (;;) {
-        g_menu_transition_state = g_at_list_state.selected_index + 100;
+        g_menu_transition_state = g_at_list_state.selected_index + AT_LIST_SELECTION_ACTIVITY;
         if (g_at_list_selection_finished != 0) {
             break;
         }
@@ -407,7 +409,7 @@ void at_list_select_unit_thread(void) {
     }
     g_at_list_selection_finished = 0;
     g_menu_transition_state = 0;
-    unit_view_request_mode(UNIT_VIEW_MODE_NONE, 0xFF, 0xFF);
+    unit_view_request_mode(UNIT_VIEW_MODE_NONE, UNIT_VIEW_UNIT_NONE, UNIT_VIEW_UNIT_NONE);
     thread_wait_inactive(THREAD_SLOT_HOVERED_UNIT_STATS);
     thread_wait_inactive(THREAD_SLOT_RIGHT_UNIT_STATS);
     thread_wait_inactive(THREAD_SLOT_UNIT_SUMMARY_PANEL);
@@ -428,7 +430,7 @@ void at_list_run(void) {
     menu_entry_t* list = &g_at_list_state;
     menu_entry_t* saved = g_menu_thread_menu_data;
 
-    g_at_list_state.select_text_table = 0x13;
+    g_at_list_state.select_text_table = HELP_REQUEST_MIXED_SECOND_COLUMN;
     g_menu_thread_menu_data = list;
     g_at_list_state.context = &g_at_list_entry_table;
     init_at_list(list);

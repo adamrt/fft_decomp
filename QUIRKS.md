@@ -134,6 +134,10 @@ and mark code that a cleanup must not "fix". Details live in the named file.
 - `build_action_preview`: a skipped
   preview leaves `s_unit_view_preview_target_action` null, and its
   `attack_accuracy` is read (from kernel RAM) before the null test.
+  A gil change moves its number to the small glyphs but keeps the large
+  glyphs' sign flags: the small renderer reads `MENU_DECIMAL_SIGN_PLUS` as
+  `SMALL_NUMBER_ALIGN_TWO_DIGITS`, so a gil gain shows only its last two
+  digits and no sign, while a loss gets the `SMALL_NUMBER_DASH` minus.
 - `battle_unit_status_staging_clear`: the event interpreter calls it before
   `battle_unit_status_staging_run` first sets `g_unit_status_staging_data`, so
   the first event writes through NULL and zeroes kernel RAM 0x39c-0x3c5.
@@ -379,7 +383,10 @@ and mark code that a cleanup must not "fix". Details live in the named file.
   accessory records and on past them.
 - `shop_cash_out_excess_items` walks ids below `ITEM_ID_END - 1`, so
   Phoenix Downs (0xfd, the last item) over 99 are never cashed out; every
-  other item walk runs to `ITEM_ID_END`.
+  other item walk runs to `ITEM_ID_END`. It starts at item 0, whose equipped
+  count is the roster's empty equipment slots: 20 units with nothing equipped
+  reach 100, and the cash-out then subtracts the excess from the `u8`
+  `g_item_quantities[0]`, which wraps (from 0 to 255 at a count of 100).
 - `calculate_path` copies 256 terrain costs from row 0 of
   `g_terrain_movement_cost_tables` (64 a row) to the scratchpad cost
   block at 0x1f800100, on over the spread state at 0x1f800180. Its flag-0x100
@@ -493,7 +500,7 @@ and mark code that a cleanup must not "fix". Details live in the named file.
   with no cap at 99.
 - `jobs_thread` reserves 0x1f000 bytes at the high overlay
   address (0x801df000), but the companion loader reads the 0x20000 bytes that
-  `g_overlay_companion_executable_sizes` gives JOBSTTS.OUT, so the top two heap
+  `s_overlay_companion_executable_sizes` gives JOBSTTS.OUT, so the top two heap
   pages (0x801fe000-0x801ff000) are overwritten without being reserved.
   BATTLE's own `status_screen_jobs_thread` reserves 0x20000.
 - `update_walk_to_edge_phase` adds the destination tile's
@@ -865,8 +872,8 @@ written that way.
   `g_action_work` and `s_action_work_view` (`0x801938c0`, BATTLE),
   `g_novel_countdown_frames` and
   `g_novel_countdown_frames_reset` (`0x800bb4f8`, WLDCORE),
-  `g_unit_list_help_nodes` and `g_unit_list_help_nodes_reload` (`0x801ec900`,
-  BUNIT), `g_unit_list_help_node_index` with its `_reload` and `_reload_2`
+  `s_unit_list_help_nodes` and `g_unit_list_help_nodes_reload` (`0x801ec900`,
+  BUNIT), `s_unit_list_help_node_index` with its `_reload` and `_reload_2`
   twins (`0x801ec904`, BUNIT), `g_ability_list_selected_ability_data` and
   `g_ability_list_selected_ability_secondary_data` (`0x801f0050`, JOBSTTS),
   `g_unit_panel_status_display_origin_x` over
@@ -885,8 +892,7 @@ written that way.
   are `g_novel_reading` + 8, + 18, + 32, + 34 and + 36, and
   `g_window_panel_scroll_offset` is `g_window_panel_render_state` + 0x3a
   (WLDCORE); `g_status_screen_numbers_panel_records` and `g_status_screen_frames`
-  are `s_unit_view_stats_panel_pages` + 1496 and + 3740 (BATTLE and WORLD); `g_sprite_sheet_ids_by_vram_slot` is byte 1 of
-  `g_sprite_sheet_slots[0]` (BATTLE); `g_war_trophy_item_count` is byte 21 of
+  are `s_unit_view_stats_panel_pages` + 1496 and + 3740 (BATTLE and WORLD); `g_war_trophy_item_count` is byte 21 of
   the static `s_war_trophy_search_result` (REQUIRE); `g_unit_editor_hp_max` is
   `g_unit_editor_values` + 4 (DEBUGCHR).
 - Overlaps with no second label: the sprite primitive ring is

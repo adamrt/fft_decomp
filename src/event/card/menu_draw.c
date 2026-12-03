@@ -145,7 +145,7 @@ menu_instruction_t* menu_opcode_draw_window_frame(menu_instruction_t* instructio
     rect.w = 5;
     rect.h = partial_height;
     menu_gfx_enqueue_textured_quad(
-        &rect, 0x1A, 8, 0, g_menu_gfx_semitransparency, g_menu_atlas_texture_page, clut, priority);
+        &rect, 26, 8, 0, g_menu_gfx_semitransparency, g_menu_atlas_texture_page, clut, priority);
     for (row = 0; row < full_rows; row++) {
         rect.x = left;
         rect.y = top + (9 + partial_height) + row * 16;
@@ -158,7 +158,7 @@ menu_instruction_t* menu_opcode_draw_window_frame(menu_instruction_t* instructio
         rect.w = 5;
         rect.h = 16;
         menu_gfx_enqueue_textured_quad(
-            &rect, 0x1A, 8, 0, g_menu_gfx_semitransparency, g_menu_atlas_texture_page, clut, priority);
+            &rect, 26, 8, 0, g_menu_gfx_semitransparency, g_menu_atlas_texture_page, clut, priority);
     }
 
     if (instruction->window.rectangle_source == 2) {
@@ -316,8 +316,8 @@ menu_draw_number_command_t* menu_opcode_draw_formatted_number(menu_draw_number_c
     value = command->value;
     y = command->y;
     clut = g_menu_alternate_number_clut;
-    glyph.u = 0x78;
-    glyph.v = 0x10;
+    glyph.u = 120;
+    glyph.v = 16;
     glyph.w = 6;
     glyph.h = 11;
     pad = command->width - sprintf(text, g_menu_text_decimal_format, value);
@@ -421,8 +421,8 @@ void menu_draw_sliding_cursor(const point16_t* pos, u16* state, s32 mode) {
     rect.y = pos->y;
     rect.w = 16;
     rect.h = 16;
-    menu_gfx_enqueue_textured_quad(&rect, 0xA8, 0, 0, 0, g_menu_cursor_texture_page, front_clut, 0x3C);
+    menu_gfx_enqueue_textured_quad(&rect, 168, 0, 0, 0, g_menu_cursor_texture_page, front_clut, 0x3C);
     rect.x += 2;
     rect.y += 2;
-    menu_gfx_enqueue_textured_quad(&rect, 0xB8, 0, 0, 1, 0x5F, shadow_clut, 0x3B);
+    menu_gfx_enqueue_textured_quad(&rect, 184, 0, 0, 1, 0x5F, shadow_clut, 0x3B);
 }

@@ -37,7 +37,7 @@ static RECT s_conditions_banner_rect = { 384, 0, 64, 256 };
 
 /* Thread body that waits 16 frames and exits. Nothing references it. */
 void thread_stop_after_16_frames(void) {
-    thread_wait_frames(0x10);
+    thread_wait_frames(16);
     thread_current_exit_wrapper();
 }
 

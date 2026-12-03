@@ -89,10 +89,10 @@ void gfx_alloc_texture_rect(RECT* rect, void* prim, u32* image) {
                 }
                 quad->u1 = quad->u3 = rect->w + x;
                 quad->v2 = quad->v3 = rect->h + y;
-                quad->tpage = GetTPage(0, 0, 0x1C0, 0);
+                quad->tpage = GetTPage(0, 0, 448, 0);
                 quad->clut = MENU_CLUT_NORMAL;
             }
-            rect->x = column * 4 + 0x1C0;
+            rect->x = column * 4 + 448;
             rect->y = y;
             rect->w = (rect->w & 3) ? (rect->w >> 2) + 1 : rect->w >> 2;
             if (image != (u32*)-1) {

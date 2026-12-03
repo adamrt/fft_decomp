@@ -15,7 +15,9 @@ extern RECT g_status_screen_numbers_texture_window; /* texture window for the me
 static u8 s_status_screen_numbers_palette_indices[12] = { 1, 1, 15, 7, 3, 2, 7, 14, 13, 13, 13, 13 };
 
 /* Eight-byte line placements: signed endpoint offsets and width/height selectors.
- * Byte-offset indexing preserves the native loop; typed row indexing changes it. */
+ * Byte-offset indexing preserves the native loop: a record array walked by pointer is 52 bytes
+ * shorter, indexed by the loop counter 8 bytes shorter, and indexed by a separate row counter
+ * swaps two instructions of the loop setup. */
 typedef enum menu_line_layout_offset {
     MENU_LINE_LAYOUT_X0 = 0,
     MENU_LINE_LAYOUT_Y0 = 1,
@@ -34,7 +36,7 @@ static s8 s_status_screen_numbers_frame_layout[12 * MENU_LINE_LAYOUT_SIZE]
           1, 1, 1, 2, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, -1, 1, 0, 1, 1 };
 
 /* Build the numeric display frame around box: twelve lines placed by
- * g_status_screen_numbers_frame_layout relative to the box's corners and colored from
+ * s_status_screen_numbers_frame_layout relative to the box's corners and colored from
  * the normal menu palette, the two draw modes and a sprite covering the box. */
 void unit_panel_init_numeric_frame(RECT* box, unit_panel_numeric_frame_t* menu) {
     LINE_F2* line = menu->lines;
@@ -68,8 +70,8 @@ void unit_panel_init_numeric_frame(RECT* box, unit_panel_numeric_frame_t* menu) 
         offset += MENU_LINE_LAYOUT_SIZE;
         line++;
     }
-    SetDrawMode(&menu->draw_mode_menu, 1, 0, GetTPage(0, 0, 0x3c0, 0x100), &g_status_screen_numbers_texture_window);
-    SetDrawMode(&menu->draw_mode, 0, 0, GetTPage(0, 2, 0x3c0, 0x100), &g_gfx_texture_window);
+    SetDrawMode(&menu->draw_mode_menu, 1, 0, GetTPage(0, 0, 960, 256), &g_status_screen_numbers_texture_window);
+    SetDrawMode(&menu->draw_mode, 0, 0, GetTPage(0, 2, 960, 256), &g_gfx_texture_window);
     menu_init_sprt(&menu->sprite);
     menu->sprite.x0 = box->x;
     menu->sprite.y0 = box->y;
@@ -90,7 +92,7 @@ void unit_panel_submit_numeric_frame(unit_panel_numeric_frame_t* display) {
 }
 
 /* Give the twelve frame lines the colors of the normal menu palette (the first
- * sixteen of the menu palette colors) and the sprite the normal menu CLUT, GetClut(0x3c0, 0x1f0). */
+ * sixteen of the menu palette colors) and the sprite the normal menu CLUT, GetClut(960, 496). */
 void unit_panel_set_numeric_frame_normal_colors(unit_panel_numeric_frame_t* menu) {
     s32 index;
     s32 palette_index;
@@ -106,7 +108,7 @@ void unit_panel_set_numeric_frame_normal_colors(unit_panel_numeric_frame_t* menu
 }
 
 /* Give the twelve frame lines the colors of the dimmed menu palette (the second
- * sixteen of the menu palette colors) and the sprite the dimmed menu CLUT, GetClut(0x3c0, 0x1f4). */
+ * sixteen of the menu palette colors) and the sprite the dimmed menu CLUT, GetClut(960, 500). */
 void unit_panel_set_numeric_frame_dimmed_colors(unit_panel_numeric_frame_t* menu) {
     s32 index;
     s32 palette_index;

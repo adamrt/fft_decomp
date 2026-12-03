@@ -73,11 +73,11 @@ void unit_panel_equipment_ability_thread(void) {
         screen->frame.lines[i].y1 += g_unit_panel_equipment_frame_rects[0].y;
     }
 
-    menu_init_sprite_array(&screen->frame.sprites[19], 5, 0x7cfc);
-    menu_init_sprite_array(&screen->frame.sprites[0], 12, 0x7d7c);
+    menu_init_sprite_array(&screen->frame.sprites[19], 5, getClut(960, 499));
+    menu_init_sprite_array(&screen->frame.sprites[0], 12, getClut(960, 501));
     menu_init_sprite_array(&screen->frame.sprites[12], 7, MENU_CLUT_NORMAL);
-    screen->frame.sprites[0].clut = 0x7cbc;
-    screen->frame.sprites[1].clut = 0x7cbc;
+    screen->frame.sprites[0].clut = getClut(960, 498);
+    screen->frame.sprites[1].clut = getClut(960, 498);
     mem_copy_bytes_nonempty(&screen[1], screen, sizeof(unit_panel_buffer_t));
 
     for (frame = 0;; frame++) {
@@ -112,7 +112,7 @@ void unit_panel_equipment_ability_thread(void) {
             for (i = 0; i < 5; i++) {
                 u16 ability = state->ability_ids[i];
                 if (ability == MENU_STATUS_PANEL_LABEL_NONE || ability == 0) {
-                    screen->frame.sprites[7 + i].x0 -= 0x200;
+                    screen->frame.sprites[7 + i].x0 -= 512;
                 }
             }
         }
@@ -120,19 +120,19 @@ void unit_panel_equipment_ability_thread(void) {
         /* Redraw and upload the equipment and ability names on the first frame or on request. */
         if (frame == 0 || thread->redraw_request == 1) {
             mem_zero_words(g_unit_panel_text_image_a, 0xc80);
-            g_menu_window_text_pen.stride = 0x50;
+            g_menu_window_text_pen.stride = 80;
             menu_text_set_origin(0, 0);
             for (i = 0; i < 5; i++) {
                 if ((state->equipment[i] & ITEM_ID_MASK) != ITEM_ID_NONE) {
                     text_render_entry_to_image(state->equipment[i] + TEXT_ID_ITEM_NAME_BASE, g_unit_panel_text_image_a,
                         &g_menu_window_text_pen);
                 }
-                g_menu_window_text_pen.rect.y += 0x10;
+                g_menu_window_text_pen.rect.y += 16;
             }
             LoadImage(&g_unit_panel_text_upload_rect_a, (u32*)g_unit_panel_text_image_a);
 
             mem_zero_words(g_unit_panel_text_image_b, 0xc80);
-            g_menu_window_text_pen.stride = 0x50;
+            g_menu_window_text_pen.stride = 80;
             menu_text_set_origin(0, 0);
             for (i = 0; i < 2; i++) {
                 /* `mode` is reused as the text id: the first two rows name skillsets, or abilities
@@ -142,10 +142,10 @@ void unit_panel_equipment_ability_thread(void) {
                     mode = state->ability_ids[i] + TEXT_ID_ABILITY_NAME_BASE;
                 }
                 if ((u16)state->ability_ids[i] == MENU_STATUS_PANEL_LABEL_NONE) {
-                    g_menu_window_text_pen.rect.y += 0x10;
+                    g_menu_window_text_pen.rect.y += 16;
                 } else {
                     text_render_entry_to_image(mode, g_unit_panel_text_image_b, &g_menu_window_text_pen);
-                    g_menu_window_text_pen.rect.y += 0x10;
+                    g_menu_window_text_pen.rect.y += 16;
                 }
             }
             for (; i < 5; i++) {
@@ -153,7 +153,7 @@ void unit_panel_equipment_ability_thread(void) {
                     text_render_entry_to_image(state->ability_ids[i] + TEXT_ID_ABILITY_NAME_BASE,
                         g_unit_panel_text_image_b, &g_menu_window_text_pen);
                 }
-                g_menu_window_text_pen.rect.y += 0x10;
+                g_menu_window_text_pen.rect.y += 16;
             }
             LoadImage(&g_unit_panel_text_upload_rect_b, (u32*)g_unit_panel_text_image_b);
             thread->redraw_request = 0;
@@ -185,7 +185,7 @@ void unit_panel_equipment_ability_thread(void) {
         menu_build_scaled_draw_area_packets(
             &screen->portrait, &g_unit_panel_character_status_draw_area_rect, frame, field_y, &thread->position);
 #endif
-        screen->draw_offsets[0].position.x = thread->position.x - 0x80;
+        screen->draw_offsets[0].position.x = thread->position.x - 128;
         screen->draw_offsets[0].position.y = thread->position.y + g_gfx_draw_offset_y;
         SetDrawOffset(&screen->draw_offsets[0].packet, (u16*)&screen->draw_offsets[0].position);
         screen->draw_offsets[1].position.x = -128;

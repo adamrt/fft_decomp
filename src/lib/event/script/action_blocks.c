@@ -115,13 +115,13 @@ void script_opcode_wait_walk(s32 unit_id) {
 }
 
 /* SCRIPT_OPCODE_LOAD_ATTACK_GRAPHICS (0x82)
- * Preload ATTACK.OUT when SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS is clear:
+ * Preload ATTACK.OUT when SCRIPT_VAR_EVENT_REPLAY is clear:
  * load companion executable 0xd in preload mode, look up the pending
  * scenario's special portrait and unit, and build the formation sprites and
  * portraits, so the later ATTACK entry skips reloading the overlay, sprites
  * and portraits. */
 void script_opcode_load_attack_graphics(void) {
-    if (script_variable_get(SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS) == 0) {
+    if (script_variable_get(SCRIPT_VAR_EVENT_REPLAY) == 0) {
         g_script_attack_entry_mode = SCRIPT_ATTACK_ENTRY_PRELOADED;
         overlay_companion_load(COMPANION_OVERLAY_ATTACK);
         thread_yield();
@@ -298,7 +298,7 @@ void script_opcode_add_unit_start_thread(void) {
             script_opcode_load_attack_graphics();
         } else if (opcode == SCRIPT_OPCODE_ADD_UNIT) {
             unit = battle_unit_find_by_unit_id(unit_id, &index);
-            if (index == -2 || index >= 0) {
+            if (index == UNIT_CHARACTER_SLOT_OFF_FIELD || index >= 0) {
                 for (slot = 0; slot < BATTLE_UNIT_SLOT_COUNT; slot++) {
                     if (battle_unit_get(slot) == unit) {
                         break;

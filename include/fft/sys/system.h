@@ -90,9 +90,9 @@ typedef enum system_battle_load_exception {
     SYSTEM_BATTLE_LOAD_EXCEPTION_ENTD_UNIT_INIT = 600
 } system_battle_load_exception_e;
 
-void system_handle_error(int error_code);
+void system_handle_error(s32 error_code);
 void system_handle_battle_load_exception(s32 value);
-void system_handle_pointer_exception(int error_code);
+void system_handle_pointer_exception(s32 error_code);
 void system_report_error(s32 allocator_id, s32 error_code);
 
 /* A return-only hook. Main and overlay callers pass two 32-bit arguments, but

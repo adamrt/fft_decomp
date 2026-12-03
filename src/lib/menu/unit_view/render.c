@@ -171,8 +171,8 @@ typedef enum menu_status_screen_line_layout_offset {
 } menu_status_screen_line_layout_offset_e;
 
 // clang-format off
-/* Steps 1-0xB read; symmetric, 0 at both ends. */
-static u16 s_unit_view_stats_bounce_offsets[13] = {
+/* Steps 1 to 11 are read; symmetric, 0 at both ends. */
+static s16 s_unit_view_stats_bounce_offsets[13] = {
     0, -72, -108, -126, -135, -139, -144, -139, -135, -126, -108, -72, 0,
 };
 static u16 s_unit_view_stats_bounce_step = 0;
@@ -331,10 +331,10 @@ static image_layout_t s_unit_view_right_quad_image_params[4] = {
     { { 146, 32, 20, 10 }, -16, 42 },
 };
 static u16 s_unit_view_stats_quad_clut_pairs[4][2] = {
-    { 0x7cbc, 0x7c7c },
-    { 0x7cbc, 0x7c7c },
-    { 0x7cbc, 0x7c7c },
-    { 0x7cbc, 0x7c7c },
+    { getClut(960, 498), getClut(960, 497) },
+    { getClut(960, 498), getClut(960, 497) },
+    { getClut(960, 498), getClut(960, 497) },
+    { getClut(960, 498), getClut(960, 497) },
 };
 /* Sprite pieces of the left panels (hovered unit, attack caster) and the right panels (attack target, right unit). */
 static image_layout_t s_unit_view_left_panel_sprite_image_params[7] = {
@@ -356,13 +356,13 @@ static image_layout_t s_unit_view_right_panel_sprite_image_params[7] = {
     { { 204, 144, -87, 10 }, -1, -3 },
 };
 static u16 s_unit_view_stats_sprite_clut_pairs[7][2] = {
-    { 0x7efc, 0x7efc },
-    { 0x7f3c, 0x7f3c },
-    { 0x7f7c, 0x7f7c },
-    { 0x7cbc, 0x7c7c },
-    { 0x7cbc, 0x7c7c },
-    { 0x7cbc, 0x7c7c },
-    { 0x7cbc, 0x7c7c },
+    { getClut(960, 507), getClut(960, 507) },
+    { getClut(960, 508), getClut(960, 508) },
+    { getClut(960, 509), getClut(960, 509) },
+    { getClut(960, 498), getClut(960, 497) },
+    { getClut(960, 498), getClut(960, 497) },
+    { getClut(960, 498), getClut(960, 497) },
+    { getClut(960, 498), getClut(960, 497) },
 };
 /* By team_kind. */
 static image_layout_t s_unit_view_stats_icon_image_params[4] = {
@@ -377,47 +377,47 @@ RECT g_unit_view_attack_target_stats_rect = { 339, 170, 35, 51 };
 RECT g_unit_view_right_stats_rect = { 337, 170, 35, 51 };
 static menu_number_entry_t s_unit_view_hovered_stats_setup[10] = {
     { 0, 0, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].value, 3, 0 },
-    { 14, 4, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].max, 0x1003, 0 },
+    { 14, 4, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].max, SMALL_NUMBER_SLASH_PREFIX | 3, 0 },
     { 0, 11, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].value, 3, 0 },
-    { 14, 15, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].max, 0x1003, 0 },
+    { 14, 15, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].max, SMALL_NUMBER_SLASH_PREFIX | 3, 0 },
     { 0, 22, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].value, 3, 0 },
-    { 14, 26, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].max, 0x1003, 0 },
+    { 14, 26, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].max, SMALL_NUMBER_SLASH_PREFIX | 3, 0 },
     { 0, 0, &g_unit_panel_selected_unit_status.list_index, 2, 1 },
-    { 14, 0, &g_unit_panel_selected_unit_status.unit_count, 0x1002, 1 },
+    { 14, 0, &g_unit_panel_selected_unit_status.unit_count, LARGE_NUMBER_SLASH_PREFIX | 2, 1 },
     { 50, 4, &g_unit_panel_selected_unit_status.level, 2, 0 },
     { 82, 4, &g_unit_panel_selected_unit_status.experience, 2, 0 },
 };
 static menu_number_entry_t s_unit_view_right_stats_setup[10] = {
     { 0, 0, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].value, 3, 0 },
-    { 14, 4, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].max, 0x1003, 0 },
+    { 14, 4, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].max, SMALL_NUMBER_SLASH_PREFIX | 3, 0 },
     { 0, 11, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].value, 3, 0 },
-    { 14, 15, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].max, 0x1003, 0 },
+    { 14, 15, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].max, SMALL_NUMBER_SLASH_PREFIX | 3, 0 },
     { 0, 22, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].value, 3, 0 },
-    { 14, 26, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].max, 0x1003, 0 },
+    { 14, 26, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].max, SMALL_NUMBER_SLASH_PREFIX | 3, 0 },
     { 0, 0, &g_unit_panel_comparison_unit_status.list_index, 2, 1 },
-    { 14, 0, &g_unit_panel_comparison_unit_status.unit_count, 0x1002, 1 },
+    { 14, 0, &g_unit_panel_comparison_unit_status.unit_count, LARGE_NUMBER_SLASH_PREFIX | 2, 1 },
     { 50, 4, &g_unit_panel_comparison_unit_status.level, 2, 0 },
     { 82, 4, &g_unit_panel_comparison_unit_status.experience, 2, 0 },
 };
 static menu_number_entry_t s_unit_view_attack_caster_stats_setup[8] = {
     { 0, 0, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].value, 3, 0 },
-    { 14, 4, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].max, 0x1003, 0 },
+    { 14, 4, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].max, SMALL_NUMBER_SLASH_PREFIX | 3, 0 },
     { 0, 11, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].value, 3, 0 },
-    { 14, 15, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].max, 0x1003, 0 },
+    { 14, 15, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].max, SMALL_NUMBER_SLASH_PREFIX | 3, 0 },
     { 0, 22, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].value, 3, 0 },
-    { 14, 26, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].max, 0x1003, 0 },
+    { 14, 26, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].max, SMALL_NUMBER_SLASH_PREFIX | 3, 0 },
     { 15, 0, &g_unit_panel_selected_unit_status.projected_display_value, MENU_DECIMAL_SIGN_MINUS | 3, 1 },
-    { 46, 4, (s16*)&g_unit_panel_selected_unit_status.projected_hit_percent, MENU_DECIMAL_THREE_COLUMN_FIELD | MENU_DECIMAL_SIGN_PLUS | 3, 0 },
+    { 46, 4, (s16*)&g_unit_panel_selected_unit_status.projected_hit_percent, SMALL_NUMBER_PERCENT_SUFFIX | SMALL_NUMBER_ALIGN_TWO_DIGITS | 3, 0 },
 };
 static menu_number_entry_t s_unit_view_attack_target_stats_setup[8] = {
     { 0, 0, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].value, 3, 0 },
-    { 14, 4, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].max, 0x1003, 0 },
+    { 14, 4, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].max, SMALL_NUMBER_SLASH_PREFIX | 3, 0 },
     { 0, 11, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].value, 3, 0 },
-    { 14, 15, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].max, 0x1003, 0 },
+    { 14, 15, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].max, SMALL_NUMBER_SLASH_PREFIX | 3, 0 },
     { 0, 22, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].value, 3, 0 },
-    { 14, 26, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].max, 0x1003, 0 },
+    { 14, 26, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].max, SMALL_NUMBER_SLASH_PREFIX | 3, 0 },
     { 15, 0, &g_unit_panel_comparison_unit_status.projected_display_value, MENU_DECIMAL_SIGN_MINUS | 3, 1 },
-    { 46, 4, (s16*)&g_unit_panel_comparison_unit_status.projected_hit_percent, MENU_DECIMAL_THREE_COLUMN_FIELD | MENU_DECIMAL_SIGN_PLUS | 3, 0 },
+    { 46, 4, (s16*)&g_unit_panel_comparison_unit_status.projected_hit_percent, SMALL_NUMBER_PERCENT_SUFFIX | SMALL_NUMBER_ALIGN_TWO_DIGITS | 3, 0 },
 };
 /* Four corners for each of the three bars. */
 static CVECTOR s_unit_view_stats_gauge_colors[12] = {
@@ -546,14 +546,31 @@ static u8 s_status_screen_line_layout[8 * MENU_STATUS_SCREEN_LINE_SIZE] = { 16, 
     1, 17, 90, 32, 32, 32, 34, 1, 34, 90, 16, 16, 16, 35, 1, 35, 90, 16, 16, 16, 122, 1, 122, 90, 32, 32, 32, 123, 1,
     123, 90, 32, 32, 32, 140, 1, 140, 90, 16, 16, 16, 141, 1, 141, 90 };
 
-static u16 s_status_screen_sprite_clut_pairs[19][2]
-    = { 0x7cbc, 0x7c7c, 0x7cbc, 0x7c7c, 0x7d7c, 0x7dfc, 0x7d7c, 0x7dfc, 0x7d7c, 0x7dfc, 0x7d7c, 0x7dfc, 0x7d7c, 0x7dfc,
-          0x7d7c, 0x7dfc, 0x7d7c, 0x7dfc, 0x7d7c, 0x7dfc, 0x7d7c, 0x7dfc, 0x7d7c, 0x7dfc, 0x7c3c, 0x7d3c, 0x7c3c,
-          0x7d3c, 0x7c3c, 0x7d3c, 0x7c3c, 0x7d3c, 0x7c3c, 0x7d3c, 0x7c3c, 0x7d3c, 0x7c3c, 0x7d3c };
+static u16 s_status_screen_sprite_clut_pairs[19][2] = {
+    { getClut(960, 498), getClut(960, 497) },
+    { getClut(960, 498), getClut(960, 497) },
+    { getClut(960, 501), getClut(960, 503) },
+    { getClut(960, 501), getClut(960, 503) },
+    { getClut(960, 501), getClut(960, 503) },
+    { getClut(960, 501), getClut(960, 503) },
+    { getClut(960, 501), getClut(960, 503) },
+    { getClut(960, 501), getClut(960, 503) },
+    { getClut(960, 501), getClut(960, 503) },
+    { getClut(960, 501), getClut(960, 503) },
+    { getClut(960, 501), getClut(960, 503) },
+    { getClut(960, 501), getClut(960, 503) },
+    { MENU_CLUT_NORMAL, MENU_CLUT_DIMMED },
+    { MENU_CLUT_NORMAL, MENU_CLUT_DIMMED },
+    { MENU_CLUT_NORMAL, MENU_CLUT_DIMMED },
+    { MENU_CLUT_NORMAL, MENU_CLUT_DIMMED },
+    { MENU_CLUT_NORMAL, MENU_CLUT_DIMMED },
+    { MENU_CLUT_NORMAL, MENU_CLUT_DIMMED },
+    { MENU_CLUT_NORMAL, MENU_CLUT_DIMMED },
+};
 
-/* Allocate text image VRAM for the sprite or textured quad and give it the normal menu CLUT, GetClut(0x3c0, 0x1f0),
+/* Allocate text image VRAM for the sprite or textured quad and give it the normal menu CLUT, GetClut(960, 496),
  * plus clut_offset sixteens of the 16-bit CLUT value (4 is one VRAM line down). Callers pass 0 or 2; 2 carries out
- * of the x field: 16-bit CLUT value 0x7c5c is GetClut(0x1c0, 0x1f1). */
+ * of the x field: 16-bit CLUT value 0x7c5c is GetClut(448, 497). */
 void text_alloc_image_rect(RECT* rect, s32 width, s32 height, void* packet, s32 clut_offset) {
     texture_primitive_t* primitive = packet;
 
@@ -589,16 +606,16 @@ void unit_view_tile_info_thread(void) {
         SetPolyGT4(quad);
         SetShadeTex(quad, 0);
         SetSemiTrans(quad, 1);
-        quad->tpage = GetTPage(0, 0, 0x380, 0x120);
-        quad->clut = 0x7CFC;
+        quad->tpage = GetTPage(0, 0, 896, 288);
+        quad->clut = getClut(960, 499);
     }
-    menu_init_sprite_array(page->sprites, 2, 0x7CBC);
-    page->sprites[1].clut = 0x7D7C;
+    menu_init_sprite_array(page->sprites, 2, getClut(960, 498));
+    page->sprites[1].clut = getClut(960, 501);
     for (i = 0; i < 2; i++) {
         gfx_set_image_primitive_layout(&page->sprites[i], &g_menu_texture_origin, &s_unit_view_tile_info_image_location,
             &s_unit_view_tile_info_image_params[i]);
     }
-    text_alloc_image_rect(&rect, 0x18, 0x10, &page->sprites[0], 0);
+    text_alloc_image_rect(&rect, 24, 16, &page->sprites[0], 0);
     mem_copy_bytes_nonempty(
         &g_unit_view_height_display_pages[1], &g_unit_view_height_display_pages[0], sizeof(menu_quad_page_t));
 
@@ -622,12 +639,12 @@ void unit_view_tile_info_thread(void) {
         }
         if (g_map_selected_tile_data.depth != 0) {
             mem_zero_words(buffer, 0x100);
-            g_menu_window_text_pen.stride = 0x18;
-            menu_text_set_origin(0x10, 0);
+            g_menu_window_text_pen.stride = 24;
+            menu_text_set_origin(16, 0);
             text_draw_large_number_glyphs(g_map_selected_tile_data.depth, 1, buffer, &g_menu_window_text_pen);
             if (g_unit_view_depth_display_suppressed == 0) {
                 LoadImage(&rect, buffer);
-                page->sprites[0].clut = 0x7CBC;
+                page->sprites[0].clut = getClut(960, 498);
                 gfx_draw_or_append_gpu_primitive(&page->sprites[0]);
                 gfx_draw_or_append_gpu_primitive(&page->modes[0]);
                 gfx_draw_or_append_gpu_primitive(&page->sprites[1]);
@@ -685,7 +702,7 @@ static void draw_sprite_page(s32 page_index, RECT* base_screen) {
     for (i = 0; i < 5; i++) {
         sprite = &page->sprites[i];
         menu_init_sprt(sprite);
-        SetDrawMode(&page->modes[i], 1, 0, GetTPage(0, 2, 0x3c0, 0x100), &s_menu_sprite_page_texture_windows[i]);
+        SetDrawMode(&page->modes[i], 1, 0, GetTPage(0, 2, 960, 256), &s_menu_sprite_page_texture_windows[i]);
         gfx_set_image_primitive_layout(
             sprite, &g_menu_texture_origin, base_screen, &s_menu_sprite_page_image_params[i]);
     }
@@ -778,6 +795,8 @@ static s32 build_action_preview(
     } else if (action->gil_change != 0 && (action->attack_type & ACTION_TYPE_PSEUDO_STATUS)) {
         value = action->gil_change;
         image = ACTION_DISPLAY_IMAGE_GIL;
+        /* Kind 0 below draws in the small glyphs, which read the sign flags as
+         * SMALL_NUMBER_ALIGN_TWO_DIGITS and SMALL_NUMBER_DASH: a gain shows two digits. */
         if (value >= 0) {
             panel[0].format = MENU_DECIMAL_SIGN_PLUS | 4;
         } else {
@@ -894,7 +913,7 @@ static s32 build_action_preview(
             *label_x -= 0x24;
         }
         if (image >= ACTION_DISPLAY_IMAGE_CT && image <= ACTION_DISPLAY_IMAGE_MAGICAL_ATTACK) {
-            panel[0].x += 0x10;
+            panel[0].x += 16;
             if (value & ACTION_STAT_CHANGE_INCREASE) {
                 panel[0].format = MENU_DECIMAL_SIGN_PLUS | 2;
                 if (image == ACTION_DISPLAY_IMAGE_CT && value == 0xff) {
@@ -927,18 +946,18 @@ static s32 build_action_preview(
         params->source.h = rect->height;
         gfx_set_image_primitive_layout(prim, base_load, base_screen, params);
     }
-    prim->clut = 0x7d7c;
+    prim->clut = getClut(960, 501);
     if (image >= ACTION_DISPLAY_IMAGE_HP && image <= ACTION_DISPLAY_IMAGE_EXP) {
-        prim->clut = 0x7cbc;
+        prim->clut = getClut(960, 498);
     }
     if (image == ACTION_DISPLAY_IMAGE_PHYSICAL_ATTACK || image == ACTION_DISPLAY_IMAGE_MAGICAL_ATTACK) {
-        prim->clut = 0x7d7c;
+        prim->clut = getClut(960, 501);
     }
 
     if (extra != 0) {
         prim++;
         params++;
-        prim->clut = 0x7d7c;
+        prim->clut = getClut(960, 501);
         rect = &g_result_image_rects[extra];
         params->source.x = rect->u;
         params->source.y = rect->v;
@@ -971,16 +990,16 @@ static s32 build_action_preview(
                 gfx_set_image_primitive_layout(prim, base_load, base_screen, params);
                 value = prim->x1 - prim->x0;
                 if (value >= 0x18) {
-                    prim->x0 += 0x18 - value;
-                    prim->x1 += 0x18 - value;
-                    prim->x2 += 0x18 - value;
-                    prim->x3 += 0x18 - value;
+                    prim->x0 += 24 - value;
+                    prim->x1 += 24 - value;
+                    prim->x2 += 24 - value;
+                    prim->x3 += 24 - value;
                     prim->y0 -= 9;
                     prim->y1 -= 9;
                     prim->y2 -= 9;
                     prim->y3 -= 9;
                 }
-                prim->clut = 0x7d7c;
+                prim->clut = getClut(960, 501);
             }
         }
     }
@@ -1064,19 +1083,19 @@ static void stats_panel_thread(
     unit_panel_init_numeric_frame(frame_rect, &page->numeric_frame);
     gfx_set_draw_mode_for_texture_page(&page->draw_mode_1, MENU_TEXTURE_PAGE_ALLOCATED_IMAGES);
     gfx_set_draw_mode_for_texture_page(&page->draw_mode_0, MENU_TEXTURE_PAGE_FRAME);
-    menu_init_sprite_array(page->sprites, 7, 0x7CBC);
+    menu_init_sprite_array(page->sprites, 7, getClut(960, 498));
     for (frame = 0; frame < 5; frame++) {
         menu_init_default_poly_ft4(&page->quads[frame]);
     }
     menu_init_default_poly_ft4(&page->portrait);
-    text_alloc_image_rect(&rects[0], 0x28, 0x28, &page->quads[0], 2);
-    text_alloc_image_rect(&rects[1], 0x60, 0x10, &page->quads[1], 2);
+    text_alloc_image_rect(&rects[0], 40, 40, &page->quads[0], 2);
+    text_alloc_image_rect(&rects[1], 96, 16, &page->quads[1], 2);
     params = s_unit_view_stats_quad_image_params_by_mode[mode];
     if (mode == UNIT_STATS_PANEL_ATTACK_CASTER) {
         gfx_set_image_primitive_layout(&page->quads[4], &g_menu_texture_origin, frame_rect, &params[4]);
         for (frame = 0; frame < 2; frame++, params++) {
             gfx_set_image_primitive_layout(&page->quads[frame], &g_menu_texture_origin, frame_rect, params);
-            page->quads[frame].clut = 0x7CBC;
+            page->quads[frame].clut = getClut(960, 498);
         }
         build_action_preview(&page->quads[frame], &g_menu_texture_origin, frame_rect, params);
     } else if (mode == UNIT_STATS_PANEL_ATTACK_TARGET) {
@@ -1170,7 +1189,7 @@ static void stats_panel_thread(
         poly = page->bars;
         if (mode == UNIT_STATS_PANEL_ATTACK_TARGET) {
             page->quads[1].clut = MENU_CLUT_NORMAL;
-            page->quads[2].clut = 0x7D7C;
+            page->quads[2].clut = getClut(960, 501);
         }
         color = s_unit_view_stats_gauge_colors;
         gauge = status->gauges;
@@ -1253,9 +1272,9 @@ static void stats_panel_thread(
         offs = &offsets[frame & 1];
         base_y = (g_gfx_screen_polarity & 1) == 0 ? 0xF0 : 0;
         if (mode == UNIT_STATS_PANEL_ATTACK_TARGET || mode == UNIT_STATS_PANEL_RIGHT_UNIT) {
-            offs->a.position.x = slide - 0x80;
+            offs->a.position.x = slide - 128;
         } else {
-            offs->a.position.x = -0x80 - slide;
+            offs->a.position.x = -128 - slide;
         }
         if (s_unit_view_stats_bounce_step != 0) {
             offs->a.position.y = base_y + s_unit_view_stats_bounce_offsets[s_unit_view_stats_bounce_step];
@@ -1277,7 +1296,7 @@ static void stats_panel_thread(
         }
         gfx_draw_or_append_gpu_primitive(&page->quads[2]);
         if (mode == UNIT_STATS_PANEL_ATTACK_CASTER) {
-            page->quads[4].clut = 0x7D7C;
+            page->quads[4].clut = getClut(960, 501);
             gfx_draw_or_append_gpu_primitive(&page->quads[4]);
         }
         if (mode != UNIT_STATS_PANEL_ATTACK_TARGET) {
@@ -1319,7 +1338,7 @@ void unit_view_hovered_stats_thread(void) {
     unit_panel_load_selected();
     s_unit_view_hovered_stats_setup[6].format = 2;
     if (g_unit_panel_selected_unit_status.list_index < 0) {
-        s_unit_view_hovered_stats_setup[6].format = 0x0c00;
+        s_unit_view_hovered_stats_setup[6].format = LARGE_NUMBER_PLACEHOLDER_DASHES;
     }
     stats_panel_thread(&g_unit_view_hovered_stats_rect, UNIT_STATS_PANEL_HOVERED_UNIT, s_unit_view_hovered_stats_setup,
         &g_unit_panel_selected_unit_status);
@@ -1330,7 +1349,7 @@ void unit_view_right_stats_thread(void) {
     unit_panel_load_selected();
     s_unit_view_right_stats_setup[6].format = 2;
     if (g_unit_panel_comparison_unit_status.list_index < 0) {
-        s_unit_view_right_stats_setup[6].format = 0x0c00;
+        s_unit_view_right_stats_setup[6].format = LARGE_NUMBER_PLACEHOLDER_DASHES;
     }
     stats_panel_thread(&g_unit_view_right_stats_rect, UNIT_STATS_PANEL_RIGHT_UNIT, s_unit_view_right_stats_setup,
         &g_unit_panel_comparison_unit_status);
@@ -1421,10 +1440,10 @@ void unit_view_summary_thread(void) {
     gfx_set_draw_mode_for_texture_page(&frames[0].draw_mode_1, MENU_TEXTURE_PAGE_ALLOCATED_IMAGES);
     menu_init_sprite_array(sprite, 7, MENU_CLUT_NORMAL);
     menu_init_default_poly_ft4(&frames[0].portrait);
-    text_alloc_image_rect(&rects[0], 0x58, 0x20, &frames[0].sprites[0], 0);
-    text_alloc_image_rect(&rects[1], 0x10, 0xA, &frames[0].sprites[1], 0);
-    text_alloc_image_rect(&rects[2], 0x10, 0xA, &frames[0].sprites[2], 0);
-    text_alloc_image_rect(&rects[3], 0x10, 0xA, &frames[0].sprites[3], 0);
+    text_alloc_image_rect(&rects[0], 88, 32, &frames[0].sprites[0], 0);
+    text_alloc_image_rect(&rects[1], 16, 10, &frames[0].sprites[1], 0);
+    text_alloc_image_rect(&rects[2], 16, 10, &frames[0].sprites[2], 0);
+    text_alloc_image_rect(&rects[3], 16, 10, &frames[0].sprites[3], 0);
     for (frame = 0; frame < 7; frame++) {
         gfx_set_image_primitive_layout(&frames[0].sprites[frame], &g_menu_texture_origin,
             &s_unit_view_summary_panel_rect, &s_unit_view_summary_sprite_image_params[frame]);
@@ -1436,7 +1455,7 @@ void unit_view_summary_thread(void) {
     } else {
         frames[0].portrait.clut = 0x7FBD;
     }
-    frames[0].portrait.tpage = GetTPage(0, 1, 0x3C0, 0x100);
+    frames[0].portrait.tpage = GetTPage(0, 1, 960, 256);
     SetSemiTrans(&frames[0].portrait, 1);
 
     buffer = menu_alloc_buffer(0x580);
@@ -1446,7 +1465,7 @@ void unit_view_summary_thread(void) {
     *stride = 0x58;
     menu_text_set_origin(0, 0);
     text_render_string_to_image(buffer, origin, g_unit_panel_billboard_unit_name);
-    menu_text_set_origin(0, 0x10);
+    menu_text_set_origin(0, 16);
     text_render_string_to_image(buffer, origin, g_unit_panel_billboard_job_name);
     LoadImage(&rects[0], (u32*)buffer);
 
@@ -1462,13 +1481,14 @@ void unit_view_summary_thread(void) {
     LoadImage(&rects[2], (u32*)digits->faith);
     menu_text_set_origin(0, 0);
     if (g_debug_display_enabled != 0) {
-        text_draw_small_number_glyphs(g_unit_panel_selected_unit.battle_unit_id, 0x4002, digits->roster_slot, origin);
+        text_draw_small_number_glyphs(
+            g_unit_panel_selected_unit.battle_unit_id, SMALL_NUMBER_LEADING_ZEROS | 2, digits->roster_slot, origin);
     } else if (g_unit_panel_selected_unit.battle_unit_id >= 0x10) {
         value = unit->formation_index;
         if (value == 0xFF) {
             value = 0;
         }
-        text_draw_small_number_glyphs(value + 1, 0x4002, digits->roster_slot, origin);
+        text_draw_small_number_glyphs(value + 1, SMALL_NUMBER_LEADING_ZEROS | 2, digits->roster_slot, origin);
     }
     LoadImage(&rects[3], (u32*)digits->roster_slot);
 
@@ -1477,8 +1497,8 @@ void unit_view_summary_thread(void) {
     frames[0].sprites[6].h = 20;
     /* Zodiac icons are 24 x 20 cells, seven to a row from v = 0x2A. */
     zodiac = g_unit_panel_selected_unit.zodiac;
-    frames[0].sprites[6].u0 = zodiac % 7 * 0x18;
-    frames[0].sprites[6].v0 = zodiac / 7 * 0x14 + 0x2A;
+    frames[0].sprites[6].u0 = zodiac % 7 * 24;
+    frames[0].sprites[6].v0 = zodiac / 7 * 20 + 42;
 
     mem_copy_bytes_nonempty(&frames[1], &frames[0], sizeof(unit_view_summary_frame_t));
     frames[0].numeric_frame = &g_unit_view_summary_numeric_frames[0].primitives;
@@ -1542,7 +1562,7 @@ void unit_view_summary_thread(void) {
             frame_record->offset_a.y = value;
         }
 
-        frame_record->offset_a.x = slide - 0x80;
+        frame_record->offset_a.x = slide - 128;
         SetDrawOffset(&frame_record->draw_offset_a, (u16*)&frame_record->offset_a);
         frame_record->offset_b.x = -128;
         frame_record->offset_b.y = value;
@@ -1634,17 +1654,17 @@ void portrait_build_unit_poly(POLY_FT4* poly, s32 battle_unit_id) {
 
     if (battle_unit_get(battle_unit_id)->unit_id == g_portrait_special_unit_id) {
         setUV4(poly, 224, 207, 255, 207, 224, 255, 255, 255);
-        poly->tpage = GetTPage(0, 0, 0x380, 0x100);
-        poly->clut = GetClut(0x40, 0x1fe);
+        poly->tpage = GetTPage(0, 0, 896, 256);
+        poly->clut = GetClut(64, 510);
     } else {
         vram_slot = map_unit_get_sprite_sheet_slot_by_battle_unit_id(battle_unit_id);
         map_unit_id = map_unit_get_id_by_battle_unit_id(battle_unit_id);
         v = vram_slot << 5;
         if (vram_slot >= 8) {
-            poly->tpage = GetTPage(0, 0, 0x380, 0x120);
+            poly->tpage = GetTPage(0, 0, 896, 288);
             v = 0;
         } else {
-            poly->tpage = GetTPage(0, 0, 0x340, 0x100);
+            poly->tpage = GetTPage(0, 0, 832, 256);
         }
         setUV4(poly, 128, v, 128, v + 32, 80, v, 80, v + 32);
         poly->v1--;
@@ -1683,20 +1703,20 @@ void portrait_build_wldface_poly(POLY_FT4* poly, s32 code) {
     clut_y = code / 4;
     page_x = page << 6;
     setUV4(poly, u, v, u + 31, v, u, v + 48, u + 31, v + 48);
-    poly->tpage = GetTPage(0, 0, page_x + 0x680, 0x100);
+    poly->tpage = GetTPage(0, 0, page_x + 1664, 256);
     if (index >= 0x3F && index <= 0x52) {
         s32 x;
 
         index -= 0x3F;
-        x = (palette << 4) + 0x680;
+        x = (palette << 4) + 1664;
         clut_y = index % 6;
         clut_x = ((index / 6) << 6) + x;
-        poly->clut = GetClut(clut_x, clut_y + 0x1FA);
+        poly->clut = GetClut(clut_x, clut_y + 506);
     } else {
         s32 x;
 
-        x = clut_x + 0x680;
-        poly->clut = GetClut(page_x + x, clut_y + 0x1F0);
+        x = clut_x + 1664;
+        poly->clut = GetClut(page_x + x, clut_y + 496);
     }
 }
 #endif
@@ -1718,13 +1738,13 @@ void status_screen_numbers_thread(void) {
     menu_init_scaled_draw_area_packets(&record->draw_areas);
     number_images = menu_alloc_memory(sizeof(*number_images));
     mem_zero_words(number_images, sizeof(*number_images));
-    g_menu_window_text_pen.stride = 0x14;
+    g_menu_window_text_pen.stride = 20;
     menu_text_set_origin(0, 0);
     text_draw_number_entries(number_images->mobility, s_status_screen_numbers_entries, &g_menu_window_text_pen, 3);
-    g_menu_window_text_pen.stride = 0x40;
+    g_menu_window_text_pen.stride = 64;
     menu_text_set_origin(0, 0);
     text_draw_number_entries(number_images->weapons, &s_status_screen_numbers_entries[3], &g_menu_window_text_pen, 4);
-    g_menu_window_text_pen.stride = 0x64;
+    g_menu_window_text_pen.stride = 100;
     menu_text_set_origin(0, 0);
     text_draw_number_entries(number_images->combat, &s_status_screen_numbers_entries[7], &g_menu_window_text_pen, 8);
     LoadImage(&s_status_screen_numbers_text_rect_a, (u32*)number_images->mobility);
@@ -1754,16 +1774,16 @@ void status_screen_numbers_thread(void) {
             for (i = 17; i >= 0; i--) {
                 record->sprites[i].clut = MENU_CLUT_DIMMED;
             }
-            record->sprites[10].clut = 0x7EBC;
+            record->sprites[10].clut = getClut(960, 506);
             unit_panel_set_numeric_frame_dimmed_colors(record->numeric_frame);
         } else {
             for (i = 17; i >= 0; i--) {
                 record->sprites[i].clut = MENU_CLUT_NORMAL;
             }
-            record->sprites[10].clut = 0x7D7C;
-            record->sprites[14].clut = 0x7FFC;
-            record->sprites[15].clut = 0x7FFC;
-            record->sprites[16].clut = 0x7FFC;
+            record->sprites[10].clut = getClut(960, 501);
+            record->sprites[14].clut = getClut(960, 511);
+            record->sprites[15].clut = getClut(960, 511);
+            record->sprites[16].clut = getClut(960, 511);
             unit_panel_set_numeric_frame_normal_colors(record->numeric_frame);
         }
         gfx_draw_or_append_gpu_primitive(&record->draw_areas.areas[1]);
@@ -1836,8 +1856,8 @@ void status_screen_thread(void) {
     frame_record->frame.tiles[0].x0 = s_status_screen_panel_rect.x;
     frame_record->frame.tiles[0].y0 = s_status_screen_panel_rect.y + 1;
     mem_copy_bytes_nonempty(&frame_record->frame.tiles[1], &frame_record->frame.tiles[0], sizeof(TILE));
-    frame_record->frame.tiles[0].x0 += 0x12;
-    frame_record->frame.tiles[1].x0 += 0x7C;
+    frame_record->frame.tiles[0].x0 += 18;
+    frame_record->frame.tiles[1].x0 += 124;
 
     line = frame_record->frame.lines;
     for (i = 0; i < 8 * MENU_STATUS_SCREEN_LINE_SIZE; i += MENU_STATUS_SCREEN_LINE_SIZE) {
@@ -1853,7 +1873,7 @@ void status_screen_thread(void) {
         line++;
     }
 
-    menu_init_sprite_array(&frame_record->frame.sprites[0], 0xC, 0x7D7C);
+    menu_init_sprite_array(&frame_record->frame.sprites[0], 0xC, getClut(960, 501));
     menu_init_sprite_array(&frame_record->frame.sprites[12], 7, MENU_CLUT_NORMAL);
 
     /* Each arm copies all four rows itself; the compiler cross-jumps the
@@ -1891,7 +1911,7 @@ void status_screen_thread(void) {
         }
     }
 
-    menu_init_sprite_array(&frame_record->frame.sprites[19], 5, 0x7CFC);
+    menu_init_sprite_array(&frame_record->frame.sprites[19], 5, getClut(960, 499));
     for (i = 0; i < 5; i++) {
         gfx_set_image_primitive_layout(&frame_record->frame.sprites[19 + i], &g_gfx_item_icon_image_location,
             &s_status_screen_panel_rect, &s_status_screen_item_icon_layouts[i]);
@@ -1901,15 +1921,15 @@ void status_screen_thread(void) {
 
     buffer = menu_alloc_buffer(0xC80);
     mem_zero_words(buffer, 0xC80);
-    g_menu_window_text_pen.stride = 0x50;
+    g_menu_window_text_pen.stride = 80;
     menu_text_set_origin(0, 0);
     for (i = 0; i < 5; i++) {
         value = g_unit_panel_selected_unit_fields.state.equipment[i] + TEXT_ID_ITEM_NAME_BASE;
         if ((u16)g_unit_panel_selected_unit_fields.state.equipment[i] == 0xFFFF) {
-            g_menu_window_text_pen.rect.y += 0x10;
+            g_menu_window_text_pen.rect.y += 16;
         } else {
             text_render_entry_to_image(value, buffer, &g_menu_window_text_pen);
-            g_menu_window_text_pen.rect.y += 0x10;
+            g_menu_window_text_pen.rect.y += 16;
         }
     }
     LoadImage(&s_status_screen_equipment_text_rect, (u32*)buffer);
@@ -1917,7 +1937,7 @@ void status_screen_thread(void) {
     thread_yield();
 
     mem_zero_words(buffer, 0xC80);
-    g_menu_window_text_pen.stride = 0x50;
+    g_menu_window_text_pen.stride = 80;
     menu_text_set_origin(0, 0);
     for (i = 0; i < 2; i++) {
         value = g_unit_panel_selected_unit_fields.state.ability_ids[i] + TEXT_ID_SKILLSET_NAME_SOURCE_BASE;
@@ -1925,19 +1945,19 @@ void status_screen_thread(void) {
             value = g_unit_panel_selected_unit_fields.state.ability_ids[i] + TEXT_ID_ABILITY_NAME_BASE;
         }
         if ((u16)g_unit_panel_selected_unit_fields.state.ability_ids[i] == MENU_STATUS_PANEL_LABEL_NONE) {
-            g_menu_window_text_pen.rect.y += 0x10;
+            g_menu_window_text_pen.rect.y += 16;
         } else {
             text_render_entry_to_image(value, buffer, &g_menu_window_text_pen);
-            g_menu_window_text_pen.rect.y += 0x10;
+            g_menu_window_text_pen.rect.y += 16;
         }
     }
     for (i = 2; i < 5; i++) {
         value = g_unit_panel_selected_unit_fields.state.ability_ids[i] + TEXT_ID_ABILITY_NAME_BASE;
         if ((u16)g_unit_panel_selected_unit_fields.state.ability_ids[i] == MENU_STATUS_PANEL_LABEL_NONE) {
-            g_menu_window_text_pen.rect.y += 0x10;
+            g_menu_window_text_pen.rect.y += 16;
         } else {
             text_render_entry_to_image(value, buffer, &g_menu_window_text_pen);
-            g_menu_window_text_pen.rect.y += 0x10;
+            g_menu_window_text_pen.rect.y += 16;
         }
     }
 
@@ -1945,7 +1965,7 @@ void status_screen_thread(void) {
     if (g_unit_panel_selected_unit_fields.state.generic_monster != 0) {
         for (i = 0; i < 5; i++) {
             if ((u16)g_unit_panel_selected_unit_fields.state.ability_ids[i] == MENU_STATUS_PANEL_LABEL_NONE) {
-                frame_record->frame.sprites[7 + i].x0 -= 0x200;
+                frame_record->frame.sprites[7 + i].x0 -= 512;
             }
         }
     }

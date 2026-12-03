@@ -5,8 +5,8 @@
 #include "psx/types.h"
 
 #if defined(FFT_WORLD) || defined(FFT_EVENT_CARD) || defined(FFT_EVENT_BUNIT)
-/* These programs expose the setter beside the timing query. */
-/* Store the raw menu/VSync mode; zero uses script event speed 1. */
+/* Store the raw menu frame step; zero sets script event speed 1. Only these programs carry the
+ * setter beside the query. */
 void menu_set_event_speed(s32 speed) {
     g_menu_event_speed = speed;
     if (speed == 0) {

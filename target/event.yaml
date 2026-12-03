@@ -439,7 +439,7 @@ links: [battle]
 defines: {VARIANT_MENU_SELECTION_RECORD_COUNT: 5, VARIANT_MENU_SELECTION_VALUE_COUNT: 8}
 
 units:
-  - {name: entry, source: src/event/jobstts/entry.c, data: [{addr: 0x801e522c, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: entry, source: src/event/jobstts/entry.c, data: [{addr: 0x801e502c, size: 512, hash: 6bf9b16d5fb22438}, {addr: 0x801e522c, size: 1, hash: 6e340b9cffb37a98}], bss: [{addr: 0x801fa348, size: 488, hash: f8afcaf4ddde4b7d}]}
   - {name: selection_records, source: src/lib/menu/selection_records.c, bss: [{addr: 0x801fa530, size: 30, hash: 0679246d6c4216de}]}
   - {name: job_list, source: src/event/jobstts/job_list.c, data: [{addr: 0x801e530c, size: 4, hash: df3f619804a92fdb}]}
   - {name: menu_ability_display_values, source: src/lib/menu/ability_rows.c, bss: [{addr: 0x801fa5c4, size: 4, hash: df3f619804a92fdb}]}
@@ -563,7 +563,7 @@ functions:
 data:
   - {addr: 0x801df000, name: g_menu_text_decimal_format}
   - {addr: 0x801e5028, name: g_sound_queued_effect_id}
-  - {addr: 0x801e502c, name: g_status_screen_menu_palette_image}
+  - {addr: 0x801e502c, name: s_status_screen_menu_palette_image}
   - {addr: 0x801e522c, name: s_status_screen_active_page}
   - {addr: 0x801e522e, name: g_status_screen_initialized}
   - {addr: 0x801e5230, name: g_job_list_selected_id}
@@ -616,7 +616,7 @@ data:
   - {addr: 0x801f9c98, name: g_gfx_draw_move_buffer}
   - {addr: 0x801fa058, name: g_gfx_draw_area_buffer}
   - {addr: 0x801fa148, name: g_gfx_otag_buffer}
-  - {addr: 0x801fa348, name: g_status_screen_gfx_contexts}
+  - {addr: 0x801fa348, name: s_status_screen_gfx_contexts}
   - {addr: 0x801fa530, name: s_menu_selection_records}
   - {addr: 0x801fa550, name: g_job_list_job_ids}
   - {addr: 0x801fa57c, name: g_ability_list_ability_entries}
@@ -754,7 +754,7 @@ units:
   - {name: portrait_textures, source: src/event/attack/roster_textures.c, bss: [{addr: 0x801dd2d4, size: 8, hash: af5570f5a1810b7a}, {addr: 0x801dd2dc, size: 8, hash: af5570f5a1810b7a}, {addr: 0x801dd2e4, size: 768, hash: ef115a0e0c15cdc4}, {addr: 0x801dd5e4, size: 1152, hash: 4cf9816ed1062189}]}
   - {name: party_portrait, source: src/lib/menu/graphics/party_portrait.c}
   - {name: deployment_help, source: src/event/attack/deployment_help.c}
-  - {name: map_title, source: src/event/attack/entry_map_title.c, data: [{addr: 0x801cd054, size: 4, hash: df3f619804a92fdb}]}
+  - {name: map_title, source: src/event/attack/entry_map_title.c, data: [{addr: 0x801cd054, size: 4, hash: df3f619804a92fdb}], bss: [{addr: 0x801dda64, size: 416, hash: 4cc7e6272db6b1ad}]}
 
 functions:
   - {addr: 0x801bf004, size: 464, name: menu_build_scaled_draw_area_packets, hash: 89323ef0080a45f6, unit: scaled_draw_area}
@@ -1013,7 +1013,7 @@ data:
   - {addr: 0x801dd2dc, name: s_portrait_palette_upload_rect}
   - {addr: 0x801dd2e4, name: s_portrait_staging}
   - {addr: 0x801dd5e4, name: s_formation_sprite_staging}
-  - {addr: 0x801dda64, name: g_map_title_sprites}
+  - {addr: 0x801dda64, name: s_map_title_sprites}
 
 overrides:
   - {function: unit_panel_equipment_ability_thread, name: g_menu_input_controller, addr: 0x801d6500}
@@ -1246,7 +1246,7 @@ units:
   - {name: equipment_rows, source: src/lib/menu/equipment_rows.c, bss: [{addr: 0x801e8cc4, size: 12, hash: 15ec7bf0b50732b4}, {addr: 0x801e8cd0, size: 12, hash: 15ec7bf0b50732b4}]}
   - {name: equip_modes, source: src/event/equip/equipment_menu.c, data: [{addr: 0x801ce1d0, size: 24, hash: fe787faeec6222bc}], bss: [{addr: 0x801e8d10, size: 2, hash: 96a296d224f285c6}]}
   - {name: preview_bonuses, source: src/lib/menu/unit_view/preview_bonuses.c}
-  - {name: item_list, source: src/event/equip/item_list.c, data: [{addr: 0x801cf864, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: item_list, source: src/event/equip/item_list.c, data: [{addr: 0x801cf864, size: 1, hash: 6e340b9cffb37a98}], bss: [{addr: 0x801e8d40, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: item_actions, source: src/event/equip/item_actions.c, bss: [{addr: 0x801e8d88, size: 4, hash: df3f619804a92fdb}, {addr: 0x801e8d8c, size: 16, hash: 374708fff7719dd5}, {addr: 0x801e8d9c, size: 4, hash: df3f619804a92fdb}]}
   - {name: drawing, source: src/event/equip/current_ot_quad.c}
   - {name: inventory_totals, source: src/event/equip/inventory_totals.c}
@@ -1648,7 +1648,7 @@ data:
   - {addr: 0x801e8d00, name: g_equipment_remove_all_equipment_prompt_active}
   - {addr: 0x801e8d04, name: g_equipment_remove_item_equipment}
   - {addr: 0x801e8d10, name: s_equipment_clear_all_prompt_frame}
-  - {addr: 0x801e8d40, name: g_equipment_slot_item_browser_previewed_index}
+  - {addr: 0x801e8d40, name: s_equipment_slot_item_browser_previewed_index}
   - {addr: 0x801e8d70, name: g_item_rearrange_picked_cursor}
   - {addr: 0x801e8d74, name: g_item_rearrange_picked_scroll}
   - {addr: 0x801e8d78, name: g_item_rearrange_preview_cursor}
@@ -1792,7 +1792,7 @@ units:
   - {name: bit_streams, source: src/lib/bits.c}
   - {name: input, source: src/event/card/input.c, bss: [{addr: 0x801d925c, size: 2, hash: 96a296d224f285c6}]}
   - {name: textured_quads, source: src/lib/menu/graphics/textured_quads.c}
-  - {name: screen_fade, source: src/lib/menu/graphics/screen_fade.c, data: [{addr: 0x801ca954, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801ca955, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: screen_fade, source: src/lib/menu/graphics/screen_fade.c, data: [{addr: 0x801ca954, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801ca955, size: 1, hash: 6e340b9cffb37a98}], bss: [{addr: 0x801d9260, size: 3, hash: 709e80c88487a241}]}
   - {name: gfx_image_transfer_wait, source: src/lib/menu/graphics/image_transfer.c}
 
 functions:
@@ -2023,7 +2023,7 @@ data:
   - {addr: 0x801d9218, name: g_input_repeat_counters}
   - {addr: 0x801d9258, name: g_save_input_previous}
   - {addr: 0x801d925c, name: s_save_input_latched_button}
-  - {addr: 0x801d9260, name: g_gfx_fade_color}
+  - {addr: 0x801d9260, name: s_gfx_fade_color}
   - {addr: 0x801d9264, name: g_gfx_fade_intensity}
   - {addr: 0x801d9268, name: g_menu_input_newly_pressed}
   - {addr: 0x801d926c, name: g_menu_disabled_number_clut}
@@ -2073,10 +2073,10 @@ units:
   - {name: panel_text, source: src/lib/menu/unit_view/text.c, data: [{addr: 0x801cf440, size: 16, hash: 3a4a58bab2c48f5e}]}
   - {name: menu_window_threads, source: src/lib/menu/menu_window_threads.c}
   - {name: menu_panel_backdrops, source: src/lib/menu/unit_view/backdrops.c, data: [{addr: 0x801ce8d0, size: 32, hash: 66687aadf862bd77}], bss: [{addr: 0x801e374c, size: 1264, hash: e448b18d634ce66c}]}
-  - {name: entry, source: src/event/bunit/entry.c, data: [{addr: 0x801cf550, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801cf551, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: entry, source: src/event/bunit/entry.c, data: [{addr: 0x801cf550, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801cf551, size: 1, hash: 6e340b9cffb37a98}], bss: [{addr: 0x801eb150, size: 2, hash: 96a296d224f285c6}]}
   - {name: banner_toggles, source: src/lib/menu/unit_view/banner_toggles.c}
   - {name: unit_grid, source: src/event/bunit/unit_grid.c, data: [{addr: 0x801cf894, size: 8, hash: 973928f88bcf6096}, {addr: 0x801cf89c, size: 32, hash: 8f0e786721820ee8}], bss: [{addr: 0x801eb204, size: 2, hash: 96a296d224f285c6}]}
-  - {name: sort_menu, source: src/event/bunit/sort_menu.c, data: [{addr: 0x801cf940, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: sort_menu, source: src/event/bunit/sort_menu.c, data: [{addr: 0x801cf940, size: 1, hash: 6e340b9cffb37a98}], bss: [{addr: 0x801cf900, size: 2, hash: 96a296d224f285c6}]}
   - {name: selection_records, source: src/lib/menu/selection_records.c, bss: [{addr: 0x801eb22c, size: 84, hash: 4fea5e6a3ec5f547}]}
   - {name: unit_records, source: src/event/bunit/unit_records.c, data: [{addr: 0x801eb280, size: 44, hash: 85759b3811ff7dc4}, {addr: 0x801eb2ac, size: 2, hash: 96a296d224f285c6}, {addr: 0x801eb2b0, size: 5628, hash: 660b974630c79796}]}
   - {name: job_abilities, source: src/event/bunit/job_abilities.c}
@@ -2090,16 +2090,16 @@ units:
   - {name: draw_state, source: src/lib/menu/graphics/state.c}
   - {name: window_state, source: src/lib/menu/graphics/window_state.c}
   - {name: text_id_lists, source: src/lib/menu/text/id_lists.c}
-  - {name: help, source: src/event/bunit/help.c, data: [{addr: 0x801e345c, size: 2, hash: 96a296d224f285c6}, {addr: 0x801e345e, size: 1, hash: 6e340b9cffb37a98}]}
-  - {name: bits, source: src/event/bunit/bits.c, bss: [{addr: 0x801ec908, size: 4, hash: df3f619804a92fdb}]}
-  - {name: input, source: src/event/bunit/input.c, data: [{addr: 0x801e3468, size: 2, hash: 96a296d224f285c6}]}
+  - {name: help, source: src/event/bunit/help.c, data: [{addr: 0x801e345c, size: 2, hash: 96a296d224f285c6}, {addr: 0x801e345e, size: 1, hash: 6e340b9cffb37a98}], bss: [{addr: 0x801ec900, size: 4, hash: df3f619804a92fdb}, {addr: 0x801ec904, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: bits, source: src/event/bunit/bits.c, data: [{addr: 0x801e3460, size: 1, hash: 6e340b9cffb37a98}], bss: [{addr: 0x801ec908, size: 4, hash: df3f619804a92fdb}]}
+  - {name: input, source: src/event/bunit/input.c, data: [{addr: 0x801e3468, size: 2, hash: 96a296d224f285c6}], bss: [{addr: 0x801ec94c, size: 2, hash: 96a296d224f285c6}]}
   - {name: selection_values, source: src/lib/menu/selection_values.c}
   - {name: selection_movement, source: src/lib/menu/selection_movement.c}
   - {name: job_list, source: src/event/bunit/job_list.c, bss: [{addr: 0x801ec980, size: 2, hash: 96a296d224f285c6}]}
   - {name: menu_ability_display_values, source: src/lib/menu/ability_rows.c, bss: [{addr: 0x801ec9f8, size: 4, hash: df3f619804a92fdb}]}
   - {name: ability_page, source: src/event/bunit/ability_page.c, data: [{addr: 0x801e354c, size: 493, hash: c694ea4c204f3348}, {addr: 0x801e373c, size: 4, hash: b7d1b3a1104cc86b}], bss: [{addr: 0x801ec978, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: textured_quads, source: src/lib/menu/graphics/textured_quads.c}
-  - {name: screen_fade, source: src/lib/menu/graphics/screen_fade.c, data: [{addr: 0x801e3740, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801e3741, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: screen_fade, source: src/lib/menu/graphics/screen_fade.c, data: [{addr: 0x801e3740, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801e3741, size: 1, hash: 6e340b9cffb37a98}], bss: [{addr: 0x801eca04, size: 3, hash: 709e80c88487a241}]}
   - {name: gfx_image_transfer_wait, source: src/lib/menu/graphics/image_transfer.c}
 
 functions:
@@ -2399,9 +2399,8 @@ data:
   - {addr: 0x801cf8d0, name: g_unit_list_dot_sprite}
   - {addr: 0x801cf8e4, name: g_unit_list_dot_glow_timer}
   - {addr: 0x801cf8e5, name: g_unit_list_dot_glow_direction}
-  - {addr: 0x801cf900, name: g_unit_list_reorder_list_redraw_request}
+  - {addr: 0x801cf900, name: s_unit_list_reorder_list_redraw_request}
   - {addr: 0x801cf904, name: g_unit_list_reorder_list_desc}
-  - {addr: 0x801cf93c, name: g_unit_list_reorder_list_index}
   - {addr: 0x801cf940, name: s_unit_list_reorder_list_initialized}
   - {addr: 0x801cf944, name: g_unit_list_sort_field_indices}
   - {addr: 0x801cf950, name: g_menu_event_speed}
@@ -2447,7 +2446,7 @@ data:
   - {addr: 0x801cfdf8, name: g_help_text_bank}
   - {addr: 0x801e345c, name: s_unit_list_help_cursor_anim_state}
   - {addr: 0x801e345e, name: s_unit_list_help_cursor_initialized}
-  - {addr: 0x801e3460, name: g_unit_list_bits_reader_reset}
+  - {addr: 0x801e3460, name: s_unit_list_bits_reader_reset}
   - {addr: 0x801e3464, name: g_unit_list_bits_index}
   - {addr: 0x801e3468, name: s_unit_list_input_latched_button}
   - {addr: 0x801e346a, name: g_input_activation_timer}
@@ -2493,7 +2492,7 @@ data:
   - {addr: 0x801ea808, name: g_unit_panel_editor_numeric_text_b}
   - {addr: 0x801eb120, name: g_thread_status_snapshot}
   - {addr: 0x801eb134, name: g_unit_list_reorder_list_entries}
-  - {addr: 0x801eb150, name: g_unit_list_primary_result}
+  - {addr: 0x801eb150, name: s_unit_list_primary_result}
   - {addr: 0x801eb152, name: g_unit_list_reorder_result}
   - {addr: 0x801eb154, name: g_unit_list_visible_count}
   - {addr: 0x801eb158, name: g_unit_list_text_reorder_list_buffer}
@@ -2528,14 +2527,14 @@ data:
   - {addr: 0x801ec8f4, name: g_menu_use_alternate_palette}
   - {addr: 0x801ec8f8, name: g_menu_list_scroll_direction}
   - {addr: 0x801ec8fc, name: g_gfx_otag_index_locked}
-  - {addr: 0x801ec900, name: g_unit_list_help_nodes}
   - {addr: 0x801ec900, name: g_unit_list_help_nodes_reload}
-  - {addr: 0x801ec904, name: g_unit_list_help_node_index}
+  - {addr: 0x801ec900, name: s_unit_list_help_nodes}
   - {addr: 0x801ec904, name: g_unit_list_help_node_index_reload}
   - {addr: 0x801ec904, name: g_unit_list_help_node_index_reload_2}
+  - {addr: 0x801ec904, name: s_unit_list_help_node_index}
   - {addr: 0x801ec908, name: s_unit_list_bits_cursor}
   - {addr: 0x801ec90c, name: g_input_repeat_counters}
-  - {addr: 0x801ec94c, name: g_unit_list_input_previous}
+  - {addr: 0x801ec94c, name: s_unit_list_input_previous}
   - {addr: 0x801ec950, name: g_menu_selection_values}
   - {addr: 0x801ec974, name: g_job_list_menu_phase}
   - {addr: 0x801ec978, name: s_ability_list_confirm_prompt_state}
@@ -2551,7 +2550,7 @@ data:
   - {addr: 0x801ec9f8, name: s_ability_list_ability_type}
   - {addr: 0x801ec9fc, name: g_ability_list_selected_ability_secondary_data}
   - {addr: 0x801eca00, name: g_ability_list_selected_ability_data}
-  - {addr: 0x801eca04, name: g_gfx_fade_color}
+  - {addr: 0x801eca04, name: s_gfx_fade_color}
   - {addr: 0x801eca08, name: g_gfx_fade_intensity}
   - {addr: 0x801eca0c, name: g_menu_input_newly_pressed}
   - {addr: 0x801eca10, name: g_gfx_poly_f3_capacity}

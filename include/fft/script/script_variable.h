@@ -170,9 +170,11 @@ typedef enum script_variable_id {
      * (Reis returns to human form). */
     SCRIPT_VAR_WORKER_7_DEFEATED = 0xab,
     SCRIPT_VAR_REIS_RESTORED = 0xac,
-    /* When set, the interpreters skip the DismissUnit, CallFunction,
-     * UnlockDate, and SetDateAdvance side effects. */
-    SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS = 0x1fc,
+    /* Set while the Brave Story replays an event or a tutorial plays, cleared on
+     * the way back to the world. The interpreters then skip the DismissUnit,
+     * CallFunction, UnlockDate and SetDateAdvance side effects, most variable
+     * writes are refused and the battle pad input is filtered through the script. */
+    SCRIPT_VAR_EVENT_REPLAY = 0x1fc,
     /* Set by ATTACK when a battle is loaded and cleared at EventEnd; while set,
      * statuses are staged and the turn check starts the battle-start event. */
     SCRIPT_VAR_BATTLE_NOT_STARTED = 0x1fd,

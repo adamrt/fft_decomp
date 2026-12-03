@@ -27,16 +27,16 @@ void zodiac_build_sprite_polygon(POLY_FT4* poly, point16_t* texture_page, const 
 
     /* Round each product half up. A negative product's remainder is negative, so it
      * truncates toward zero instead. */
-    if ((ox - ((ox / ONE) * ONE)) >= 0x800) {
+    if ((ox - ((ox / ONE) * ONE)) >= ONE / 2) {
         rx = 1;
     }
-    if ((oy - ((oy / ONE) * ONE)) >= 0x800) {
+    if ((oy - ((oy / ONE) * ONE)) >= ONE / 2) {
         ry = 1;
     }
-    if ((w - ((w / ONE) * ONE)) >= 0x800) {
+    if ((w - ((w / ONE) * ONE)) >= ONE / 2) {
         rw = 1;
     }
-    if ((h - ((h / ONE) * ONE)) >= 0x800) {
+    if ((h - ((h / ONE) * ONE)) >= ONE / 2) {
         rh = 1;
     }
 
@@ -56,8 +56,8 @@ void zodiac_build_sprite_polygon(POLY_FT4* poly, point16_t* texture_page, const 
         sprite_rect->source.y, sprite_rect->source.x, sprite_rect->source.y + sprite_rect->source.h,
         sprite_rect->source.x + sprite_rect->source.w, sprite_rect->source.y + sprite_rect->source.h);
 
-    x1 = w + 0x100;
-    y1 = h + 0x78;
+    x1 = w + 256;
+    y1 = h + 120;
 
     setXY4(poly, position->x + ox + offset->position.x + 256, position->y + oy + offset->position.y + 120,
         position->x + ox + offset->position.x + x1, position->y + oy + offset->position.y + 120,

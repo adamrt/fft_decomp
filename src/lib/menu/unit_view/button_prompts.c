@@ -7,9 +7,6 @@
 #include "psx/libgpu.h"
 #include "psx/types.h"
 
-extern u8 g_unit_panel_button_prompt_ids[];
-extern u8 g_unit_panel_button_prompt_cell_bounds[];
-extern sprite_draw_offset_t g_unit_panel_button_prompt_offsets[];
 extern s32 g_unit_panel_button_prompt_y_offsets[5];
 
 /* Advance and draw a unit panel's button prompt icons, one scaled quad per cell.
@@ -61,11 +58,11 @@ void unit_panel_build_button_prompts(POLY_FT4* poly) {
 
             if (g_unit_panel_button_prompt_animation[group] == 0
                 || g_unit_panel_button_prompt_animation[group] >= 0x40) {
-                poly->clut = 0x7d7c;
+                poly->clut = getClut(960, 501);
             } else if (g_unit_panel_button_prompt_animation[group] == 1) {
-                poly->clut = 0x7dfc;
+                poly->clut = getClut(960, 503);
             } else if (g_unit_panel_button_prompt_animation[group] < 0x40) {
-                poly->clut = 0x7e7c;
+                poly->clut = getClut(960, 505);
                 poly->y0++;
                 poly->y1++;
                 poly->y2++;

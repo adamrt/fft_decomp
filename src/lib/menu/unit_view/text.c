@@ -22,15 +22,15 @@ void unit_panel_set_colors(unit_panel_frame_t* primitives, const unit_panel_thre
     s32 clut;
 
     if (state->style == 1 || g_menu_input_lock_mode == 1) {
-        clut = 0x7dfc;
+        clut = getClut(960, 503);
         for (i = 11; i >= 0; i--) {
             primitives->sprites[i].clut = clut;
         }
         for (i = 12; i < 19; i++) {
             primitives->sprites[i].clut = MENU_CLUT_DIMMED;
         }
-        primitives->sprites[0].clut = 0x7c7c;
-        primitives->sprites[1].clut = 0x7c7c;
+        primitives->sprites[0].clut = getClut(960, 497);
+        primitives->sprites[1].clut = getClut(960, 497);
         /* The tints address `sprites + i + 19`: indexing sprites[i + 19] changes the bytes. */
         for (i = 0; i < 5; i++) {
             SetShadeTex(&primitives->sprites[i + 19], 0);
@@ -39,15 +39,15 @@ void unit_panel_set_colors(unit_panel_frame_t* primitives, const unit_panel_thre
             (primitives->sprites + i + 19)->b0 = 0x80;
         }
     } else {
-        clut = 0x7d7c;
+        clut = getClut(960, 501);
         for (i = 11; i >= 0; i--) {
             primitives->sprites[i].clut = clut;
         }
         for (i = 12; i < 19; i++) {
             primitives->sprites[i].clut = MENU_CLUT_NORMAL;
         }
-        primitives->sprites[0].clut = 0x7cbc;
-        primitives->sprites[1].clut = 0x7cbc;
+        primitives->sprites[0].clut = getClut(960, 498);
+        primitives->sprites[1].clut = getClut(960, 498);
         for (i = 0; i < 5; i++) {
             SetShadeTex(&primitives->sprites[i + 19], 0);
             (primitives->sprites + i + 19)->r0 = 0x80;
@@ -204,7 +204,7 @@ static void render_decimal_value(s32 value, s32 flags, u8* pixels, glyph_blit_t*
         position->rect.x += (digits - min_digits) * 5;
     }
     for (i = 0; i < (flags & 0xff); i++) {
-        s_menu_decimal_glyph.rect.x = value % 10 * 6 + 0x78;
+        s_menu_decimal_glyph.rect.x = value % 10 * 6 + 120;
         text_blit_glyph(g_menu_glyph_sheet->pixels, pixels, &s_menu_decimal_glyph, position);
         position->rect.x -= 5;
         value /= 10;

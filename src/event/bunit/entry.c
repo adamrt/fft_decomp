@@ -26,7 +26,7 @@
 #include "psx/pad.h"
 #include "psx/types.h"
 
-extern s16 g_unit_list_primary_result;
+static s16 s_unit_list_primary_result;
 extern s8 g_unit_list_selected_battle_unit_id;
 extern s16 g_unit_list_comparison_index;
 extern u8 g_unit_list_saved_status_banner_enabled;
@@ -177,30 +177,30 @@ s32 bunit_entrypoint(s32 unused_unit, void* unused_otag) {
     s32 sound_request;
 
     g_gfx_otag_count = 0x40;
-    g_gfx_poly_ft4_capacity = 0x1f4;
+    g_gfx_poly_ft4_capacity = 500;
     g_gfx_poly_f3_capacity = 0;
     g_gfx_poly_ft3_capacity = 0;
     g_gfx_poly_f4_capacity = 0;
     g_gfx_poly_g3_capacity = 0;
     g_gfx_poly_gt3_capacity = 0;
-    g_gfx_poly_g4_capacity = 0x1e;
-    g_gfx_poly_gt4_capacity = 0x3c;
+    g_gfx_poly_g4_capacity = 30;
+    g_gfx_poly_gt4_capacity = 60;
     g_gfx_line_f2_capacity = 0;
     g_gfx_line_f3_capacity = 0;
     g_gfx_line_f4_capacity = 0;
     g_unit_list_gfx_line_g2_capacity = 0;
     g_unit_list_gfx_line_g3_capacity = 0;
     g_gfx_line_g4_capacity = 0;
-    g_gfx_tile_capacity = 0x1e;
+    g_gfx_tile_capacity = 30;
     g_gfx_tile_1_capacity = 0;
     g_gfx_tile_8_capacity = 0;
     g_gfx_tile_16_capacity = 0;
     g_gfx_sprite_capacity = 0;
     g_gfx_sprite_8_capacity = 0;
     g_gfx_sprite_16_capacity = 0;
-    g_unit_list_gfx_draw_move_capacity = 0x1e;
-    g_unit_list_gfx_draw_area_capacity = 0x1e;
-    g_gfx_draw_mode_capacity = 0x1e;
+    g_unit_list_gfx_draw_move_capacity = 30;
+    g_unit_list_gfx_draw_area_capacity = 30;
+    g_gfx_draw_mode_capacity = 30;
     menu_gfx_init_contexts(buffers, otags, 0, 0, 0, textured_quads, 0, 0, gouraud_quads, gouraud_textured_quads, 0, 0,
         0, 0, 0, 0, tiles, 0, 0, 0, 0, 0, 0, draw_moves, draw_areas, draw_modes);
     running = 1;
@@ -267,7 +267,7 @@ s32 bunit_entrypoint(s32 unused_unit, void* unused_otag) {
 
 /* Clear the unit list's primary and reorder results to -1 (nothing chosen). */
 void unit_list_reset_results(void) {
-    g_unit_list_primary_result = -1;
+    s_unit_list_primary_result = -1;
     g_unit_list_reorder_result = -1;
 }
 
@@ -318,12 +318,13 @@ static s32 update_unit_grid_menu(void) {
             return 0;
         }
         if (s_unit_list_triangle_menu_open != 0) {
-            /* Help for the highlighted row, from HELP_TEXT_SECTION_MENU_COMMANDS (0x1000). */
-            g_text_selection_id = g_unit_list_triangle_menu.selected_index != 0 ? 0x1001 : 0x1000;
+            /* Help for the highlighted row: the first two entries of the menu command help. */
+            g_text_selection_id = g_unit_list_triangle_menu.selected_index != 0 ? HELP_TEXT_ID_MENU_COMMAND_BASE + 1
+                                                                                : HELP_TEXT_ID_MENU_COMMAND_BASE;
             if ((s_unit_list_triangle_menu_open
                     = menu_managed_thread_start_or_poll(UNIT_LIST_THREAD_SLOT_MENU, &g_unit_list_triangle_menu))
                 == 0) {
-                if (g_unit_list_primary_result == 0) {
+                if (s_unit_list_primary_result == 0) {
                     banner_enabled = g_unit_list_status_banner_enabled;
                     browse_enabled = g_unit_list_browse_enabled;
                     g_unit_list_current_menu = UNIT_LIST_MENU_REORDER_LIST;
@@ -333,7 +334,7 @@ static s32 update_unit_grid_menu(void) {
                     g_unit_list_saved_unit_browse_enabled = browse_enabled;
                     unit_list_reset_results();
                     s_unit_list_initialized = 0;
-                } else if (g_unit_list_primary_result == 1) {
+                } else if (s_unit_list_primary_result == 1) {
                     fade_menu_start_out();
                     g_unit_list_selected_battle_unit_id = g_unit_list_pointers[g_unit_selected_index]->battle_unit_id;
                 }
@@ -457,15 +458,15 @@ static void update_selected_unit_panels(void) {
     unit_panel_toggle_banner_thread(enable);
     slide = g_unit_list_status_banner_slide_step;
     if (slide < 0) {
-        g_unit_panel_status_display_thread_params.position.y = slide * 8 + 0x108;
+        g_unit_panel_status_display_thread_params.position.y = slide * 8 + 264;
         g_unit_panel_comparison_display_thread_params.position.y = slide * 8;
         if (--g_unit_list_status_banner_slide_step < -0xF) {
             g_unit_list_status_banner_slide_step = 0;
             menu_thread_request_stop(THREAD_SCREEN_SLOT_COMPARISON_STATUS);
         }
     } else if (slide > 0) {
-        g_unit_panel_status_display_thread_params.position.y = slide * 8 - 0x78;
-        g_unit_panel_comparison_display_thread_params.position.y = slide * 8 + 0x90;
+        g_unit_panel_status_display_thread_params.position.y = slide * 8 - 120;
+        g_unit_panel_comparison_display_thread_params.position.y = slide * 8 + 144;
         if (++g_unit_list_status_banner_slide_step >= 0x10) {
             g_unit_list_status_banner_slide_step = 0;
             menu_thread_request_stop(THREAD_SCREEN_SLOT_COMPARISON_STATUS);

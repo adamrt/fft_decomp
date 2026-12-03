@@ -8,8 +8,8 @@
 
 /* Queue a textured quad for `descriptor` at ordering-table entry `otag_index`,
  * its texture cell mirrored by `orientation` (TEXTURE_UV_FLIP_*). A non-null
- * `color` modulates the texture with that RGB triple; the screen x is offset
- * by 0x80. */
+ * `color` modulates the texture with that RGB triple; the screen x is moved
+ * 128 pixels right. */
 void menu_gfx_enqueue_oriented_textured_quad(
     const oriented_quad_t* descriptor, const rgb24_t* color, s32 orientation, s32 semitrans, s32 otag_index) {
     /* The orientation copy preserves the original UV-switch code. */

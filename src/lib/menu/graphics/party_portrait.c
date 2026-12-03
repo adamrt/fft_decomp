@@ -5,13 +5,13 @@
 #include "psx/types.h"
 
 /* Texture a quad with formation portrait `index`: a 31x48 cell from the 7
- * column sheet on the texture page at (0x100, 0), starting at v 0x28, with
- * the CLUT at x 0x100 + 16 * (index % 3), y index / 3. */
+ * column sheet on the texture page at (256, 0), starting at v 40, with
+ * the CLUT at x 256 + 16 * (index % 3), y index / 3. */
 void portrait_build_party_poly(POLY_FT4* poly, s32 index) {
-    s32 u = (index % 7) * 0x20;
-    s32 v = (index / 7) * 0x30;
+    s32 u = (index % 7) * 32;
+    s32 v = (index / 7) * 48;
 
     setUV4(poly, u, v + 40, u + 31, v + 40, u, v + 88, u + 31, v + 88);
-    poly->tpage = GetTPage(0, 0, 0x100, 0);
-    poly->clut = GetClut(((index % 3) << 4) + 0x100, index / 3);
+    poly->tpage = GetTPage(0, 0, 256, 0);
+    poly->clut = GetClut(((index % 3) << 4) + 256, index / 3);
 }

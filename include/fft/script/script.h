@@ -11,6 +11,7 @@
 #include "fft/map/map_light.h"
 #include "fft/menu/menu_list.h"
 #include "fft/script/script_instruction.h"
+#include "fft/sys/thread.h"
 #include "psx/libgte.h"
 #include "psx/types.h"
 
@@ -53,6 +54,10 @@ s32 scenario_get_finish_operation(void);
 u32 scenario_get_next_event_finish_operation(void);
 
 /* scenario */
+/* g_scenario_condition_battle_unit_id when no unit's turn prompted the check (the battle start and an
+ * event's end); the acting-unit condition is then skipped. */
+enum { SCENARIO_CONDITION_BATTLE_UNIT_ID_NONE = 0xff };
+
 /* ATTACK reuses the setup records and condition blocks for deployment text after loading them. */
 extern u8 g_scenario_table[16384];
 extern u8 g_scenario_event_condition_blocks[];
@@ -81,10 +86,15 @@ typedef enum script_event_frame_result {
 } script_event_frame_result_e;
 
 extern s32 g_script_event_speed;
+/* The event the scenario check hands over to. */
+extern s32 g_script_next_event_id;
 extern u16 g_script_frame_result_override;
 extern s16 g_scenario_event_active;
 extern s16 g_script_threads_idle;
 extern s32 g_event_frame_counter; /* BATTLE only: counts the frames the event interpreter runs */
+/* script_update_event_frame's own thread snapshot, BATTLE's and WORLD's, comparing slots 1..15
+ * across its yield. */
+extern u8 g_event_thread_status_snapshot[THREAD_ID_COUNT];
 
 void script_event_thread(void);
 void script_start_current_event_thread(void);

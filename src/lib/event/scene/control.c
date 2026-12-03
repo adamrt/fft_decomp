@@ -153,7 +153,7 @@ s32 tutorial_is_current_event(void) {
 #ifdef FFT_BATTLE
     s32 event_id = script_variable_get(SCRIPT_VAR_CURRENT_EVENT);
 
-    return event_id >= EVENT_ID_TUTORIAL_FIRST && event_id < EVENT_ID_TUTORIAL_FIRST + 16;
+    return event_id >= EVENT_ID_TUTORIAL_FIRST && event_id <= EVENT_ID_TUTORIAL_LAST;
 #else
     return 0;
 #endif
@@ -222,35 +222,35 @@ void camera_wait_idle(void) {
     } while (camera_is_active() != 0);
 }
 
-/* Reduce the yaw script variable to one turn [0, ONE). Adding ten whole turns first keeps
- * yaws down to -10 turns positive before the mask. */
+/* Reduce the yaw script variable to one turn, 0 to 0xfff (0x1000 to the turn). Adding ten whole
+ * turns first keeps yaws down to -10 turns positive before the mask. */
 void camera_normalize_yaw(void) {
-    g_script_variables[SCRIPT_VAR_CAMERA_YAW] = (g_script_variables[SCRIPT_VAR_CAMERA_YAW] + 10 * ONE) & (ONE - 1);
+    g_script_variables[SCRIPT_VAR_CAMERA_YAW] = (g_script_variables[SCRIPT_VAR_CAMERA_YAW] + 10 * ONE) & 0xfff;
 }
 
-/* Step the camera tilt by 0x10 per frame to the nearer of the two resting tilts, 0x12e
- * (low) or 0x1c0 (high), split at 0x177; then point the map's tilt target at the same
- * resting tilt, zoom the map in and restore the zoom variable to ONE. */
+/* Step the camera tilt by 16 per frame to the nearer of the two resting pitches, split at 0x177
+ * midway between them; then point the map's tilt target at the same resting pitch, zoom the map
+ * in and restore the zoom variable to ONE. */
 void camera_settle_tilt_zoom(void) {
     s32 current_tilt = g_script_variables[SCRIPT_VAR_CAMERA_TILT];
     s32 target_tilt;
     s32 tilt_step;
     s32 tilt_target_mode = 0;
 
-    if (current_tilt < 0x12e) {
-        tilt_step = 0x10;
-        target_tilt = 0x12e;
+    if (current_tilt < CAMERA_PITCH_LOW) {
+        tilt_step = 16;
+        target_tilt = CAMERA_PITCH_LOW;
     } else if (current_tilt < 0x177) {
-        tilt_step = -0x10;
-        target_tilt = 0x12e;
-    } else if (current_tilt < 0x1c0) {
+        tilt_step = -16;
+        target_tilt = CAMERA_PITCH_LOW;
+    } else if (current_tilt < CAMERA_PITCH_HIGH) {
         tilt_target_mode = 1;
-        tilt_step = 0x10;
-        target_tilt = 0x1c0;
+        tilt_step = 16;
+        target_tilt = CAMERA_PITCH_HIGH;
     } else {
         tilt_target_mode = 1;
-        tilt_step = -0x10;
-        target_tilt = 0x1c0;
+        tilt_step = -16;
+        target_tilt = CAMERA_PITCH_HIGH;
     }
 
     if (tilt_step < 0) {
@@ -356,7 +356,7 @@ void script_update_event_input(u32 input) {
                 if ((input & PSX_PAD_SQUARE) != 0) {
                     g_script_event_input = input & (PSX_PAD_RIGHT | PSX_PAD_LEFT);
                 } else {
-                    g_script_event_input = input & (PSX_PAD_UP | PSX_PAD_RIGHT | PSX_PAD_DOWN | PSX_PAD_LEFT);
+                    g_script_event_input = input & PSX_PAD_DPAD_MASK;
                 }
             }
             secondary_repeat_delay = g_input_secondary_repeat_period / g_script_event_speed;

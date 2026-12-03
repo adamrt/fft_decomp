@@ -51,13 +51,13 @@ void item_list_draw_status_list(s16 item_id) {
         count = 12;
     }
     /* `bit` doubles as the column's bottom y: a separate local changes the bytes. */
-    bit = 0xC2;
+    bit = 194;
     if (g_menu_selected_slot == MENU_EQUIPMENT_SLOT_BODY) {
-        bit = 0xDA;
+        bit = 218;
     }
     y = bit - count * 9;
-    x = 0xD1;
-    tpage = GetTPage(0, 0, 0x180, 0);
+    x = 209;
+    tpage = GetTPage(0, 0, 384, 0);
     drawn = 0;
     icon_tpage = g_menu_cursor_texture_page;
     bits_primary_init(g_item_attributes[attribute].immunity);
@@ -70,7 +70,7 @@ void item_list_draw_status_list(s16 item_id) {
             rect.y = y + 1;
             rect.w = 8;
             rect.h = 8;
-            menu_gfx_enqueue_textured_quad(&rect, 0xA9, 0xF5, 0, 0, tpage, 0x3FD9, 8);
+            menu_gfx_enqueue_textured_quad(&rect, 169, 245, 0, 0, tpage, 0x3FD9, 8);
             rect.x = x;
             rect.y = y;
             rect.w = g_unit_panel_status_display_image_rects[i].w;
@@ -94,7 +94,7 @@ void item_list_draw_status_list(s16 item_id) {
             rect.y = y + 1;
             rect.w = 8;
             rect.h = 8;
-            menu_gfx_enqueue_textured_quad(&rect, 0xA0, 0xF5, 0, 0, tpage, 0x3FD8, 8);
+            menu_gfx_enqueue_textured_quad(&rect, 160, 245, 0, 0, tpage, 0x3FD8, 8);
             rect.x = x;
             rect.y = y;
             rect.w = g_unit_panel_status_display_image_rects[i].w;

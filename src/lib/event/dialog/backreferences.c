@@ -25,8 +25,6 @@ const u8* text_advance_cursor_with_backreferences(text_reader_state_t* state, co
         }
     }
     command = cursor[0];
-    /* Commands 0xF0..0xF3 jump the cursor backwards for a fixed number of
-     * bytes, then resume after the 3-byte command. */
     if (((command & 0xF0) == TEXT_BACKREFERENCE_PREFIX_FIRST) && ((command & 0xF) < 4)) {
         state->return_cursor = cursor + 3;
         backref = (const text_backref_t*)cursor;

@@ -41,21 +41,21 @@ void menu_thin_window_frame_thread(void) {
     texture.w = 128;
     texture.h = 16;
     gfx_alloc_texture_rect(&texture, &prim->texture_prim, (u32*)-1);
-    g_text_glyph_source.stride = 0x100;
-    g_text_glyph_dest.stride = 0x80;
+    g_text_glyph_source.stride = 256;
+    g_text_glyph_dest.stride = 128;
 
     /* Copy the border pieces from the menu glyph sheet into one 128x16 image and upload it. */
-    text_set_blit_source_rect(8, 8, 0x20, 0x10);
+    text_set_blit_source_rect(8, 8, 32, 16);
     text_set_blit_destination(0, 0);
     text_blit_glyph(g_menu_glyph_sheet->pixels, pixels, &g_text_glyph_source, &g_text_glyph_dest);
-    text_set_blit_source_rect(0, 8, 8, 0x10);
-    text_set_blit_destination(0x20, 0);
+    text_set_blit_source_rect(0, 8, 8, 16);
+    text_set_blit_destination(32, 0);
     text_blit_glyph(g_menu_glyph_sheet->pixels, pixels, &g_text_glyph_source, &g_text_glyph_dest);
-    text_set_blit_source_rect(0, 0, 0x28, 8);
-    text_set_blit_destination(0x28, 0);
+    text_set_blit_source_rect(0, 0, 40, 8);
+    text_set_blit_destination(40, 0);
     text_blit_glyph(g_menu_glyph_sheet->pixels, pixels, &g_text_glyph_source, &g_text_glyph_dest);
-    text_set_blit_source_rect(0, 0x18, 0x28, 8);
-    text_set_blit_destination(0x28, 8);
+    text_set_blit_source_rect(0, 24, 40, 8);
+    text_set_blit_destination(40, 8);
     text_blit_glyph(g_menu_glyph_sheet->pixels, pixels, &g_text_glyph_source, &g_text_glyph_dest);
 
     LoadImage(&texture, (u32*)pixels);
@@ -66,14 +66,14 @@ void menu_thin_window_frame_thread(void) {
      * reuses it for every 16-bit and byte store below. */
     texture_v = texture.y & 0xFF;
     for (index = 0; index < 4; index++) {
-        g_menu_thin_panel_texture_windows[index].x = (texture_u + index) * 0x10;
+        g_menu_thin_panel_texture_windows[index].x = (texture_u + index) * 16;
         g_menu_thin_panel_texture_windows[index].y = texture_v;
     }
-    g_menu_thin_panel_texture_windows[4].x = texture_u + 0x30;
+    g_menu_thin_panel_texture_windows[4].x = texture_u + 48;
     g_menu_thin_panel_texture_windows[4].y = texture_v + 8;
 
     for (index = 0; index < 7; index++) {
-        SetDrawMode(&prim->modes[index], 1, 0, GetTPage(0, 0, 0x1c0, 0), &g_menu_thin_panel_texture_windows[index]);
+        SetDrawMode(&prim->modes[index], 1, 0, GetTPage(0, 0, 448, 0), &g_menu_thin_panel_texture_windows[index]);
     }
 
     /* Sprite 0 fills the interior and sprites 1-4 are the right, left, top and bottom edges;
@@ -81,53 +81,53 @@ void menu_thin_window_frame_thread(void) {
     prim->sprites[0].x0 = menu->x + 8;
     prim->sprites[0].y0 = menu->y + 8;
     /* An s32 temporary keeps each difference from being narrowed to 16 bits, which loads the constant. */
-    span = menu->w - 0x18;
+    span = menu->w - 24;
     prim->sprites[0].w = span;
-    span = menu->h - 0x10;
+    span = menu->h - 16;
     prim->sprites[0].h = span;
-    prim->sprites[1].x0 = menu->x + menu->w - 0x10;
+    prim->sprites[1].x0 = menu->x + menu->w - 16;
     prim->sprites[1].y0 = menu->y + 8;
     prim->sprites[1].w = 16;
-    span = menu->h - 0x10;
+    span = menu->h - 16;
     prim->sprites[1].h = span;
     prim->sprites[2].x0 = menu->x;
     prim->sprites[2].y0 = menu->y + 8;
     prim->sprites[2].w = 8;
-    span = menu->h - 0x10;
+    span = menu->h - 16;
     prim->sprites[2].h = span;
     prim->sprites[3].x0 = menu->x + 8;
     prim->sprites[3].y0 = menu->y;
-    span = menu->w - 0x18;
+    span = menu->w - 24;
     prim->sprites[3].w = span;
     prim->sprites[3].h = 8;
     prim->sprites[4].x0 = menu->x + 8;
     prim->sprites[4].y0 = menu->y + menu->h - 8;
-    span = menu->w - 0x18;
+    span = menu->w - 24;
     prim->sprites[4].w = span;
     prim->sprites[4].h = 8;
 
     /* Sprites 5-8 are the corners, cut from the corner pieces of the uploaded image. */
     prim->sprites[5].x0 = menu->x;
     prim->sprites[5].y0 = menu->y;
-    prim->sprites[5].u0 = texture_u + 0x28;
+    prim->sprites[5].u0 = texture_u + 40;
     prim->sprites[5].v0 = texture_v;
     prim->sprites[5].w = 8;
     prim->sprites[5].h = 8;
     prim->sprites[6].x0 = menu->x;
     prim->sprites[6].y0 = menu->y + menu->h - 8;
-    prim->sprites[6].u0 = texture_u + 0x28;
+    prim->sprites[6].u0 = texture_u + 40;
     prim->sprites[6].v0 = texture_v + 8;
     prim->sprites[6].w = 8;
     prim->sprites[6].h = 8;
-    prim->sprites[7].x0 = menu->x + menu->w - 0x10;
+    prim->sprites[7].x0 = menu->x + menu->w - 16;
     prim->sprites[7].y0 = menu->y;
-    prim->sprites[7].u0 = texture_u + 0x40;
+    prim->sprites[7].u0 = texture_u + 64;
     prim->sprites[7].v0 = texture_v;
     prim->sprites[7].w = 16;
     prim->sprites[7].h = 8;
-    prim->sprites[8].x0 = menu->x + menu->w - 0x10;
+    prim->sprites[8].x0 = menu->x + menu->w - 16;
     prim->sprites[8].y0 = menu->y + menu->h - 8;
-    prim->sprites[8].u0 = texture_u + 0x40;
+    prim->sprites[8].u0 = texture_u + 64;
     prim->sprites[8].v0 = texture_v + 8;
     prim->sprites[8].w = 16;
     prim->sprites[8].h = 8;

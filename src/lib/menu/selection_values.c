@@ -15,17 +15,15 @@ void menu_selection_clear_values(void) {
 }
 
 #if defined(FFT_EVENT_BUNIT) || defined(FFT_EVENT_EQUIP)
-/* BUNIT and EQUIP keep a separate setter beside the selection reset. */
-/* Store a menu selection value and return it. */
+/* Store a menu selection value and return it. Only BUNIT and EQUIP carry this setter. */
 s32 menu_selection_set_value(u8 index, s16 value) {
     return g_menu_selection_values[index] = value;
 }
 #endif
 
 #if defined(FFT_WORLD) || defined(FFT_EVENT_EQUIP)
-/* WORLD and EQUIP retain this initializer as a distinct native entry. */
-/* The same routine as menu_selection_set_value, compiled twice. item_list_update
- * calls this copy as the menu opens and keeps the result as the selected slot. */
+/* The same routine as menu_selection_set_value under a second name, carried by WORLD and EQUIP.
+ * item_list_update calls this copy as the menu opens and keeps the result as the selected slot. */
 s32 menu_selection_init_value(u8 index, s16 value) {
     g_menu_selection_values[index] = value;
     return value;

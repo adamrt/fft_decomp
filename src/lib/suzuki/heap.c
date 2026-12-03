@@ -95,7 +95,8 @@ void suzuki_sound_free(void* payload) {
     }
 }
 
-/* Reports the aligned gap, including space required for the next allocation record. */
+/* Return the largest gap after a block, rounded down to 16 bytes; the 16-byte header a new
+ * allocation also needs is not subtracted. */
 s32 suzuki_sound_get_largest_free_block(void) {
     suzuki_heap_block_t* block = g_suzuki_sound_heap_blocks;
     s32 largest = 0;

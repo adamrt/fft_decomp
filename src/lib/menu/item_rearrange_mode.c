@@ -86,11 +86,11 @@ s32 item_list_update_rearrange_mode(void) {
         rect.w = 16;
         rect.h = 16;
         rect.x = 0;
-        rect.y = row * 16 - (s16)(g_menu_list_scroll_offset - 0x5E);
-        menu_gfx_enqueue_textured_quad(&rect, 0xA8, 0, 0, 0, 0x5F, cursor_clut, VARIANT_MENU_ITEM_CURSOR_DEPTH);
+        rect.y = row * 16 - (s16)(g_menu_list_scroll_offset - 94);
+        menu_gfx_enqueue_textured_quad(&rect, 168, 0, 0, 0, 0x5F, cursor_clut, VARIANT_MENU_ITEM_CURSOR_DEPTH);
         rect.x += 2;
         rect.y += 2;
-        menu_gfx_enqueue_textured_quad(&rect, 0xB8, 0, 0, 1, 0x5F, shadow_clut, VARIANT_MENU_ITEM_CURSOR_DEPTH);
+        menu_gfx_enqueue_textured_quad(&rect, 184, 0, 0, 1, 0x5F, shadow_clut, VARIANT_MENU_ITEM_CURSOR_DEPTH);
     }
     if (g_menu_list_selected_index != g_item_rearrange_preview_cursor) {
         if (g_menu_list_entry_count != 0) {

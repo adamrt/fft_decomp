@@ -189,7 +189,7 @@ restart_script:
         }
         /* ---- Scenario progression: DismissUnit, CallFunction, BlueRemoveUnit, EventEnd ---- */
         else if (opcode == SCRIPT_OPCODE_DISMISS_UNIT) {
-            if (script_variable_get(SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS) == 0) {
+            if (script_variable_get(SCRIPT_VAR_EVENT_REPLAY) == 0) {
                 script_opcode_dismiss_unit(first_operand);
             }
         } else if (opcode == SCRIPT_OPCODE_CALL_FUNCTION) {
@@ -198,7 +198,7 @@ restart_script:
              * its changed value. Preserve that target-visible fallthrough. */
             thread_wait_frames(4);
 
-            if (script_variable_get(SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS) == 0) {
+            if (script_variable_get(SCRIPT_VAR_EVENT_REPLAY) == 0) {
                 if (operand_1 == SCRIPT_CALL_FUNCTION_JOIN_UNITS_SILENTLY) {
                     if (script_variable_get(SCRIPT_VAR_CURRENT_EVENT) < EVENT_ID_NEW_GAME_INVENTORY_END) {
                         item_init_new_game_inventory();
@@ -361,8 +361,8 @@ restart_script:
             if (tutorial_is_current_event() != 0) {
                 fade_event_run_out();
                 g_game_options = g_game_options_saved;
-                script_variable_set(SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS, 0);
-                battle_state_close_battle_to_world_enter(0x20);
+                script_variable_set(SCRIPT_VAR_EVENT_REPLAY, 0);
+                battle_state_close_battle_to_world_enter(32);
             }
 
             if (g_menu_input_mode == MENU_INPUT_PLAYER) {
@@ -377,13 +377,13 @@ restart_script:
             }
             script_variable_set(SCRIPT_VAR_BATTLE_NOT_STARTED, 0);
 
-            /* An event with no after-event code, outside events
-             * 0x190..0x1a9, checks the scenario conditions and chains into
+            /* An event with no after-event code, outside the common and tutorial
+             * events, checks the scenario conditions and chains into
              * the event they select. */
             finish_operation = (g_scenario_event_finish_operations[operand_1] & ~0x0CFF) >> 8;
             if (g_menu_input_mode == MENU_INPUT_PLAYER && finish_operation == 0
-                && (operand_1 < EVENT_ID_COMMON_FIRST || operand_1 >= EVENT_ID_COMMON_FIRST + 26) && operand_1 != 0) {
-                g_scenario_condition_battle_unit_id = 0xFF;
+                && (operand_1 < EVENT_ID_COMMON_FIRST || operand_1 > EVENT_ID_TUTORIAL_LAST) && operand_1 != 0) {
+                g_scenario_condition_battle_unit_id = SCENARIO_CONDITION_BATTLE_UNIT_ID_NONE;
                 scenario_run_conditions();
                 if (script_load_next_event() != 0) {
                     goto restart_script;
@@ -889,9 +889,9 @@ restart_script:
         } else if (opcode == SCRIPT_OPCODE_ADD_UNIT) {
             script_opcode_add_unit();
             added_unit = battle_unit_find_by_unit_id(first_operand, &added_unit_state);
-            /* Add a present unit (state >= 0) or an off-field one (-2); crystal, treasure,
+            /* Add a present unit (state >= 0) or an off-field one; crystal, treasure,
              * disabled and removed units are skipped. */
-            if ((added_unit_state == -2) || (added_unit_state >= 0)) {
+            if ((added_unit_state == UNIT_CHARACTER_SLOT_OFF_FIELD) || (added_unit_state >= 0)) {
                 for (added_battle_unit_id = 0; added_battle_unit_id < BATTLE_UNIT_SLOT_COUNT; added_battle_unit_id++) {
                     if (battle_unit_get(added_battle_unit_id) == added_unit) {
                         break;
@@ -1001,7 +1001,7 @@ restart_script:
         } else if (opcode == SCRIPT_OPCODE_PLAY_TUNE) {
             music_play_tune(operand_1);
         } else if (opcode == SCRIPT_OPCODE_UNLOCK_DATE) {
-            if ((script_variable_get(SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS) == 0) && (operand_1 != 0)) {
+            if ((script_variable_get(SCRIPT_VAR_EVENT_REPLAY) == 0) && (operand_1 != 0)) {
                 date_month = script_variable_get(SCRIPT_VAR_MONTH);
                 script_opcode_unlock_date(g_brave_story_treasure_acquisition_date_bits, operand_1 - 1, date_month,
                     script_variable_get(SCRIPT_VAR_DAY));
@@ -1045,7 +1045,7 @@ restart_script:
              * (operand_1, operand_2). */
             while (g_cursor_x != operand_1 || g_cursor_y != operand_2
                 || ((confirm_buttons = g_script_unfiltered_controller_input) & PSX_PAD_CIRCLE) == 0
-                || (confirm_buttons & (PSX_PAD_UP | PSX_PAD_RIGHT | PSX_PAD_DOWN | PSX_PAD_LEFT)) != 0) {
+                || (confirm_buttons & PSX_PAD_DPAD_MASK) != 0) {
                 thread_yield();
             }
         }
@@ -1058,7 +1058,7 @@ restart_script:
             thread_set_parameters(operand_4, (s8)operand_1, (s8)operand_2, (s8)operand_3);
             thread_wait_inactive(operand_4);
         } else if (opcode == SCRIPT_OPCODE_SET_DATE_ADVANCE) {
-            if (script_variable_get(SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS) == 0) {
+            if (script_variable_get(SCRIPT_VAR_EVENT_REPLAY) == 0) {
                 script_variable_set(SCRIPT_VAR_DATE_ADVANCE, first_operand);
             }
         } else if (opcode == SCRIPT_OPCODE_TELEPORT_OUT) {

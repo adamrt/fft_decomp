@@ -56,8 +56,8 @@ menu_icon_source_t* equipment_row_get_type_icon_source(s32 index) {
     return &s_menu_item_type_icon_source;
 }
 
-/* Menu callback: the icon descriptor of the item in list row `row`, built in the shared
- * g_item_graphic_descriptor. The row's 16-bit entry holds the item id in its low byte. */
+/* Menu callback: the icon descriptor of the item in list row `row`, built in
+ * s_item_graphic_descriptor from the low byte of the row's entry. */
 menu_icon_source_t* equipment_row_get_icon_source(s32 row) {
     item_list_build_icon_source(&s_item_graphic_descriptor, g_item_list_entries[row] & 0xff);
     return &s_item_graphic_descriptor;

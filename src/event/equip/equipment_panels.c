@@ -79,10 +79,10 @@ void unit_panel_equipment_thread(void) {
         screen->frame.lines[i].y1 += area->y;
     }
 
-    menu_init_sprite_array(&screen->frame.sprites[0], 12, 0x7d7c);
+    menu_init_sprite_array(&screen->frame.sprites[0], 12, getClut(960, 501));
     menu_init_sprite_array(&screen->frame.sprites[12], 7, MENU_CLUT_NORMAL);
-    screen->frame.sprites[0].clut = 0x7cbc;
-    screen->frame.sprites[1].clut = 0x7cbc;
+    screen->frame.sprites[0].clut = getClut(960, 498);
+    screen->frame.sprites[1].clut = getClut(960, 498);
     mem_copy_bytes_nonempty(&screen[1], screen, sizeof(unit_panel_buffer_t));
 
     frame = 0;
@@ -114,7 +114,7 @@ void unit_panel_equipment_thread(void) {
 
         if (frame == 0 || thread->redraw_request == 1) {
             mem_zero_words(text, 0xc80);
-            g_menu_window_text_pen.stride = 0x50;
+            g_menu_window_text_pen.stride = 80;
             menu_text_set_origin(0, 0);
             for (i = 0; i < 5; i++) {
                 if ((state->equipment[i] & ITEM_ID_MASK) != ITEM_ID_NONE) {
@@ -124,7 +124,7 @@ void unit_panel_equipment_thread(void) {
                     item_id = state->equipment[i] & ITEM_ID_MASK;
                     text_render_entry_to_image(item_id | TEXT_ID_ITEM_NAME_BASE, text, &g_menu_window_text_pen);
                 }
-                g_menu_window_text_pen.rect.y += 0x10;
+                g_menu_window_text_pen.rect.y += 16;
             }
             LoadImage(upload, (u32*)text);
             thread->redraw_request = 0;
@@ -132,7 +132,7 @@ void unit_panel_equipment_thread(void) {
 
         screen->frame.sprites[12].u0 = u;
         screen->frame.sprites[13].u0 = u;
-        menu_init_sprite_array(&screen->frame.sprites[19], 5, 0x7cfc);
+        menu_init_sprite_array(&screen->frame.sprites[19], 5, getClut(960, 499));
         for (i = 0; i < 5; i++) {
             gfx_set_image_primitive_layout(&screen->frame.sprites[19 + i], &g_unit_panel_item_icon_texture_origin,
                 g_unit_panel_equipment_origins, g_unit_panel_item_icon_layouts + i);
@@ -150,7 +150,7 @@ void unit_panel_equipment_thread(void) {
         screen->frame.sprites[12].u0 = u;
         screen->frame.sprites[13].u0 = u;
 
-        screen->draw_offsets[0].position.x = thread->position.x - 0x80;
+        screen->draw_offsets[0].position.x = thread->position.x - 128;
         g_gfx_draw_offset_y = g_gfx_screen_polarity * 0xf0 != 0xf0 ? 0xf0 : 0;
         screen->draw_offsets[0].position.y = thread->position.y + g_gfx_draw_offset_y;
         SetDrawOffset(&screen->draw_offsets[0].packet, (u16*)&screen->draw_offsets[0].position);
@@ -249,10 +249,10 @@ void unit_panel_ability_thread(void) {
         screen->frame.lines[i].y1 += g_unit_panel_equipment_origins[0].y;
     }
 
-    menu_init_sprite_array(&screen->frame.sprites[0], 12, 0x7d7c);
+    menu_init_sprite_array(&screen->frame.sprites[0], 12, getClut(960, 501));
     menu_init_sprite_array(&screen->frame.sprites[12], 7, MENU_CLUT_NORMAL);
-    screen->frame.sprites[0].clut = 0x7cbc;
-    screen->frame.sprites[1].clut = 0x7cbc;
+    screen->frame.sprites[0].clut = getClut(960, 498);
+    screen->frame.sprites[1].clut = getClut(960, 498);
     mem_copy_bytes_nonempty(&screen[1], screen, sizeof(unit_panel_buffer_t));
 
     frame = 0;
@@ -276,7 +276,7 @@ void unit_panel_ability_thread(void) {
             for (i = 0; i < 5; i++) {
                 u16 ability = state->ability_ids[i];
                 if (ability == MENU_STATUS_PANEL_LABEL_NONE || ability == 0) {
-                    screen->frame.sprites[7 + i].x0 -= 0x200;
+                    screen->frame.sprites[7 + i].x0 -= 512;
                 }
             }
         }
@@ -285,7 +285,7 @@ void unit_panel_ability_thread(void) {
         i = 0;
         if (frame == 0 || thread->redraw_request == 1) {
             mem_zero_words(text, 0xc80);
-            g_menu_window_text_pen.stride = 0x50;
+            g_menu_window_text_pen.stride = 80;
             menu_text_set_origin(0, 0);
             for (i = 0; i < 2; i++) {
                 id = state->ability_ids[i] + TEXT_ID_SKILLSET_NAME_SOURCE_BASE;
@@ -293,10 +293,10 @@ void unit_panel_ability_thread(void) {
                     id = state->ability_ids[i] + TEXT_ID_ABILITY_NAME_BASE;
                 }
                 if ((u16)state->ability_ids[i] == MENU_STATUS_PANEL_LABEL_NONE) {
-                    g_menu_window_text_pen.rect.y += 0x10;
+                    g_menu_window_text_pen.rect.y += 16;
                 } else {
                     text_render_entry_to_image(id, text, &g_menu_window_text_pen);
-                    g_menu_window_text_pen.rect.y += 0x10;
+                    g_menu_window_text_pen.rect.y += 16;
                 }
             }
             for (; i < 5; i++) {
@@ -304,7 +304,7 @@ void unit_panel_ability_thread(void) {
                     text_render_entry_to_image(
                         state->ability_ids[i] + TEXT_ID_ABILITY_NAME_BASE, text, &g_menu_window_text_pen);
                 }
-                g_menu_window_text_pen.rect.y += 0x10;
+                g_menu_window_text_pen.rect.y += 16;
             }
             LoadImage(upload, (u32*)text);
             thread->redraw_request = 0;
@@ -313,14 +313,14 @@ void unit_panel_ability_thread(void) {
         screen->frame.sprites[12].u0 = u;
         screen->frame.sprites[13].u0 = u;
 
-        screen->draw_offsets[0].position.x = thread->position.x - 0xf3;
+        screen->draw_offsets[0].position.x = thread->position.x - 243;
         g_gfx_draw_offset_y = g_gfx_screen_polarity * 0xf0 != 0xf0 ? 0xf0 : 0;
         screen->draw_offsets[0].position.y = thread->position.y + g_gfx_draw_offset_y;
         SetDrawOffset(&screen->draw_offsets[0].packet, (u16*)&screen->draw_offsets[0].position);
         screen->draw_offsets[1].position.x = -128;
         screen->draw_offsets[1].position.y = g_gfx_draw_offset_y;
         SetDrawOffset(&screen->draw_offsets[1].packet, (u16*)&screen->draw_offsets[1].position);
-        offset.position.x = thread->position.x - 0x73;
+        offset.position.x = thread->position.x - 115;
         offset.position.y = thread->position.y;
         menu_build_scaled_draw_area_packets(&screen->portrait, &g_unit_panel_equipment_frame_rects[2], frame,
             g_gfx_screen_polarity * 0xf0, &offset.position);

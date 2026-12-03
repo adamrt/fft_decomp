@@ -4,8 +4,10 @@
 #include "fft/battle/command.h"
 #include "fft/battle/target.h"
 #include "fft/game/battle_unit.h"
+#include "fft/game/skillset.h"
 #include "fft/gfx/gfx.h"
 #include "fft/gfx/gfx_primitive.h"
+#include "fft/menu/help.h"
 #include "fft/menu/menu.h"
 #include "fft/menu/menu_input.h"
 #include "fft/menu/menu_list.h"
@@ -110,19 +112,19 @@ void auto_battle_settings_thread(void) {
                 if (selected == 0) {
                     before = command_get_menu_id_by_battle_unit_id(g_unit_panel_selected_unit.battle_unit_id);
                     battle_unit->auto_battle_setting = AI_AUTOBATTLE_MANUAL;
-                    g_command_pending_selection[0] = 0x12;
+                    g_command_pending_selection[0] = TURN_COMMAND_REFRESH_CONTROL;
                     color[0] = 8;
-                    color[1] = 4;
-                    color[2] = 4;
-                    color[3] = 4;
-                    color[4] = 4;
+                    color[1] = MENU_TEXT_PALETTE_DIMMED;
+                    color[2] = MENU_TEXT_PALETTE_DIMMED;
+                    color[3] = MENU_TEXT_PALETTE_DIMMED;
+                    color[4] = MENU_TEXT_PALETTE_DIMMED;
                     after = command_get_menu_id_by_battle_unit_id(g_unit_panel_selected_unit.battle_unit_id);
                     if (before != after) {
                         thread_set_parameters(THREAD_SLOT_MENU, 0, 0, 1);
                         command_open_menu(after);
                     }
                 } else {
-                    color[0] = 4;
+                    color[0] = MENU_TEXT_PALETTE_DIMMED;
                     color[1] = 0;
                     color[2] = 0;
                     color[3] = 0;
@@ -245,7 +247,7 @@ static void build_ability_preview(void) {
     const u16* at_table = g_event_work->ability_list.ids;
 
     work = (at_list_work_t*)g_heap_companion_overlay_load_address;
-    g_menu_thread_menu_data[COMMAND_MENU_ABILITY_PREVIEW_AT_LIST].select_text_table = 0x13;
+    g_menu_thread_menu_data[COMMAND_MENU_ABILITY_PREVIEW_AT_LIST].select_text_table = HELP_REQUEST_MIXED_SECOND_COLUMN;
     g_menu_thread_menu_data[COMMAND_MENU_ABILITY_PREVIEW_AT_LIST].context = &g_at_list_layout;
     text_id = at_table[g_menu_thread_menu_data[COMMAND_MENU_ABILITY_LIST].selected_index];
     g_command_selected_command.data.action.targeting_type = TARGET_TYPE_TILE;
@@ -324,12 +326,12 @@ static void build_ability_preview(void) {
         }
         *text++ = 0xfe;
 
-        /* Text id 0xf800 + index is entry `index` of the AT list section, the name just
-         * written: unit rows show it in the first text column, action rows in the second. */
+        /* Entry `index` of the AT list section is the name just written: unit rows show it in
+         * the first text column, action rows in the second. */
         if (slot->unit_code & AT_ENTRY_ACTION) {
-            work->secondary_text_ids[count] = index - 0x800;
+            work->secondary_text_ids[count] = TEXT_ID_AT_LIST_BASE + index;
         } else {
-            work->primary_text_ids[count] = index - 0x800;
+            work->primary_text_ids[count] = TEXT_ID_AT_LIST_BASE + index;
         }
         if (!(slot->unit_code & AT_ENTRY_ACTION)) {
             work->secondary_text_ids[count] = TEXT_ID_ABILITY_NAME_BASE;
@@ -337,10 +339,10 @@ static void build_ability_preview(void) {
             s32 action_text_id;
             s32 action_id;
 
-            /* The action's name: the jump text, the staged item's name or the ability's. */
+            /* The action's name: the Jump skillset's, the staged item's or the ability's. */
             bracketed = 1;
             if (slot->unit_code & AT_ENTRY_JUMP) {
-                action_text_id = 0xb012;
+                action_text_id = TEXT_ID_SKILLSET_NAME_SOURCE_BASE + SKILLSET_ID_JUMP;
             } else {
                 action_id = slot->action_id_low;
                 if (index == 0 && staged_item != 0) {
@@ -366,8 +368,8 @@ static void build_ability_preview(void) {
     }
 
     /* Color the previewed action's row. */
-    work->primary_colors[turn] = 4;
-    work->secondary_colors[turn] = 4;
+    work->primary_colors[turn] = MENU_TEXT_PALETTE_DIMMED;
+    work->secondary_colors[turn] = MENU_TEXT_PALETTE_DIMMED;
     g_at_list_layout.columns.mode[0] = MENU_TEXT_COLUMN_NUMBER_GLYPHS;
     g_at_list_layout.columns.mode[1] = MENU_TEXT_COLUMN_TEXT;
     g_at_list_layout.columns.mode[2] = MENU_TEXT_COLUMN_TEXT;
@@ -381,7 +383,7 @@ static void build_ability_preview(void) {
         entry->window.y = 48;
         entry->window.w = 232;
         entry->text_image.source.w = 232;
-        entry->inner_width = 0xe8;
+        entry->inner_width = 232;
     } else {
         menu_scroll_text_layout_t* layout = entry->context;
 
@@ -390,7 +392,7 @@ static void build_ability_preview(void) {
         entry->window.y = 48;
         entry->window.w = 132;
         entry->text_image.source.w = 132;
-        entry->inner_width = 0x84;
+        entry->inner_width = 132;
         g_at_list_layout.columns.mode[2] = MENU_TEXT_COLUMN_HIDDEN;
     }
 
@@ -398,7 +400,7 @@ static void build_ability_preview(void) {
         menu_scroll_text_layout_t* layout;
         menu_scroll_text_layout_t* hidden_rows_layout;
 
-        entry->window.y = (6 - count) * 8 + 0x20;
+        entry->window.y = (6 - count) * 8 + 32;
         layout = entry->context;
         layout->columns.row_count = count;
         hidden_rows_layout = entry->context;

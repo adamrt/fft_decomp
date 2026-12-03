@@ -11,8 +11,7 @@ extern u16 g_menu_input_latched_button;
 extern u8 g_menu_input_activation_timer;
 extern s32 g_menu_input_repeat_counters[16];
 
-/*
- * Publish newly pressed buttons and two repeat rates for menus.
+/* Publish newly pressed buttons and two repeat rates for menus.
  *
  * Same latch/activation/repeat logic as WORLD's copy (world/menu/pad_input.c)
  * and the BUNIT and CARD statics, with the frame-speed divisor fixed at 2.
@@ -20,8 +19,7 @@ extern s32 g_menu_input_repeat_counters[16];
  * rather than shifting. Counter slots 4..11 are skipped: only the shoulder
  * buttons and the d-pad (bits 0-3 and 12-15) repeat, while the face buttons,
  * Select and Start report only new presses. Bits 16-31 of the primary mask
- * flag repeating buttons held past the initial delay.
- */
+ * flag repeating buttons held past the initial delay. */
 void menu_input_update_controller(void) {
     s16 bit;
     s32 index;
@@ -44,9 +42,8 @@ void menu_input_update_controller(void) {
         g_menu_input_latched_button = 0;
         g_menu_input_activation_timer += speed;
     } else {
-        if (g_menu_input_activation_timer < 4
-            && (current_input & (PSX_PAD_UP | PSX_PAD_RIGHT | PSX_PAD_DOWN | PSX_PAD_LEFT))) {
-            current_input &= PSX_PAD_UP | PSX_PAD_RIGHT | PSX_PAD_DOWN | PSX_PAD_LEFT;
+        if (g_menu_input_activation_timer < 4 && (current_input & PSX_PAD_DPAD_MASK)) {
+            current_input &= PSX_PAD_DPAD_MASK;
             g_menu_input_activation_timer = 10;
         }
         if (g_menu_input_activation_timer >= 4) {

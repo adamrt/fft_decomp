@@ -326,10 +326,10 @@ static s32 get_join_status(s32 battle_index) {
 
 #define PARTY_MOVE_PARTY_PORTRAIT(party_index, portrait_rect, portrait_destination, palette_rect)                      \
     do {                                                                                                               \
-        portrait_rect->x = (party_index % 7) * 8 + 0x100;                                                              \
-        portrait_rect->y = (party_index / 7) * 0x30 + 0x28;                                                            \
+        portrait_rect->x = (party_index % 7) * 8 + 256;                                                                \
+        portrait_rect->y = (party_index / 7) * 48 + 40;                                                                \
         MoveImage(portrait_rect, portrait_destination[0], portrait_destination[1]);                                    \
-        palette_rect->x = (party_index % 3) * 0x10 + 0x100;                                                            \
+        palette_rect->x = (party_index % 3) * 16 + 256;                                                                \
         palette_rect->y = party_index / 3;                                                                             \
         MoveImage(palette_rect, g_party_palette_destination, g_party_palette_destination_y);                           \
     } while (0)
@@ -422,10 +422,10 @@ static s32 run_dismissal_selection(void) {
         s16* destination;
 
         destination = &g_party_portrait_destination;
-        g_party_portrait_move_rect.x = (selected_party_index % 7) * 8 + 0x100;
-        g_party_portrait_move_rect.y = (selected_party_index / 7) * 0x30 + 0x28;
+        g_party_portrait_move_rect.x = (selected_party_index % 7) * 8 + 256;
+        g_party_portrait_move_rect.y = (selected_party_index / 7) * 48 + 40;
         MoveImage(&g_party_portrait_move_rect, destination[0], destination[1]);
-        g_party_palette_move_rect.x = (selected_party_index % 3) * 0x10 + 0x100;
+        g_party_palette_move_rect.x = (selected_party_index % 3) * 16 + 256;
         g_party_palette_move_rect.y = selected_party_index / 3;
         MoveImage(&g_party_palette_move_rect, g_party_palette_destination, g_party_palette_destination_y);
     }
@@ -711,8 +711,8 @@ void after_battle_apply_unit_changes(void) {
         unit_index_ptr = g_party_affected_battle_unit_indices;
         do {
             unit_panel_set_dimmed(0);
-            g_unit_panel_status_display_origin_x = -0x100;
-            g_unit_panel_numbers_origin_x = -0x100;
+            g_unit_panel_status_display_origin_x = -256;
+            g_unit_panel_numbers_origin_x = -256;
             *transition_c_ptr = -0x100;
             unit_panel_copy_billboard_in(
                 &g_unit_panel_selected_unit_status, &g_unit_panel_selected_unit, &g_unit_panel_selected_unit_fields);

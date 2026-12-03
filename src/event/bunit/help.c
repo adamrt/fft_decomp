@@ -20,15 +20,15 @@
 extern u8 g_unit_list_thread_running;
 
 /* help cursor */
-extern help_navigation_record_t* g_unit_list_help_nodes;
 extern help_navigation_record_t g_unit_list_help_nodes_unit_browse[31];
 extern help_navigation_record_t g_unit_list_help_nodes_banner_top[12];
 extern help_navigation_record_t g_unit_list_help_nodes_banner_bottom[12];
-extern u8 g_unit_list_help_node_index;
+static help_navigation_record_t* s_unit_list_help_nodes;
+static u8 s_unit_list_help_node_index;
 static u16 s_unit_list_help_cursor_anim_state = 0;
 static u8 s_unit_list_help_cursor_initialized = 0;
 
-/* Aliases of g_unit_list_help_nodes/g_unit_list_help_node_index; the target reloads them at each use
+/* Aliases of s_unit_list_help_nodes/s_unit_list_help_node_index; the target reloads them at each use
  * instead of reusing the cached copies, which separate symbols reproduce. */
 extern help_navigation_record_t* g_unit_list_help_nodes_reload;
 extern u8 g_unit_list_help_node_index_reload;
@@ -101,19 +101,19 @@ void unit_list_update_help_cursor(s16 mode) {
         }
         g_sound_queued_effect_id = SOUND_SFX_CONFIRM;
         s_unit_list_help_cursor_initialized = 1;
-        g_unit_list_help_node_index = 0;
+        s_unit_list_help_node_index = 0;
         if (g_unit_list_help_screen_id == HELP_GRID_BANNER_TOP) {
-            g_unit_list_help_nodes = g_unit_list_help_nodes_banner_top;
+            s_unit_list_help_nodes = g_unit_list_help_nodes_banner_top;
         } else if (g_unit_list_help_screen_id == HELP_GRID_BANNER_BOTTOM) {
-            g_unit_list_help_nodes = g_unit_list_help_nodes_banner_bottom;
+            s_unit_list_help_nodes = g_unit_list_help_nodes_banner_bottom;
         } else {
-            g_unit_list_help_nodes = g_unit_list_help_nodes_unit_browse;
+            s_unit_list_help_nodes = g_unit_list_help_nodes_unit_browse;
         }
     }
     running = thread_is_running(THREAD_SCREEN_SLOT_TEXT);
     if (running == 0) {
         flags = g_unit_list_input_primary_repeat;
-        node_index = g_unit_list_help_node_index;
+        node_index = s_unit_list_help_node_index;
         if (flags & PSX_PAD_CROSS) {
             g_text_selection_id = g_unit_list_help_screen_id;
             g_unit_list_help_screen_id = HELP_GRID_NONE;
@@ -121,8 +121,8 @@ void unit_list_update_help_cursor(s16 mode) {
             s_unit_list_help_cursor_initialized = 0;
         } else if (flags & PSX_PAD_CIRCLE) {
             text_id = 0;
-            if (g_unit_list_help_nodes[node_index].value != 0) {
-                text_id = g_unit_list_help_nodes[node_index].value[0];
+            if (s_unit_list_help_nodes[node_index].value != 0) {
+                text_id = s_unit_list_help_nodes[node_index].value[0];
             }
             if ((g_unit_list_help_node_index_reload - 0x12) >= 0xAU || text_id != 0) {
                 /* The target zero-extends help_base here (lhu): a -0x6800 base adds HELP_TEXT_ID_SKILLSET_BASE. */
@@ -131,29 +131,29 @@ void unit_list_update_help_cursor(s16 mode) {
                 help_start_text(3);
             }
         } else if (flags & PSX_PAD_UP) {
-            node_index = g_unit_list_help_nodes[node_index].destination[0];
+            node_index = s_unit_list_help_nodes[node_index].destination[0];
         } else if (flags & PSX_PAD_DOWN) {
-            node_index = g_unit_list_help_nodes[node_index].destination[1];
+            node_index = s_unit_list_help_nodes[node_index].destination[1];
         } else if (flags & PSX_PAD_RIGHT) {
-            node_index = g_unit_list_help_nodes[node_index].destination[2];
+            node_index = s_unit_list_help_nodes[node_index].destination[2];
         } else if (flags & PSX_PAD_LEFT) {
-            node_index = g_unit_list_help_nodes[node_index].destination[3];
+            node_index = s_unit_list_help_nodes[node_index].destination[3];
         }
         /* Off the player's team, node 6 is skipped: 2 and 7 lead to each other. */
         if (g_unit_panel_selected_unit_status.team_kind != 0) {
-            if (g_unit_list_help_node_index == 2 && node_index == 6) {
+            if (s_unit_list_help_node_index == 2 && node_index == 6) {
                 node_index = 7;
             }
-            if (g_unit_list_help_node_index == 7 && node_index == 6) {
+            if (s_unit_list_help_node_index == 7 && node_index == 6) {
                 node_index = 2;
             }
         }
-        if (node_index != g_unit_list_help_node_index) {
+        if (node_index != s_unit_list_help_node_index) {
             g_sound_queued_effect_id = SOUND_SFX_CURSOR_MOVE;
-            g_unit_list_help_node_index = node_index;
+            s_unit_list_help_node_index = node_index;
         }
     }
-    node = &g_unit_list_help_nodes[g_unit_list_help_node_index];
+    node = &s_unit_list_help_nodes[s_unit_list_help_node_index];
     x = node->x;
     pos.x = x;
     y = node->y;

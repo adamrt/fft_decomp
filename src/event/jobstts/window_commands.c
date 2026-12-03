@@ -49,27 +49,27 @@ menu_instruction_t* menu_opcode_draw_window_frame(menu_instruction_t* command) {
     rect.w = 5;
     rect.h = 9;
     menu_gfx_enqueue_textured_quad(
-        &rect, 0xDA, 3, 0, g_menu_gfx_semitransparency, g_status_screen_gfx_background_texture_page, clut, priority);
+        &rect, 218, 3, 0, g_menu_gfx_semitransparency, g_status_screen_gfx_background_texture_page, clut, priority);
     rect.x = left + 5;
     rect.y = top;
     rect.w = partial_width;
     rect.h = 9;
     menu_gfx_enqueue_textured_quad(
-        &rect, 0xDF, 3, 0, g_menu_gfx_semitransparency, g_status_screen_gfx_background_texture_page, clut, priority);
+        &rect, 223, 3, 0, g_menu_gfx_semitransparency, g_status_screen_gfx_background_texture_page, clut, priority);
     for (column = 0; column < full_columns; column++) {
         rect.x = left + (5 + partial_width) + column * 16;
         rect.y = top;
         rect.w = 16;
         rect.h = 9;
-        menu_gfx_enqueue_textured_quad(&rect, 0xDF, 3, 0, g_menu_gfx_semitransparency,
-            g_status_screen_gfx_background_texture_page, clut, priority);
+        menu_gfx_enqueue_textured_quad(
+            &rect, 223, 3, 0, g_menu_gfx_semitransparency, g_status_screen_gfx_background_texture_page, clut, priority);
     }
     rect.x = left + (5 + partial_width) + column * 16;
     rect.y = top;
     rect.w = 5;
     rect.h = 9;
     menu_gfx_enqueue_textured_quad(
-        &rect, 0xF2, 3, 0, g_menu_gfx_semitransparency, g_status_screen_gfx_background_texture_page, clut, priority);
+        &rect, 242, 3, 0, g_menu_gfx_semitransparency, g_status_screen_gfx_background_texture_page, clut, priority);
 
     /* Side edges: the partial pieces, then one full piece per side for each 16-pixel row. */
     rect.x = left;
@@ -83,7 +83,7 @@ menu_instruction_t* menu_opcode_draw_window_frame(menu_instruction_t* command) {
     rect.w = 5;
     rect.h = partial_height;
     menu_gfx_enqueue_textured_quad(
-        &rect, 0x1A, 8, 0, g_menu_gfx_semitransparency, g_status_screen_gfx_background_texture_page, clut, priority);
+        &rect, 26, 8, 0, g_menu_gfx_semitransparency, g_status_screen_gfx_background_texture_page, clut, priority);
     for (row = 0; row < full_rows; row++) {
         rect.x = left;
         rect.y = top + (9 + partial_height) + row * 16;
@@ -95,8 +95,8 @@ menu_instruction_t* menu_opcode_draw_window_frame(menu_instruction_t* command) {
         rect.y = top + (9 + partial_height) + row * 16;
         rect.w = 5;
         rect.h = 16;
-        menu_gfx_enqueue_textured_quad(&rect, 0x1A, 8, 0, g_menu_gfx_semitransparency,
-            g_status_screen_gfx_background_texture_page, clut, priority);
+        menu_gfx_enqueue_textured_quad(
+            &rect, 26, 8, 0, g_menu_gfx_semitransparency, g_status_screen_gfx_background_texture_page, clut, priority);
     }
 
     g_cmd_window_interior_command.x = command->window.x;
@@ -112,19 +112,19 @@ menu_instruction_t* menu_opcode_draw_window_frame(menu_instruction_t* command) {
     rect.w = 5;
     rect.h = 7;
     menu_gfx_enqueue_textured_quad(
-        &rect, 0xDA, 0x11, 0, g_menu_gfx_semitransparency, g_status_screen_gfx_background_texture_page, clut, priority);
+        &rect, 218, 17, 0, g_menu_gfx_semitransparency, g_status_screen_gfx_background_texture_page, clut, priority);
     rect.x = left + 5;
     rect.y = top;
     rect.w = partial_width;
     rect.h = 7;
     menu_gfx_enqueue_textured_quad(
-        &rect, 0xDF, 0x11, 0, g_menu_gfx_semitransparency, g_status_screen_gfx_background_texture_page, clut, priority);
+        &rect, 223, 17, 0, g_menu_gfx_semitransparency, g_status_screen_gfx_background_texture_page, clut, priority);
     for (column = 0; column < full_columns; column++) {
         rect.x = left + (5 + partial_width) + column * 16;
         rect.y = top;
         rect.w = 16;
         rect.h = 7;
-        menu_gfx_enqueue_textured_quad(&rect, 0xDF, 0x11, 0, g_menu_gfx_semitransparency,
+        menu_gfx_enqueue_textured_quad(&rect, 223, 17, 0, g_menu_gfx_semitransparency,
             g_status_screen_gfx_background_texture_page, clut, priority);
     }
     rect.x = left + (5 + partial_width) + column * 16;
@@ -132,7 +132,7 @@ menu_instruction_t* menu_opcode_draw_window_frame(menu_instruction_t* command) {
     rect.w = 5;
     rect.h = 7;
     menu_gfx_enqueue_textured_quad(
-        &rect, 0xF2, 0x11, 0, g_menu_gfx_semitransparency, g_status_screen_gfx_background_texture_page, clut, priority);
+        &rect, 242, 17, 0, g_menu_gfx_semitransparency, g_status_screen_gfx_background_texture_page, clut, priority);
     command = menu_next_instruction(command);
     return command;
 }

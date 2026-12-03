@@ -72,16 +72,16 @@ void menu_text_list_thread(void) {
 
     entry = (menu_entry_t*)thread_current_get_parameter_1();
     layout = entry->context;
-    entry->window.h = layout->row_count * 16 + 0x1C;
+    entry->window.h = layout->row_count * 16 + 28;
     entry->inner_height = layout->row_count * 16 + 0x1C;
-    entry->text_image.source.h = layout->row_count * 16 + 0x1C;
+    entry->text_image.source.h = layout->row_count * 16 + 28;
 
     image_parameters.source.x = 0;
     image_parameters.source.y = 126;
     image_parameters.x_screen_offset = 8;
-    image_parameters.y_screen_offset = 0xC;
-    image_parameters.source.w = entry->window.w - 0x12;
-    image_parameters.source.h = entry->window.h - 0x1A;
+    image_parameters.y_screen_offset = 12;
+    image_parameters.source.w = entry->window.w - 18;
+    image_parameters.source.h = entry->window.h - 26;
 
     gfx_set_draw_mode_for_texture_page(&page->icon_mode, MENU_TEXTURE_PAGE_FRAME);
     texture_window.x = 0;
@@ -102,23 +102,23 @@ void menu_text_list_thread(void) {
 
     for (i = 0, arrow_u = 0xD8; i < 2; i++) {
         menu_init_sprt(&page->arrows[i]);
-        page->arrows[i].clut = 0x7D7C;
+        page->arrows[i].clut = getClut(960, 501);
         page->arrows[i].w = 8;
         page->arrows[i].h = 16;
         page->arrows[i].u0 = arrow_u;
         page->arrows[i].v0 = 0;
-        page->arrows[i].x0 = entry->window.x + entry->window.w - 0xF;
+        page->arrows[i].x0 = entry->window.x + entry->window.w - 15;
         arrow_y = i * (entry->window.h - 0x32) + 0x10;
         page->arrows[i].y0 = entry->window.y + arrow_y;
         arrow_u += 8;
     }
 
     menu_init_sprt(&page->thumb);
-    page->thumb.u0 = 0x10;
-    page->thumb.v0 = 0x10;
+    page->thumb.u0 = 16;
+    page->thumb.v0 = 16;
     page->thumb.w = 8;
     page->thumb.h = 8;
-    page->thumb.clut = 0x7D7C;
+    page->thumb.clut = getClut(960, 501);
     menu_init_sprt(&page->frame);
     gfx_set_image_primitive_layout(&page->frame, &entry->vram_origin, &entry->window, &image_parameters);
 
@@ -127,14 +127,14 @@ void menu_text_list_thread(void) {
     page->arrow_marks[0].h = 12;
     page->arrow_marks[1].w = 4;
     page->arrow_marks[1].h = 4;
-    page->arrow_marks[0].u0 = 0xE8;
-    page->arrow_marks[1].u0 = 0xE8;
+    page->arrow_marks[0].u0 = 232;
+    page->arrow_marks[1].u0 = 232;
     page->arrow_marks[0].v0 = 0;
     page->arrow_marks[0].x0 = page->arrows[0].x0 - 1;
     page->arrow_marks[0].y0 = page->arrows[0].y0 + 3;
-    page->arrow_marks[1].v0 = 0xC;
+    page->arrow_marks[1].v0 = 12;
     page->arrow_marks[1].x0 = page->arrows[1].x0;
-    page->arrow_marks[1].y0 = page->arrows[1].y0 + 0xE;
+    page->arrow_marks[1].y0 = page->arrows[1].y0 + 14;
 
     buffer = g_menu_render_buffer;
     mem_zero_words(buffer, entry->inner_width * entry->inner_height / 2);
@@ -236,8 +236,8 @@ void menu_text_list_thread(void) {
                         if (layout->mode[column] != MENU_TEXT_COLUMN_HIDDEN) {
                             g_menu_text_palette_offset = layout->text_colors[column][index];
                         }
-                        if (g_menu_text_palette_offset == 4) {
-                            g_menu_window_text_pen.color = 0x44444444;
+                        if (g_menu_text_palette_offset == MENU_TEXT_PALETTE_DIMMED) {
+                            g_menu_window_text_pen.color = MENU_TEXT_DIMMED_PEN_COLOR;
                         }
                         if (layout->mode[column] == MENU_TEXT_COLUMN_TEXT) {
                             text_render_entry_to_image(
@@ -307,9 +307,9 @@ void menu_text_list_thread(void) {
 
         frame->v0 = ring * 16 + accum - 2;
         if (thread_is_previous_running() || g_menu_input_lock_mode == 1) {
-            frame->clut = 0x7F7D;
+            frame->clut = getClut(976, 509);
         } else {
-            frame->clut = 0x7FFC;
+            frame->clut = getClut(960, 511);
         }
 
         if (layout->hidden_rows != 0 && menu_can_accept_input()) {

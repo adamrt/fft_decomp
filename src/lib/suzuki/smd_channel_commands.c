@@ -75,15 +75,16 @@ u8* suzuki_smd_master_volume_ramp(u8* note_data, suzuki_music_t* music, suzuki_m
 }
 
 /* SMD opcode 0xA9 "Gate Time": how many sixteenths of its length each note
- * stays keyed on (suzuki_smd_read_instructions; 0x10 is the whole length). */
+ * stays keyed on (suzuki_smd_read_instructions; 16 is the whole length). */
 u8* suzuki_smd_gate_time(u8* note_data, suzuki_music_t* music, suzuki_music_channel_t* channel) {
     channel->gate_time = *note_data;
     return note_data + 1;
 }
 
 /* SMD opcode 0xAA "Set Voice": assigns the channel a fixed SPU voice. A
- * voice number below 25 sets voice_mask to 1 << voice and marks every voice
- * attribute for update; a larger number clears both. */
+ * voice number below 25 sets voice_attr.voice to 1 << voice and marks every
+ * voice attribute for update; a larger number clears both. The bound admits
+ * 24, one past the SPU's last voice. */
 u8* suzuki_smd_set_voice(u8* note_data, suzuki_music_t* music, suzuki_music_channel_t* channel) {
     u8 voice = *note_data++;
 

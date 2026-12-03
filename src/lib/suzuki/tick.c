@@ -91,8 +91,9 @@ void suzuki_sound_update_voice_attrs(void) {
     }
 }
 
-/* Voices reserved or awaiting release by sound effects are allowed only for
- * the SFX music record. The root-counter handler contains the same loop. */
+/* Key on the voices every playing MUS record has queued. Voices reserved or awaiting release by
+ * sound effects are allowed only for the SFX music record. The root-counter handler contains the
+ * same loop. */
 void suzuki_sound_flush_key_on(void) {
     suzuki_music_t* music;
     s16 status;
@@ -120,9 +121,9 @@ void suzuki_sound_flush_key_on(void) {
     }
 }
 
-/* Apply the same SFX reservation filter as key-on. Stopped music and sound
- * effects awaiting release receive a fast envelope release before key-off.
- * The root-counter handler contains the same loop. */
+/* Key off the driver's music and SFX key-off queues and every playing MUS record's key_off_mask,
+ * with the same SFX reservation filter as key-on. Stopped music and sound effects awaiting release receive a fast
+ * envelope release before key-off. The root-counter handler contains the same loop. */
 void suzuki_sound_flush_key_off(void) {
     suzuki_music_t* music;
     s16 status;
@@ -169,7 +170,7 @@ void suzuki_sound_flush_key_off(void) {
  * sequencer ticks as its tempo accumulator (tempo_accumulator, less tempo * scale per
  * call, plus 0x10000 per tick) allows, and finally commits the key-offs.
  *
- * bar/beat count bars and beats (beat_ticks_remaining ticks per beat); the record
+ * bar/beat count bars and beats (ticks_per_beat sequencer ticks per beat); the record
  * is stopped when its master volume fades to zero or its bar count reaches
  * stop_bar, and stops playing once no channel is running.
  */

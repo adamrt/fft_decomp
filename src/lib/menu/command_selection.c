@@ -6,6 +6,7 @@
 #include "fft/game/item.h"
 #include "fft/game/skillset.h"
 #include "fft/game/status.h"
+#include "fft/menu/help.h"
 #include "fft/menu/menu.h"
 #include "fft/menu/menu_list.h"
 #include "fft/menu/menu_selection.h"
@@ -22,8 +23,8 @@
 #include "fft/world/tutorial.h"
 #include "psx/types.h"
 
-/* The mode argument of build_ability_list_rows: which list an Math Skill
- * (Math Skill) menu shows. Any other menu type builds its ability list. */
+/* The mode argument of build_ability_list_rows: which list a Math Skill menu shows. Any other menu type
+ * builds its ability list. */
 typedef enum menu_math_skill_list {
     MENU_MATH_SKILL_LIST_ABILITIES = 0, /* skillset_collect_math_calculator_abilities */
     MENU_MATH_SKILL_LIST_MULTIPLES = 1, /* skillset_load_math_multiples */
@@ -224,7 +225,7 @@ static void copy_u8_to_u16(u16* destination, const u8* source, s32 count) {
 
 /* Builds the ability list for the active skillset menu entry (menu entry 4's
  * selected_index selects the skillset; g_menu_skillset_types gives its list type). Each type
- * fills the 0x52-row work buffer at *g_event_work through its own loader, then
+ * fills the 82-row work buffer at *g_event_work through its own loader, then
  * the rows are sized, grayed (not enough MP, or silenced for voice abilities)
  * and g_ability_list_ability_layout is set up for 6 visible rows.
  *
@@ -241,7 +242,7 @@ static void build_ability_list_rows(s32 mode) {
     s32 skillset;
     s32 count;
     s32 found;
-    s32 columns;
+    s32 help_request;
     s32 header_id;
     s32 text_id_base;
     menu_ability_list_t* list;
@@ -267,18 +268,18 @@ static void build_ability_list_rows(s32 mode) {
         g_event_work->ability_list.skill_ct[i] = 0xFF;
         g_ability_list_ability_display_flags[i] = 0;
     }
-    /* Row 0x50 ends the byte columns with the 0xff terminator the widening copies stop at. */
-    g_event_work->ability_list.mp_costs[0x50] = 0xFF;
-    g_event_work->ability_list.ct[0x50] = 0xFF;
-    g_event_work->ability_list.flags[0x50] = 0xFF;
-    g_event_work->ability_list.turns[0x50] = 0xFF;
-    g_event_work->ability_list.skill_ct[0x50] = 0xFF;
+    /* Row 80 ends the byte columns with the 0xff terminator the widening copies stop at. */
+    g_event_work->ability_list.mp_costs[80] = 0xFF;
+    g_event_work->ability_list.ct[80] = 0xFF;
+    g_event_work->ability_list.flags[80] = 0xFF;
+    g_event_work->ability_list.turns[80] = 0xFF;
+    g_event_work->ability_list.skill_ct[80] = 0xFF;
 
     if (type == ACTION_MENU_TYPE_DEFAULT) {
         list = &g_event_work->ability_list;
         skillset_build_ability_lists(
             unit_index, skillset, (s16*)list->ids, list->mp_costs, list->ct, 0, list->flags, list->turns);
-        mem_copy_bytes_nonempty(g_event_work->ability_list.skill_ct, g_event_work->ability_list.ct, 0x50);
+        mem_copy_bytes_nonempty(g_event_work->ability_list.skill_ct, g_event_work->ability_list.ct, 80);
     }
     if (type == ACTION_MENU_TYPE_ITEM_INVENTORY) {
         skillset_load_item_abilities(unit_index, skillset, g_event_work->ability_list.mp_costs);
@@ -307,18 +308,18 @@ static void build_ability_list_rows(s32 mode) {
     if (type == ACTION_MENU_TYPE_CHARGE) {
         skillset_load_charge_abilities(unit_index, skillset, g_event_work->ability_list.ids,
             g_event_work->ability_list.mp_costs, g_event_work->ability_list.turns);
-        mem_copy_bytes_nonempty(g_event_work->ability_list.skill_ct, g_event_work->ability_list.mp_costs, 0x50);
+        mem_copy_bytes_nonempty(g_event_work->ability_list.skill_ct, g_event_work->ability_list.mp_costs, 80);
     }
 
-    window_width = 0xAC;
+    window_width = 172;
     if (type != ACTION_MENU_TYPE_MATH_SKILL) {
         mode = MENU_MATH_SKILL_LIST_ABILITIES;
     }
 
     g_ability_list_ability_layout.columns.mode[1] = MENU_TEXT_COLUMN_NUMBER_GLYPHS;
     g_ability_list_ability_layout.columns.mode[2] = MENU_TEXT_COLUMN_NUMBER_GLYPHS;
-    g_ability_list_ability_layout.columns.x[1] = 0x6A;
-    g_ability_list_ability_layout.columns.x[2] = 0x7E;
+    g_ability_list_ability_layout.columns.x[1] = 106;
+    g_ability_list_ability_layout.columns.x[2] = 126;
     g_ability_list_ability_layout.columns.mode[0] = MENU_TEXT_COLUMN_TEXT;
     if (g_command_action_type_modes[type].list_kind == 1) { /* lists by id */
         /* Inventory loaders leave item ids in the byte column mp_costs; the value column
@@ -329,7 +330,7 @@ static void build_ability_list_rows(s32 mode) {
         for (i = 0; i < count; i++) {
             g_event_work->ability_list.values[i] = g_item_quantities[g_event_work->ability_list.ids[i]];
             if (g_event_work->ability_list.values[i] == 0) {
-                g_ability_list_ability_display_flags[i] = 4;
+                g_ability_list_ability_display_flags[i] = MENU_TEXT_PALETTE_DIMMED;
             } else {
                 found = 1;
             }
@@ -343,16 +344,16 @@ static void build_ability_list_rows(s32 mode) {
         } else {
             g_ability_list_ability_layout.columns.mode[2] = MENU_TEXT_COLUMN_HIDDEN;
             copy_u8_to_u16(g_event_work->ability_list.values, g_event_work->ability_list.turns, count);
-            window_width = 0x94;
+            window_width = 148;
             header_id = MENU_ICON_HEADER_TURN_REFLECT;
         }
 
         text_id_base = TEXT_ID_ITEM_NAME_BASE;
         g_ability_list_ability_layout.columns.x[1] -= 4;
         g_ability_list_ability_layout.columns.x[2] -= 4;
-        columns = 0x11;
+        help_request = HELP_REQUEST_ITEM_ROW;
         if (type == ACTION_MENU_TYPE_KATANA_INVENTORY) {
-            columns = 0x17;
+            help_request = HELP_REQUEST_DRAW_OUT_ROW;
         }
     } else {
         found = 0;
@@ -373,7 +374,7 @@ static void build_ability_list_rows(s32 mode) {
         }
 
         if (type == ACTION_MENU_TYPE_MATH_SKILL && mode > 0) {
-            window_width = 0x88;
+            window_width = 136;
             g_ability_list_ability_layout.columns.mode[1] = MENU_TEXT_COLUMN_HIDDEN;
             g_ability_list_ability_layout.columns.mode[2] = MENU_TEXT_COLUMN_HIDDEN;
             header_id = MENU_ICON_HEADER_ABILITY;
@@ -387,7 +388,7 @@ static void build_ability_list_rows(s32 mode) {
                 g_ability_list_ability_layout.columns.x[2] -= 8;
             } else {
                 copy_u8_to_u16(g_event_work->ability_list.values, g_event_work->ability_list.turns, count);
-                window_width = 0x94;
+                window_width = 148;
                 header_id = MENU_ICON_HEADER_ABILITY_TURN_REFLECT;
                 g_ability_list_ability_layout.columns.mode[2] = MENU_TEXT_COLUMN_HIDDEN;
                 g_ability_list_ability_layout.columns.x[1] -= 4;
@@ -396,14 +397,14 @@ static void build_ability_list_rows(s32 mode) {
         }
 
         text_id_base = TEXT_ID_ABILITY_NAME_BASE;
-        columns = 5;
+        help_request = HELP_REQUEST_ABILITY_ROW;
     }
 
     g_menu_thread_menu_data[COMMAND_MENU_ABILITY_LIST].inner_width = window_width;
     g_menu_thread_menu_data[COMMAND_MENU_ABILITY_LIST].window.w = window_width;
     g_menu_thread_menu_data[COMMAND_MENU_ABILITY_LIST].text_image.source.w = window_width;
     g_menu_thread_menu_data[COMMAND_MENU_ABILITY_LIST].header_id = header_id;
-    g_menu_thread_menu_data[COMMAND_MENU_ABILITY_LIST].select_text_table = columns;
+    g_menu_thread_menu_data[COMMAND_MENU_ABILITY_LIST].select_text_table = help_request;
 
     for (i = 0; i < count; i++) {
         g_event_work->ability_list.ids[i] |= text_id_base;
@@ -429,7 +430,7 @@ static void build_ability_list_rows(s32 mode) {
         g_event_work->ability_list.ids[0] = TEXT_ID_ABILITY_NAME_BASE;
         g_event_work->ability_list.values[0] = 0;
         g_event_work->ability_list.extras[0] = 0;
-        g_ability_list_ability_display_flags[0] = 4;
+        g_ability_list_ability_display_flags[0] = MENU_TEXT_PALETTE_DIMMED;
     }
 
     /* Six rows show at most; a shorter list's window moves down 8 pixels per missing row. */
@@ -516,7 +517,7 @@ void command_ability_list_thread(void) {
             i += 2;
         } else {
             text = g_event_work->ability_list.ids[g_menu_thread_menu_data[COMMAND_MENU_ABILITY_LIST].selected_index]
-                - 0x7000;
+                - TEXT_ID_ABILITY_NAME_BASE;
             if (i == 2) {
                 g_command_selected_command.data.action.calculator_type = text;
             }
@@ -583,7 +584,7 @@ static void build_act_menu(void) {
     }
     if (script_variable_get(SCRIPT_VAR_ANYTHING_ACTION_ENABLED) != 0 && i < 6) {
         rows[i].style = 0;
-        g_command_skillset_row_actions[i] = 0x16;
+        g_command_skillset_row_actions[i] = COMMAND_MENU_ANYTHING_PROMPT;
         g_command_skillsets[i] = ACTION_MENU_PSEUDO_SKILLSET_ANYTHING;
         g_command_skillsets[i + 1] = SKILLSET_ID_NONE;
         g_text_substitution_values[count++] = TEXT_ID_SKILLSET_NAME_SOURCE_BASE + ACTION_MENU_PSEUDO_SKILLSET_ANYTHING;

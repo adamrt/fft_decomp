@@ -105,7 +105,7 @@ void suzuki_smd_init_music_header(suzuki_music_t* music) {
     music->tempo = 0x660000;
     music->scaled_tempo = 0x6600;
     music->tempo_accumulator = 0x10000;
-    music->ticks_per_beat = 0x30 / music->tick_divisor;
+    music->ticks_per_beat = 48 / music->tick_divisor;
 }
 
 /* Initializes the channels of a MUS record from its SMD channel table.
@@ -167,8 +167,8 @@ void suzuki_smd_init_channels(suzuki_music_t* music) {
                 channel->priority = 0x10;
                 channel->channel_number = index;
                 note_data = (u8*)smd + *offsets;
-                channel->octave_base = 0x3c;
-                channel->gate_time = 0xf;
+                channel->octave_base = 5 * 12;
+                channel->gate_time = 15;
                 channel->repeat_depth = 0xffff;
                 channel->velocity = 0x6000;
                 channel->volume = 0x7f000000;
@@ -300,8 +300,8 @@ void suzuki_sound_start_sfx(s16 channel_id, s32 sound_id, s16 volume, s16 balanc
             channel->voice_update_flags = flags;
             channel->ramp_flags = 0;
             data = (u8*)resource + *offsets;
-            channel->octave_base = 0x3c;
-            channel->gate_time = 0xf;
+            channel->octave_base = 5 * 12;
+            channel->gate_time = 15;
             channel->loop_note_data = 0;
             channel->_unread_024 = 0;
             channel->loop_count = 0;

@@ -19,10 +19,10 @@
 #include "psx/pad.h"
 #include "psx/types.h"
 
+static s32 s_text_glyphs_per_wait = 2;
 s32 g_text_slot_owner_thread_ids[3] = { 0 };
 s32 g_text_slot_glyph_counts[3] = { 0 };
 static u8 s_text_slot_source_columns[3] = { 0 };
-extern s32 g_text_glyphs_per_wait;
 extern u8 g_text_slot_row_pitches[3];
 
 /* Typed views for this scanner; each expansion re-reads the event-block base. */
@@ -93,7 +93,7 @@ void message_measure_window_width(s32 offset, s32 flags, s32* out_width) {
 /* Menu twin of script_route_event_input: clears the new-press mask,
  * yields a frame, then reads the pad and derives the new-press mask with
  * the shared initial/repeat/secondary key-repeat delays. During a tutorial
- * with `SCRIPT_VAR_DISABLED_CONTROLLER_INPUTS` bits 0x5000 set the
+ * that disables Up or Down (SCRIPT_VAR_DISABLED_CONTROLLER_INPUTS) the
  * repeat counters restart. */
 void menu_screen_update_dialog_input(void) {
     u32 input;
@@ -109,7 +109,7 @@ void menu_screen_update_dialog_input(void) {
     input = PadRead(1);
     if (input == 0
         || (tutorial_is_current_event() != 0
-            && (script_variable_get(SCRIPT_VAR_DISABLED_CONTROLLER_INPUTS) & 0x5000))) {
+            && (script_variable_get(SCRIPT_VAR_DISABLED_CONTROLLER_INPUTS) & (PSX_PAD_UP | PSX_PAD_DOWN)))) {
         g_script_event_initial_repeat_counter = 0;
         g_script_event_repeat_counter = 0;
         g_script_event_secondary_repeat_counter = 0;
@@ -337,15 +337,15 @@ void message_draw_glyph_timed(s32 pen_x, s32 pen_y, s32 delay) {
             g_text_slot_glyph_counts[slot] = 0;
         } else {
             if (PadRead(1) & PSX_PAD_CIRCLE) {
-                g_text_glyphs_per_wait = 8;
+                s_text_glyphs_per_wait = 8;
             } else if (g_game_options.fields.message_display_speed == GAME_MESSAGE_DISPLAY_SPEED_FAST) {
-                g_text_glyphs_per_wait = 8;
+                s_text_glyphs_per_wait = 8;
             } else if (g_game_options.fields.message_display_speed == GAME_MESSAGE_DISPLAY_SPEED_REGULAR) {
-                g_text_glyphs_per_wait = 2;
+                s_text_glyphs_per_wait = 2;
             } else {
-                g_text_glyphs_per_wait = 1;
+                s_text_glyphs_per_wait = 1;
             }
-            if (g_text_slot_glyph_counts[slot] >= g_text_glyphs_per_wait) {
+            if (g_text_slot_glyph_counts[slot] >= s_text_glyphs_per_wait) {
                 for (i = 0; i < 3 - g_script_event_speed; i++) {
                     if (thread_current_get_task() == THREAD_TASK_STOP_REQUEST) {
                         break;

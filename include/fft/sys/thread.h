@@ -54,8 +54,7 @@ extern thread_t* g_threads;
 extern s32 g_thread_current_id;
 
 /* Per-thread running flags that the BUNIT, CARD and WORLD input loops sample
- * before a yield and compare after it; g_event_thread_status_snapshot is the
- * event interpreter's. */
+ * before a yield and compare after it. */
 extern u8 g_thread_status_snapshot[16];
 
 /* slots */
@@ -148,6 +147,10 @@ typedef enum thread_task {
      * second one with the main scroll. */
     THREAD_TASK_MENU_GROUP_SECOND_WINDOW = 33,
     THREAD_TASK_NUMERIC_DISPLAY_PANEL = 35,
+    /* The numeric-summary unit view (UNIT_VIEW_MODE_NUMERIC_SUMMARY) runs the summary and
+     * hovered-unit threads under ids of their own, so entering it restarts them. */
+    THREAD_TASK_NUMERIC_UNIT_SUMMARY_PANEL = 36,
+    THREAD_TASK_NUMERIC_HOVERED_UNIT_STATS = 37,
     THREAD_TASK_MESSAGE_BOX = 38,
     THREAD_TASK_MENU_WINDOW_BUILD = 49,
     /* Text thread waiting for its next message; Change Dialog and

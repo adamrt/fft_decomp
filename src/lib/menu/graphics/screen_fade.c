@@ -10,7 +10,7 @@
 
 extern s16 g_gfx_fade_intensity;
 extern RECT g_gfx_fade_rect;
-extern rgb24_t g_gfx_fade_color;
+static rgb24_t s_gfx_fade_color;
 static u8 s_gfx_decreasing_fade_active = 0;
 static u8 s_gfx_increasing_fade_active = 0;
 
@@ -45,10 +45,10 @@ s32 fade_menu_update_in(void) {
             s_gfx_decreasing_fade_active = 0;
             result = 0;
         }
-        menu_gfx_enqueue_draw_mode(0, 0, GetTPage(0, 2, 0x100, 0), 0, g_gfx_otag_count - 2);
+        menu_gfx_enqueue_draw_mode(0, 0, GetTPage(0, 2, 256, 0), 0, g_gfx_otag_count - 2);
         /* The block's color pointer is required by the bytes; direct stores differ. */
         {
-            rgb24_t* color = &g_gfx_fade_color;
+            rgb24_t* color = &s_gfx_fade_color;
 
             color->b = g_gfx_fade_intensity;
             color->g = g_gfx_fade_intensity;
@@ -74,10 +74,10 @@ s32 fade_menu_update_out(void) {
             s_gfx_increasing_fade_active = 0;
             g_gfx_fade_intensity = 0xff;
         }
-        menu_gfx_enqueue_draw_mode(0, 0, GetTPage(0, 2, 0x100, 0), 0, g_gfx_otag_count - 2);
+        menu_gfx_enqueue_draw_mode(0, 0, GetTPage(0, 2, 256, 0), 0, g_gfx_otag_count - 2);
         /* The block's color pointer is required by the bytes; direct stores differ. */
         {
-            rgb24_t* color = &g_gfx_fade_color;
+            rgb24_t* color = &s_gfx_fade_color;
 
             color->b = g_gfx_fade_intensity;
             color->g = g_gfx_fade_intensity;

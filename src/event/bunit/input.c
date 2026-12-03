@@ -15,7 +15,7 @@
 
 /* controller input */
 static u16 s_unit_list_input_latched_button = 0;
-extern u16 g_unit_list_input_previous;
+static u16 s_unit_list_input_previous;
 
 /* help text */
 extern u8 g_unit_list_help_text_state;
@@ -78,13 +78,13 @@ static void update_controller(void) {
         s32 mask = 1 << index;
 
         if (mask & g_menu_input_newly_pressed) {
-            if (mask & g_unit_list_input_previous) {
+            if (mask & s_unit_list_input_previous) {
                 g_menu_input_newly_pressed &= ~mask;
             } else {
-                g_unit_list_input_previous |= mask;
+                s_unit_list_input_previous |= mask;
             }
         } else {
-            g_unit_list_input_previous &= ~mask;
+            s_unit_list_input_previous &= ~mask;
         }
     }
     counters = g_input_repeat_counters;

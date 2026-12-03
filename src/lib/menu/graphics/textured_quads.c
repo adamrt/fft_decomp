@@ -9,13 +9,12 @@
 #include "psx/types.h"
 
 #ifdef FFT_EVENT_JOBSTTS
-/* JOBSTTS also exposes the icon-source rect emitter before its quad list. */
 /* Takes one POLY_FT4 from the pool, fills it as the rect->w x rect->h quad at
- * (rect->x + 0x80, rect->y) textured with the icon source's cell, CLUT and
- * texture page, and links it into ordering table entry ot_index. With
- * `color` the quad is shaded with it. */
+ * (rect->x + 128, rect->y) textured with the icon source's cell, CLUT and
+ * texture page, and links it into ordering table entry otag_index. With
+ * `color` the quad is shaded with it. Only JOBSTTS has it, before its quad list. */
 void menu_gfx_enqueue_textured_quad_rect(
-    RECT* rect, menu_icon_source_t* tex, rgb24_t* color, s32 semitrans, s32 ot_index) {
+    RECT* rect, menu_icon_source_t* tex, rgb24_t* color, s32 semitrans, s32 otag_index) {
     POLY_FT4* poly = &g_menu_gfx_context->textured_quads[g_menu_gfx_poly_ft4_count++];
 
     if (color != 0) {
@@ -31,14 +30,14 @@ void menu_gfx_enqueue_textured_quad_rect(
     poly->clut = tex->clut;
     poly->tpage = tex->tpage;
 
-    setaddr(poly, g_menu_gfx_context->otag[ot_index]);
-    catPrim(&g_menu_gfx_context->otag[ot_index], poly);
+    setaddr(poly, g_menu_gfx_context->otag[otag_index]);
+    catPrim(&g_menu_gfx_context->otag[otag_index], poly);
 }
 #endif
 
 /* Queue count textured quads from a sprite cell list at one ordering-table entry, all with the
  * same CLUT, texture page and blending, and shaded with color when it is not null. Screen x is
- * offset by 0x80. */
+ * moved 128 pixels right. */
 void menu_gfx_enqueue_textured_quad_list(const menu_sprite_cell_t* quads, const rgb24_t* color, s32 semitrans,
     u16 texture_page, u16 clut, s32 otag_index, s32 count) {
     POLY_FT4* poly;
@@ -68,7 +67,7 @@ void menu_gfx_enqueue_textured_quad_list(const menu_sprite_cell_t* quads, const 
 }
 
 /* Takes one POLY_FT4 from the pool, fills it as the rect->w x rect->h quad at
- * (rect->x + 0x80, rect->y) with texture origin (u, v), and links it into
+ * (rect->x + 128, rect->y) with texture origin (u, v), and links it into
  * ordering table entry otag_index. With `color` the quad is shaded with it. */
 void menu_gfx_enqueue_textured_quad(
     const RECT* rect, s32 u, s32 v, const rgb24_t* color, s32 semitrans, u16 texture_page, u16 clut, s32 otag_index) {

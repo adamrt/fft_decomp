@@ -128,7 +128,7 @@ s32 script_resolve_map_unit_id(s32 unit_id) {
     }
 
     unit = battle_unit_find_by_unit_id(unit_id, &unit_state);
-    if (unit_state < 0 && unit_state != -2
+    if (unit_state < 0 && unit_state != UNIT_CHARACTER_SLOT_OFF_FIELD
         && script_variable_get(SCRIPT_VAR_CURRENT_EVENT) != EVENT_ID_GAME_OVER_RAMZA) {
         report_missing_unit_stub(original_unit_id);
         return SCRIPT_MAP_UNIT_ID_NONE;

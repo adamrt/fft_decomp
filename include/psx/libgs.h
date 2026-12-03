@@ -5,8 +5,13 @@
 #include "psx/libgte.h"
 #include "psx/types.h"
 
-/* GsSPRITE/GsLINE/GsBOXF.attribute: suppress display. */
+/* GsSPRITE/GsLINE/GsBOXF.attribute: suppress display, draw semi-transparent, and the semi-transparency rate. */
 #define GsDOFF      (1U << 31)
+#define GsALON      (1 << 30)
+#define GsAZERO     (0 << 28)
+#define GsAONE      (1 << 28)
+#define GsATWO      (2 << 28)
+#define GsATHREE    (3 << 28)
 #define ZRESOLUTION 0x3fff
 #define GsOFSGPU    4
 #define GsINTER     1
