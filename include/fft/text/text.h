@@ -273,11 +273,9 @@ extern u8 g_menu_render_buffer[];
 extern glyph_blit_t g_text_glyph_source;
 extern glyph_blit_t g_text_glyph_dest;
 
-/* No C source: hand-written MIPS in the original, kept as original bytes through the `regions:` rows of
- * target/battle.yaml and target/world.yaml; a port supplies a body. The
- * two glyph routines blit through the scratchpad frame. */
 void text_set_blit_source_rect(s16 source_x, s16 source_y, s16 width, s16 height);
 void text_set_blit_destination(s16 destination_x, s16 destination_y);
+/* Hand-written glyph blitters (src/lib/menu/text/glyph_blit.s); both keep their saved registers in the scratchpad. */
 void text_render_glyph_to_4bpp_image(const u8* glyph_bitmap, u8* image, glyph_blit_t* origin, s32 palette_offset);
 void text_blit_glyph(const u8* source, u8* pixels, const glyph_blit_t* glyph, const glyph_blit_t* position);
 void text_render_string_to_image(u8* image, glyph_blit_t* origin, const u8* text);

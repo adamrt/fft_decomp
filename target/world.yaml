@@ -52,12 +52,15 @@ units:
   - {name: script_control, source: src/lib/event/script/control.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, data: [{addr: 0x8013a454, size: 244, hash: 5f50d72e0e4d2a62}], bss: [{addr: 0x801a66ac, size: 4, hash: df3f619804a92fdb}]}
   - {name: script_display, source: src/lib/menu/display.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, data: [{addr: 0x801533d0, size: 8, hash: af5570f5a1810b7a}]}
   - {name: text_entries, source: src/lib/menu/text/entries.c, data: [{addr: 0x80156c20, size: 16, hash: 6d900e9c2412ec78}, {addr: 0x80156c30, size: 16, hash: 6ff8555916aa10e6}]}
+  - {name: glyph_blit, source: src/lib/menu/text/glyph_blit.s}
   - {name: memory, source: src/lib/memory.s}
   - {name: image_pixels, source: src/lib/menu/graphics/image_pixels.c}
   - {name: window_images, source: src/lib/menu/graphics/window_images.c, data: [{addr: 0x80156c40, size: 16, hash: 0e0f25166632e4a6}, {addr: 0x80156c50, size: 16, hash: e5c40d36a431f4b8}]}
   - {name: thread, source: src/lib/thread/scheduler.c, data: [{addr: 0x80195cd0, size: 17408, hash: 3f1f6f76c52276c8}], bss: [{addr: 0x801cd170, size: 4, hash: df3f619804a92fdb}]}
-  - {name: accessors, source: src/lib/thread/accessors.s}
+  - {name: context, source: src/lib/thread/context.s}
+  - {name: math, source: src/lib/math.s}
   - {name: text_skip_to_entry, source: src/lib/event/dialog/entries.s}
+  - {name: main_stack, source: src/lib/thread/main_stack.s}
   - {name: window_frame, source: src/lib/menu/window_frame.c, data: [{addr: 0x80156cd8, size: 56, hash: 5ecfc8aa956f1209}], bss: [{addr: 0x801ac93c, size: 1024, hash: 5f70bf18a0860070}]}
   - {name: at_list_threads, source: src/lib/menu/at_list_and_pickups.c, bss: [{addr: 0x801ae334, size: 160, hash: b393978842a0fa3d}]}
   - {name: options, source: src/world/options.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck}
@@ -541,6 +544,8 @@ functions:
   - {addr: 0x800fe7d4, size: 68, name: text_render_string_to_image, hash: 546bc309ac1221e3, unit: text_entries}
   - {addr: 0x800fe818, size: 1820, name: text_render_to_image, hash: d9988a33ac0cc206, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, source: src/world/text/menu_image.c}
   - {addr: 0x800fef34, size: 188, name: menu_text_advance_cursor_with_backreferences, hash: ecd0d27b4b25d3f0, source: src/lib/event/dialog/backreferences.c, source_symbol: text_advance_cursor_with_backreferences}
+  - {addr: 0x800feff0, size: 660, name: text_blit_glyph, hash: 0898adfda730da6b, unit: glyph_blit}
+  - {addr: 0x800ff284, size: 336, name: text_render_glyph_to_4bpp_image, hash: b3166e2491866531, unit: glyph_blit}
   - {addr: 0x800ff3d4, size: 124, name: mem_zero_words, hash: 40cdf4f0f6f3348e, unit: memory}
   - {addr: 0x800ff450, size: 40, name: mem_copy_bytes_nonempty, hash: 73eb033d6e800062, unit: memory}
   - {addr: 0x800ff478, size: 496, name: gfx_mirror_4bpp_rect, hash: 29198ac37701ca7e, unit: image_pixels}
@@ -558,13 +563,17 @@ functions:
   - {addr: 0x800ffeec, size: 28, name: thread_is_running, hash: 22d1fa2a224de3cd, unit: thread}
   - {addr: 0x800fff08, size: 32, name: thread_set_parameters, hash: 9a58f319d509b5e5, unit: thread}
   - {addr: 0x800fff28, size: 40, name: thread_set_four_parameters, hash: 5d14fd3dbdba4502, unit: thread}
-  - {addr: 0x80100084, size: 12, name: thread_current_get_global_pointer, hash: 153190eb0d500e3a, unit: accessors}
-  - {addr: 0x80100090, size: 52, name: thread_current_get_parameter_1, hash: 6e27c290b74e8721, unit: accessors}
-  - {addr: 0x801000c4, size: 52, name: thread_current_get_parameter_2, hash: 520e69329eb48696, unit: accessors}
-  - {addr: 0x801000f8, size: 52, name: thread_current_get_parameter_3, hash: 2eb16d761d6d87fe, unit: accessors}
-  - {addr: 0x8010012c, size: 56, name: thread_is_previous_running, hash: 0a6edd120247a375, unit: accessors}
-  - {addr: 0x80100164, size: 36, name: thread_is_running_asm, hash: d9c5668fe09910ef, unit: accessors}
+  - {addr: 0x800fff50, size: 308, name: thread_yield, hash: 538d992c45bc6cd5, unit: context}
+  - {addr: 0x80100084, size: 12, name: thread_current_get_global_pointer, hash: 153190eb0d500e3a, unit: context}
+  - {addr: 0x80100090, size: 52, name: thread_current_get_parameter_1, hash: 6e27c290b74e8721, unit: context}
+  - {addr: 0x801000c4, size: 52, name: thread_current_get_parameter_2, hash: 520e69329eb48696, unit: context}
+  - {addr: 0x801000f8, size: 52, name: thread_current_get_parameter_3, hash: 2eb16d761d6d87fe, unit: context}
+  - {addr: 0x8010012c, size: 56, name: thread_is_previous_running, hash: 0a6edd120247a375, unit: context}
+  - {addr: 0x80100164, size: 36, name: thread_is_running_asm, hash: d9c5668fe09910ef, unit: context}
+  - {addr: 0x80100188, size: 336, name: math_mul_div_s64, hash: 05673bf3750ea48e, unit: math}
+  - {addr: 0x801002d8, size: 112, name: math_cross_product_q12, hash: 2fc8621fd93e6896, unit: math}
   - {addr: 0x80100348, size: 60, name: text_skip_to_entry, hash: 90cff8271922ef07, unit: text_skip_to_entry}
+  - {addr: 0x80100384, size: 164, name: thread_call_on_main_stack, hash: 2e1cb9e2de4a1a48, unit: main_stack}
   - {addr: 0x80100430, size: 480, name: menu_draw_text_columns, hash: ea0c5d112530bb05, source: src/lib/menu/text/columns.c}
   - {addr: 0x80100610, size: 636, name: menu_text_update_page_scroll, hash: 327edc74c76a57e0, source: src/lib/menu/text/paging.c}
   - {addr: 0x8010088c, size: 3184, name: menu_text_list_thread, hash: 632132e7dd8d11d5, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, source: src/world/menu/at_list.c}
@@ -1162,12 +1171,7 @@ data:
   - {addr: 0x800e007c, name: g_text_reading_character_message}
   - {addr: 0x800e01e8, name: s_save_title_template}
   - {addr: 0x800eda00, name: g_system_work_buffer_1}
-  - {addr: 0x800feff0, name: text_blit_glyph}
-  - {addr: 0x800ff284, name: text_render_glyph_to_4bpp_image}
-  - {addr: 0x800fff50, name: thread_yield}
-  - {addr: 0x80100188, name: math_mul_div_s64}
-  - {addr: 0x801002d8, name: math_cross_product_q12}
-  - {addr: 0x80100384, name: thread_call_on_main_stack}
+  - {addr: 0x8010042c, name: g_thread_call_return_address}
   - {addr: 0x80115a00, name: g_movie_cd_stream_ring_buffer}
   - {addr: 0x8013a310, name: g_map_selected_tile_data}
   - {addr: 0x8013a31c, name: g_unit_panel_selected_unit_status}
@@ -2433,7 +2437,7 @@ data:
   - {addr: 0x801cd824, name: g_menu_list_entry_count}
   - {addr: 0x801cd828, name: g_event_music_switch_volume}
   - {addr: 0x801cd82a, name: g_event_music_switch_fade}
-  - {addr: 0x801cd82c, name: s_camera_arithmetic_overflow}
+  - {addr: 0x801cd82c, name: g_math_overflow}
   - {addr: 0x801cd830, name: g_menu_glyph_sheet}
   - {addr: 0x801cd838, name: g_menu_input_newly_pressed}
   - {addr: 0x801cd83c, name: GsLIGHT_MODE}

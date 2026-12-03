@@ -13,7 +13,7 @@
 #include "psx/types.h"
 
 /* Set by the retail range tests in math_mul_div_s64 and math_cross_product_q12. */
-static s32 s_camera_arithmetic_overflow;
+s32 g_math_overflow;
 
 /* CameraFusion key: cumulative Camera duration and component value. */
 typedef struct track_key {
@@ -267,7 +267,7 @@ static s32 step_track(camera_track_t* track, s32 component) {
         }
 
         flag = 0;
-        s_camera_arithmetic_overflow = 0;
+        g_math_overflow = 0;
         value1 = value[1];
         value0 = value[0];
         time3 = time[3];
@@ -300,7 +300,7 @@ static s32 step_track(camera_track_t* track, s32 component) {
         }
 
         /* A zero divisor or a helper range flag selects the track's stored value. */
-        if (s_camera_arithmetic_overflow != 0 || flag != 0) {
+        if (g_math_overflow != 0 || flag != 0) {
             result = track->prev_value;
         }
     }

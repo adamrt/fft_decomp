@@ -72,12 +72,15 @@ units:
   - {name: script_control, source: src/lib/event/script/control.c, data: [{addr: 0x8014d170, size: 244, hash: 5f50d72e0e4d2a62}], bss: [{addr: 0x80173c7c, size: 4, hash: df3f619804a92fdb}]}
   - {name: script_display, source: src/lib/menu/display.c, data: [{addr: 0x801660ec, size: 8, hash: af5570f5a1810b7a}]}
   - {name: text_entries, source: src/lib/menu/text/entries.c, data: [{addr: 0x80169790, size: 16, hash: 6d900e9c2412ec78}, {addr: 0x801697a0, size: 16, hash: 6ff8555916aa10e6}]}
+  - {name: glyph_blit, source: src/lib/menu/text/glyph_blit.s}
   - {name: memory, source: src/lib/memory.s}
   - {name: image_pixels, source: src/lib/menu/graphics/image_pixels.c}
   - {name: window_images, source: src/lib/menu/graphics/window_images.c, data: [{addr: 0x801697b0, size: 16, hash: 0e0f25166632e4a6}, {addr: 0x801697c0, size: 16, hash: e5c40d36a431f4b8}]}
   - {name: thread, source: src/lib/thread/scheduler.c, data: [{addr: 0x8016986c, size: 16384, hash: 4fe7b59af6de3b66}], bss: [{addr: 0x80174038, size: 4, hash: df3f619804a92fdb}]}
-  - {name: accessors, source: src/lib/thread/accessors.s}
+  - {name: context, source: src/lib/thread/context.s}
+  - {name: math, source: src/lib/math.s}
   - {name: text_skip_to_entry, source: src/lib/event/dialog/entries.s}
+  - {name: main_stack, source: src/lib/thread/main_stack.s}
   - {name: move_range, source: src/battle/calc/move_range.c, data: [{addr: 0x8018f4d8, size: 7, hash: 0728fe0267ae84db}, {addr: 0x8018f4e0, size: 20, hash: 7d523b51bbc07014}], bss: [{addr: 0x8018f7e8, size: 4, hash: df3f619804a92fdb}]}
   - {name: target_panels, source: src/battle/calc/targets.c, data: [{addr: 0x8018f4f8, size: 4, hash: df3f619804a92fdb}]}
   - {name: action_preparation, source: src/battle/calc/preparation.c, data: [{addr: 0x8018f4f4, size: 4, hash: df3f619804a92fdb}], bss: [{addr: 0x80192dd4, size: 1, hash: 6e340b9cffb37a98}]}
@@ -1159,6 +1162,8 @@ functions:
   - {addr: 0x8014b350, size: 68, name: text_render_string_to_image, hash: ebe5d1168147a19f, unit: text_entries}
   - {addr: 0x8014b394, size: 1684, name: text_render_to_image, hash: 80dbacaf4e422774, source: src/battle/event/menu_image.c}
   - {addr: 0x8014ba28, size: 188, name: menu_text_advance_cursor_with_backreferences, hash: ecd0d27b4b25d3f0, source: src/lib/event/dialog/backreferences.c, source_symbol: text_advance_cursor_with_backreferences}
+  - {addr: 0x8014bae4, size: 676, name: text_blit_glyph, hash: 2a36cbcce8040a3b, unit: glyph_blit}
+  - {addr: 0x8014bd88, size: 336, name: text_render_glyph_to_4bpp_image, hash: a9b933f4d8239dfe, unit: glyph_blit}
   - {addr: 0x8014bed8, size: 124, name: mem_zero_words, hash: 40cdf4f0f6f3348e, unit: memory}
   - {addr: 0x8014bf54, size: 40, name: mem_copy_bytes_nonempty, hash: 73eb033d6e800062, unit: memory}
   - {addr: 0x8014bf7c, size: 72, name: packed_nibble_read, hash: ae6f7bc884e8a41c, unit: image_pixels}
@@ -1178,13 +1183,17 @@ functions:
   - {addr: 0x8014ca1c, size: 28, name: thread_is_running, hash: d10e3403d7fec970, unit: thread}
   - {addr: 0x8014ca38, size: 32, name: thread_set_parameters, hash: 40bfd9d6b347f675, unit: thread}
   - {addr: 0x8014ca58, size: 40, name: thread_set_four_parameters, hash: f24ec1f8ce5a962b, unit: thread}
-  - {addr: 0x8014cbb4, size: 12, name: thread_current_get_global_pointer, hash: 153190eb0d500e3a, unit: accessors}
-  - {addr: 0x8014cbc0, size: 52, name: thread_current_get_parameter_1, hash: 4427bc41b35c9c1f, unit: accessors}
-  - {addr: 0x8014cbf4, size: 52, name: thread_current_get_parameter_2, hash: 7ffeb5877d79f219, unit: accessors}
-  - {addr: 0x8014cc28, size: 52, name: thread_current_get_parameter_3, hash: d1fc2dccdda1feee, unit: accessors}
-  - {addr: 0x8014cc5c, size: 56, name: thread_is_previous_running, hash: f14ee857209e40f9, unit: accessors}
-  - {addr: 0x8014cc94, size: 36, name: thread_is_running_asm, hash: 1057a9f27abe5a5a, unit: accessors}
+  - {addr: 0x8014ca80, size: 308, name: thread_yield, hash: 2f09dae8797f8acb, unit: context}
+  - {addr: 0x8014cbb4, size: 12, name: thread_current_get_global_pointer, hash: 153190eb0d500e3a, unit: context}
+  - {addr: 0x8014cbc0, size: 52, name: thread_current_get_parameter_1, hash: 4427bc41b35c9c1f, unit: context}
+  - {addr: 0x8014cbf4, size: 52, name: thread_current_get_parameter_2, hash: 7ffeb5877d79f219, unit: context}
+  - {addr: 0x8014cc28, size: 52, name: thread_current_get_parameter_3, hash: d1fc2dccdda1feee, unit: context}
+  - {addr: 0x8014cc5c, size: 56, name: thread_is_previous_running, hash: f14ee857209e40f9, unit: context}
+  - {addr: 0x8014cc94, size: 36, name: thread_is_running_asm, hash: 1057a9f27abe5a5a, unit: context}
+  - {addr: 0x8014ccb8, size: 336, name: math_mul_div_s64, hash: 01e5e6a30ef41e57, unit: math}
+  - {addr: 0x8014ce08, size: 112, name: math_cross_product_q12, hash: c085b3850556068f, unit: math}
   - {addr: 0x8014ce78, size: 60, name: text_skip_to_entry, hash: 90cff8271922ef07, unit: text_skip_to_entry}
+  - {addr: 0x8014ceb4, size: 164, name: thread_call_on_main_stack, hash: 1af077ee72ab2dcb, unit: main_stack}
   - {addr: 0x80174370, size: 88, name: get_weather_terrain_cost, hash: 93bdb40ee3440793, unit: move_range}
   - {addr: 0x801743c8, size: 104, name: battle_unit_get_chocobo_mount_state, hash: 7fbe3284351b693c, unit: move_range}
   - {addr: 0x80174430, size: 1884, name: init_pathfind_work, hash: 24f5bfdb9efb73c1, unit: move_range}
@@ -2354,12 +2363,7 @@ data:
   - {addr: 0x8012d8a4, name: g_menu_wait_for_file_allocation_message}
   - {addr: 0x8012d8c0, name: g_script_pause_message}
   - {addr: 0x8012d8cc, name: g_text_reading_character_message}
-  - {addr: 0x8014bae4, name: text_blit_glyph}
-  - {addr: 0x8014bd88, name: text_render_glyph_to_4bpp_image}
-  - {addr: 0x8014ca80, name: thread_yield}
-  - {addr: 0x8014ccb8, name: math_mul_div_s64}
-  - {addr: 0x8014ce08, name: math_cross_product_q12}
-  - {addr: 0x8014ceb4, name: thread_call_on_main_stack}
+  - {addr: 0x8014cf5c, name: g_thread_call_return_address}
   - {addr: 0x8014cf68, name: g_result_image_rects}
   - {addr: 0x8014d02c, name: g_map_selected_tile_data}
   - {addr: 0x8014d038, name: g_unit_panel_selected_unit_status}
@@ -2693,7 +2697,7 @@ data:
   - {addr: 0x80173f50, name: g_event_pending_saved_evtchr_clear_slot}
   - {addr: 0x80173f54, name: g_event_music_switch_volume}
   - {addr: 0x80173f56, name: g_event_music_switch_fade}
-  - {addr: 0x80173f58, name: s_camera_arithmetic_overflow}
+  - {addr: 0x80173f58, name: g_math_overflow}
   - {addr: 0x80173f5c, name: g_menu_glyph_sheet}
   - {addr: 0x80173f60, name: g_help_active_text_id_tables}
   - {addr: 0x80173f64, name: g_event_pending_map_state}

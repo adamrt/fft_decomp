@@ -26,9 +26,8 @@ void system_reset_game(void);
 void system_store_stack_pointer(u32* destination);
 void system_restore_game_loop_stack(u32* source);
 
-/* Empty (nop, jr ra): every main loop and every blocking wait calls it once per frame.
- * No C source: hand-written MIPS in the original, kept as original bytes through the `regions:` rows of
- * target/main.yaml (C cannot emit the leading nop); a port supplies an empty body. */
+/* Empty (nop, jr ra, nop): every main loop and every blocking wait calls it once per frame. Kept as original bytes
+ * (a blocked region of target/main.yaml): gcc does not emit its leading nop, and nothing else marks it as assembly. */
 void system_frame_stub(void);
 
 /* frame timing */
@@ -120,9 +119,7 @@ extern s32 g_debug_font_print_enabled;
 void boot_run_startup(void);
 void boot_reset_session(void);
 
-/* 4 KB of zero words after the C start-up, run as no-ops; returns at once.
- * No C source: hand-written MIPS in the original, kept as original bytes through the `regions:` rows of
- * target/main.yaml; a port supplies an empty body. */
+/* 4 KB of zero words after the C start-up, run as no-ops before a return (src/main/zero_padding.s). */
 void system_zero_padding(void);
 
 /* Now Loading */

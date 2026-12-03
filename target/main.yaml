@@ -46,6 +46,7 @@ functions:
   - {addr: 0x80010a30, size: 160, name: __SN_ENTRY_POINT, hash: 179da0ce7d5e763f, source: src/platform/psyq/crt/__SN_ENTRY_POINT.c}
   - {addr: 0x80010ad0, size: 112, name: __main, hash: 1dec58075cb55f11, source: src/platform/psyq/crt/__main.c}
   - {addr: 0x80010b40, size: 104, name: __do_global_dtors, hash: 30e458972df14eda, source: src/platform/psyq/crt/__do_global_dtors.c}
+  - {addr: 0x80010ba8, size: 4104, name: system_zero_padding, hash: 4e7233ea675790b1, source: src/main/zero_padding.s, asm: "4 KB of zero words run as nops before a return; no compiler emits that."}
   - {addr: 0x80011bb0, size: 16, name: system_store_stack_pointer, hash: 972f7e917252ee42, source: src/main/stack_save.s, asm: "Stores sp for system_restore_game_loop_stack; ordinary C cannot read sp."}
   - {addr: 0x80011bc0, size: 16, name: system_restore_game_loop_stack, hash: 8b9c9cab30efada8, source: src/main/stack_restore.s, asm: "Stack-replacing ABI tail transfer to system_run_game_loop; ordinary C cannot assign sp."}
   - {addr: 0x80011bd0, size: 36, name: file_request_read_quiet, hash: 323354187cbfd5ba, unit: cd_file}
@@ -964,7 +965,6 @@ data:
   - {addr: 0x80010a04, name: g_psyq_gpu_tmd_ft4_name}
   - {addr: 0x80010a0c, name: g_psyq_gpu_tmd_gt4_name}
   - {addr: 0x80010a14, name: g_psyq_gpu_unsupported_tmd_format}
-  - {addr: 0x80010ba8, name: system_zero_padding}
   - {addr: 0x8001dad0, name: g_psyq_gte_exception_patch_template}
   - {addr: 0x8001db08, name: g_psyq_gte_exception_patch_template_end}
   - {addr: 0x80022f5c, name: g_psyq_gpu_font_clut_y_offset_immediate}
@@ -1413,7 +1413,7 @@ overrides:
   - {function: zodiac_build_primitives, name: gfx_set_scaled_poly_ft4_8bpp, addr: 0x80044ba0}
 
 regions:
-  - {addr: 0x80011ba8, end: 0x80011bb0, kind: handwritten, why: "callable jr-ra/nop tail after deprecated-entry padding"}
+  - {addr: 0x80010ba8, end: 0x80011bb0, kind: handwritten, why: "system_zero_padding: 4 KB of zero words and a return"}
   - {addr: 0x8001c2e8, end: 0x8001c2f4, kind: interior, why: "inside 0x8001c268: branch target inside SquareRoot12"}
   - {addr: 0x800449ec, end: 0x800449f8, kind: blocked, why: "callable nop/jr-ra/nop stub; C omits required leading nop"}
   - {addr: 0x800454cc, end: 0x80045514, kind: data, why: "pointer plus 0x40-byte Brave Story age table and padding"}

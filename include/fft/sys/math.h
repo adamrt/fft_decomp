@@ -23,9 +23,9 @@ void vector_set_short(SVECTOR* vector, s32 x, s32 y, s32 z);
 void vector_set_long(VECTOR* vector, s32 x, s32 y, s32 z);
 
 /* fixed-point math */
-/* No C source: hand-written MIPS in the original, kept as original bytes through the `regions:` rows of
- * target/battle.yaml and target/world.yaml (a 64-round signed divide and a fixed-point multiply with overflow check); a
- * port supplies both bodies. QUIRKS.md records their rounding and carry bugs. */
+/* Hand-written (src/lib/math.s): a 64-round signed divide of a 64-bit product and a Q12 product difference. Both set
+ * g_math_overflow when the result leaves 32 bits; QUIRKS.md records their carry bugs. */
+extern s32 g_math_overflow;
 s32 math_mul_div_s64(s32 a, s32 b, s32 c);
 s32 math_cross_product_q12(s32 a, s32 b, s32 c, s32 d);
 

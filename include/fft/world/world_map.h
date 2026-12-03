@@ -107,8 +107,8 @@ world_map_result_e wldcore_entrypoint(void);
 /* MAIN loads WLDCORE and, when requested, WORLD, then enters the map. */
 world_map_result_e overlay_run_world(s32 load_world);
 
-/* No C source: hand-written MIPS in the original, kept as original bytes through the `regions:` rows of
- * target/wldcore.yaml (the switch assigns sp, which C cannot; the restore is its tail); a port supplies both bodies. */
+/* Hand-written (src/wldcore/stack_switch.s): move sp to a stack just below block, saving the old sp there, and
+ * return to it. */
 void world_map_switch_to_stack(void*);
 void world_map_restore_previous_stack(void);
 
