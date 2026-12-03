@@ -9,6 +9,7 @@
 #include "fft/game/job.h"
 #include "fft/game/party_unit.h"
 #include "fft/gfx/gfx.h"
+#include "fft/menu/help.h"
 #include "fft/menu/menu.h"
 #include "fft/party/formation_ability.h"
 #include "fft/party/unit_panel.h"
@@ -71,7 +72,7 @@ typedef struct formation_unit {
     u8 _padding_0bd;                                                                          /* aligns job_points */
     unit_job_points_t job_points; /* 0x0be; current JP followed by total JP */
     u8 name[UNIT_NAME_SIZE];      /* 0x10e; "unit Nickname" */
-    u8 monster_graphic;           /* 0x11e; added to formation graphic entry 0x3d when sprite_set == 0x82
+    u8 monster_graphic;           /* 0x11e; added to formation graphic entry 61 when sprite_set == 0x82
                                      (formation_unit_build_sprite_source) */
     u8 proposition_status;        /* 0x11f; "Proposition Byte": formation_unit_proposition_e, 0 when present */
     u16 birthday;                 /* 0x120; battle_unit_t birthday & 0x1ff; egg readers split
@@ -125,6 +126,39 @@ void formation_remove_invalid_loadout(s16 unit_id);
 s32 formation_has_items(s32 mode);
 
 /* formation screen */
+/* The entries of the resident formation messages (TEXT_SECTION_FORMATION_MESSAGES) that the
+ * formation and name-entry screens show. */
+typedef enum formation_text_id {
+    TEXT_ID_FORMATION_NO_UNEQUIPPED_STOCK = 0xc003, /* every copy in stock is equipped */
+    TEXT_ID_FORMATION_NO_ABILITY_LEARNED = 0xc006,
+    TEXT_ID_FORMATION_JOB_ABILITIES_LEARNED = 0xc007, /* the job has no ability left to learn */
+    TEXT_ID_FORMATION_NOT_ENOUGH_JP = 0xc009,
+    TEXT_ID_FORMATION_UNIT_ON_ASSIGNMENT = 0xc012, /* away on a proposition: cannot be dismissed */
+    TEXT_ID_NAME_ENTRY_PROMPT = 0xc015,            /* asks for a name of up to 14 letters */
+    TEXT_ID_NAME_ENTRY_CONFIRM = 0xc01a            /* asks whether the entered name is OK */
+} formation_text_id_e;
+
+/* The text ids of g_formation_menu_text_table, which the screen binds as TEXT_SECTION_OVERLAY_SCREEN, that message
+ * boxes and banners show. */
+typedef enum formation_menu_text_id {
+    TEXT_ID_FORMATION_EQUIP_TO_MAXIMUM = 0xd811, /* banner after a job or ability change re-equips the unit */
+    TEXT_ID_FORMATION_JOB_SKILLSET_ALREADY_SET = 0xd81d
+} formation_menu_text_id_e;
+
+/* The entries of g_formation_menu_text_table that option lists name. */
+enum {
+    FORMATION_MENU_TEXT_ITEM_SORT_KEY_FIRST = 4, /* plus item_sort_key_e: the item sort keys' names */
+    FORMATION_MENU_TEXT_SORT_KEY_FIRST = 14,     /* plus formation_sort_key_e: the Order keys' names */
+    FORMATION_MENU_TEXT_CANNOT_CHANGE_JOB = 27   /* the job wheel's name with fewer than two jobs */
+};
+
+/* Help messages of the menu command help (HELP_TEXT_SECTION_MENU_COMMANDS) that the formation screen
+ * sets as g_help_message_text_id. */
+typedef enum formation_help_text_id {
+    HELP_TEXT_ID_MONSTER_EGG = HELP_TEXT_ID_MENU_COMMAND_BASE + 28,    /* the monster egg's help */
+    HELP_TEXT_ID_ORDER_KEY_FIRST = HELP_TEXT_ID_MENU_COMMAND_BASE + 63 /* plus formation_sort_key_e: each key's help */
+} formation_help_text_id_e;
+
 /* The formation screen's state: the index of its handler in
  * s_formation_menu_handlers. */
 typedef enum formation_menu {
@@ -160,6 +194,7 @@ extern u8 g_formation_screen_running;
 extern u32* g_formation_ordering_table;
 extern u8 g_formation_menu_text_table[];
 extern u8 g_formation_menu_text_buffer[];
+
 extern menu_entry_t g_formation_triangle_menu;
 extern u8 g_formation_triangle_menu_open;
 extern u8 g_formation_triangle_menu_running;
@@ -168,6 +203,9 @@ extern u8 g_formation_triangle_menu_running;
  * treats Help boxes differently while it is set. */
 extern s32 g_formation_screen_active;
 
+/* VRAM rectangle that formation_init_display uploads the status label image to. */
+extern RECT g_formation_status_label_rect;
+
 void formation_run_screen(s32 tutorial, s32 unused);
 void formation_run_tutorial(s32 tutorial_index);
 void formation_init_menu_state(void);
@@ -175,11 +213,18 @@ void formation_init_display(void);
 void formation_run_for_return_event(void);
 
 /* unit grid */
+/* g_formation_unit_cycle_mode: how the screen loop shows the L1/R1 buttons that cycle units. */
+typedef enum formation_unit_cycle_mode {
+    FORMATION_UNIT_CYCLE_HIDDEN = 0, /* shown only while units are browsed */
+    FORMATION_UNIT_CYCLE_DISABLED = 1,
+    FORMATION_UNIT_CYCLE_ENABLED = 2
+} formation_unit_cycle_mode_e;
+
 extern u8 g_formation_cursor_ot_override;
 extern s8 g_formation_selection_cursor_ready;
 extern s8 g_formation_scroll_position;
 extern s8 g_formation_scroll_velocity;
-extern u8 g_formation_unit_cycle_mode;
+extern u8 g_formation_unit_cycle_mode; /* formation_unit_cycle_mode_e */
 extern u8 g_formation_unit_browse_enabled;
 extern rgb24_t g_formation_dimmed_sprite_color;
 

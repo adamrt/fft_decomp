@@ -50,88 +50,15 @@ static texture_source_t s_formation_sprite_sources[84] = {
 // clang-format on
 
 /* Fixed character identities select sprite sources here; jobs below 0x35 use the same mapping. */
+// clang-format off
 static u8 s_formation_sprite_index_by_identity[80] = {
-    0,
-    0,
-    1,
-    2,
-    3,
-    0,
-    0,
-    4,
-    0,
-    0,
-    0,
-    0,
-    5,
-    6,
-    0,
-    7,
-    0,
-    13,
-    9,
-    10,
-    11,
-    12,
-    19,
-    13,
-    0,
-    14,
-    15,
-    0,
-    16,
-    0,
-    23,
-    17,
-    18,
-    18,
-    19,
-    0,
-    0,
-    0,
-    0,
-    0,
-    18,
-    14,
-    20,
-    0,
-    21,
-    0,
-    0,
-    20,
-    21,
-    0,
-    22,
-    0,
-    23,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
+    /*  0 */  0,  0,  1,  2,  3,  0,  0,  4,  0,  0,  0,  0,  5,  6,  0,  7,
+    /* 16 */  0, 13,  9, 10, 11, 12, 19, 13,  0, 14, 15,  0, 16,  0, 23, 17,
+    /* 32 */ 18, 18, 19,  0,  0,  0,  0,  0, 18, 14, 20,  0, 21,  0,  0, 20,
+    /* 48 */ 21,  0, 22,  0, 23,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
+    /* 64 */  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
 };
+// clang-format on
 
 /*
  * Change an ability slot and optionally replace incompatible equipment.
@@ -140,7 +67,7 @@ static u8 s_formation_sprite_index_by_identity[80] = {
  * longer allows is removed. With `update_equipment`, a unit other than the
  * preview unit and not a Mime is then given its best-fit equipment: the old
  * items return to the inventory before the replacement set is taken from it,
- * and the auto-equip banner (0xD811) shows for 30 frames. Return 1 on success
+ * and the auto-equip banner (TEXT_ID_FORMATION_EQUIP_TO_MAXIMUM) shows for 30 frames. Return 1 on success
  * and -2 when the unit is locked (see formation_unit_get_lock).
  */
 s32 formation_ability_set_slot(s16 unit_id, s16 slot, s16 ability, s32 update_equipment) {
@@ -163,7 +90,7 @@ s32 formation_ability_set_slot(s16 unit_id, s16 slot, s16 ability, s32 update_eq
                 item_adjust_inventory_count(equipment[i], -1);
             }
             formation_save_records();
-            formation_update_banner(0xD811, 0x1E);
+            formation_update_banner(TEXT_ID_FORMATION_EQUIP_TO_MAXIMUM, 30);
         }
         return 1;
     }
@@ -228,21 +155,21 @@ void formation_unit_build_sprite_source(s16 formation_index, texture_source_t* d
 
     job_id = unit->identity.job_id;
     if (job_id == JOB_ID_BYBLOS) {
-        index = 0x4E;
+        index = 78;
     } else if (job_id == JOB_ID_STEEL_GIANT) {
-        index = 0x52;
+        index = 82;
     } else if (job_id == JOB_ID_APANDA) {
-        index = 0x4E;
+        index = 78;
     } else if (job_id == JOB_ID_SERPENTARIUS) {
-        index = 0x4F;
+        index = 79;
     } else if (job_id == JOB_ID_ARCHAIC_DEMON) {
-        index = 0x51;
+        index = 81;
     } else if (job_id == JOB_ID_ULTIMA_DEMON) {
-        index = 0x51;
+        index = 81;
     } else if (job_id == JOB_ID_HOLY_DRAGON_REIS) {
-        index = 0x4C;
+        index = 76;
     } else if (unit->sprite_set == CHARACTER_IDENTITY_MONSTER) {
-        index = unit->monster_graphic + 0x3D;
+        index = unit->monster_graphic + 61;
     } else if (unit->sprite_set < CHARACTER_IDENTITY_BOY) {
         index = s_formation_sprite_index_by_identity[unit->sprite_set];
     } else {
@@ -252,10 +179,10 @@ void formation_unit_build_sprite_source(s16 formation_index, texture_source_t* d
     bcopy(&s_formation_sprite_sources[index], destination, sizeof(*destination));
     palette
         = (s16)formation_get_party_unit_palette_index(g_formation_unit_pointers[formation_index]->identity.roster_slot);
-    clut_x = (palette % 4) * 16 + 0x140;
+    clut_x = (palette % 4) * 16 + 320;
     /* Reusing job_id for the palette row matches the original register use. */
     job_id = palette / 4;
-    destination->clut = GetClut(clut_x, job_id + 0xE0);
+    destination->clut = GetClut(clut_x, job_id + 224);
 }
 
 /* Find the current formation-list index for a roster slot.
@@ -275,7 +202,7 @@ s32 formation_unit_find_index_by_roster_slot(s16 roster_slot) {
 
 /* Build the sprite texture source for a job. Jobs below 0x35 share their
  * character identity lookup; of the rest, Bard and Dancer have fixed entries
- * (0x3a, 0x3b), while Mime uses 0x3c and the others job * 2 - 0x7c, both
+ * (58, 59), while Mime uses 60 and the others job * 2 - 124, both
  * plus one for a female unit. */
 void formation_job_build_sprite_source(s32 job_id, s16 is_female, texture_source_t* destination) {
     s16 id = job_id;
@@ -284,14 +211,14 @@ void formation_job_build_sprite_source(s32 job_id, s16 is_female, texture_source
     if (id < JOB_ID_CHEMIST_35) {
         index = s_formation_sprite_index_by_identity[id];
     } else if (id == JOB_ID_DANCER) {
-        index = 0x3B;
+        index = 59;
     } else if (id == JOB_ID_BARD) {
-        index = 0x3A;
+        index = 58;
     } else {
         if (id == JOB_ID_MIME) {
-            index = 0x3C;
+            index = 60;
         } else {
-            index = job_id * 2 - 0x7C;
+            index = job_id * 2 - 124;
         }
         if (is_female != 0) {
             index++;
@@ -304,7 +231,7 @@ void formation_job_build_sprite_source(s32 job_id, s16 is_female, texture_source
  * Copy a formation unit into the shared temporary record.
  *
  * The snapshot caller supplies the preview index as a second argument; this
- * routine ignores it and always uses g_formation_temp_unit.
+ * routine ignores it and always copies to g_formation_preview_unit.
  */
 void formation_unit_copy_to_preview(s16 index, s32 unused_slot) {
     bcopy(g_formation_unit_pointers[index], g_formation_preview_unit, sizeof(formation_unit_t));

@@ -18,7 +18,7 @@
 static POLY_FT4 s_formation_view_quads[2][30];
 
 static zodiac_draw_context_t s_zodiac_backdrop
-    = { 0, 128, 1, 8192, 8192, { 0, 0, 0, 0, 0, 0, 0, 0 }, { { 0, 1, 128, 0, 0, 1, 0, 1 }, { 0, 0 } } };
+    = { 0, 128, 1, 2 * ONE, 2 * ONE, { 0, 0, 0, 0, 0, 0, 0, 0 }, { { 0, 1, 128, 0, 0, 1, 0, 1 }, { 0, 0 } } };
 /* Portrait index per resolved sprite sheet. */
 static u16 s_portraits_by_sheet[212] = { 0, 0, 1, 2, 3, 120, 121, 4, 122, 123, 124, 125, 5, 6, 126, 7, 127, 13, 9, 10,
     11, 12, 19, 13, 129, 14, 15, 130, 16, 131, 23, 17, 133, 18, 19, 134, 135, 136, 137, 138, 18, 14, 20, 139, 21, 141,
@@ -43,8 +43,8 @@ void zodiac_backdrop_thread(void) {
         s_zodiac_backdrop.offset.position.y = 128;
     }
     if (thread_current_get_parameter_1() == 0) {
-        s_zodiac_backdrop.scale_x = 0x2000;
-        s_zodiac_backdrop.scale_y = 0x2000;
+        s_zodiac_backdrop.scale_x = 2 * ONE;
+        s_zodiac_backdrop.scale_y = 2 * ONE;
     } else {
         s_zodiac_backdrop.scale_x = ONE;
         s_zodiac_backdrop.scale_y = ONE;
@@ -67,7 +67,7 @@ void zodiac_backdrop_thread(void) {
 
 /*
  * Compute the formation sprite palette index of a party unit; the caller
- * turns it into the CLUT at (0x140 + (index % 4) * 16, 0xe0 + index / 4).
+ * turns it into the CLUT at (320 + (index % 4) * 16, 224 + index / 4).
  *
  * Generic male/female identities derive their sheet from the job (the same
  * sheet numbering portrait_build_poly uses); other selectors take the

@@ -28,7 +28,7 @@ static s8 s_formation_item_category_previewed_cursor;
 /* Byte-aligned display streams; each extent includes the terminating opcode. */
 extern u8 g_formation_item_hp_mp_bonus_window_script[88];
 
-/* Runs one frame of the formation Items screen (menu 9 of formation_item_update_menu's
+/* Runs one frame of the formation Items screen (FORMATION_MENU_ITEM_LIST in formation_item_update_menu's
  * switch). The first call puts the tab cursor on its first tab, suspends the upper menu and
  * stops the side panels. Each frame then dispatches on g_formation_item_menu_mode to the browse,
  * rearrange, action, sort order or equipped-by sub-menus, and draws the Triangle (equipped-by)
@@ -61,7 +61,7 @@ s32 item_list_update(void) {
         thread_resume(MENU_SCREEN_THREAD_SLOT_UPPER_MENU);
         g_unit_panel_preview_stats_thread_params.position.x = 2;
         g_unit_panel_preview_stats_thread_params.position.y = 2;
-        g_formation_unit_cycle_mode = 2;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
         g_sound_queued_effect_id = SOUND_SFX_CANCEL;
         return 0;
     }

@@ -38,16 +38,23 @@ enum {
 /* Special identities whose Brave Story profile is marked when dismissed. */
 typedef struct dismiss_profile {
     s16 character_identity;
-    s16 variable_id; /* SCRIPT_VAR_PERSON_PROFILE_FIRST range */
+    s16 variable_id; /* SCRIPT_VAR_PERSON_PROFILE_FIRST + Brave Story person */
 } dismiss_profile_t;
 
-static dismiss_profile_t s_dismiss_profiles[] = { { CHARACTER_IDENTITY_AGRIAS_JOIN, 0x3ce },
-    { CHARACTER_IDENTITY_AGRIAS_GUEST, 0x3ce }, { CHARACTER_IDENTITY_ORLANDU, 0x3cf },
-    { CHARACTER_IDENTITY_BEOWULF, 0x3d6 }, { CHARACTER_IDENTITY_REIS_HUMAN, 0x3d8 },
-    { CHARACTER_IDENTITY_REIS_DRAGON, 0x3d8 }, { CHARACTER_IDENTITY_RAFA_JOIN, 0x3dc },
-    { CHARACTER_IDENTITY_MALAK, 0x3dd }, { CHARACTER_IDENTITY_MUSTADIO_JOIN, 0x3e2 },
-    { CHARACTER_IDENTITY_MUSTADIO_GUEST, 0x3e2 }, { CHARACTER_IDENTITY_BALMAFULA, 0x3d9 },
-    { CHARACTER_IDENTITY_MELIADOUL_JOIN, 0x3ed }, { CHARACTER_IDENTITY_CLOUD, 0x3ee }, { -1, 0 } };
+static dismiss_profile_t s_dismiss_profiles[]
+    = { { CHARACTER_IDENTITY_AGRIAS_JOIN, SCRIPT_VAR_PERSON_PROFILE_FIRST + 14 },
+          { CHARACTER_IDENTITY_AGRIAS_GUEST, SCRIPT_VAR_PERSON_PROFILE_FIRST + 14 },
+          { CHARACTER_IDENTITY_ORLANDU, SCRIPT_VAR_PERSON_PROFILE_FIRST + 15 },
+          { CHARACTER_IDENTITY_BEOWULF, SCRIPT_VAR_PERSON_PROFILE_FIRST + 22 },
+          { CHARACTER_IDENTITY_REIS_HUMAN, SCRIPT_VAR_PERSON_PROFILE_FIRST + 24 },
+          { CHARACTER_IDENTITY_REIS_DRAGON, SCRIPT_VAR_PERSON_PROFILE_FIRST + 24 },
+          { CHARACTER_IDENTITY_RAFA_JOIN, SCRIPT_VAR_PERSON_PROFILE_FIRST + 28 },
+          { CHARACTER_IDENTITY_MALAK, SCRIPT_VAR_PERSON_PROFILE_FIRST + 29 },
+          { CHARACTER_IDENTITY_MUSTADIO_JOIN, SCRIPT_VAR_PERSON_PROFILE_FIRST + 34 },
+          { CHARACTER_IDENTITY_MUSTADIO_GUEST, SCRIPT_VAR_PERSON_PROFILE_FIRST + 34 },
+          { CHARACTER_IDENTITY_BALMAFULA, SCRIPT_VAR_PERSON_PROFILE_FIRST + 25 },
+          { CHARACTER_IDENTITY_MELIADOUL_JOIN, SCRIPT_VAR_PERSON_PROFILE_FIRST + 45 },
+          { CHARACTER_IDENTITY_CLOUD, SCRIPT_VAR_PERSON_PROFILE_FIRST + 46 }, { -1, 0 } };
 
 /*
  * Per-frame handler of the formation screen's "order" (sort) menu.
@@ -66,7 +73,7 @@ void formation_update_order_menu(void) {
     if (!g_formation_order_open) {
         item_list_load_sort_order(0, g_formation_order_entries);
         for (index = 0; index < FORMATION_SORT_KEY_COUNT; index++) {
-            option_ids[index] = g_formation_order_entries[index] + 14;
+            option_ids[index] = g_formation_order_entries[index] + FORMATION_MENU_TEXT_SORT_KEY_FIRST;
         }
         option_ids[FORMATION_SORT_KEY_COUNT] = -1;
         text_concatenate_entries(g_formation_menu_text_table, g_formation_menu_text_buffer, option_ids, 1);
@@ -85,7 +92,8 @@ void formation_update_order_menu(void) {
         g_formation_unit_browse_enabled = g_formation_order_saved_browse_enabled;
     }
 
-    g_help_message_text_id = g_formation_order_entries[g_formation_order_menu.selected_index] + 0x103f;
+    g_help_message_text_id
+        = HELP_TEXT_ID_ORDER_KEY_FIRST + g_formation_order_entries[g_formation_order_menu.selected_index];
     if (g_menu_screen_selection_results[9] != -1) {
         /* Move the chosen entry to the front and redraw the options. */
         index = g_menu_screen_selection_results[9];
@@ -96,7 +104,7 @@ void formation_update_order_menu(void) {
         g_formation_order_entries[0] = selected_entry;
         menu_screen_reset_selection_results();
         for (index = 0; index < FORMATION_SORT_KEY_COUNT; index++) {
-            option_ids[index] = g_formation_order_entries[index] + 14;
+            option_ids[index] = g_formation_order_entries[index] + FORMATION_MENU_TEXT_SORT_KEY_FIRST;
         }
         option_ids[FORMATION_SORT_KEY_COUNT] = -1;
         text_concatenate_entries(g_formation_menu_text_table, g_formation_menu_text_buffer, option_ids, 1);
@@ -121,7 +129,7 @@ void formation_unit_message_thread(void) {
  * Three phases: first entry, which picks the prompt text and menu record;
  * the per-frame poll of the prompt or menu thread; and the dismissal timer.
  *
- * On entry a unit that is away on a proposition only gets message 0xC012.
+ * On entry a unit that is away on a proposition only gets message TEXT_ID_FORMATION_UNIT_ON_ASSIGNMENT.
  * Otherwise g_formation_dismiss_step takes
  * formation_can_dismiss's answer: 0 shows the unit's refusal line
  * and returns to the grid, nonzero runs the yes/no confirmation. The line
@@ -132,8 +140,8 @@ void formation_unit_message_thread(void) {
  *
  * Confirming plays the dismiss sound and starts a 16-frame timer (the unit
  * index is carried in its high byte); when it runs out every
- * g_dismiss_profiles row matching the unit's sprite set has
- * its script variable set to 0xC and the unit is removed.
+ * s_dismiss_profiles row matching the unit's sprite set has
+ * its profile variable set to 12 and the unit is removed.
  */
 void formation_update_dismiss_menu(void) {
     formation_unit_t* unit;
@@ -164,7 +172,7 @@ void formation_update_dismiss_menu(void) {
         for (i = 0; s_dismiss_profiles[i].character_identity != -1; i++) {
             if (g_formation_unit_pointers[g_unit_selected_index]->sprite_set
                 == s_dismiss_profiles[i].character_identity) {
-                script_variable_set(s_dismiss_profiles[i].variable_id, 0xC);
+                script_variable_set(s_dismiss_profiles[i].variable_id, 12);
             }
         }
         formation_dismiss(g_unit_selected_index);
@@ -176,14 +184,14 @@ void formation_update_dismiss_menu(void) {
     if (!g_formation_dismiss_prompt_running) {
         sprite = g_unit_selected_index;
         if (g_formation_unit_pointers[sprite]->proposition_status) {
-            message_box_show_with_sound(0xC012, SOUND_SFX_ERROR_MESSAGE);
+            message_box_show_with_sound(TEXT_ID_FORMATION_UNIT_ON_ASSIGNMENT, SOUND_SFX_ERROR_MESSAGE);
             g_formation_dismiss_step = FORMATION_DISMISS_PROPOSITION_MESSAGE;
             g_formation_dismiss_prompt_running = 1;
         } else {
             g_formation_dismiss_step = formation_can_dismiss(sprite);
             menu_screen_text_bind_section(MENU_SCREEN_TEXT_DATA_DISMISS_UNIT_REPLIES);
             if (g_formation_unit_browse_enabled) {
-                g_formation_unit_cycle_mode = 1;
+                g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_DISABLED;
             }
             g_text_substitution_values[0] = g_formation_unit_pointers[g_unit_selected_index]->identity.roster_slot;
 
@@ -197,7 +205,7 @@ void formation_update_dismiss_menu(void) {
                 } else if (flags & UNIT_FLAG_FEMALE) {
                     value = rand() % 8 + 8;
                 } else {
-                    value = rand() % 8 + 0x10;
+                    value = rand() % 8 + 16;
                 }
             } else {
                 if (sprite == CHARACTER_IDENTITY_REIS_DRAGON) {

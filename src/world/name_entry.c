@@ -196,7 +196,8 @@ u8* name_entry_run_screen(const u8* list, u32* image) {
     g_menu_screen_context_id = MENU_SCREEN_CONTEXT_NAME_ENTRY;
     formation_init_display();
     thread_start(THREAD_SCREEN_SLOT_MESSAGE, message_box_thread);
-    thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x21, 0xC015, 0);
+    thread_set_parameters(
+        THREAD_SCREEN_SLOT_MESSAGE, DIALOG_BOX_TYPE_CHECK | DIALOG_POSITION_TOP, TEXT_ID_NAME_ENTRY_PROMPT, 0);
     init_keyboard(list);
     g_name_entry_last_state = -1;
     fade_menu_set_disabled(1);
@@ -322,7 +323,7 @@ static void open_key_list(void) {
  * Handle confirmed name-entry keys after the initial 10-update delay.
  *
  * Row 0 selects special keys; other rows decode a character from the key
- * table. Encoded 0xfe is submitted as 0xfa. Cross or Start, or special key 5,
+ * table, entering a decoded terminator as a space. Cross or Start, or special key 5,
  * opens the confirmation menu, remembering the current state to return
  * to. Other state and sound requests are left for the surrounding menu
  * handlers.
@@ -333,7 +334,8 @@ void name_entry_update_keys(void) {
 
     if (!g_name_entry_confirm_message_shown) {
         g_name_entry_input_delay = 0;
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x21, 0xC015, 0);
+        thread_set_parameters(
+            THREAD_SCREEN_SLOT_MESSAGE, DIALOG_BOX_TYPE_CHECK | DIALOG_POSITION_TOP, TEXT_ID_NAME_ENTRY_PROMPT, 0);
         g_name_entry_confirm_message_shown = 1;
     }
     if (g_name_entry_input_delay < 10) {
@@ -427,13 +429,12 @@ static void update_keyboard_cursor(void) {
     menu_draw_sliding_cursor(&cursor, &g_name_entry_key_cursor_anim, g_menu_input_lock_mode);
 }
 
-/* Applies a name-entry key to the encoded name at g_name_entry_text and re-kerns it.
+/* Applies a name-entry key to the encoded name at s_name_entry_text and re-kerns it.
  *
- * The name is expanded to 14 character slots (0xD0-0xDF lead bytes form
- * two-byte characters, 0xFA is a space). Key -1 is backspace, -2 deletes at
- * the cursor, -3 inserts a space, -4/-5 move the cursor left/right, and any
- * other key overwrites the slot at the cursor and advances it. The slots are
- * re-encoded with trailing spaces trimmed before the terminator. */
+ * The name is expanded to 14 character slots (extended-glyph prefix bytes form two-byte
+ * characters); a name_entry_key_e edits it and any other key overwrites the slot at the
+ * cursor and advances it. The slots are re-encoded with trailing spaces trimmed before the
+ * terminator. */
 static void apply_key(s16 key) {
     u16 chars[14];
     s32 i;
@@ -487,7 +488,7 @@ static void apply_key(s16 key) {
 
     /* Re-encode, then trim trailing spaces back to the terminator. */
     for (i = 0, j = 0; i < 14; i++) {
-        if (chars[i] <= 0xCFFF) {
+        if (chars[i] < TEXT_EXTENDED_GLYPH_PREFIX_FIRST << 8) {
             s_name_entry_text[j++] = chars[i];
         } else {
             s_name_entry_text[j] = chars[i] >> 8;
@@ -537,8 +538,9 @@ void name_entry_update_confirm(void) {
             g_name_entry_used_original_name = 0;
         }
         g_text_section_pointers[TEXT_SECTION_COMPOSED_TEXT] = s_name_entry_text;
-        g_text_substitution_values[0] = 0xc800;
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x21, 0xc01a, 0);
+        g_text_substitution_values[0] = TEXT_SECTION_COMPOSED_TEXT << TEXT_ID_SECTION_SHIFT;
+        thread_set_parameters(
+            THREAD_SCREEN_SLOT_MESSAGE, DIALOG_BOX_TYPE_CHECK | DIALOG_POSITION_TOP, TEXT_ID_NAME_ENTRY_CONFIRM, 0);
         g_name_entry_confirm_initialized = 1;
         s_name_entry_confirm_finished = 0;
         g_name_entry_confirm_result = -1;
@@ -553,7 +555,7 @@ void name_entry_update_confirm(void) {
     } else if (menu_managed_thread_start_or_poll(MENU_SCREEN_THREAD_SLOT_UPPER_MENU, &g_name_entry_confirm_menu) == 0) {
         if (g_name_entry_confirm_result == 0) {
             s_name_entry_confirm_finished = 1;
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x21, -1, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_BOX_TYPE_CHECK | DIALOG_POSITION_TOP, -1, 0);
             return;
         }
         g_name_entry_state = g_name_entry_saved_state;
@@ -572,7 +574,8 @@ static void init_keyboard(const u8* name) {
     g_name_entry_cursor_index = 0;
     g_name_entry_list_cursor = 1;
     thread_start(THREAD_SCREEN_SLOT_MESSAGE, message_box_thread);
-    thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x21, 0xC015, 0);
+    thread_set_parameters(
+        THREAD_SCREEN_SLOT_MESSAGE, DIALOG_BOX_TYPE_CHECK | DIALOG_POSITION_TOP, TEXT_ID_NAME_ENTRY_PROMPT, 0);
     menu_scrollable_list_init_core(0, 0, 0);
     g_menu_list_selected_index = 1;
     menu_screen_text_bind_section(MENU_SCREEN_TEXT_DATA_NAME_ENTRY_KEYBOARD);

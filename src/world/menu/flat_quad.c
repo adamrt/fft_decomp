@@ -7,7 +7,7 @@
 #include "psx/types.h"
 
 /* Takes the next POLY_F4 from the pool, sets semi-transparency, colors it,
- * copies the four x/y pairs (x shifted by 0x80) and links it into
+ * copies the four x/y pairs (x shifted by 128) and links it into
  * ordering-table entry ot_index (libgpu addPrim). */
 void menu_screen_append_poly_f4(point16_t* xy, rgb24_t* rgb, s32 semi_trans, s32 ot_index) {
     POLY_F4* poly = &g_menu_gfx_context->flat_quads[g_menu_screen_poly_f4_count++];

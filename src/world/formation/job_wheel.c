@@ -43,8 +43,6 @@ extern u8 g_formation_job_wheel_saved_browse_enabled;
 extern u8 g_formation_job_wheel_script[54];
 extern RECT g_formation_job_wheel_name_rect;
 extern point16_t g_formation_job_wheel_unit_sprite_position;
-extern u8 g_formation_job_wheel_center_y;
-extern u8 g_formation_job_wheel_animation_counter;
 extern s8 g_formation_job_wheel_spin_progress;
 extern s8 g_formation_job_wheel_spin_direction;
 
@@ -54,13 +52,13 @@ extern textured_rect_source_t g_formation_job_wheel_new_sprite_quad;
 
 /* job-change animation */
 /* Result of update_job_change_animation, kept in
- * g_formation_job_change_anim_state: the phase of the job-change dissolve. */
+ * s_formation_job_change_anim_state: the phase of the job-change dissolve. */
 typedef enum formation_job_change_anim {
     FORMATION_JOB_CHANGE_ANIM_DONE = 0,
     FORMATION_JOB_CHANGE_ANIM_DISSOLVE = 1,
     FORMATION_JOB_CHANGE_ANIM_CLOSING = 2 /* the last 20 frames */
 } formation_job_change_anim_e;
-static s8 s_formation_job_change_anim_state; /* formation_job_change_anim_e */ /* formation_job_change_anim_e */
+static s8 s_formation_job_change_anim_state; /* formation_job_change_anim_e */
 extern u8 g_formation_job_change_confirmed;
 extern s16 g_formation_job_change_skip_requested;
 extern rgb24_t g_formation_job_change_flash_colors[4];
@@ -69,7 +67,9 @@ extern u8* g_formation_job_change_old_sprite_image;
 extern u8* g_formation_job_change_new_sprite_image;
 extern u8* g_formation_job_change_new_sprite_source;
 
-static u8 s_formation_job_wheel_center_x = 0x7c;
+static u8 s_formation_job_wheel_center_x = 124;
+static u8 s_formation_job_wheel_center_y = 126;
+static u8 s_formation_job_wheel_animation_counter = 0;
 static RECT s_formation_job_change_old_sprite_rect = { 576, 304, 6, 40 };
 static RECT s_formation_job_change_new_sprite_rect = { 582, 304, 6, 40 };
 static u8 s_formation_job_change_active = 0;
@@ -188,7 +188,7 @@ void formation_job_update_menu(void) {
     if (i == FORMATION_MENU_JOB_WHEEL_LEAVE) {
         if (g_formation_job_wheel_job_selected != 0) {
             update_wheel_close();
-            formation_unit_draw_sprite(g_unit_selected_index, &g_formation_job_wheel_unit_sprite_position, 0, 0x32);
+            formation_unit_draw_sprite(g_unit_selected_index, &g_formation_job_wheel_unit_sprite_position, 0, 50);
             if (g_formation_current_menu == FORMATION_MENU_JOB_WHEEL_OPENING) {
                 g_formation_job_wheel_job_selected = 0;
                 g_formation_current_menu = i;
@@ -265,23 +265,23 @@ void formation_job_update_menu(void) {
         }
 
         gfx_enqueue_gouraud_textured_quad(
-            &g_formation_job_wheel_sprite_quad, g_formation_job_change_flash_colors, 0, 0x33);
+            &g_formation_job_wheel_sprite_quad, g_formation_job_change_flash_colors, 0, 51);
         gfx_enqueue_gouraud_textured_quad(
-            &g_formation_job_wheel_new_sprite_quad, g_formation_job_change_flash_colors, 0, 0x33);
+            &g_formation_job_wheel_new_sprite_quad, g_formation_job_change_flash_colors, 0, 51);
         draw_wheel_sprites(0, ONE, ONE);
     } else {
         banner = g_formation_unit_banner_enabled;
         if (banner != 0) {
-            g_formation_unit_cycle_mode = 2;
+            g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
         }
         if (g_menu_input_secondary_repeat & PSX_PAD_SQUARE) {
             g_sound_queued_effect_id = SOUND_SFX_PAGE_SWITCH;
             if (banner != 0) {
                 g_formation_unit_banner_enabled = 0;
-                g_formation_unit_cycle_mode = 0;
+                g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_HIDDEN;
             } else {
                 g_formation_unit_banner_enabled = 1;
-                g_formation_unit_cycle_mode = 2;
+                g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
             }
             g_formation_saved_banner_enabled = g_formation_unit_banner_enabled;
         }
@@ -293,7 +293,7 @@ void formation_job_update_menu(void) {
         if (g_formation_unit_banner_enabled == 0) {
             formation_cycle_selected_unit(g_menu_input_secondary_repeat);
         }
-        formation_unit_draw_sprite(g_unit_selected_index, &g_formation_job_wheel_unit_sprite_position, 0, 0x32);
+        formation_unit_draw_sprite(g_unit_selected_index, &g_formation_job_wheel_unit_sprite_position, 0, 50);
 
         if (g_formation_current_menu == FORMATION_MENU_JOB_WHEEL_CLOSING) {
             update_wheel_close();
@@ -339,7 +339,7 @@ void formation_job_update_menu(void) {
                             s_formation_job_change_anim_state = FORMATION_JOB_CHANGE_ANIM_DISSOLVE;
                             g_formation_saved_banner_enabled = g_formation_unit_banner_enabled;
                             g_formation_unit_banner_enabled = 0;
-                            g_formation_unit_cycle_mode = 0;
+                            g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_HIDDEN;
                             g_formation_current_menu = FORMATION_MENU_JOB_CHANGE;
                         } else if ((job & FORMATION_JOB_LIST_ENTRY_ID_MASK)
                             != g_formation_unit_pointers[g_unit_selected_index]->identity.job_id) {
@@ -395,8 +395,8 @@ void formation_job_update_menu(void) {
         }
     }
 
-    menu_gfx_enqueue_textured_quad(&g_formation_job_wheel_name_rect, 0x30, 0x30, 0, 0, g_menu_screen_window_tpage,
-        g_menu_screen_window_clut, 0x33);
+    menu_gfx_enqueue_textured_quad(
+        &g_formation_job_wheel_name_rect, 48, 48, 0, 0, g_menu_screen_window_tpage, g_menu_screen_window_clut, 51);
     menu_script_run_with_palette_mode(g_formation_job_wheel_script, 0, g_menu_input_lock_mode);
 }
 
@@ -406,8 +406,8 @@ void formation_job_update_menu(void) {
  * Jobs are placed backwards from the cursor at angle steps of ONE / count on
  * radii scaled by 100 and 60 (ONE = 1.0). The ordering-table index rises in
  * the first and last angle quarters and falls in the middle two. Jobs flagged
- * 0x4000 are tinted and those with a nonzero g_formation_job_wheel_mastered_jobs entry get the
- * twinkling mastered star. Needs at least two jobs.
+ * FORMATION_JOB_LIST_ENTRY_UNAVAILABLE are tinted and those with a nonzero g_formation_job_wheel_mastered_jobs entry
+ * get the twinkling mastered star. Needs at least two jobs.
  */
 static void draw_wheel_sprites(s32 angle, s32 radius_x, s32 radius_y) {
     oriented_quad_t sprite;
@@ -427,12 +427,12 @@ static void draw_wheel_sprites(s32 angle, s32 radius_x, s32 radius_y) {
         return;
     }
     step = ONE / g_formation_job_wheel_job_count;
-    g_formation_job_wheel_animation_counter++;
+    s_formation_job_wheel_animation_counter++;
     ot_index = 30;
     index = g_formation_job_wheel_cursor_index;
     sprite.w = sprite.source.w = 24;
     sprite.h = sprite.source.h = 40;
-    g_formation_job_wheel_animation_counter = g_formation_job_wheel_animation_counter % 102;
+    s_formation_job_wheel_animation_counter = s_formation_job_wheel_animation_counter % 102;
     scaled_x = (radius_x * 100) >> 12;
     scaled_y = (radius_y * 60) >> 12;
     for (i = 0; i < g_formation_job_wheel_job_count; i++) {
@@ -450,13 +450,13 @@ static void draw_wheel_sprites(s32 angle, s32 radius_x, s32 radius_y) {
         formation_job_build_sprite_source(g_formation_job_wheel_jobs[job] & FORMATION_JOB_LIST_ENTRY_ID_MASK,
             g_formation_unit_pointers[g_unit_selected_index]->gender_flags & UNIT_FLAG_FEMALE, &sprite.source);
         sprite.position.x = s_formation_job_wheel_center_x + ((scaled_x * rcos(theta)) >> 12) - 8;
-        sprite.position.y = g_formation_job_wheel_center_y + ((scaled_y * rsin(theta)) >> 12) - 0x14;
+        sprite.position.y = s_formation_job_wheel_center_y + ((scaled_y * rsin(theta)) >> 12) - 20;
         rgb = 0;
         if (g_formation_job_wheel_jobs[job] & FORMATION_JOB_LIST_ENTRY_UNAVAILABLE) {
             rgb = &g_formation_dimmed_sprite_color;
         }
         if (g_formation_job_wheel_mastered_jobs[job] != 0) {
-            draw_mastered_star(sprite.position.x, sprite.position.y, ot_index, g_formation_job_wheel_animation_counter);
+            draw_mastered_star(sprite.position.x, sprite.position.y, ot_index, s_formation_job_wheel_animation_counter);
         }
         formation_sprite_draw_with_shadow(&sprite, rgb, ot_index);
         if (job == 0) {
@@ -473,10 +473,10 @@ static void draw_wheel_sprites(s32 angle, s32 radius_x, s32 radius_y) {
  * runs, 2 during the closing frames and 0 once finished.
  *
  * The first call changes the preview record to `job`, copies the VRAM strip at
- * g_formation_job_change_old_sprite_rect and the unit's new graphic into heap buffers, and shuffles a
+ * s_formation_job_change_old_sprite_rect and the unit's new graphic into heap buffers, and shuffles a
  * 480-entry byte-index table. Each frame clears two shuffled bytes of the old
  * strip, copies the same bytes of the new graphic into an initially blank
- * strip at g_formation_job_change_new_sprite_rect, uploads both, and draws a 64-line rcos/rsin wave band
+ * strip at s_formation_job_change_new_sprite_rect, uploads both, and draws a 64-line rcos/rsin wave band
  * that slides in over frames 0-19 and out over 221-239.
  * Circle or Cross skips ahead to frame 220 (once frame 40 is reached); frame
  * 240 frees the buffers.
@@ -510,24 +510,24 @@ static s32 update_job_change_animation(s32 job) {
         s_formation_job_change_frame = 0;
         g_formation_job_change_skip_requested = 0;
         menu_input_clear_state();
-        g_formation_job_change_old_sprite_image = heap_alloc(0x1e0);
+        g_formation_job_change_old_sprite_image = heap_alloc(480);
         gfx_store_image_and_wait(&s_formation_job_change_old_sprite_rect, g_formation_job_change_old_sprite_image);
-        g_formation_job_change_new_sprite_image = heap_alloc(0x1e0);
-        memset(g_formation_job_change_new_sprite_image, 0, 0x1e0);
+        g_formation_job_change_new_sprite_image = heap_alloc(480);
+        memset(g_formation_job_change_new_sprite_image, 0, 480);
         formation_job_change(FORMATION_PREVIEW_UNIT_INDEX, job, 0);
         formation_unit_build_sprite_source(FORMATION_PREVIEW_UNIT_INDEX, &scratch.entry, 0);
-        g_formation_job_change_new_sprite_source = heap_alloc(0x1e0);
-        if (scratch.entry.tpage == 100) {
-            rect.x = (scratch.entry.u >> 2) + 0x100;
+        g_formation_job_change_new_sprite_source = heap_alloc(480);
+        if (scratch.entry.tpage == 0x64) {
+            rect.x = (scratch.entry.u >> 2) + 256;
         } else {
-            rect.x = (scratch.entry.u >> 2) + 0x140;
+            rect.x = (scratch.entry.u >> 2) + 320;
         }
         rect.y = scratch.entry.v;
         rect.w = scratch.entry.w >> 2;
         rect.h = scratch.entry.h;
         g_formation_job_wheel_new_sprite_quad.clut = scratch.entry.clut;
         gfx_store_image_and_wait(&rect, g_formation_job_change_new_sprite_source);
-        g_formation_job_change_dissolve_order = heap_alloc(0x3c0);
+        g_formation_job_change_dissolve_order = heap_alloc(480 * sizeof(s16));
         for (i = 479; i >= 0; i--) {
             g_formation_job_change_dissolve_order[i] = i;
         }
@@ -560,7 +560,7 @@ static s32 update_job_change_animation(s32 job) {
     scratch.points[0].y = 0;
     for (i = 0; i < 64; i++) {
         n = (i * k + s_formation_job_change_frame * 4) % ONE;
-        line_x = ((amplitude * rcos(n)) >> 12) + 0x80;
+        line_x = ((amplitude * rcos(n)) >> 12) + 128;
         scratch.points[0].x = line_x;
         scratch.points[1].x = line_x;
         scratch.points[2].x = line_x;
@@ -569,11 +569,11 @@ static s32 update_job_change_animation(s32 job) {
         scratch.points[2].y = scratch.points[1].y = base = line_y;
         line_y -= 64;
         scratch.points[1].y = line_y - offset;
-        menu_screen_add_gradient_line(&scratch.points[0], s_formation_job_change_wave_colors, 1, 0x38);
+        menu_screen_add_gradient_line(&scratch.points[0], s_formation_job_change_wave_colors, 1, 56);
         scratch.points[1].y++;
-        menu_screen_add_gradient_line(&scratch.points[1], s_formation_job_change_wave_colors + 1, 1, 0x38);
+        menu_screen_add_gradient_line(&scratch.points[1], s_formation_job_change_wave_colors + 1, 1, 56);
     }
-    menu_gfx_enqueue_draw_mode(0, 0, GetTPage(0, 3, 0x100, 0), 0, 0x37);
+    menu_gfx_enqueue_draw_mode(0, 0, GetTPage(0, 3, 256, 0), 0, 55);
     s_formation_job_change_frame++;
     if (g_formation_job_change_skip_requested != 0) {
         if (s_formation_job_change_frame >= 40 && s_formation_job_change_frame <= 220) {
@@ -712,9 +712,9 @@ static void restart_wheel(void) {
     prepare_unit_sprite();
 }
 
-/* Center the two job-wheel sprite quads on (0x80, 0x7b) for the selected
+/* Center the two job-wheel sprite quads on (128, 123) for the selected
  * unit's formation graphic and queue a VRAM move of that graphic to
- * (0x240, 0x130), where g_formation_job_wheel_sprite_quad samples it. */
+ * (576, 304), where g_formation_job_wheel_sprite_quad samples it. */
 static void prepare_unit_sprite(void) {
     texture_source_t entry;
     RECT rect;
@@ -722,22 +722,22 @@ static void prepare_unit_sprite(void) {
     s16 y;
 
     formation_unit_build_sprite_source(g_unit_selected_index, &entry, 0);
-    x = 0x80 - (entry.w >> 1);
-    y = 0x7b - (entry.h >> 1);
+    x = 128 - (entry.w >> 1);
+    y = 123 - (entry.h >> 1);
     g_formation_job_wheel_sprite_quad.y = y;
     g_formation_job_wheel_new_sprite_quad.y = y;
     g_formation_job_wheel_sprite_quad.x = x;
     g_formation_job_wheel_new_sprite_quad.x = x;
     g_formation_job_wheel_sprite_quad.clut = entry.clut;
     if (entry.tpage == 0x64) {
-        rect.x = (entry.u >> 2) + 0x100;
+        rect.x = (entry.u >> 2) + 256;
     } else {
-        rect.x = (entry.u >> 2) + 0x140;
+        rect.x = (entry.u >> 2) + 320;
     }
     rect.y = entry.v;
     rect.w = entry.w >> 2;
     rect.h = entry.h;
-    menu_gfx_enqueue_draw_move(&rect, 0x240, 0x130, 0);
+    menu_gfx_enqueue_draw_move(&rect, 576, 304, 0);
 }
 
 /* Render the job wheel's centered job name ("Can't change" when fewer than two
@@ -750,7 +750,7 @@ static void build_wheel_name(void) {
 
     if (g_formation_job_wheel_job_count < 2) {
         text_table = g_text_section_pointers[TEXT_SECTION_OVERLAY_SCREEN];
-        s_formation_job_wheel_name_text[0] = 0x1B;
+        s_formation_job_wheel_name_text[0] = FORMATION_MENU_TEXT_CANNOT_CHANGE_JOB;
     } else {
         text_table = g_text_section_pointers[TEXT_SECTION_JOB_NAMES];
         s_formation_job_wheel_name_text[0] = g_formation_job_wheel_jobs[g_formation_job_wheel_cursor_index];
@@ -761,8 +761,9 @@ static void build_wheel_name(void) {
     destination_rect.w = 20;
     destination_rect.h = 16;
     text_render_id_rows_to_vram(text_table, text_ids, &destination_rect, 0);
-    pixel_width = menu_screen_text_measure_width(menu_text_find_entry_by_index(text_table, *text_ids & 0x3FF, 2));
-    g_formation_job_wheel_name_rect.x = ((0x50 - pixel_width) >> 1) + 0x58;
+    pixel_width = menu_screen_text_measure_width(
+        menu_text_find_entry_by_index(text_table, *text_ids & FORMATION_JOB_LIST_ENTRY_ID_MASK, 2));
+    g_formation_job_wheel_name_rect.x = ((80 - pixel_width) >> 1) + 88;
     g_formation_job_wheel_name_rect.y = 215;
     g_formation_job_wheel_name_rect.w = pixel_width;
     g_formation_job_wheel_name_rect.h = 14;
@@ -772,33 +773,33 @@ static void build_wheel_name(void) {
  * Draws the mastered-job star over a job-wheel sprite at (x, y).
  *
  * `value` is the wheel's animation counter. The star twinkles twice per
- * cycle: it runs through frames 1..4 over counts 0x3C..0x4F, and again from
- * 0x5E (frame 4 from 0x64 on); otherwise it shows frame 0. Frames are 10
- * texels apart from u 0x24.
+ * cycle: it runs through frames 1..4 over counts 60..79, and again from
+ * 94 (frame 4 from 100 on); otherwise it shows frame 0. Frames are 10
+ * texels apart from u 36.
  */
 static void draw_mastered_star(s32 x, s32 y, s32 otag_index, s32 value) {
     s32 level;
 
-    if (value < 0x50) {
-        if (value < 0x3C) {
+    if (value < 80) {
+        if (value < 60) {
             level = 0;
-        } else if (value < 0x42) {
+        } else if (value < 66) {
             level = 1;
-        } else if (value < 0x48) {
+        } else if (value < 72) {
             level = 2;
-        } else if (value < 0x4C) {
+        } else if (value < 76) {
             level = 3;
         } else {
             level = 4;
         }
     } else {
-        if (value < 0x5E) {
+        if (value < 94) {
             level = 0;
-        } else if (value < 0x60) {
+        } else if (value < 96) {
             level = 1;
-        } else if (value < 0x62) {
+        } else if (value < 98) {
             level = 2;
-        } else if (value < 0x64) {
+        } else if (value < 100) {
             level = 3;
         } else {
             level = 4;
@@ -806,7 +807,7 @@ static void draw_mastered_star(s32 x, s32 y, s32 otag_index, s32 value) {
     }
     s_formation_job_wheel_mastered_icon_sprite.position.x = x + 7;
     s_formation_job_wheel_mastered_icon_sprite.position.y = y - 12;
-    s_formation_job_wheel_mastered_icon_sprite.source.u = level * 10 + 0x24;
+    s_formation_job_wheel_mastered_icon_sprite.source.u = level * 10 + 36;
     menu_gfx_enqueue_oriented_textured_quad(
         &s_formation_job_wheel_mastered_icon_sprite, 0, TEXTURE_UV_FLIP_NONE, 0, otag_index);
 }

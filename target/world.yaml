@@ -66,7 +66,7 @@ units:
   - {name: options, source: src/world/options.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck}
   - {name: option_choice, source: src/lib/menu/option_choice.c, data: [{addr: 0x801571a4, size: 56, hash: 363145519a4b87be}, {addr: 0x801571dc, size: 56, hash: 968d38035e40a07d}, {addr: 0x80157214, size: 56, hash: 3c92c52358a8d064}, {addr: 0x8015724c, size: 60, hash: b5998f1abcac820a}], bss: [{addr: 0x801aebb4, size: 248, hash: b3ab6982980fddf4}]}
   - {name: help_overlay, source: src/lib/menu/help_overlay.c, bss: [{addr: 0x801aecb4, size: 4, hash: df3f619804a92fdb}, {addr: 0x801aecb8, size: 4, hash: df3f619804a92fdb}]}
-  - {name: menu_runtime, source: src/world/menu/menu_runtime.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, data: [{addr: 0x8016e45c, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e45e, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e460, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e462, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e464, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e466, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e468, size: 4, hash: df3f619804a92fdb}, {addr: 0x8016e46c, size: 4, hash: df3f619804a92fdb}, {addr: 0x8016e470, size: 8, hash: af5570f5a1810b7a}], bss: [{addr: 0x801aed64, size: 16, hash: 374708fff7719dd5}, {addr: 0x801aed74, size: 24, hash: 9d908ecfb6b256de}, {addr: 0x801aed8c, size: 66048, hash: cf1cc8dd4cd12e47}, {addr: 0x801bef8c, size: 128, hash: 38723a2e5e8a17aa}, {addr: 0x801bf00c, size: 4, hash: df3f619804a92fdb}]}
+  - {name: menu_runtime, source: src/world/menu/menu_runtime.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, data: [{addr: 0x8016e45c, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e45e, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e460, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e462, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e464, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e466, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e468, size: 4, hash: df3f619804a92fdb}, {addr: 0x8016e46c, size: 4, hash: df3f619804a92fdb}, {addr: 0x8016e470, size: 8, hash: af5570f5a1810b7a}, {addr: 0x8016e478, size: 8, hash: 9b27bf69c6e1ad37}, {addr: 0x8016e480, size: 8, hash: e03e9e9ace301374}, {addr: 0x8016e488, size: 4, hash: 8ab13a6497fcbc1d}], bss: [{addr: 0x801aed64, size: 16, hash: 374708fff7719dd5}, {addr: 0x801aed74, size: 24, hash: 9d908ecfb6b256de}, {addr: 0x801aed8c, size: 66048, hash: cf1cc8dd4cd12e47}, {addr: 0x801bef8c, size: 128, hash: 38723a2e5e8a17aa}, {addr: 0x801bf00c, size: 4, hash: df3f619804a92fdb}]}
   - {name: formation_icon_list, source: src/world/formation/menu_support.c, data: [{addr: 0x80189f6c, size: 4, hash: df3f619804a92fdb}]}
   - {name: zodiac_primitives, source: src/lib/menu/unit_view/zodiac_primitives.c, data: [{addr: 0x80189f70, size: 348, hash: 5abdea52281e56f6}, {addr: 0x8018a0cc, size: 116, hash: d93b58df6658c7a4}, {addr: 0x8018a140, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x8018a141, size: 1, hash: 1f18d650d205d71d}]}
   - {name: formation_view, source: src/world/formation/graphics.c, data: [{addr: 0x8018a144, size: 36, hash: d3211fb13a06ff86}, {addr: 0x8018a168, size: 424, hash: 2cea75c50162ef58}], bss: [{addr: 0x801bf444, size: 2400, hash: a0ee989ed2a0a2e3}]}
@@ -82,15 +82,15 @@ units:
   - {name: menu_window_threads, source: src/lib/menu/menu_window_threads.c}
   - {name: thread_state, source: src/world/event/input.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, bss: [{addr: 0x801c0528, size: 24, hash: 9d908ecfb6b256de}]}
   - {name: menu_panel_backdrops, source: src/lib/menu/unit_view/backdrops.c, data: [{addr: 0x8018aa68, size: 32, hash: 66687aadf862bd77}], bss: [{addr: 0x801c0030, size: 1264, hash: e448b18d634ce66c}]}
-  - {name: formation_screen, source: src/world/formation/screen.c, profile: gcc-2.6.3_O1_aspsx-2.34, data: [{addr: 0x8018baec, size: 100, hash: ccc040424c737f47}, {addr: 0x8018bb50, size: 1408, hash: d277279fc1b0c76a}, {addr: 0x8018c0d0, size: 8, hash: e2d93ece070c6ba5}], bss: [{addr: 0x8018bad4, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: formation_screen, source: src/world/formation/screen.c, profile: gcc-2.6.3_O1_aspsx-2.34, data: [{addr: 0x8018baec, size: 100, hash: ccc040424c737f47}], bss: [{addr: 0x8018bad4, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: banner_toggles, source: src/lib/menu/unit_view/banner_toggles.c, profile: gcc-2.6.3_O1_aspsx-2.34}
   - {name: panel_toggles, source: src/world/formation/panel_control.c, profile: gcc-2.6.3_O1_aspsx-2.34}
-  - {name: formation_grid, source: src/world/formation/grid.c, profile: gcc-2.6.3_O1_aspsx-2.34, data: [{addr: 0x8018c704, size: 60, hash: c095164e74c2ecf1}, {addr: 0x8018c740, size: 4, hash: c379451c75a2813d}, {addr: 0x8018c744, size: 12, hash: 1d20c89ea5a44018}, {addr: 0x8018c750, size: 12, hash: 5861b9bcdd5acbd6}, {addr: 0x8018c75c, size: 12, hash: 2ff0fd78112d9482}, {addr: 0x8018c768, size: 20, hash: ba872646a4176ce7}, {addr: 0x8018c77c, size: 20, hash: 135cdf93c7edfc76}], bss: [{addr: 0x801c8338, size: 4, hash: df3f619804a92fdb}, {addr: 0x801c833c, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: formation_grid, source: src/world/formation/grid.c, profile: gcc-2.6.3_O1_aspsx-2.34, data: [{addr: 0x8018c704, size: 60, hash: c095164e74c2ecf1}, {addr: 0x8018c740, size: 4, hash: c379451c75a2813d}, {addr: 0x8018c744, size: 12, hash: 1d20c89ea5a44018}, {addr: 0x8018c750, size: 12, hash: 5861b9bcdd5acbd6}, {addr: 0x8018c75c, size: 12, hash: 2ff0fd78112d9482}, {addr: 0x8018c768, size: 20, hash: ba872646a4176ce7}, {addr: 0x8018c77c, size: 20, hash: 135cdf93c7edfc76}, {addr: 0x8018c790, size: 272, hash: 0eab01f9c440241a}], bss: [{addr: 0x801c8338, size: 4, hash: df3f619804a92fdb}, {addr: 0x801c833c, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: selection_records, source: src/lib/menu/selection_records.c, profile: gcc-2.6.3_O1_aspsx-2.34, bss: [{addr: 0x801c8364, size: 84, hash: 4fea5e6a3ec5f547}]}
   - {name: selected_unit, source: src/world/formation/selection.c, profile: gcc-2.6.3_O1_aspsx-2.34}
-  - {name: job_wheel, source: src/world/formation/job_wheel.c, data: [{addr: 0x8018c918, size: 1, hash: cbe5cfdf7c2118a9}, {addr: 0x8018c91c, size: 60, hash: c99fca10dd48a58a}], bss: [{addr: 0x801c83c0, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: job_wheel, source: src/world/formation/job_wheel.c, data: [{addr: 0x8018c918, size: 64, hash: 99dd6291e98777a7}], bss: [{addr: 0x801c83c0, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: equipment_rows, source: src/lib/menu/equipment_rows.c, bss: [{addr: 0x801c8458, size: 12, hash: 15ec7bf0b50732b4}, {addr: 0x801c8464, size: 12, hash: 15ec7bf0b50732b4}]}
-  - {name: formation_item_menu, source: src/world/formation/items.c, data: [{addr: 0x8018ca6c, size: 4, hash: df3f619804a92fdb}]}
+  - {name: formation_item_menu, source: src/world/formation/items.c, data: [{addr: 0x8018ca68, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x8018ca6c, size: 4, hash: df3f619804a92fdb}], bss: [{addr: 0x801c8474, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: preview_bonuses, source: src/lib/menu/unit_view/preview_bonuses.c}
   - {name: equipment_menus, source: src/world/formation/item_list.c, bss: [{addr: 0x801c84c0, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: item_actions, source: src/world/formation/item_actions.c, bss: [{addr: 0x801c8500, size: 16, hash: 374708fff7719dd5}, {addr: 0x801c8510, size: 4, hash: df3f619804a92fdb}, {addr: 0x801c8514, size: 2, hash: 96a296d224f285c6}]}
@@ -133,16 +133,18 @@ units:
   - {name: textured_quads, source: src/lib/menu/graphics/textured_quads.c}
   - {name: fades, source: src/world/menu/fades.c, data: [{addr: 0x8018e494, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x8018e495, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x8018e496, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x8018e498, size: 8, hash: 311ffc6bfd5bdbb3}], bss: [{addr: 0x801ca760, size: 2, hash: 96a296d224f285c6}]}
   - {name: gfx_image_transfer_wait, source: src/lib/menu/graphics/image_transfer.c}
-  - {name: text_sections, source: src/world/menu/resources.c, data: [{addr: 0x8018e4a0, size: 72, hash: 5dbea564adc6d4e5}, {addr: 0x8018e4e8, size: 1104, hash: 9256f8d8979e9be1}, {addr: 0x8018e938, size: 1412, hash: 3b2b560a253bf9bf}, {addr: 0x8018eebc, size: 4916, hash: 7dafabaa3f14ee02}, {addr: 0x801901f0, size: 904, hash: 01b27f946de974c3}, {addr: 0x80190578, size: 4056, hash: 69828a99fad310fe}, {addr: 0x80191550, size: 6720, hash: ac293b34688371e1}, {addr: 0x80192f90, size: 276, hash: 22574f5fcb166d09}, {addr: 0x801930a4, size: 2936, hash: 85e6064e51106423}, {addr: 0x80193c1c, size: 36, hash: 572e0aad19d04956}, {addr: 0x80193c40, size: 56, hash: 66b96bc9e2c2be37}, {addr: 0x80193c78, size: 56, hash: c8fe08c26cc2204a}]}
+  - {name: text_sections, source: src/world/menu/resources.c, data: [{addr: 0x80193c1c, size: 36, hash: 572e0aad19d04956}, {addr: 0x80193c40, size: 56, hash: 66b96bc9e2c2be37}, {addr: 0x80193c78, size: 56, hash: c8fe08c26cc2204a}]}
   - {name: tutorial, source: src/world/tutorial.c, profile: gcc-2.6.3_O0_aspsx-2.34, data: [{addr: 0x801ca764, size: 2, hash: 96a296d224f285c6}, {addr: 0x801ca768, size: 7688, hash: 0daa363abc473679}, {addr: 0x801cc570, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cc574, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cc578, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cc57c, size: 248, hash: b3ab6982980fddf4}, {addr: 0x801cc674, size: 248, hash: b3ab6982980fddf4}, {addr: 0x801cc76c, size: 12, hash: 15ec7bf0b50732b4}, {addr: 0x801cc778, size: 12, hash: 15ec7bf0b50732b4}, {addr: 0x801cc784, size: 1, hash: 6e340b9cffb37a98}], bss: [{addr: 0x80193cb0, size: 2, hash: 96a296d224f285c6}, {addr: 0x80193cb2, size: 2, hash: 96a296d224f285c6}]}
   - {name: pad_input, source: src/world/menu/pad_input.c, bss: [{addr: 0x801cc7c8, size: 2, hash: 96a296d224f285c6}]}
   - {name: card_save, source: src/world/card_save.c, data: [{addr: 0x800e01e8, size: 22, hash: 5a80a8357d9cccb0}], bss: [{addr: 0x801cc81c, size: 2, hash: 96a296d224f285c6}]}
   - {name: memcard, source: src/lib/memcard.c, data: [{addr: 0x80194fd8, size: 4, hash: ad95131bc0b799c0}]}
   - {name: shop, source: src/world/shop/screen.c, data: [{addr: 0x8019523c, size: 112, hash: ce0c5fd435d95f05}, {addr: 0x801952ac, size: 43, hash: d479a0b4eb31609f}], bss: [{addr: 0x801953e0, size: 1, hash: 6e340b9cffb37a98}]}
-  - {name: shop_fitting, source: src/world/shop/fitting.c, data: [{addr: 0x801957a8, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: shop_fitting, source: src/world/shop/fitting.c, data: [{addr: 0x801957a8, size: 1, hash: 6e340b9cffb37a98}], bss: [{addr: 0x801cd09c, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: fur_shop, source: src/world/shop/fur.c, bss: [{addr: 0x801cd0e4, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: soldier, source: src/world/shop/soldier.c, bss: [{addr: 0x801cd100, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cd104, size: 4, hash: df3f619804a92fdb}]}
   - {name: name_entry, source: src/world/name_entry.c, data: [{addr: 0x801cd144, size: 17, hash: 0a88111852095cae}], bss: [{addr: 0x801cd114, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: status_label, source: src/world/formation/status_label.c, data: [{addr: 0x8018c0d0, size: 8, hash: e2d93ece070c6ba5}]}
+  - {name: shop_background_files, source: src/world/shop/background_files.c, data: [{addr: 0x8018e4a0, size: 72, hash: 5dbea564adc6d4e5}]}
 
 libraries:
   - {id: libgs, addr: 0x800e0228, end: 0x800e1a98, kind: psyq, library: LIBGS}
@@ -1452,9 +1454,9 @@ data:
   - {addr: 0x8016e468, name: s_world_map_menu_group_parameter}
   - {addr: 0x8016e46c, name: s_world_map_destination_id}
   - {addr: 0x8016e470, name: s_world_map_destination_position}
-  - {addr: 0x8016e478, name: g_menu_screen_default_entry_0_text_values}
-  - {addr: 0x8016e480, name: g_menu_screen_default_entry_1_text_values}
-  - {addr: 0x8016e488, name: g_world_map_destination_text_id}
+  - {addr: 0x8016e478, name: s_menu_screen_default_entry_0_text_values}
+  - {addr: 0x8016e480, name: s_menu_screen_default_entry_1_text_values}
+  - {addr: 0x8016e488, name: s_world_map_destination_text_id}
   - {addr: 0x8016e490, name: g_world_map_menu_dimmed}
   - {addr: 0x8016e494, name: g_menu_screen_thread_result}
   - {addr: 0x8016e498, name: g_world_map_destination_list_text_ids}
@@ -1617,8 +1619,8 @@ data:
   - {addr: 0x8018bae9, name: g_formation_saved_banner_enabled}
   - {addr: 0x8018baea, name: g_formation_screen_running}
   - {addr: 0x8018baec, name: s_formation_menu_handlers}
-  - {addr: 0x8018bb50, name: s_status_label_image}
-  - {addr: 0x8018c0d0, name: s_status_label_rect}
+  - {addr: 0x8018bb50, name: g_formation_status_label_image}
+  - {addr: 0x8018c0d0, name: g_formation_status_label_rect}
   - {addr: 0x8018c0d8, name: g_formation_triangle_menu}
   - {addr: 0x8018c114, name: g_formation_egg_triangle_menu}
   - {addr: 0x8018c150, name: g_formation_egg_submenu}
@@ -1653,22 +1655,26 @@ data:
   - {addr: 0x8018c75c, name: s_formation_ct_gauge_colors}
   - {addr: 0x8018c768, name: s_formation_label_cant_equip}
   - {addr: 0x8018c77c, name: s_formation_label_equipping}
-  - {addr: 0x8018c7a4, name: g_formation_label_leaving}
-  - {addr: 0x8018c7b8, name: g_formation_unit_dot_sprite}
-  - {addr: 0x8018c7cc, name: g_formation_label_missing}
-  - {addr: 0x8018c7e0, name: g_formation_label_tiles}
-  - {addr: 0x8018c810, name: g_formation_label_tiles_bottom}
-  - {addr: 0x8018c841, name: g_formation_dot_glow_timer}
-  - {addr: 0x8018c842, name: g_formation_dot_glow_direction}
-  - {addr: 0x8018c844, name: g_formation_background_tiles}
-  - {addr: 0x8018c864, name: g_formation_cursor_shadow_sprite}
-  - {addr: 0x8018c878, name: g_formation_cursor_sprite}
-  - {addr: 0x8018c88c, name: g_formation_cursor_trail_brightness}
-  - {addr: 0x8018c895, name: g_formation_grid_transition_frame}
-  - {addr: 0x8018c896, name: g_formation_grid_return_frame}
-  - {addr: 0x8018c897, name: g_formation_grid_return_done}
-  - {addr: 0x8018c898, name: g_formation_sprite_slide_frame}
-  - {addr: 0x8018c89c, name: g_formation_away_unit_color}
+  - {addr: 0x8018c790, name: s_formation_label_unused}
+  - {addr: 0x8018c7a4, name: s_formation_label_leaving}
+  - {addr: 0x8018c7b8, name: s_formation_unit_dot_sprite}
+  - {addr: 0x8018c7cc, name: s_formation_label_missing}
+  - {addr: 0x8018c7e0, name: s_formation_label_tiles}
+  - {addr: 0x8018c810, name: s_formation_label_tiles_bottom}
+  - {addr: 0x8018c840, name: s_formation_unused_8018c840}
+  - {addr: 0x8018c841, name: s_formation_dot_glow_timer}
+  - {addr: 0x8018c842, name: s_formation_dot_glow_direction}
+  - {addr: 0x8018c844, name: s_formation_background_tiles}
+  - {addr: 0x8018c864, name: s_formation_cursor_shadow_sprite}
+  - {addr: 0x8018c878, name: s_formation_cursor_sprite}
+  - {addr: 0x8018c88c, name: s_formation_cursor_trail_brightness}
+  - {addr: 0x8018c894, name: s_formation_unused_8018c894}
+  - {addr: 0x8018c895, name: s_formation_grid_transition_frame}
+  - {addr: 0x8018c896, name: s_formation_grid_return_frame}
+  - {addr: 0x8018c897, name: s_formation_grid_return_done}
+  - {addr: 0x8018c898, name: s_formation_sprite_slide_frame}
+  - {addr: 0x8018c89c, name: s_formation_away_unit_color}
+  - {addr: 0x8018c89f, name: s_formation_unused_8018c89f}
   - {addr: 0x8018c8a0, name: g_formation_job_wheel_unit_index}
   - {addr: 0x8018c8a4, name: g_formation_job_wheel_sprite_quad}
   - {addr: 0x8018c8b4, name: g_formation_job_wheel_new_sprite_quad}
@@ -1676,8 +1682,8 @@ data:
   - {addr: 0x8018c8fa, name: g_formation_job_wheel_job_selected}
   - {addr: 0x8018c900, name: g_formation_job_wheel_unit_sprite_position}
   - {addr: 0x8018c918, name: s_formation_job_wheel_center_x}
-  - {addr: 0x8018c919, name: g_formation_job_wheel_center_y}
-  - {addr: 0x8018c91a, name: g_formation_job_wheel_animation_counter}
+  - {addr: 0x8018c919, name: s_formation_job_wheel_center_y}
+  - {addr: 0x8018c91a, name: s_formation_job_wheel_animation_counter}
   - {addr: 0x8018c91c, name: s_formation_job_change_old_sprite_rect}
   - {addr: 0x8018c924, name: s_formation_job_change_new_sprite_rect}
   - {addr: 0x8018c92c, name: s_formation_job_change_active}
@@ -1695,7 +1701,7 @@ data:
   - {addr: 0x8018c9a0, name: g_formation_item_menu_script}
   - {addr: 0x8018ca66, name: g_formation_item_slot}
   - {addr: 0x8018ca67, name: g_formation_item_list_refresh}
-  - {addr: 0x8018ca68, name: g_formation_item_preview_active}
+  - {addr: 0x8018ca68, name: s_formation_item_preview_active}
   - {addr: 0x8018ca6a, name: g_formation_item_equip_item_cursor_anim}
   - {addr: 0x8018ca6c, name: s_formation_item_equip_item_cursor_point}
   - {addr: 0x8018ca70, name: g_formation_item_best_fit_confirm_menu}
@@ -1824,15 +1830,15 @@ data:
   - {addr: 0x8018e495, name: s_fade_disabled}
   - {addr: 0x8018e496, name: s_fade_out_active}
   - {addr: 0x8018e498, name: s_screen_fade_tile_rect}
-  - {addr: 0x8018e4a0, name: s_shop_background_tim_files}
-  - {addr: 0x8018e4e8, name: s_screen_text_skillset_names_data}
-  - {addr: 0x8018e938, name: s_screen_text_job_names_data}
-  - {addr: 0x8018eebc, name: s_screen_text_ability_names_data}
-  - {addr: 0x801901f0, name: s_screen_text_formation_messages_data}
-  - {addr: 0x80190578, name: s_screen_text_dismiss_unit_replies_data}
-  - {addr: 0x80191550, name: s_screen_text_job_descriptions_data}
-  - {addr: 0x80192f90, name: s_screen_text_name_entry_keyboard_data}
-  - {addr: 0x801930a4, name: s_screen_text_shop_dialogue_data}
+  - {addr: 0x8018e4a0, name: g_shop_background_tim_files}
+  - {addr: 0x8018e4e8, name: g_menu_screen_text_skillset_names_data}
+  - {addr: 0x8018e938, name: g_menu_screen_text_job_names_data}
+  - {addr: 0x8018eebc, name: g_menu_screen_text_ability_names_data}
+  - {addr: 0x801901f0, name: g_menu_screen_text_formation_messages_data}
+  - {addr: 0x80190578, name: g_menu_screen_text_dismiss_unit_replies_data}
+  - {addr: 0x80191550, name: g_menu_screen_text_job_descriptions_data}
+  - {addr: 0x80192f90, name: g_menu_screen_text_name_entry_keyboard_data}
+  - {addr: 0x801930a4, name: g_menu_screen_text_shop_dialogue_data}
   - {addr: 0x80193c1c, name: s_screen_text_resident_data}
   - {addr: 0x80193c40, name: s_tutorial_message_files}
   - {addr: 0x80193c78, name: s_tutorial_script_files}
@@ -1917,7 +1923,7 @@ data:
   - {addr: 0x80195424, name: g_shop_sell_list_menu_script}
   - {addr: 0x8019550f, name: g_shop_sell_list_initialized}
   - {addr: 0x80195510, name: g_shop_sell_message_wait}
-  - {addr: 0x80195512, name: g_shop_sell_result}
+  - {addr: 0x80195512, name: g_shop_sell_menu_running}
   - {addr: 0x80195514, name: g_shop_fitting_initialized}
   - {addr: 0x80195524, name: g_shop_fitting_menu_thread_data}
   - {addr: 0x8019559c, name: g_shop_fitting_item_list_menu_script}
@@ -1941,7 +1947,7 @@ data:
   - {addr: 0x801957ec, name: g_shop_fitting_sell_equipped_cursor_point}
   - {addr: 0x801957f0, name: g_shop_fitting_sell_initialized}
   - {addr: 0x801957f4, name: g_shop_fur_opened}
-  - {addr: 0x801957f8, name: g_shop_sell_confirm_script}
+  - {addr: 0x801957f8, name: g_shop_fur_sell_menu_script}
   - {addr: 0x801958e3, name: g_shop_fur_sell_list_initialized}
   - {addr: 0x801958e4, name: g_shop_fur_sale_message_wait}
   - {addr: 0x801958e6, name: g_shop_fur_quantity_menu_running}
@@ -1949,7 +1955,7 @@ data:
   - {addr: 0x801959de, name: g_shop_fur_purchase_list_initialized}
   - {addr: 0x801959df, name: g_shop_fur_equip_check_pending}
   - {addr: 0x801959e0, name: g_shop_fur_purchase_message_wait}
-  - {addr: 0x801959e2, name: g_shop_fur_purchase_result}
+  - {addr: 0x801959e2, name: g_shop_fur_purchase_menu_running}
   - {addr: 0x801959e4, name: g_shop_soldier_hire_menu_initialized}
   - {addr: 0x801959e8, name: g_shop_soldier_hire_confirm_menu}
   - {addr: 0x80195a24, name: g_shop_soldier_hire_fee_confirm_menu}
@@ -2152,7 +2158,7 @@ data:
   - {addr: 0x801c8458, name: s_menu_item_type_icon_source}
   - {addr: 0x801c8464, name: s_item_graphic_descriptor}
   - {addr: 0x801c8470, name: g_formation_item_menu_saved_browse_enabled}
-  - {addr: 0x801c8474, name: g_formation_item_list_open}
+  - {addr: 0x801c8474, name: s_formation_item_list_open}
   - {addr: 0x801c8478, name: g_formation_item_previewed_cursor}
   - {addr: 0x801c847c, name: g_equipment_remove_item_previewed_slot}
   - {addr: 0x801c8480, name: g_equipment_remove_all_equipment_prompt_active}
@@ -2281,7 +2287,7 @@ data:
   - {addr: 0x801cd090, name: g_shop_fitting_previewed_cursor}
   - {addr: 0x801cd094, name: g_shop_fitting_remove_previewed_equip_slot}
   - {addr: 0x801cd098, name: g_shop_fitting_remove_previewed_unit_index}
-  - {addr: 0x801cd09c, name: g_shop_fitting_checkout_complete}
+  - {addr: 0x801cd09c, name: s_shop_fitting_checkout_complete}
   - {addr: 0x801cd0a0, name: g_shop_fitting_checkout_insufficient_gil}
   - {addr: 0x801cd0a4, name: g_shop_fitting_checkout_prompt_active}
   - {addr: 0x801cd0a8, name: g_shop_fitting_checkout_prompt_result}

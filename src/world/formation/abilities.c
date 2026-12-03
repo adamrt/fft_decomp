@@ -78,7 +78,7 @@ static s32 update_learn_menu(void);
 static s32 check_equipment_support_change(s16 unit_id, s16 ability_id);
 static s32 calculate_job_list_jp(s32 index);
 
-static s16 s_formation_ability_remove_slots[5] = { 0 };
+static s16 s_formation_ability_remove_slots[FORMATION_ABILITY_SLOT_COUNT] = { 0 };
 
 /* A thread that only waits, frame after frame; it occupies the upper menu's child slot
  * while the Set or Remove ability mode runs. */
@@ -156,7 +156,7 @@ void formation_ability_update_menu(void) {
     if (g_formation_current_menu == FORMATION_MENU_ABILITY) {
         running = menu_managed_thread_start_or_poll(MENU_SCREEN_THREAD_SLOT_UPPER_MENU, &g_formation_ability_menu);
         g_formation_ability_menu_initialized = running;
-        g_formation_unit_cycle_mode = 2;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
         if (running == 0) {
             formation_toggle_ability_panel(0);
             g_formation_current_menu = FORMATION_MENU_ABILITY_LEAVE;
@@ -168,7 +168,7 @@ void formation_ability_update_menu(void) {
             value = formation_unit_get_lock(g_unit_selected_index);
             allowed = 0;
             if (value == FORMATION_UNIT_LOCK_MIME) {
-                allowed = *selection == 2;
+                allowed = *selection == 2; /* a Mime may only use Learn, the third row */
             }
             if (value == FORMATION_UNIT_UNLOCKED) {
                 allowed = 1;
@@ -238,7 +238,7 @@ static s32 update_removal_menu(void) {
         bcopy(g_formation_unit_pointers[unit_index]->detail.abilities, s_formation_ability_remove_slots,
             sizeof(s_formation_ability_remove_slots));
         g_formation_ability_remove_cursor = -1;
-        g_formation_unit_cycle_mode = 2;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
         g_formation_ability_remove_all_prompt_active = 0;
         g_formation_ability_remove_initialized = 1;
     }
@@ -272,7 +272,8 @@ static s32 update_removal_menu(void) {
         return 1;
     }
     if (g_menu_input_primary_repeat & PSX_PAD_LEFT) {
-        formation_ability_calculate_movement_delta(&g_item_preview_stat_detail, s_formation_ability_remove_slots[4], 0);
+        formation_ability_calculate_movement_delta(
+            &g_item_preview_stat_detail, s_formation_ability_remove_slots[FORMATION_ABILITY_SLOT_MOVEMENT], 0);
         unit_panel_toggle_preview_stats_thread(1);
         g_formation_ability_remove_all_prompt_active = 1;
         g_unit_panel_preview_stats_thread_params.redraw_request = 1;
@@ -283,8 +284,8 @@ static s32 update_removal_menu(void) {
         + 1;
     cursor_y = &g_formation_ability_remove_cursor_point.y;
     slot_index = slot;
-    *cursor_y = slot_index * 16 + 0x90;
-    gfx_set_otag_index(0x28);
+    *cursor_y = slot_index * 16 + 144;
+    gfx_set_otag_index(40);
     menu_draw_sliding_cursor(
         &g_formation_ability_remove_cursor_point, &g_formation_ability_remove_cursor_anim, g_menu_input_lock_mode);
     /* Slot 1 holds a skillset id, the others ability ids; each kind has its own help text block. */
@@ -292,7 +293,7 @@ static s32 update_removal_menu(void) {
     g_help_message_text_id = ability;
     if (ability == 0) {
         g_help_message_text_id = -1;
-    } else if (slot_index >= 2) {
+    } else if (slot_index >= FORMATION_ABILITY_SLOT_REACTION) {
         g_help_message_text_id = ability + HELP_TEXT_ID_ABILITY_BASE;
     } else {
         g_help_message_text_id = ability + HELP_TEXT_ID_SKILLSET_BASE;
@@ -318,8 +319,8 @@ static s32 update_removal_menu(void) {
     if (g_formation_ability_remove_cursor != slot) {
         g_formation_ability_remove_cursor = slot;
         preview = 0;
-        if (slot == 4) {
-            movement_ability = s_formation_ability_remove_slots[4];
+        if (slot == FORMATION_ABILITY_SLOT_MOVEMENT) {
+            movement_ability = s_formation_ability_remove_slots[FORMATION_ABILITY_SLOT_MOVEMENT];
             if (movement_ability >= ABILITY_ID_MOVEMENT_MOVE_PLUS_1
                 && movement_ability <= ABILITY_ID_MOVEMENT_JUMP_PLUS_3) {
                 formation_ability_calculate_movement_delta(&g_item_preview_stat_detail, movement_ability, 0);
@@ -337,16 +338,16 @@ static s32 update_removal_menu(void) {
 static s32 update_removal_prompt(void) {
     formation_unit_t* unit;
     u16 value;
-    s32 unused[16];
+    s32 unused[16]; /* unreferenced; measured: keeps the target's stack frame */
     s32 i;
     s32 changed;
 
     g_help_message_text_id = -1;
-    gfx_set_otag_index(0x28);
+    gfx_set_otag_index(40);
     g_formation_ability_remove_all_blink_counter = g_formation_ability_remove_all_blink_counter + 1;
     if (g_formation_ability_remove_all_blink_counter % 2) {
-        for (i = 1; i < 5; i++) {
-            g_formation_ability_remove_all_cursor_point.y = i * 0x10 + 0x90;
+        for (i = FORMATION_ABILITY_SLOT_SECONDARY_SKILLSET; i < FORMATION_ABILITY_SLOT_COUNT; i++) {
+            g_formation_ability_remove_all_cursor_point.y = i * 16 + 144;
             value = 0;
             menu_draw_sliding_cursor(&g_formation_ability_remove_all_cursor_point, &value, g_menu_input_lock_mode);
         }
@@ -357,7 +358,7 @@ static s32 update_removal_prompt(void) {
     }
     if (g_menu_input_primary_repeat & PSX_PAD_CIRCLE) {
         changed = 0;
-        for (i = 1; i < 5; i++) {
+        for (i = FORMATION_ABILITY_SLOT_SECONDARY_SKILLSET; i < FORMATION_ABILITY_SLOT_COUNT; i++) {
             unit = g_formation_unit_pointers[g_unit_selected_index];
             if (unit->detail.abilities[i] != 0) {
                 changed = 1;
@@ -414,7 +415,7 @@ static s32 update_set_menu(void) {
         g_formation_ability_set_list_close_pending = 0;
         g_formation_ability_set_unread_flag = 0;
         g_formation_ability_set_list_open = 0;
-        g_formation_unit_cycle_mode = 2;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
         g_formation_ability_set_show_stat_preview = 0;
     }
 
@@ -449,12 +450,12 @@ static s32 update_set_menu(void) {
         /* Retail reads slot -1 on the first pass, reaching the preceding accessory item ID. */
         slot = g_formation_ability_set_slot;
         current = g_formation_unit_pointers[g_unit_selected_index]->detail.abilities[slot];
-        g_formation_unit_cycle_mode = 2;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
         /* Slot 1 holds a skillset id, the others ability ids; each kind has its own help text block. */
         g_help_message_text_id = current;
         if (current == 0) {
             g_help_message_text_id = -1;
-        } else if (slot >= 2) {
+        } else if (slot >= FORMATION_ABILITY_SLOT_REACTION) {
             g_help_message_text_id = current + HELP_TEXT_ID_ABILITY_BASE;
         } else {
             g_help_message_text_id = current + HELP_TEXT_ID_SKILLSET_BASE;
@@ -466,7 +467,10 @@ static s32 update_set_menu(void) {
         g_formation_ability_set_slot = slot;
         if (g_menu_input_primary_repeat & PSX_PAD_CIRCLE) {
             g_sound_queued_effect_id = SOUND_SFX_CONFIRM;
-            if (slot == 1) {
+            /* The mode argument is the slot itself, 1 = ABILITY_LIST_MODE_LEARNED_ONLY, which lists the
+             * secondary skillsets for the action category. The other slots less one are their
+             * menu_ability_category_e. */
+            if (slot == FORMATION_ABILITY_SLOT_SECONDARY_SKILLSET) {
                 g_formation_ability_set_entry_count = ability_list_build(g_unit_selected_index,
                     g_formation_unit_pointers[g_unit_selected_index]->identity.job_id, MENU_ABILITY_CATEGORY_ACTION,
                     g_item_list_entries, slot);
@@ -476,14 +480,14 @@ static s32 update_set_menu(void) {
             }
 
             menu_set_event_speed(2);
-            g_formation_unit_cycle_mode = 1;
+            g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_DISABLED;
             g_formation_ability_set_list_open = 1;
             thread_suspend(MENU_SCREEN_THREAD_SLOT_UPPER_MENU);
             g_formation_ability_panel_thread_params.style = 1;
             g_formation_ability_set_cursor = 0xFF;
             menu_selection_restore_record(g_formation_ability_set_slot + 4, &x, &y, g_item_list_entries);
             value = TEXT_SECTION_ABILITY_NAMES;
-            if (g_formation_ability_set_slot == 1) {
+            if (g_formation_ability_set_slot == FORMATION_ABILITY_SLOT_SECONDARY_SKILLSET) {
                 value = TEXT_SECTION_SKILLSET_NAMES;
             }
             menu_scrollable_list_init(g_item_list_entries, x, y, g_text_section_pointers[value]);
@@ -492,14 +496,14 @@ static s32 update_set_menu(void) {
         if (g_menu_list_entry_count != 0) {
             cursor = g_menu_list_selected_index;
             value = HELP_TEXT_ID_ABILITY_BASE;
-            if (g_formation_ability_set_slot == 1) {
+            if (g_formation_ability_set_slot == FORMATION_ABILITY_SLOT_SECONDARY_SKILLSET) {
                 value = HELP_TEXT_ID_SKILLSET_BASE;
             }
             g_help_message_text_id = value + (g_item_list_entries[cursor] & ABILITY_LIST_ENTRY_ID_MASK);
             if (g_menu_input_primary_repeat & PSX_PAD_CIRCLE) {
                 selected = g_item_list_entries[cursor];
                 if (selected & ABILITY_LIST_ENTRY_DISABLED) {
-                    message_box_show_with_sound(0xD81D, SOUND_SFX_ERROR_MESSAGE);
+                    message_box_show_with_sound(TEXT_ID_FORMATION_JOB_SKILLSET_ALREADY_SET, SOUND_SFX_ERROR_MESSAGE);
                 } else {
                     /* Revalidate equipment when either the new or the replaced ability is an equip support. */
                     value = check_equipment_support_change(g_unit_selected_index, selected);
@@ -516,8 +520,8 @@ static s32 update_set_menu(void) {
         } else {
             g_help_message_text_id = -1;
             if (g_menu_input_primary_repeat & PSX_PAD_CIRCLE) {
-                if (g_formation_ability_set_slot != 1) {
-                    message_box_show_with_sound(0xC006, SOUND_SFX_ERROR_MESSAGE);
+                if (g_formation_ability_set_slot != FORMATION_ABILITY_SLOT_SECONDARY_SKILLSET) {
+                    message_box_show_with_sound(TEXT_ID_FORMATION_NO_ABILITY_LEARNED, SOUND_SFX_ERROR_MESSAGE);
                 } else {
                     g_sound_queued_effect_id = SOUND_SFX_INVALID;
                 }
@@ -550,7 +554,7 @@ static s32 update_set_menu(void) {
         menu_window_set_scale_step(0);
         g_formation_ability_panel_thread_params.style = 0;
         g_formation_ability_set_list_open = 0;
-        g_formation_unit_cycle_mode = 2;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
         menu_set_event_speed(0);
         g_formation_ability_set_show_stat_preview = 0;
         g_unit_panel_status_display_thread_params.redraw_request = 1;
@@ -562,8 +566,8 @@ static s32 update_set_menu(void) {
 
     busy = 0;
     unit_panel_toggle_preview_stats_thread(g_formation_ability_set_show_stat_preview);
-    g_formation_ability_set_cursor_point.y = g_formation_ability_set_slot * 16 + 0x90;
-    gfx_set_otag_index(0x28);
+    g_formation_ability_set_cursor_point.y = g_formation_ability_set_slot * 16 + 144;
+    gfx_set_otag_index(40);
     if (menu_input_get_lock_mode(0) != 0 || g_formation_ability_set_list_open != 0) {
         busy = 1;
     }
@@ -582,7 +586,7 @@ static s32 update_learn_menu(void) {
         g_formation_unit_banner_enabled = 0;
         menu_thread_request_stop(THREAD_SCREEN_SLOT_NUMERIC_PANEL);
         menu_thread_request_stop(MENU_SCREEN_THREAD_SLOT_EQUIP_ABILITY_PANEL);
-        g_formation_unit_cycle_mode = 0;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_HIDDEN;
         menu_selection_set_value(MENU_SCREEN_CURSOR_ABILITY_TAB, 0);
         menu_selection_clear_record(9);
         g_formation_ability_learn_menu_initialized = 1;
@@ -613,7 +617,7 @@ static s32 check_equipment_support_change(s16 unit_id, s16 ability_id) {
     if (unit_id == FORMATION_PREVIEW_UNIT_INDEX || g_game_options.fields.max_equip_at_job_change != GAME_OPTION_ON) {
         return 0;
     }
-    if (ability_id >= ABILITY_ID_SUPPORT_EQUIP_ARMOR && ability_id < ABILITY_ID_SUPPORT_EQUIP_ARMOR + 8) {
+    if (ability_id >= ABILITY_ID_SUPPORT_EQUIP_ARMOR && ability_id <= ABILITY_ID_SUPPORT_EQUIP_GUN) {
         return 1;
     }
     if (ability_id == ABILITY_ID_SUPPORT_MARTIAL_ARTS || ability_id == ABILITY_ID_SUPPORT_TWO_HANDS) {
@@ -698,16 +702,16 @@ s32 job_list_update(void) {
     if (g_formation_ability_learn_job_list_initialized == 0) {
         menu_set_event_speed(2);
         job_list_build(g_unit_selected_index, g_job_list_job_ids, 0);
-        g_menu_row_callbacks[0].value = calculate_level;
-        g_menu_row_callbacks[2].value = calculate_job_list_jp;
-        g_menu_row_callbacks[5].value = calculate_next_level_jp;
-        g_menu_row_callbacks[6].value = calculate_total_jp;
-        g_menu_row_callbacks[13].value = calculate_mastered;
+        g_menu_row_callbacks[JOB_LIST_CALLBACK_LEVEL].value = calculate_level;
+        g_menu_row_callbacks[JOB_LIST_CALLBACK_JP].value = calculate_job_list_jp;
+        g_menu_row_callbacks[JOB_LIST_CALLBACK_NEXT_LEVEL_JP].value = calculate_next_level_jp;
+        g_menu_row_callbacks[JOB_LIST_CALLBACK_TOTAL_JP].value = calculate_total_jp;
+        g_menu_row_callbacks[JOB_LIST_CALLBACK_MASTERED].value = calculate_mastered;
         menu_selection_restore_record(9, &x, &y, g_job_list_job_ids);
         menu_scrollable_list_init(g_job_list_job_ids, x, y, g_text_section_pointers[TEXT_SECTION_JOB_NAMES]);
         g_formation_ability_learn_job_list_initialized = 1;
     }
-    g_help_message_text_id = g_job_list_job_ids[g_menu_list_selected_index] + 0x6000;
+    g_help_message_text_id = HELP_TEXT_ID_JOB_BASE + g_job_list_job_ids[g_menu_list_selected_index];
     if (g_menu_input_primary_repeat & PSX_PAD_CROSS) {
         menu_set_event_speed(0);
         g_sound_queued_effect_id = SOUND_SFX_CANCEL;
@@ -730,7 +734,7 @@ s32 job_list_update(void) {
             g_sound_queued_effect_id = SOUND_SFX_CONFIRM;
             return MENU_JOB_LIST_STEP_ABILITIES;
         }
-        message_box_show_with_sound(0xC007, SOUND_SFX_ERROR_MESSAGE);
+        message_box_show_with_sound(TEXT_ID_FORMATION_JOB_ABILITIES_LEARNED, SOUND_SFX_ERROR_MESSAGE);
     }
     menu_script_run_with_palette_mode(
         g_formation_ability_learn_job_list_script, g_menu_input_primary_repeat, g_menu_input_lock_mode);

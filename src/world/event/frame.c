@@ -37,9 +37,6 @@ static u32 s_script_initial_repeat_counter;
 static u32 s_script_repeat_counter;
 static u32 s_script_secondary_repeat_counter;
 
-/* The event frame compares slots 1..15 across its yield, including in WORLD. */
-extern u8 g_event_thread_status_snapshot[THREAD_ID_COUNT];
-
 /* Five rain and five snow commands; the dispatcher consumes each halfword's low byte.
  * WORLD retains this table even though it has no weather-request consumer. */
 static u16 s_event_weather_commands[10] = { WEATHER_COMMAND_CLEAR, WEATHER_COMMAND_CLEAR, WEATHER_COMMAND_LIGHT_RAIN,
@@ -179,9 +176,9 @@ s32 script_update_event_frame(u32* ot, u32 buttons) {
         if (i == VARIANT_THREAD_TABLE_SLOT_COUNT) {
             finish_op = scenario_get_finish_operation();
             if (finish_op != 0) {
-                if (script_variable_get(SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS)) {
+                if (script_variable_get(SCRIPT_VAR_EVENT_REPLAY)) {
                     g_script_threads_idle = 0;
-                    script_variable_set(SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS, 0);
+                    script_variable_set(SCRIPT_VAR_EVENT_REPLAY, 0);
                     return SCRIPT_EVENT_FRAME_TO_WORLD;
                 }
             } else {
@@ -260,7 +257,7 @@ s32 script_update_event_frame(u32* ot, u32 buttons) {
         prims = equip_entrypoint(g_unit_panel_selected_unit.battle_unit_id, g_gfx_current_otag_entry + 1);
         g_overlay_companion_overlay_primitives = prims;
         if (prims >= 2) {
-            AddPrims(g_gfx_current_otag_entry, (void*)prims, (void*)(prims + 0xFC));
+            AddPrims(g_gfx_current_otag_entry, (u32*)prims, (u32*)prims + 63);
         } else {
             g_overlay_companion_overlay_state = COMPANION_OVERLAY_STATE_IDLE;
         }

@@ -316,16 +316,16 @@ menu_instruction_t* menu_opcode_draw_window_frame(menu_instruction_t* instructio
     g_menu_screen_window_right_x = instruction->window.width + left + 5;
     v_top = 2;
     if (instruction->window.rectangle_source == 1) {
-        u_left = 0xDA;
+        u_left = 218;
         v_top = 3;
-        u_middle = 0xDF;
-        u_right = 0xF7;
-        v_bottom = 0x18;
+        u_middle = 223;
+        u_right = 247;
+        v_bottom = 24;
     } else {
         u_left = 2;
         u_middle = 8;
-        u_right = 0x1F;
-        v_bottom = 0x1C;
+        u_right = 31;
+        v_bottom = 28;
     }
 
     /* Top edge: the left corner, the partial piece, the full 16-pixel pieces and the right corner. */
@@ -368,7 +368,7 @@ menu_instruction_t* menu_opcode_draw_window_frame(menu_instruction_t* instructio
     rect.w = 5;
     rect.h = partial_height;
     menu_gfx_enqueue_textured_quad(
-        &rect, 0x1A, 8, 0, g_menu_gfx_semitransparency, g_menu_screen_window_tpage, clut, priority);
+        &rect, 26, 8, 0, g_menu_gfx_semitransparency, g_menu_screen_window_tpage, clut, priority);
     for (row = 0; row < full_rows; row++) {
         rect.x = left;
         rect.y = top + (9 + partial_height) + row * 16;
@@ -381,7 +381,7 @@ menu_instruction_t* menu_opcode_draw_window_frame(menu_instruction_t* instructio
         rect.w = 5;
         rect.h = 16;
         menu_gfx_enqueue_textured_quad(
-            &rect, 0x1A, 8, 0, g_menu_gfx_semitransparency, g_menu_screen_window_tpage, clut, priority);
+            &rect, 26, 8, 0, g_menu_gfx_semitransparency, g_menu_screen_window_tpage, clut, priority);
     }
 
     if (instruction->window.rectangle_source == 2) {
@@ -587,7 +587,7 @@ menu_instruction_t* menu_opcode_set_semi_trans(menu_instruction_t* instruction) 
  * Queue a draw-mode packet that selects the command's blend rate at the
  * current ordering-table slot, then continue with the next command. */
 menu_instruction_t* menu_opcode_add_blend_draw_mode(menu_instruction_t* instruction) {
-    menu_gfx_enqueue_draw_mode(0, 0, GetTPage(0, instruction->blend.blend_rate, 0x100, 0), 0, g_menu_gfx_otag_index);
+    menu_gfx_enqueue_draw_mode(0, 0, GetTPage(0, instruction->blend.blend_rate, 256, 0), 0, g_menu_gfx_otag_index);
     return menu_next_instruction(instruction);
 }
 
@@ -704,7 +704,7 @@ menu_instruction_t* menu_opcode_draw_formatted_number(menu_instruction_t* comman
             rect.y = y + 5;
             rect.w = 6;
             rect.h = 3;
-            menu_gfx_enqueue_textured_quad(&rect, 0xBA, 0x13, color, g_menu_gfx_semitransparency,
+            menu_gfx_enqueue_textured_quad(&rect, 186, 19, color, g_menu_gfx_semitransparency,
                 g_menu_screen_window_tpage, clut, g_menu_gfx_otag_index);
         }
     } else {
@@ -723,7 +723,7 @@ menu_instruction_t* menu_opcode_draw_formatted_number(menu_instruction_t* comman
                 if (command->number.opcode == MENU_OPCODE_NUMBER_DIM_LEADING_ZEROS) {
                     minus_rect.x = 174;
                 }
-                menu_gfx_enqueue_textured_quad(&minus_rect, 0xBA, 0x10, color, g_menu_gfx_semitransparency,
+                menu_gfx_enqueue_textured_quad(&minus_rect, 186, 16, color, g_menu_gfx_semitransparency,
                     g_menu_screen_window_tpage, clut, g_menu_gfx_otag_index);
                 negative = 0;
             } else {
@@ -794,10 +794,10 @@ menu_instruction_t* menu_opcode_draw_right_aligned_number(menu_instruction_t* in
     rect.y = y + 2;
     rect.w = 8;
     rect.h = 14;
-    /* The digit glyphs sit 8 pixels apart from u 0xA8 ('0' * 8 - 0xD8). */
+    /* The digit glyphs sit 8 pixels apart from u 168 ('0' * 8 - 216). */
     for (i = 0; i < value; i++, rect.x += 8) {
         menu_gfx_enqueue_textured_quad(
-            &rect, text[i] * 8 - 0xD8, 0x32, 0, 0, g_menu_cursor_texture_page, 0x7EE7, g_menu_gfx_otag_index);
+            &rect, text[i] * 8 - 216, 50, 0, 0, g_menu_cursor_texture_page, 0x7EE7, g_menu_gfx_otag_index);
     }
     return menu_next_instruction(instruction);
 }
@@ -881,10 +881,11 @@ void menu_draw_sliding_cursor(const point16_t* pos, u16* state, s32 mode) {
     rect.y = pos->y;
     rect.w = 16;
     rect.h = 16;
-    menu_gfx_enqueue_textured_quad(&rect, 0xA8, 0, 0, 0, g_menu_cursor_texture_page, front_clut, g_menu_gfx_otag_index);
+    menu_gfx_enqueue_textured_quad(&rect, 168, 0, 0, 0, g_menu_cursor_texture_page, front_clut, g_menu_gfx_otag_index);
     rect.x += 2;
     rect.y += 2;
-    menu_gfx_enqueue_textured_quad(&rect, 0xB8, 0, 0, 1, 0x5F, shadow_clut, g_menu_gfx_otag_index);
+    /* Texture page 0x5F is the cursor page (960, 256) with subtractive blending, for the shadow. */
+    menu_gfx_enqueue_textured_quad(&rect, 184, 0, 0, 1, 0x5F, shadow_clut, g_menu_gfx_otag_index);
 }
 
 /*
@@ -958,12 +959,12 @@ void menu_draw_bouncing_cursor(point16_t* pos, u16* state, s32 mode) {
 
     g_menu_screen_vertical_cursor_quad.x0 = pos->x;
     g_menu_screen_vertical_cursor_quad.y0 = y_offset + pos->y;
-    g_menu_screen_vertical_cursor_quad.x1 = pos->x + 0x10;
+    g_menu_screen_vertical_cursor_quad.x1 = pos->x + 16;
     g_menu_screen_vertical_cursor_quad.y1 = y_offset + pos->y;
     g_menu_screen_vertical_cursor_quad.x2 = pos->x;
-    bottom = y_offset + 0x10;
+    bottom = y_offset + 16;
     g_menu_screen_vertical_cursor_quad.y2 = pos->y + bottom;
-    g_menu_screen_vertical_cursor_quad.x3 = pos->x + 0x10;
+    g_menu_screen_vertical_cursor_quad.x3 = pos->x + 16;
     g_menu_screen_vertical_cursor_quad.y3 = pos->y + bottom;
     g_menu_screen_vertical_cursor_quad.clut = front_clut;
     g_menu_screen_vertical_cursor_quad.tpage = g_menu_cursor_texture_page;
@@ -971,11 +972,11 @@ void menu_draw_bouncing_cursor(point16_t* pos, u16* state, s32 mode) {
 
     g_menu_screen_vertical_cursor_quad.x0 = pos->x;
     g_menu_screen_vertical_cursor_quad.y0 = y_offset + pos->y + 2;
-    g_menu_screen_vertical_cursor_quad.x1 = pos->x + 0x10;
+    g_menu_screen_vertical_cursor_quad.x1 = pos->x + 16;
     g_menu_screen_vertical_cursor_quad.y1 = y_offset + pos->y + 2;
     g_menu_screen_vertical_cursor_quad.x2 = pos->x;
     g_menu_screen_vertical_cursor_quad.y2 = pos->y + bottom + 2;
-    g_menu_screen_vertical_cursor_quad.x3 = pos->x + 0x10;
+    g_menu_screen_vertical_cursor_quad.x3 = pos->x + 16;
     g_menu_screen_vertical_cursor_quad.y3 = pos->y + bottom + 2;
     g_menu_screen_vertical_cursor_quad.clut = shadow_clut;
     g_menu_screen_vertical_cursor_quad.tpage = 0x5F;
@@ -1089,7 +1090,7 @@ void menu_scrollable_list_open_at_scroll_base(
  * 16 up of the script input, keep a scroll going without moving the cursor)
  * and pages through menu_scroll_list_by_page. Moving past the first or
  * last visible row starts a one-row scroll: the newly exposed row is
- * rendered into the list's VRAM strip at x 0x240, the pixel offset advances
+ * rendered into the list's VRAM strip at x 576, the pixel offset advances
  * by the slow step until the repeat timer reaches
  * g_menu_scroll_accel_delay and by the fast step after it, and when a
  * full row height is covered the strip is moved one row with draw-move
@@ -1103,7 +1104,7 @@ void menu_scrollable_list_open_at_scroll_base(
  */
 menu_instruction_t* menu_opcode_update_scrollable_list(menu_instruction_t* command) {
     RECT rect;
-    s32 unused[4];
+    s32 unused[4]; /* unreferenced; measured: keeps the target's stack frame */
     point16_t marker;
     u16 ot_index;
     u8 speed;
@@ -1130,7 +1131,7 @@ menu_instruction_t* menu_opcode_update_scrollable_list(menu_instruction_t* comma
     if (g_menu_screen_list_scroll_direction == 0) {
         i = menu_input_read_page_scroll_direction();
         if (i) {
-            if (i != 2) {
+            if (i != MENU_VERTICAL_SCROLL_WAIT) {
                 menu_scroll_list_by_page(i, command);
             }
         } else if ((g_menu_script_input & (PSX_PAD_UP << 16)) || (g_menu_script_input & PSX_PAD_UP)) {
@@ -1159,7 +1160,7 @@ menu_instruction_t* menu_opcode_update_scrollable_list(menu_instruction_t* comma
                         index = g_menu_scroll_base_index + g_menu_screen_list_visible_rows - 1;
                         g_menu_screen_list_row_text_ids[0] = g_menu_screen_list_entry_ids[index + 1];
                         rect.x = 576;
-                        rect.y = g_menu_screen_list_visible_rows * g_menu_screen_row_height + 0x130;
+                        rect.y = g_menu_screen_list_visible_rows * g_menu_screen_row_height + 304;
                         rect.w = g_menu_screen_list_image_width;
                         rect.h = g_menu_screen_row_height;
                         text_render_id_rows_to_vram(
@@ -1189,10 +1190,10 @@ menu_instruction_t* menu_opcode_update_scrollable_list(menu_instruction_t* comma
             if (g_menu_screen_list_text_table) {
                 for (i = 0; i < g_menu_screen_list_visible_rows; i++) {
                     rect.x = 576;
-                    rect.y = (i - 1) * g_menu_screen_row_height + 0x130;
+                    rect.y = (i - 1) * g_menu_screen_row_height + 304;
                     rect.w = g_menu_screen_list_image_width;
                     rect.h = g_menu_screen_row_height;
-                    menu_gfx_enqueue_draw_move(&rect, 0x240, g_menu_screen_row_height * i + 0x130, ot_index - 1);
+                    menu_gfx_enqueue_draw_move(&rect, 576, g_menu_screen_row_height * i + 304, ot_index - 1);
                 }
             }
         }
@@ -1210,10 +1211,10 @@ menu_instruction_t* menu_opcode_update_scrollable_list(menu_instruction_t* comma
             g_menu_list_selected_index++;
             if (g_menu_screen_list_text_table) {
                 rect.x = 576;
-                rect.y = g_menu_screen_row_height + 0x130;
+                rect.y = g_menu_screen_row_height + 304;
                 rect.w = g_menu_screen_list_image_width;
                 rect.h = g_menu_screen_row_height * g_menu_screen_list_visible_rows;
-                menu_gfx_enqueue_draw_move(&rect, 0x240, 0x130, ot_index - 1);
+                menu_gfx_enqueue_draw_move(&rect, 576, 304, ot_index - 1);
             }
         }
     }
@@ -1223,14 +1224,14 @@ menu_instruction_t* menu_opcode_update_scrollable_list(menu_instruction_t* comma
             rect.y = command->list.y - 5;
             rect.w = g_menu_screen_list_image_width * 4;
             rect.h = g_menu_screen_row_height * g_menu_screen_list_visible_rows + 10;
-            menu_gfx_enqueue_textured_quad(&rect, 0, g_menu_list_scroll_offset + 0x2B, 0, g_menu_gfx_semitransparency,
+            menu_gfx_enqueue_textured_quad(&rect, 0, g_menu_list_scroll_offset + 43, 0, g_menu_gfx_semitransparency,
                 g_menu_screen_window_tpage, g_menu_screen_window_clut, g_menu_gfx_otag_index);
         } else {
             rect.x = command->list.x;
             rect.y = command->list.y;
             rect.w = g_menu_screen_list_image_width * 4;
             rect.h = g_menu_screen_row_height * g_menu_screen_list_visible_rows;
-            menu_gfx_enqueue_textured_quad(&rect, 0, 0x30, 0, g_menu_gfx_semitransparency, g_menu_screen_window_tpage,
+            menu_gfx_enqueue_textured_quad(&rect, 0, 48, 0, g_menu_gfx_semitransparency, g_menu_screen_window_tpage,
                 g_menu_screen_window_clut, g_menu_gfx_otag_index);
         }
     }
@@ -1240,7 +1241,7 @@ menu_instruction_t* menu_opcode_update_scrollable_list(menu_instruction_t* comma
             rect.y = command->list.arrow_up_y;
             rect.w = 8;
             rect.h = 16;
-            menu_gfx_enqueue_textured_quad(&rect, 0xD8, 0, 0, g_menu_gfx_semitransparency, g_menu_cursor_texture_page,
+            menu_gfx_enqueue_textured_quad(&rect, 216, 0, 0, g_menu_gfx_semitransparency, g_menu_cursor_texture_page,
                 g_menu_cursor_mode0_foreground_clut, g_menu_gfx_otag_index);
         }
         if (g_menu_scroll_base_index < g_menu_list_entry_count - g_menu_screen_list_visible_rows) {
@@ -1248,7 +1249,7 @@ menu_instruction_t* menu_opcode_update_scrollable_list(menu_instruction_t* comma
             rect.y = command->list.arrow_down_y;
             rect.w = 8;
             rect.h = 16;
-            menu_gfx_enqueue_textured_quad(&rect, 0xE0, 0, 0, g_menu_gfx_semitransparency, g_menu_cursor_texture_page,
+            menu_gfx_enqueue_textured_quad(&rect, 224, 0, 0, g_menu_gfx_semitransparency, g_menu_cursor_texture_page,
                 g_menu_cursor_mode0_foreground_clut, g_menu_gfx_otag_index);
         }
         if (g_menu_list_entry_count > g_menu_screen_list_visible_rows) {
@@ -1259,8 +1260,8 @@ menu_instruction_t* menu_opcode_update_scrollable_list(menu_instruction_t* comma
             rect.y = i;
             rect.w = 8;
             rect.h = 8;
-            menu_gfx_enqueue_textured_quad(&rect, 0x10, 0x10, 0, g_menu_gfx_semitransparency,
-                g_menu_cursor_texture_page, g_menu_cursor_mode0_foreground_clut, g_menu_gfx_otag_index);
+            menu_gfx_enqueue_textured_quad(&rect, 16, 16, 0, g_menu_gfx_semitransparency, g_menu_cursor_texture_page,
+                g_menu_cursor_mode0_foreground_clut, g_menu_gfx_otag_index);
         }
     }
     if (command->list.show_cursor) {

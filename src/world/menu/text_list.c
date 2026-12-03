@@ -83,7 +83,7 @@ static u8* update_text_page_scroll(menu_entry_t* entry, s32* row_offset, s32* ri
 
 /*
  * Scrolling three-column text list thread (an older sibling of
- * ability_list_scrolling_thread with a fixed page pair, g_text_list_pages, and
+ * ability_list_scrolling_thread with a fixed page pair, s_text_list_pages, and
  * menu_screen_window_frame_thread in the frame thread slot). The menu-screen library's
  * variant of menu_text_list_thread: the formation screens, the world map menus and the title's music
  * test run it.
@@ -166,9 +166,9 @@ void menu_screen_text_list_thread(void) {
     SetDrawMode(&page->text_mode, 1, 0, GetTPage(0, 0, entry->vram_origin.x & 0xFFC0, entry->vram_origin.y & 0xFF00),
         &texture_window);
 
-    for (i = 0, arrow_u = 0xD8; i < 2; i++) {
+    for (i = 0, arrow_u = 216; i < 2; i++) {
         menu_init_sprt(&page->arrows[i]);
-        page->arrows[i].clut = 0x7D7C;
+        page->arrows[i].clut = getClut(960, 501);
         page->arrows[i].w = 8;
         page->arrows[i].h = 16;
         page->arrows[i].u0 = arrow_u;
@@ -180,11 +180,11 @@ void menu_screen_text_list_thread(void) {
     }
 
     menu_init_sprt(&page->thumb);
-    page->thumb.u0 = 0x10;
-    page->thumb.v0 = 0x10;
+    page->thumb.u0 = 16;
+    page->thumb.v0 = 16;
     page->thumb.w = 8;
     page->thumb.h = 8;
-    page->thumb.clut = 0x7D7C;
+    page->thumb.clut = getClut(960, 501);
     menu_init_sprt(&page->frame);
     gfx_set_image_primitive_layout(&page->frame, &entry->vram_origin, &entry->window, &image_parameters);
 
@@ -193,12 +193,12 @@ void menu_screen_text_list_thread(void) {
     page->arrow_marks[0].h = 12;
     page->arrow_marks[1].w = 4;
     page->arrow_marks[1].h = 4;
-    page->arrow_marks[0].u0 = 0xE8;
-    page->arrow_marks[1].u0 = 0xE8;
+    page->arrow_marks[0].u0 = 232;
+    page->arrow_marks[1].u0 = 232;
     page->arrow_marks[0].v0 = 0;
     page->arrow_marks[0].x0 = page->arrows[0].x0 - 1;
     page->arrow_marks[0].y0 = page->arrows[0].y0 + 3;
-    page->arrow_marks[1].v0 = 0xC;
+    page->arrow_marks[1].v0 = 12;
     page->arrow_marks[1].x0 = page->arrows[1].x0;
     page->arrow_marks[1].y0 = page->arrows[1].y0 + 14;
 
@@ -290,8 +290,8 @@ void menu_screen_text_list_thread(void) {
                     image_rect.y = (((ring - 1) * 16) & 0xFF) + entry->vram_origin.y;
                 }
                 image_rect.h = 16;
-                buffer = menu_alloc_memory(0x800);
-                mem_zero_words(buffer, 0x800);
+                buffer = menu_alloc_memory(2048);
+                mem_zero_words(buffer, 2048);
                 g_menu_window_text_pen.stride = entry->inner_width;
 
                 for (column = 0; column < 3; column++) {
@@ -300,8 +300,8 @@ void menu_screen_text_list_thread(void) {
                     if (layout->mode[column] != MENU_TEXT_COLUMN_HIDDEN) {
                         g_menu_text_palette_offset = layout->text_colors[column][index];
                     }
-                    if (g_menu_text_palette_offset == 4) {
-                        g_menu_window_text_pen.color = 0x44444444;
+                    if (g_menu_text_palette_offset == MENU_TEXT_PALETTE_DIMMED) {
+                        g_menu_window_text_pen.color = MENU_TEXT_DIMMED_PEN_COLOR;
                     }
                     if (layout->mode[column] == MENU_TEXT_COLUMN_TEXT) {
                         text_render_entry_to_image(layout->text_ids[column][index], buffer, &g_menu_window_text_pen);
@@ -375,9 +375,9 @@ void menu_screen_text_list_thread(void) {
 
         frame->v0 = ring * 16 + accum - 2;
         if (thread_is_previous_running() != 0 || g_menu_input_lock_mode == 1) {
-            frame->clut = 0x7F7D;
+            frame->clut = getClut(976, 509);
         } else {
-            frame->clut = 0x7FFC;
+            frame->clut = getClut(960, 511);
         }
 
         if (layout->hidden_rows != 0 && menu_can_accept_input() != 0) {

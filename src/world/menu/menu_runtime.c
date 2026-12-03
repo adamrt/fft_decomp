@@ -88,9 +88,6 @@ typedef char text_window_packets_size_must_be_84[sizeof(text_window_packets_t) =
 
 /* location menus and screen requests */
 extern u8 g_world_map_location_names[];
-extern u32 g_menu_screen_default_entry_0_text_values[2]; /* text index + 0xa000, value */
-
-extern s32 g_menu_screen_default_entry_1_text_values[2]; /* value, 0 */
 
 /* menu image upload rectangles */
 /* Frame-buffer rectangles for the four WLDFACE pages; four separate objects,
@@ -111,11 +108,10 @@ extern clut_t g_menu_screen_common_clut_data;
 extern s32 g_world_map_menu_scroll_direction;
 extern s32 g_world_map_menu_scroll_threshold;
 extern s32 g_world_map_menu_dimmed;
-extern menu_input_timing_profile_t g_menu_screen_input_timing_profiles[GAME_FINGER_CURSOR_REPEAT_SPEED_SLOWEST + 1];
+extern menu_input_timing_profile_t g_menu_screen_input_timing_profiles[GAME_FINGER_CURSOR_REPEAT_SPEED_COUNT];
 extern RECT g_menu_screen_clear_rect;
 extern menu_group_t g_world_map_menu_groups[4];
 extern s16 g_world_map_screen_request;
-extern s32 g_world_map_destination_text_id;
 
 static s16 s_formation_open_request_state = 0;        /* request_state_e */
 static s16 s_world_map_tutorial_request_state = 0;    /* request_state_e */
@@ -126,6 +122,9 @@ static s16 s_world_map_debug_party_number_request_state = 0;
 static s32 s_world_map_menu_group_parameter = 0;
 static s32 s_world_map_destination_id = 0;
 static point32_t s_world_map_destination_position = { 0 };
+static u32 s_menu_screen_default_entry_0_text_values[2] = { 0xa001, 0x18 }; /* text index + 0xa000, value */
+static s32 s_menu_screen_default_entry_1_text_values[2] = { 0x9b78, 0 };    /* value, 0 */
+static s32 s_world_map_destination_text_id = 0x9000;
 
 extern s16 g_menu_screen_open_entry_index;
 extern s32 g_menu_screen_number_entry_value;
@@ -183,7 +182,7 @@ void world_map_destination_list_thread(void) {
                 g_world_map_destination_list_row_colors[count] = 0;
             }
             if (i == script_variable_get(SCRIPT_VAR_LOCATION)) {
-                g_world_map_destination_list_row_colors[count] = 4;
+                g_world_map_destination_list_row_colors[count] = MENU_TEXT_PALETTE_DIMMED;
                 selected = count;
             }
             count++;
@@ -202,11 +201,11 @@ void world_map_destination_list_thread(void) {
         g_world_map_destination_list_layout.row_offset = selected;
     }
     g_menu_thread_menu_data[6].selected_index = selected;
-    g_menu_thread_menu_data[6].window.y = (7 - g_world_map_destination_list_layout.columns.row_count) * 8 - 0x48;
+    g_menu_thread_menu_data[6].window.y = (7 - g_world_map_destination_list_layout.columns.row_count) * 8 - 72;
     ability_list_scrolling_thread();
 }
 
-/* Menu action of the location list: unless the current location (row color 4) is chosen,
+/* Menu action of the location list: unless the current location (its dimmed row) is chosen,
  * request travel there (selection result 0 with the location, the current-map variable and the
  * destination request flag) and stop the two windows after this thread. Exits the thread.
  *
@@ -218,7 +217,7 @@ void world_map_confirm_destination(void) {
     s32 selection = g_menu_thread_menu_data[6].selected_index;
     s16 value;
 
-    if (g_world_map_destination_list_row_colors[selection] != 4) {
+    if (g_world_map_destination_list_row_colors[selection] != MENU_TEXT_PALETTE_DIMMED) {
         s16* pending = g_command_pending_selection;
 
         g_sound_pending_sfx_id = SOUND_SFX_CONFIRM;
@@ -318,7 +317,7 @@ static void load_graphics(s32 load_extra_pages) {
     heap_release_block(resource);
     if (load_extra_pages != 0) {
         g_thread_call_target = file_load_into_heap_checked;
-        resource = (void*)thread_call_on_main_stack(DISC_SECTOR_EVENT_UNIT_BIN, 0x10000);
+        resource = (void*)thread_call_on_main_stack(DISC_SECTOR_EVENT_UNIT_BIN, sizeof(unit_graphics_t));
         units = resource;
         LoadImage(&g_menu_screen_unit_image_rect_a, units->pages[0]);
         LoadImage(&g_menu_screen_unit_image_rect_b, units->pages[1]);
@@ -330,19 +329,19 @@ static void load_graphics(s32 load_extra_pages) {
 /* Set the two substitution values of default menu entry 0, the first of the world
  * map menu's two text windows: text id 0xA000 + text_index and `value`. */
 void menu_screen_set_default_entry_0_text(u32 text_index, u32 value) {
-    g_menu_screen_default_entry_0_text_values[0] = text_index + 0xA000;
-    g_menu_screen_default_entry_0_text_values[1] = value;
+    s_menu_screen_default_entry_0_text_values[0] = text_index + 0xA000;
+    s_menu_screen_default_entry_0_text_values[1] = value;
 }
 
 /* Set the value shown in default menu entry 1, the second of the world map menu's
  * two text windows, and clear its second value. */
 void menu_screen_set_default_entry_1_text(s32 value) {
-    g_menu_screen_default_entry_1_text_values[0] = value;
-    g_menu_screen_default_entry_1_text_values[1] = 0;
+    s_menu_screen_default_entry_1_text_values[0] = value;
+    s_menu_screen_default_entry_1_text_values[1] = 0;
 }
 
 /* Variant of menu_screen_init_world_text that loads no graphics and reads the
- * 0x5800-byte OPEN.LZW text file (sector 0x1C18); all 0x20 section pointers
+ * 0x5800-byte OPEN.LZW text file (sector 0x1C18); all 32 section pointers
  * come from the file, relative to the end of its offset table. */
 void menu_screen_init_open_text(void) {
     s32 i;
@@ -393,7 +392,7 @@ void menu_screen_init_world_resources(void) {
  * the 0xE800-byte WORLD.LZW menu text file (sector 0x1BD8) and the default
  * menu entries.
  *
- * The file opens with 0x20 section offsets relative to its byte 0x80; they
+ * The file opens with 32 section offsets relative to its byte 0x80; they
  * become g_text_section_pointers, with the location names taken from
  * the resident copy. The deployment script variables are reset to one squad.
  */
@@ -404,7 +403,7 @@ void menu_screen_init_world_text(void) {
     menu_init_subsystem_pointers();
     load_graphics(0);
     g_thread_call_target = (void (*)(void))file_load_into_buffer_checked;
-    thread_call_on_main_stack(DISC_SECTOR_EVENT_WORLD_LZW, 0xe800, s_menu_text_file_buffer);
+    thread_call_on_main_stack(DISC_SECTOR_EVENT_WORLD_LZW, 0xE800, s_menu_text_file_buffer);
     menu_subsystems_reset();
     script_variable_set(SCRIPT_VAR_WORLD_DEBUG_BATTLE_STYLE, 0);
     g_menu_thread_menu_data = g_menu_screen_default_entries;
@@ -647,10 +646,10 @@ void world_map_menu_text_window_thread(void) {
         }
         if (g_world_map_menu_dimmed != 0) {
             record->text_sprite.clut = MENU_CLUT_DIMMED;
-            record->frame_sprites[0].clut = 0x7C7C;
+            record->frame_sprites[0].clut = getClut(960, 497);
         } else {
             record->text_sprite.clut = MENU_CLUT_NORMAL;
-            record->frame_sprites[0].clut = 0x7CBC;
+            record->frame_sprites[0].clut = getClut(960, 498);
         }
         if (g_threads[g_thread_current_id].task_id == THREAD_TASK_MENU_GROUP_SECOND_WINDOW) {
             if (g_world_map_menu_scroll_threshold > 40 && target == 0) {
@@ -803,7 +802,7 @@ static void update_formation_request(void) {
     }
     if (state == WORLD_MAP_REQUEST_START_FADE_OUT) {
         g_world_map_screen_request = 1;
-        world_map_start_fade(0x12, 0x10);
+        world_map_start_fade(WORLD_MAP_FADE_OUT | WORLD_MAP_FADE_STOP_MUSIC, 16);
         s_formation_open_request_state++;
         return;
     }
@@ -821,7 +820,7 @@ static void update_formation_request(void) {
         g_world_map_screen_request = 0;
         start_window_group(s_world_map_menu_group_parameter, s_world_map_destination_id,
             s_world_map_destination_position.x, s_world_map_destination_position.y);
-        menu_screen_open_entry_window(g_menu_screen_open_entry_index, -0x30, -0x38);
+        menu_screen_open_entry_window(g_menu_screen_open_entry_index, -48, -56);
         g_menu_thread_menu_data = g_menu_screen_default_entries;
         hide_map_layers();
         world_map_clear_screen(0);
@@ -838,7 +837,7 @@ static void update_formation_request(void) {
     }
     if (state == WORLD_MAP_REQUEST_START_FADE_IN) {
         restore_map_layers();
-        world_map_start_fade(0x24, 0x10);
+        world_map_start_fade(WORLD_MAP_FADE_REDRAW_MAP | WORLD_MAP_FADE_START_MUSIC, 16);
         s_formation_open_request_state++;
         return;
     }
@@ -870,7 +869,7 @@ static void update_tutorial_request(void) {
     }
     if (state == WORLD_MAP_REQUEST_START_FADE_OUT) {
         g_world_map_screen_request = 1;
-        world_map_start_fade(0x12, 0x10);
+        world_map_start_fade(WORLD_MAP_FADE_OUT | WORLD_MAP_FADE_STOP_MUSIC, 16);
         s_world_map_tutorial_request_state++;
         return;
     }
@@ -932,7 +931,7 @@ static void update_save_request(void) {
     }
     if (state == WORLD_MAP_REQUEST_START_FADE_OUT) {
         g_world_map_screen_request = 1;
-        world_map_start_fade(0x12, 0x10);
+        world_map_start_fade(WORLD_MAP_FADE_OUT | WORLD_MAP_FADE_STOP_MUSIC, 16);
         s_save_menu_request_state++;
         return;
     }
@@ -957,7 +956,7 @@ static void update_save_request(void) {
         }
         start_window_group(s_world_map_menu_group_parameter, s_world_map_destination_id,
             s_world_map_destination_position.x, s_world_map_destination_position.y);
-        menu_screen_open_entry_window(g_menu_screen_open_entry_index, -0x30, -0x38);
+        menu_screen_open_entry_window(g_menu_screen_open_entry_index, -48, -56);
         world_map_clear_screen(0);
         for (i = 0x77FF; i >= 0; i--) {
             g_world_map_scratch_buffer[i] = 0;
@@ -972,7 +971,7 @@ static void update_save_request(void) {
     }
     if (state == WORLD_MAP_REQUEST_START_FADE_IN) {
         restore_map_layers();
-        world_map_start_fade(0x24, 0x10);
+        world_map_start_fade(WORLD_MAP_FADE_REDRAW_MAP | WORLD_MAP_FADE_START_MUSIC, 16);
         s_save_menu_request_state++;
         return;
     }
@@ -992,7 +991,7 @@ static void update_brave_story_request(void) {
     }
     if (state == WORLD_MAP_REQUEST_START_FADE_OUT) {
         g_world_map_screen_request = 1;
-        world_map_start_fade(0x12, 0x10);
+        world_map_start_fade(WORLD_MAP_FADE_OUT | WORLD_MAP_FADE_STOP_MUSIC, 16);
         s_world_map_brave_story_request_state++;
         return;
     }
@@ -1016,7 +1015,7 @@ static void start_window_group(s32 parameter, s32 location_id, s32 window_x, s32
         if (s_world_map_destination_id != location_id) {
             g_threads[12].task_id = THREAD_TASK_NONE;
         }
-        g_world_map_destination_text_id = location_id + TEXT_ID_LOCATION_NAME_BASE;
+        s_world_map_destination_text_id = location_id + TEXT_ID_LOCATION_NAME_BASE;
         s_world_map_menu_group_parameter = parameter;
         s_world_map_destination_id = location_id;
         s_world_map_destination_position.x = window_x;
@@ -1103,7 +1102,7 @@ static void init_entry_text_sprite(RECT* out, const menu_entry_t* record, SPRT* 
 
 /* Set up the two menu sprites for one record. The first sprite is positioned
  * from the record's x/y according to its layout mode (1 or 2), the second is
- * a fixed 16x16 sprite. Both use CLUT 0x7d7c.
+ * a fixed 16x16 sprite. Both use getClut(960, 501).
  *
  * `mode` is reused to carry the y coordinate once the mode test is done; that
  * reuse is what puts the y value in the target's v1. */
@@ -1112,14 +1111,14 @@ static void build_entry_frame_sprites(menu_entry_t* entry, SPRT sprite[2], s32 u
     s32 mode;
 
     menu_init_sprt(sprite);
-    sprite->clut = 0x7D7C;
+    sprite->clut = getClut(960, 501);
     mode = entry->header_id;
     if (mode == 1) {
         x = entry->window.x;
         sprite->x0 = x;
         mode = (u16)entry->window.y;
-        sprite->u0 = 0xA8;
-        sprite->v0 = 0x88;
+        sprite->u0 = 168;
+        sprite->v0 = 136;
         sprite->w = 40;
         sprite->h = 8;
         mode -= 1;
@@ -1128,8 +1127,8 @@ static void build_entry_frame_sprites(menu_entry_t* entry, SPRT sprite[2], s32 u
         x = entry->window.x;
         sprite->x0 = x - 6;
         mode = (u16)entry->window.y;
-        sprite->u0 = 0xA8;
-        sprite->v0 = 0x78;
+        sprite->u0 = 168;
+        sprite->v0 = 120;
         sprite->w = 40;
         sprite->h = 16;
         mode -= 6;
@@ -1139,7 +1138,7 @@ static void build_entry_frame_sprites(menu_entry_t* entry, SPRT sprite[2], s32 u
     menu_init_sprt(sprite);
     sprite->w = 16;
     sprite->h = 16;
-    sprite->clut = 0x7D7C;
+    sprite->clut = getClut(960, 501);
 }
 
 /* Set which buttons the WORLD menus accept. */

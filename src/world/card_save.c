@@ -56,11 +56,16 @@ typedef enum save_step {
     SAVE_STEP_LEFT = 0xff /* no step runs while the screen fades */
 } save_step_e;
 
-extern u8 g_save_menu_step;
+/* What the slot list is for: the mode menu's row. */
+typedef enum save_mode {
+    SAVE_MODE_SAVE = 0,
+    SAVE_MODE_LOAD = 1,
+    SAVE_MODE_NONE = 0xff /* no mode chosen since the card was selected */
+} save_mode_e;
 
-/* save_step_e */
+extern u8 g_save_menu_step; /* save_step_e */
 extern u8 g_save_menu_result;
-extern u8 g_save_mode;
+extern u8 g_save_mode; /* save_mode_e */
 extern s16 g_save_mode_select_enabled;
 static s16 s_save_active_slot;
 extern RECT g_save_screen_background_tile;
@@ -104,12 +109,8 @@ extern u8 g_save_load_prompt_running;
 extern u8 g_save_load_step_state;
 extern u8 g_save_write_step_state;
 extern u8 g_save_load_failed;
-extern u8 g_save_load_unread_flag;
-
-/* cleared with g_save_load_failed when a card load starts; never read */
-extern u8 g_save_write_unread_flag;
-
-/* cleared with g_save_write_failed when a save starts; never read */
+extern u8 g_save_load_unread_flag;  /* cleared with g_save_load_failed when a card load starts; never read */
+extern u8 g_save_write_unread_flag; /* cleared with g_save_write_failed when a save starts; never read */
 
 /* WORLD slot list */
 /* Encoded captions addressed directly by build_slot_description,
@@ -150,7 +151,7 @@ static void update_write(s32 slot);
 static void free_work_buffer(void);
 static void set_slot_playtime(s32 slot);
 static void update_card_scan(void);
-static s32 build_slot_description(s32 mode, u8* destination);
+static s32 build_slot_description(s32 state, u8* destination);
 static void render_slot_text(s32 save_slot_index);
 static s32 init_slot_list(void);
 static void update_slot_list(s32 input);
@@ -159,7 +160,7 @@ static void build_file_header(s32 slot, s32 level, save_file_header_t* header);
 
 /* The memory card title's start in Shift-JIS: full-width "FFT FILE" and three spaces, the first
  * two of which take the save number (bytes 0x10..0x13); the play time follows. */
-static u8 s_save_title_template[0x16]
+static u8 s_save_title_template[22]
     = { 130, 101, 130, 101, 130, 115, 129, 64, 130, 101, 130, 104, 130, 107, 130, 100, 129, 64, 129, 64, 129, 64 };
 
 /*
@@ -229,8 +230,8 @@ s32 save_run_screen(s32 mode_select_enabled) {
     s32 buttons;
     s32 step;
 
-    g_menu_screen_ot_length = 0x40;
-    g_menu_screen_textured_quad_capacity = 0x258;
+    g_menu_screen_ot_length = 64;
+    g_menu_screen_textured_quad_capacity = 600;
     g_gfx_poly_f3_capacity = 0;
     g_gfx_poly_ft3_capacity = 0;
     g_gfx_poly_f4_capacity = 0;
@@ -282,7 +283,7 @@ s32 save_run_screen(s32 mode_select_enabled) {
         } else {
             input = 0;
         }
-        if (g_save_menu_step >= 3 && g_save_menu_step <= 5) {
+        if (g_save_menu_step >= SAVE_STEP_SELECT_SAVE && g_save_menu_step <= SAVE_STEP_SAVING) {
             update_slot_list(input);
         }
         step = g_save_menu_step;
@@ -312,7 +313,7 @@ s32 save_run_screen(s32 mode_select_enabled) {
             buttons &= 0xff00;
         }
         menu_input_update_event_state(
-            g_menu_gfx_context->otag + 60, buttons, g_menu_screen_draw_buffer_clip_y == 0 ? 0xf0 : 0);
+            g_menu_gfx_context->otag + 60, buttons, g_menu_screen_draw_buffer_clip_y == 0 ? 240 : 0);
         menu_screen_play_sound_effect();
     }
     thread_set_parameters(THREAD_BORROWED_SLOT_CARD_BACKDROP, 0, -1, 0);
@@ -324,7 +325,7 @@ s32 save_run_screen(s32 mode_select_enabled) {
     return g_save_menu_result;
 }
 
-/* Memory card slot selection step: waits 0x28 frames, opens the card choice menu in the screen
+/* Memory card slot selection step: waits 40 frames, opens the card choice menu in the screen
  * menu slot, then applies the chosen card slot (g_menu_screen_selection_results[5]) and starts
  * scanning it, or leaves the screen on cancel. */
 static void update_card_selection(void) {
@@ -332,12 +333,12 @@ static void update_card_selection(void) {
     s32 slot;
 
     if (g_save_slot_select_running == 0) {
-        if (g_save_slot_select_timer < 0x28) {
+        if (g_save_slot_select_timer < 40) {
             g_save_slot_select_timer++;
             return;
         }
         g_save_slot_select_running = 1;
-        g_save_mode = 0xff;
+        g_save_mode = SAVE_MODE_NONE;
         g_save_slot_cursor_row = 0;
         g_menu_screen_selection_results[5] = -1;
         g_save_slot_select_menu[1].selected_index = g_save_selected_slot;
@@ -362,18 +363,17 @@ static void update_card_selection(void) {
 }
 
 /*
- * Memory card menu state 1: choose between loading and saving.
+ * Memory card SELECT_MODE step: choose between loading and saving.
  *
- * g_menu_screen_selection_results[5] receives the menu choice (0 save, 1 load, -1 cancel); a zero
- * g_save_mode_select_enabled (the title's Continue passes 0) skips the menu and loads. WORLD
- * reads and writes that flag as 16 bits, while CARD.OUT stores it as a byte (`sb`) and reads it
- * with `lb`/`lbu`. Saving when every slot state is -1,
- * or loading when no slot state is 0, shows a notice thread instead of the slot
- * list (the same predicates init_slot_list counts). `i` is reused to hold the
- * previous save mode.
+ * g_menu_screen_selection_results[5] receives the menu choice (a save_mode_e, or -1 to
+ * cancel); a zero g_save_mode_select_enabled (the title's Continue passes 0) skips the menu
+ * and loads. WORLD reads and writes that flag as 16 bits, while CARD.OUT stores it as a byte
+ * (`sb`) and reads it with `lb`/`lbu`. Saving when every slot is unavailable, or loading when
+ * none is occupied, shows a notice instead of the slot list (the same predicates
+ * init_slot_list counts). `i` is reused to hold the previous save mode.
  */
 static void update_mode_select(void) {
-    s32 slot;
+    s32 mode;
     s32 i;
     s32 all;
 
@@ -402,7 +402,7 @@ static void update_mode_select(void) {
         g_save_mode_select_running = 1;
     }
     if (g_save_mode_select_enabled == 0) {
-        g_menu_screen_selection_results[5] = 1;
+        g_menu_screen_selection_results[5] = SAVE_MODE_LOAD;
         g_save_mode_select_running = 0;
     } else {
         g_save_mode_select_running
@@ -411,13 +411,13 @@ static void update_mode_select(void) {
     if (g_save_mode_select_running != 0) {
         return;
     }
-    slot = g_menu_screen_selection_results[5];
-    if (slot == -1) {
+    mode = g_menu_screen_selection_results[5];
+    if (mode == -1) {
         g_save_menu_step = SAVE_STEP_SELECT_CARD;
         return;
     }
-    if (slot == 0) {
-        for (i = 0, all = 1; i < 15; i++) {
+    if (mode == SAVE_MODE_SAVE) {
+        for (i = 0, all = 1; i < SAVE_SLOT_COUNT; i++) {
             if (g_save_slot_file_states[i] != SAVE_SLOT_UNAVAILABLE) {
                 all = 0;
             }
@@ -426,7 +426,7 @@ static void update_mode_select(void) {
             g_save_pending_message = &g_save_unavailable_message;
         }
     } else {
-        for (i = 0, all = 1; i < 15; i++) {
+        for (i = 0, all = 1; i < SAVE_SLOT_COUNT; i++) {
             if (g_save_slot_file_states[i] == SAVE_SLOT_OCCUPIED) {
                 all = 0;
             }
@@ -440,7 +440,7 @@ static void update_mode_select(void) {
         g_save_mode = g_menu_screen_selection_results[5];
         g_save_menu_step = SAVE_STEP_SELECT_SAVE;
         if (i != g_save_mode) {
-            g_save_list_scroll_y = 0x18;
+            g_save_list_scroll_y = 24;
             g_save_list_scroll_offset = 0;
             g_save_list_first_visible_row = 0;
             s_save_active_slot = 0;
@@ -468,7 +468,7 @@ static void update_load(s32 slot) {
         g_save_load_failed = 0;
         g_save_load_unread_flag = 0;
         menu_managed_thread_replace_or_poll(THREAD_SCREEN_SLOT_MENU, &g_save_loading_message);
-        memset(g_save_work_buffer, 0xFF, 0x1E80);
+        memset(g_save_work_buffer, 0xff, 0x1e80);
         return;
     }
     if (state < 2) {
@@ -484,9 +484,9 @@ static void update_load(s32 slot) {
             g_save_menu_step = SAVE_STEP_SCANNING;
         }
     } else {
-        bytes_read = save_read_file(g_save_file_names[slot], (u8*)g_save_work_buffer, 0x1E00);
+        bytes_read = save_read_file(g_save_file_names[slot], (u8*)g_save_work_buffer, sizeof(save_image_t));
         menu_thread_stop_and_wait(THREAD_SCREEN_SLOT_MENU);
-        if (bytes_read == 0x1E00) {
+        if (bytes_read == sizeof(save_image_t)) {
             if (save_image_restore(0) != 0) {
                 g_save_menu_result = 1;
                 g_save_load_step_state = 0;
@@ -541,11 +541,11 @@ static void update_write(s32 slot) {
             g_save_menu_step = SAVE_STEP_SCANNING;
         }
     } else {
-        bytes_written
-            = save_write_file(g_save_file_names[slot], g_save_work_buffer, 0x1E00, g_save_slot_file_states[slot]);
+        bytes_written = save_write_file(
+            g_save_file_names[slot], g_save_work_buffer, sizeof(save_image_t), g_save_slot_file_states[slot]);
         header_written = 0;
         menu_thread_stop_and_wait(THREAD_SCREEN_SLOT_MENU);
-        if (bytes_written == 0x1E00) {
+        if (bytes_written == sizeof(save_image_t)) {
             g_save_work_buffer->summary.slot = slot;
             descriptor = memcard_file_open_retry(g_save_file_names[slot], 2);
             if (descriptor >= 0) {
@@ -557,10 +557,10 @@ static void update_write(s32 slot) {
                     header_written = 0;
                 }
             }
-            if (bytes_written == 0x1E00 && header_written == 0x80) {
+            if (bytes_written == sizeof(save_image_t) && header_written == 0x80) {
                 g_save_menu_step = SAVE_STEP_SELECT_SAVE;
                 g_save_slot_file_states[slot] = SAVE_SLOT_OCCUPIED;
-                build_slot_description(0, g_save_slot_descriptions[slot]);
+                build_slot_description(SAVE_SLOT_OCCUPIED, g_save_slot_descriptions[slot]);
                 render_slot_text(slot);
                 bcopy(&g_save_work_buffer->summary, &g_save_slot_metadata[slot], sizeof(save_summary_t));
                 set_slot_playtime(slot);
@@ -612,7 +612,7 @@ void save_image_build(s32 slot) {
 
     bcopy(g_formation_unit_pointers[i]->name, g_save_work_buffer->summary.name,
         sizeof(g_formation_unit_pointers[i]->name));
-    g_save_work_buffer->summary.name[UNIT_NAME_SIZE] = 0xfe;
+    g_save_work_buffer->summary.name[UNIT_NAME_SIZE] = TEXT_END_WAIT_FOR_CONFIRM;
     g_save_work_buffer->summary.job_id = g_formation_unit_pointers[i]->identity.job_id;
     g_save_work_buffer->summary.level = g_formation_unit_pointers[i]->status.level;
 
@@ -685,13 +685,13 @@ void save_image_build(s32 slot) {
 
     bits_primary_init(g_save_work_buffer->parity_bits);
     block = (u8*)g_save_work_buffer;
-    for (i = 0; i >= 0 && i < 0x3c; i++) {
+    for (i = 0; i >= 0 && i < SAVE_PARITY_BLOCK_COUNT; i++) {
         parity = 0;
         bits_secondary_init_reader(block);
-        for (j = 0; j < 0x400; j++) {
+        for (j = 0; j < SAVE_PARITY_BITS_PER_BLOCK; j++) {
             parity += bits_secondary_read(1);
         }
-        block += 0x80;
+        block += SAVE_PARITY_BLOCK_BYTES;
         bits_primary_write(parity & 1);
     }
 }
@@ -734,15 +734,15 @@ s32 save_image_restore(s32 partial_load) {
     if (partial_load == 0) {
         bits_primary_init(g_save_work_buffer->parity_bits);
         /* The sweep reads the image as raw 128-byte blocks; block 3 starts mid-field. */
-        block = (u8*)g_save_work_buffer + 3 * 0x80;
+        block = (u8*)g_save_work_buffer + 3 * SAVE_PARITY_BLOCK_BYTES;
         bits_primary_read(3);
-        for (i = 3; i >= 0 && i < 0x3c; i++) {
+        for (i = 3; i >= 0 && i < SAVE_PARITY_BLOCK_COUNT; i++) {
             parity = 0;
             bits_secondary_init_reader(block);
-            for (j = 0; j < 0x400; j++) {
+            for (j = 0; j < SAVE_PARITY_BITS_PER_BLOCK; j++) {
                 parity += bits_secondary_read(1);
             }
-            block += 0x80;
+            block += SAVE_PARITY_BLOCK_BYTES;
             parity &= 1;
             if (parity != (u8)bits_primary_read(1)) {
                 return 0;
@@ -842,7 +842,7 @@ s32 save_image_restore(s32 partial_load) {
 void save_init_screen(void) {
     save_image_t* buffer;
 
-    g_save_list_scroll_y = 0x18;
+    g_save_list_scroll_y = 24;
     g_save_list_scroll_offset = 0;
     g_save_list_first_visible_row = 0;
     s_save_active_slot = 0;
@@ -945,7 +945,7 @@ static void update_card_scan(void) {
             }
         }
 
-        /* Setup spans three calls: clear the VRAM column at x 0x180 (it holds slots 11 to 14's text),
+        /* Setup spans three calls: clear the VRAM column at x 384 (it holds slots 11 to 14's text),
          * start the checking message, then one idle call. */
         if (g_save_scan_start_frame < 3) {
             if (g_save_scan_start_frame == 0) {
@@ -988,7 +988,7 @@ static void update_card_scan(void) {
         }
 
         /* Every slot starts unscanned; the scan below classifies one slot per call. */
-        for (result = 0; result < 15; result++) {
+        for (result = 0; result < SAVE_SLOT_COUNT; result++) {
             g_save_slot_file_states[result] = SAVE_SLOT_UNSCANNED;
         }
         g_menu_screen_selection_results[5] = -1;
@@ -1118,84 +1118,85 @@ static void update_card_scan(void) {
 
 /* Build the encoded save-slot description text for WORLD's save screen.
  *
- * mode 1 copies the empty-slot caption; mode 0 formats leader name, job and
- * level on the first line, and date and location on the second, out of the
- * loaded save summary, placing columns with set-pen-x codes. Other nonnegative
- * modes write only the terminator; negative modes leave the buffer untouched.
+ * `state` is the slot's save_slot_state_e: an available slot gets the empty-slot caption,
+ * and an occupied one the leader's name, job and level on the first line and the date and
+ * location on the second, out of the loaded save summary, placing columns with set-pen-x
+ * codes. Other nonnegative states write only the terminator; negative ones leave the
+ * buffer untouched.
  *
- * Only the negative-mode exit explicitly returns a value (0). Other paths fall
+ * Only the negative-state exit explicitly returns a value (0). Other paths fall
  * through after writing the terminator, and no caller reads the result.
  * An explicit return at the tail introduces an extra constant load.
  *
  * `menu_screen_text_bind_section` has no return statement; the job-name table
  * passed on below is the address its store left in $v0. */
-static s32 build_slot_description(s32 mode, u8* destination) {
+static s32 build_slot_description(s32 state, u8* destination) {
     s32 index;
     const u8* source;
 
-    if (mode == 1) {
+    if (state == SAVE_SLOT_AVAILABLE) {
         source = menu_text_find_entry_by_index(g_save_slot_text_table, 14, 1);
-        while ((*destination++ = *source++) != 0xFE) { }
-    } else if (mode < 0) {
+        while ((*destination++ = *source++) != TEXT_END_WAIT_FOR_CONFIRM) { }
+    } else if (state < 0) {
         return 0;
-    } else if (mode == 0) {
+    } else if (state == SAVE_SLOT_OCCUPIED) {
         index = 0;
-        while (g_save_work_buffer->summary.name[index] != 0xFE) {
+        while (g_save_work_buffer->summary.name[index] != TEXT_END_WAIT_FOR_CONFIRM) {
             *destination++ = g_save_work_buffer->summary.name[index];
             index++;
         }
         *destination++ = TEXT_SET_X_POSITION;
-        *destination++ = 0x58;
+        *destination++ = 88;
         source = menu_text_find_entry_by_index(
             menu_screen_text_bind_section(MENU_SCREEN_TEXT_DATA_JOB_NAMES), g_save_work_buffer->summary.job_id, 1);
-        while (*source != 0xFE) {
+        while (*source != TEXT_END_WAIT_FOR_CONFIRM) {
             *destination++ = *source++;
         }
         *destination++ = TEXT_SET_X_POSITION;
-        *destination++ = 0xAC;
+        *destination++ = 172;
         source = menu_text_find_entry_by_index(g_save_slot_text_table, 13, 1);
-        while (*source != 0xFE) {
+        while (*source != TEXT_END_WAIT_FOR_CONFIRM) {
             *destination++ = *source++;
         }
         /* Digits 0-9 are glyph codes 0-9. */
         *destination++ = g_save_work_buffer->summary.level / 10;
         *destination++ = g_save_work_buffer->summary.level % 10;
-        *destination++ = 0xFE;
+        *destination++ = TEXT_END_WAIT_FOR_CONFIRM;
         source = menu_text_find_entry_by_index(g_save_slot_text_table, g_save_work_buffer->summary.date.month, 1);
-        while (*source != 0xFE) {
+        while (*source != TEXT_END_WAIT_FOR_CONFIRM) {
             *destination++ = *source++;
         }
         *destination++ = TEXT_SPACE;
         *destination++ = g_save_work_buffer->summary.date.day / 10;
         *destination++ = g_save_work_buffer->summary.date.day % 10;
         *destination++ = TEXT_SET_X_POSITION;
-        *destination++ = 0x58;
+        *destination++ = 88;
         source = menu_text_find_entry_by_index(
             g_text_section_pointers[TEXT_SECTION_LOCATION_NAMES], g_save_work_buffer->summary.location, 1);
-        while ((*destination++ = *source++) != 0xFE) { }
+        while ((*destination++ = *source++) != TEXT_END_WAIT_FOR_CONFIRM) { }
     }
-    *destination = 0xFE;
+    *destination = TEXT_END_WAIT_FOR_CONFIRM;
 }
 
 /* Render a save slot's description into VRAM. The 15 slot images sit in three
- * VRAM columns of six, five and four slots (x 0x240, 0x1c0 and 0x180). Each
+ * VRAM columns of six, five and four slots (x 576, 448 and 384). Each
  * column sets the whole rectangle; the compiler merges the three tails. */
 static void render_slot_text(s32 save_slot_index) {
     RECT destination_rect;
 
     if (save_slot_index < 6) {
         destination_rect.x = 576;
-        destination_rect.y = (save_slot_index << 5) + 0x130;
+        destination_rect.y = (save_slot_index << 5) + 304;
         destination_rect.w = 50;
         destination_rect.h = 32;
     } else if (save_slot_index < 11) {
         destination_rect.x = 448;
-        destination_rect.y = (save_slot_index << 5) - 0x80;
+        destination_rect.y = (save_slot_index << 5) - 128;
         destination_rect.w = 50;
         destination_rect.h = 32;
     } else {
         destination_rect.x = 384;
-        destination_rect.y = (save_slot_index << 5) - 0x100;
+        destination_rect.y = (save_slot_index << 5) - 256;
         destination_rect.w = 50;
         destination_rect.h = 32;
     }
@@ -1204,7 +1205,7 @@ static void render_slot_text(s32 save_slot_index) {
 }
 
 /* Count the memory-card save slots that qualify for the current menu mode
- * (occupied slots when g_save_mode is nonzero, every available slot otherwise),
+ * (occupied slots when loading, every usable slot when saving),
  * select the last written slot, then run the slot list update until it settles for ten
  * consecutive passes. Returns the number of qualifying slots. */
 static s32 init_slot_list(void) {
@@ -1212,12 +1213,12 @@ static s32 init_slot_list(void) {
     s32 i;
 
     g_menu_row_callbacks[0].value = 0;
-    for (i = 0, count = 0; i < 15; i++) {
+    for (i = 0, count = 0; i < SAVE_SLOT_COUNT; i++) {
         if (i == g_save_last_used_slot) {
             s_save_active_slot = i;
             g_save_slot_cursor_row = count;
         }
-        if (g_save_mode != 0) {
+        if (g_save_mode != SAVE_MODE_SAVE) {
             if (g_save_slot_file_states[i] == SAVE_SLOT_OCCUPIED) {
                 count++;
             }
@@ -1238,7 +1239,7 @@ static s32 init_slot_list(void) {
 }
 
 /*
- * Memory-card slot list: in menu step 3 handle slot selection input, then
+ * Memory-card slot list: in the SELECT_SAVE step handle slot selection input, then
  * draw the visible slot rows, the row cursor and the scroll arrows.
  *
  * WORLD twin of CARD's update_slot_list. The row sprites
@@ -1294,8 +1295,8 @@ static void update_slot_list(s32 input) {
             sound_play_sfx(SOUND_SFX_CONFIRM);
             /* The cursor counts listed slots only; find the slot index it points at. */
             remaining = g_save_slot_cursor_row;
-            if (g_save_mode == 0) {
-                for (i = 0; i < 15; i++) {
+            if (g_save_mode == SAVE_MODE_SAVE) {
+                for (i = 0; i < SAVE_SLOT_COUNT; i++) {
                     if (g_save_slot_file_states[i] != SAVE_SLOT_UNAVAILABLE) {
                         remaining--;
                     }
@@ -1304,7 +1305,7 @@ static void update_slot_list(s32 input) {
                     }
                 }
             } else {
-                for (i = 0; i < 15; i++) {
+                for (i = 0; i < SAVE_SLOT_COUNT; i++) {
                     if (g_save_slot_file_states[i] == SAVE_SLOT_OCCUPIED) {
                         remaining--;
                     }
@@ -1319,21 +1320,21 @@ static void update_slot_list(s32 input) {
             i = g_save_slot_cursor_row - g_save_list_first_visible_row;
             switch (i) {
             case 0:
-                i = 0x5a;
+                i = 90;
                 break;
             case 1:
-                i = 0x88;
+                i = 136;
                 break;
             case 2:
-                i = 0x1e;
+                i = 30;
                 break;
             case 3:
-                i = 0x3a;
+                i = 58;
                 break;
             }
 
             /* Saving asks only before overwriting; loading always asks. */
-            if (g_save_mode == 0) {
+            if (g_save_mode == SAVE_MODE_SAVE) {
                 g_save_confirm_prompt = g_save_overwrite_confirm_prompt;
                 g_save_overwrite_confirm_prompt[1].selected_index = 1;
             } else {
@@ -1341,7 +1342,7 @@ static void update_slot_list(s32 input) {
                 g_save_load_confirm_prompt[1].selected_index = 0;
             }
             g_save_confirm_prompt->window.y = i;
-            if (g_save_mode == 0) {
+            if (g_save_mode == SAVE_MODE_SAVE) {
                 if (g_save_slot_file_states[s_save_active_slot] == SAVE_SLOT_OCCUPIED) {
                     g_save_overwrite_prompt_running = 1;
                 } else {
@@ -1382,7 +1383,7 @@ static void update_slot_list(s32 input) {
     busy = g_save_menu_step != SAVE_STEP_SELECT_SAVE;
     for (i = 0, row = 0; i < SAVE_SLOT_COUNT; i++, row++) {
         /* Loading lists occupied slots only; saving skips the unavailable ones. */
-        if (g_save_mode != 0) {
+        if (g_save_mode != SAVE_MODE_SAVE) {
             while (g_save_slot_file_states[i] != SAVE_SLOT_OCCUPIED) {
                 i++;
                 if (i >= SAVE_SLOT_COUNT) {
@@ -1466,13 +1467,13 @@ static void update_slot_list(s32 input) {
         /* Read the slot's text strip from where render_slot_text put it. */
         if (i < 6) {
             texture_page = g_menu_screen_window_tpage;
-            source_v = i * 0x20 + 0x30;
+            source_v = i * 32 + 48;
         } else if (i < 11) {
-            texture_page = GetTPage(0, 0, 0x1c0, 0);
-            source_v = (i - 6) * 0x20 + 0x40;
+            texture_page = GetTPage(0, 0, 448, 0);
+            source_v = (i - 6) * 32 + 64;
         } else {
-            texture_page = GetTPage(0, 0, 0x180, 0);
-            source_v = (i - 11) * 0x20 + 0x60;
+            texture_page = GetTPage(0, 0, 384, 0);
+            source_v = (i - 11) * 32 + 96;
         }
         menu_gfx_enqueue_textured_quad(&rect, 0, source_v, 0, 0, texture_page, g_menu_screen_window_clut, 11);
     }
@@ -1486,7 +1487,7 @@ static void update_slot_list(s32 input) {
     if (value >= 4) {
         value = 3;
     }
-    g_save_slot_cursor_point.y = value * 48 + 0x28;
+    g_save_slot_cursor_point.y = value * 48 + 40;
     menu_draw_sliding_cursor(&g_save_slot_cursor_point, &g_save_slot_cursor_anim, busy);
 
     /* Scroll arrows: up once the list has scrolled, down while rows remain below the visible four. */
@@ -1496,7 +1497,7 @@ static void update_slot_list(s32 input) {
         rect.w = 8;
         rect.h = 16;
         menu_gfx_enqueue_textured_quad(
-            &rect, 0xd8, 0, 0, 0, g_menu_cursor_texture_page, g_menu_cursor_mode0_foreground_clut, 15);
+            &rect, 216, 0, 0, 0, g_menu_cursor_texture_page, g_menu_cursor_mode0_foreground_clut, 15);
     }
     if (g_save_selectable_slot_count - g_save_list_first_visible_row >= 5) {
         rect.x = 227;
@@ -1504,7 +1505,7 @@ static void update_slot_list(s32 input) {
         rect.w = 8;
         rect.h = 16;
         menu_gfx_enqueue_textured_quad(
-            &rect, 0xe0, 0, 0, 0, g_menu_cursor_texture_page, g_menu_cursor_mode0_foreground_clut, 15);
+            &rect, 224, 0, 0, 0, g_menu_cursor_texture_page, g_menu_cursor_mode0_foreground_clut, 15);
     }
 }
 
@@ -1514,7 +1515,7 @@ static void update_slot_list(s32 input) {
  *
  * At rest, a row above or below the window moves the first visible row by
  * one and starts a scroll. The signed scroll offset then holds the pixels
- * covered so far, growing by 4 a call; after one row height (0x30) it folds
+ * covered so far, growing by 4 a call; after one row height (48) it folds
  * into g_save_list_scroll_y and returns to 0.
  */
 static void update_slot_scroll(s32 row) {
@@ -1536,15 +1537,15 @@ static void update_slot_scroll(s32 row) {
         }
     } else if (offset < 0) {
         g_save_list_scroll_offset = offset - 4;
-        if (g_save_list_scroll_offset < -0x2F) {
+        if (g_save_list_scroll_offset < -47) {
             g_save_list_scroll_offset = 0;
-            g_save_list_scroll_y -= 0x30;
+            g_save_list_scroll_y -= 48;
         }
     } else if (offset > 0) {
         g_save_list_scroll_offset = offset + 4;
-        if (g_save_list_scroll_offset >= 0x30) {
+        if (g_save_list_scroll_offset >= 48) {
             g_save_list_scroll_offset = 0;
-            g_save_list_scroll_y += 0x30;
+            g_save_list_scroll_y += 48;
         }
     }
 }
@@ -1569,7 +1570,7 @@ static void build_file_header(s32 slot, s32 level, save_file_header_t* header) {
     header->block_count = SAVE_HEADER_BLOCK_COUNT_ONE;
     memset(header->reserved, 0, sizeof(header->reserved));
     slot++;
-    bcopy(s_save_title_template, header->title, 0x16);
+    bcopy(s_save_title_template, header->title, sizeof(s_save_title_template));
 
     /* Full-width digit d is Shift-JIS 0x82, 0x4F + d; 0x81 0x46 is a full-width colon. */
     value = slot / 10;
@@ -1579,7 +1580,7 @@ static void build_file_header(s32 slot, s32 level, save_file_header_t* header) {
     header->title[0x12] = 0x82;
     header->title[0x13] = value + 0x4F;
 
-    pos = 0x16;
+    pos = sizeof(s_save_title_template);
 
     value = g_save_play_time_hours;
     if (value >= 100) {

@@ -74,7 +74,7 @@ s32 formation_unit_generate(s16 unit_type) {
 /*
  * Set a unit's name in both the formation and persistent party records.
  *
- * Copy through the first 0xfe byte, or stop after 16 bytes without appending
+ * Copy through the first TEXT_END_WAIT_FOR_CONFIRM byte, or stop after 16 bytes without appending
  * a terminator. The remaining name bytes and name ID are left unchanged.
  * Rebuild the menu's name strings after updating both records.
  */
@@ -87,7 +87,7 @@ void formation_unit_set_name(s16 formation_index, const u8* name) {
         character = *name;
         g_formation_unit_pointers[formation_index]->name[i] = character;
         party->name[i] = character;
-        if (*name == 0xfe) {
+        if (*name == TEXT_END_WAIT_FOR_CONFIRM) {
             break;
         }
         name++;

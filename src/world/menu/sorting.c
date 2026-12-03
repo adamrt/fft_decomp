@@ -29,8 +29,8 @@ static s8 s_sort_field_indices[12] = { offsetof(formation_unit_t, identity.roste
  * other type), 1 price, 2 ranking value
  * (a shield compared with a non-shield ranks 0), 3 physical evade, 4 magic
  * evade, 5 owned plus equipped count; keys other than 0 sort descending.
- * The magic-evade key reads 0 for the left weapon but the weapon's evade for
- * the right one; the target has this asymmetry. */
+ * The magic-evade key reads 0 for a weapon compared as the first item but the
+ * weapon's evade for the second (a retail asymmetry). */
 void item_list_sort(s32 mode, s16* list) {
     s8 counts[0x100];
     s32 count;

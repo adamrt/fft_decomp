@@ -37,10 +37,7 @@
 
 extern u8 g_menu_screen_text_shop_menu_labels_data[240];
 extern menu_entry_t g_shop_main_menu_thread_data;
-extern u8 g_shop_background_visible;
 
-extern u8 g_shop_item_category;
-extern menu_entry_t g_shop_quantity_menu_data[2];
 extern u8 g_shop_quantity_menu_running;
 extern s8 g_shop_buy_list_initialized;
 static s8 s_shop_buy_equip_check_pending;
@@ -55,25 +52,16 @@ extern s16 g_shop_buy_equip_last_unit;
 extern u8 g_shop_buy_equip_saved_browse;
 extern s8 g_shop_sell_list_initialized;
 extern s16 g_shop_sell_message_wait;
-extern u8 g_shop_sell_result; /* sell-menu thread result */
+extern u8 g_shop_sell_menu_running; /* the sell quantity menu is open */
 
 extern u16 g_shop_sell_item; /* item being sold */
 
 extern u8 g_shop_sell_confirm_shown; /* confirmation prompt shown */
 
-extern u8 g_shop_fitting_cost_visible;
-extern menu_entry_t g_shop_fur_menu_thread_data;
-
-/* The cursor doubles as the soldier-office mode (get_hire_fee). */
-extern menu_entry_t g_shop_soldier_hire_menu_thread_data;
-
 /* Byte-aligned display streams; each extent includes the terminating opcode. */
 extern u8 g_shop_war_funds_script[34];
 extern u8 g_shop_buy_menu_script[227];
 extern u8 g_shop_sell_list_menu_script[235];
-
-/* The quantity menu passes this range to menu_screen_labeled_number_entry_thread. */
-extern menu_screen_number_range_t g_shop_quantity_range;
 
 static void update_shop_menu(void);
 static void update_exit_fade(void);
@@ -83,7 +71,7 @@ static s32 update_buy_quantity(void);
 
 static s32 update_sell_quantity(void);
 
-/* shop_step_e indexes the original 28-entry screen dispatcher. */
+/* Indexed by shop_step_e. */
 static void (*s_shop_step_handlers[])(void) = {
     update_shop_menu,
     update_buy_list,
@@ -186,17 +174,17 @@ void shop_run_screen(s32 shop_type) {
     if (shop_type == MENU_SCREEN_CONTEXT_FUR_SHOP) {
         ot_index = MUSIC_FUR_SHOP;
         g_shop_menu_step = SHOP_STEP_FUR_MENU;
-        disabled = 0xF82F;
+        disabled = TEXT_ID_SHOP_FUR_WELCOME;
         tim_index = 3;
     } else if (shop_type == MENU_SCREEN_CONTEXT_SOLDIER_OFFICE) {
         ot_index = MUSIC_SOLDIER_OFFICE;
         g_shop_menu_step = SHOP_STEP_SOLDIER_MENU;
-        disabled = 0xF820;
+        disabled = TEXT_ID_SHOP_SOLDIER_WELCOME;
         tim_index = 6;
     } else {
         g_menu_screen_context_id = script_variable_get(SCRIPT_VAR_LOCATION);
         ot_index = MUSIC_SHOP;
-        disabled = 0xF801;
+        disabled = TEXT_ID_SHOP_WELCOME;
         tim_index = 0;
         g_shop_menu_step = SHOP_STEP_MAIN_MENU;
     }
@@ -220,7 +208,7 @@ void shop_run_screen(s32 shop_type) {
     menu_screen_text_bind_section(MENU_SCREEN_TEXT_DATA_SHOP_DIALOGUE);
     g_text_section_pointers[MENU_SCREEN_TEXT_SECTION_SHOP_MENU_LABELS] = g_menu_screen_text_shop_menu_labels_data;
     thread_start(THREAD_SCREEN_SLOT_MESSAGE, message_box_thread);
-    thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, disabled, 0);
+    thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, disabled, 0);
     g_menu_screen_music_slot = music_load_into_free_slot(ot_index);
     music_play_slot(g_menu_screen_music_slot, 0x7F, 0);
     g_shop_background_visible = 1;
@@ -241,17 +229,18 @@ void shop_run_screen(s32 shop_type) {
         menu_palette_set_mode(g_menu_input_lock_mode);
 
         if (g_shop_background_visible != 0) {
+            /* 0x14C: the 15-bit texture page at the backdrop's VRAM (768, 0). */
             menu_gfx_enqueue_textured_quad(&s_shop_background_rect, 0, 0, 0, 0, 0x14C, 0, 1);
             gfx_enqueue_tile(&s_shop_backdrop_tile_rect, &g_menu_screen_black_tile_color, 0, 0);
             gfx_enqueue_tile(&s_shop_edge_tile_rect, &g_menu_screen_black_tile_color, 0, g_menu_screen_ot_length - 1);
         }
 
         /* L1/R1 cycle units on the item and Fur Shop steps (those before the Soldier Office's). */
-        if ((g_formation_unit_cycle_mode != 0 || g_formation_unit_browse_enabled != 0)
+        if ((g_formation_unit_cycle_mode != FORMATION_UNIT_CYCLE_HIDDEN || g_formation_unit_browse_enabled != 0)
             && g_shop_menu_step < SHOP_STEP_SOLDIER_MENU) {
             disabled = 0;
             if (g_menu_input_lock_mode != 0 || g_menu_screen_grid_id != HELP_GRID_NONE
-                || g_formation_unit_cycle_mode == 1) {
+                || g_formation_unit_cycle_mode == FORMATION_UNIT_CYCLE_DISABLED) {
                 disabled = 1;
             }
             buttons = 0;
@@ -283,23 +272,23 @@ void shop_run_screen(s32 shop_type) {
             shop_update_unit_selection();
         }
 
-        /* The event layer goes to OT 0x3C over the confirm prompts, the cost window and the Soldier Office. */
+        /* The event layer goes to OT entry 60 over the confirm prompts, the cost window and the Soldier Office. */
         g_gfx_current_otag_entry = g_menu_gfx_context->otag + 63;
         menu_draw_active_window_frames();
         if (g_shop_menu_step == SHOP_STEP_FUR_BUY_CONFIRM || g_shop_menu_step == SHOP_STEP_FUR_SELL_CONFIRM
             || g_shop_menu_step == SHOP_STEP_FITTING_ROOM_SELL || g_shop_menu_step == SHOP_STEP_BUY_CONFIRM
             || g_shop_menu_step == SHOP_STEP_SELL_CONFIRM || g_shop_fitting_cost_visible != 0
             || shop_type == MENU_SCREEN_CONTEXT_SOLDIER_OFFICE) {
-            ot_index = 0x3C;
+            ot_index = 60;
         } else {
             ot_index = 9;
         }
         menu_input_update_event_state(g_menu_gfx_context->otag + ot_index, menu_screen_filter_buttons(),
-            g_menu_screen_draw_buffer_clip_y == 0 ? 0xF0 : 0);
+            g_menu_screen_draw_buffer_clip_y == 0 ? 240 : 0);
 
         /* Entering a new step resets the per-step menu state. */
         if (g_shop_menu_step != last_step) {
-            g_formation_unit_cycle_mode = 0;
+            g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_HIDDEN;
             menu_set_event_speed(0);
             g_help_message_text_id = 0;
             menu_screen_reset_selection_results();
@@ -327,34 +316,33 @@ static void update_shop_menu(void) {
     u8 running;
 
     if (s_shop_main_menu_running == 0) {
-        g_formation_unit_cycle_mode = 0;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_HIDDEN;
         g_menu_list_selected_index = 0;
     }
     running = menu_managed_thread_start_or_poll(THREAD_SCREEN_SLOT_MENU, &g_shop_main_menu_thread_data);
     s_shop_main_menu_running = running;
     if (running == 0) {
         menu_selection_clear_records();
-        if (g_menu_screen_selection_results[0] == 0) {
+        if (g_menu_screen_selection_results[0] == SHOP_MENU_ROW_BUY) {
             g_shop_menu_step = SHOP_STEP_BUY_LIST;
             g_shop_item_category = menu_selection_set_value(MENU_SCREEN_CURSOR_SHOP_ITEM_TAB, 0);
-        } else if (g_menu_screen_selection_results[0] == 1) {
+        } else if (g_menu_screen_selection_results[0] == SHOP_MENU_ROW_SELL) {
             g_shop_menu_step = SHOP_STEP_SELL_LIST;
-        } else if (g_menu_screen_selection_results[0] == 2) {
+        } else if (g_menu_screen_selection_results[0] == SHOP_MENU_ROW_FITTING_ROOM) {
             g_shop_menu_step = SHOP_STEP_FITTING_ROOM;
             g_unit_selected_index = 0;
             formation_stage_selected_unit();
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF818, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_FITTING_WHO, 0);
         } else {
             g_shop_menu_step = SHOP_STEP_EXIT_FADE;
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF803, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_GOODBYE, 0);
         }
     }
     shop_draw_gil();
 }
 
-/* Menu screen step: on the first frame reset the fade flag; once any of the
- * face buttons (0xf0) is pressed start the fade-out with a music fade, then
- * wait for the fade to complete before releasing the screen (g_shop_menu_step = -1). */
+/* Exit step: once a face button dismisses the shopkeeper's goodbye, fade the screen and the
+ * music out, then end the shop loop. */
 static void update_exit_fade(void) {
     if (s_shop_exit_step_initialized == 0) {
         s_shop_exit_fade_started = 0;
@@ -368,7 +356,7 @@ static void update_exit_fade(void) {
     } else if (g_menu_input_newly_pressed & (PSX_PAD_TRIANGLE | PSX_PAD_CIRCLE | PSX_PAD_CROSS | PSX_PAD_SQUARE)) {
         fade_menu_start_out();
         music_set_target_volume(0, 0xF0);
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, -1, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, -1, 0);
         s_shop_exit_fade_started = 1;
     }
     shop_draw_gil();
@@ -378,8 +366,8 @@ static void update_exit_fade(void) {
     }
 }
 
-/* Run the shop's war-funds menu script with shop_adjust_gil installed as the
- * script callback, then put the previous callback back. The step handlers call it. */
+/* Draw the war funds: run the shop's war-funds menu script with shop_adjust_gil installed as
+ * value callback 0, then put the previous callback back. */
 void shop_draw_gil(void) {
     s32 (*previous_callback)(s32) = g_menu_row_callbacks[0].value;
 
@@ -412,8 +400,8 @@ s32 shop_buy_get_equipped_count(s32 unused_row) {
     return result;
 }
 
-/* Full-price twin of get_poached_price: the menu
- * item's price with bit 30 copied from its 0x4000 entry flag. */
+/* Price column of the buy list: the entry's item price, drawn disabled when the entry is
+ * flagged unequippable (the Fur Shop's get_poached_price halves it). */
 s32 shop_buy_get_price(s32 entry_index) {
     s32 display_value = shop_get_item_price(g_item_list_entries[entry_index]);
 
@@ -469,7 +457,7 @@ void shop_update_item_tabs(s32 input) {
 }
 
 /* Shop buy list step: list the shop's items for the current tab; Cross returns to the main menu,
- * Triangle (except on the other-items tab, 4) opens the "who can equip" view of the highlighted
+ * Triangle (except on the other-items tab) opens the "who can equip" view of the highlighted
  * item once the message box has closed, and Circle starts buying it.
  */
 static void update_buy_list(void) {
@@ -483,7 +471,7 @@ static void update_buy_list(void) {
         if (thread_is_running(THREAD_SCREEN_SLOT_MESSAGE) == 0) {
             thread_start(THREAD_SCREEN_SLOT_MESSAGE, message_box_thread);
         }
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF804, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_BUY_PROMPT, 0);
         g_shop_buy_list_initialized = 1;
         shop_build_stock_list(-1, g_menu_screen_context_id,
             g_shop_item_category != ITEM_MENU_TAB_OTHER ? g_shop_item_category + 1 : ITEM_LIST_FILTER_OTHER,
@@ -502,7 +490,7 @@ static void update_buy_list(void) {
     }
     menu_set_event_speed(2);
     if (s_shop_buy_equip_check_pending != 0) {
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, -1, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, -1, 0);
         result = thread_is_running(THREAD_SCREEN_SLOT_MESSAGE);
         s_shop_buy_equip_check_pending = result;
         if (result == 0) {
@@ -518,7 +506,7 @@ static void update_buy_list(void) {
             g_sound_queued_effect_id = SOUND_SFX_CANCEL;
             g_shop_buy_list_initialized = 0;
             g_shop_menu_step = SHOP_STEP_MAIN_MENU;
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF802, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_ANYTHING_ELSE, 0);
         } else if ((input & PSX_PAD_TRIANGLE) && g_menu_list_entry_count != 0
             && g_shop_item_category != ITEM_MENU_TAB_OTHER) {
             s_shop_buy_equip_check_pending = 1;
@@ -547,8 +535,8 @@ static void update_buy_list(void) {
  * Shop buy step: runs the purchase-quantity prompt for the highlighted item
  * and completes the purchase.
  *
- * On "yes" the gil is deducted (price times quantity), the items are added to
- * the inventory and message 0xF811 is shown; on "no" message 0xF80A. That
+ * On acceptance the gil is deducted (price times quantity), the items are added to
+ * the inventory and TEXT_ID_SHOP_THANKS is shown, otherwise TEXT_ID_SHOP_DECLINED. That
  * message, or the prompt's refusal (stack full or not affordable), stays
  * until any face button or d-pad press, which returns to the buy list. The
  * list, the Triangle button and the gil display are drawn every frame.
@@ -560,7 +548,8 @@ static void update_buy_confirm(void) {
         if (g_menu_input_primary_repeat
             & (PSX_PAD_TRIANGLE | PSX_PAD_CIRCLE | PSX_PAD_CROSS | PSX_PAD_SQUARE | PSX_PAD_DPAD_MASK)) {
             g_shop_buy_message_wait = 0;
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF805, 0);
+            thread_set_parameters(
+                THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_BUY_ANYTHING_ELSE, 0);
             g_menu_screen_prompt_active = 0;
             g_shop_menu_step = SHOP_STEP_BUY_LIST;
         }
@@ -573,10 +562,10 @@ static void update_buy_confirm(void) {
                 * g_menu_screen_selection_results[MENU_SCREEN_SELECTION_SHOP_QUANTITY]);
             item_adjust_inventory_count(g_item_list_entries[g_menu_list_selected_index],
                 g_menu_screen_selection_results[MENU_SCREEN_SELECTION_SHOP_QUANTITY]);
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF811, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_THANKS, 0);
             item_list_rebuild_category(g_shop_item_category);
         } else {
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF80A, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_DECLINED, 0);
         }
     }
     if (result <= 0) {
@@ -605,7 +594,7 @@ static s32 update_buy_quantity(void) {
         g_shop_buy_item = g_item_list_entries[g_menu_list_selected_index];
         owned = item_get_total_count(g_shop_buy_item);
         if (owned >= 99) {
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF807, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_BUY_HOLDING_MAX, 0);
             return SHOP_QUANTITY_HOLDING_MAX;
         }
         count = shop_adjust_gil(0);
@@ -616,10 +605,11 @@ static s32 update_buy_quantity(void) {
             count = limit;
         }
         if (count == 0) {
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF806, 0);
+            thread_set_parameters(
+                THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_BUY_SHORT_OF_GIL, 0);
             return SHOP_QUANTITY_CANNOT_AFFORD;
         }
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF808, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_BUY_HOW_MANY, 0);
         g_shop_quantity_range.bounds.max = count;
         g_shop_buy_total_shown = 0;
         g_sound_suppressed = 1;
@@ -629,13 +619,13 @@ static s32 update_buy_quantity(void) {
     if (thread_is_running(MENU_SCREEN_THREAD_SLOT_UPPER_MENU_CHILD) != 0 && g_shop_buy_total_shown == 0) {
         g_text_substitution_values[0]
             = g_menu_screen_selection_results[MENU_SCREEN_SELECTION_SHOP_QUANTITY] * g_shop_buy_unit_price;
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF809, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_BUY_PRICE, 0);
         g_shop_buy_total_shown = 1;
         g_sound_queued_effect_id = SOUND_SFX_CONFIRM;
     }
     if (thread_is_running(MENU_SCREEN_THREAD_SLOT_UPPER_MENU_CHILD) == 0 && g_shop_buy_total_shown != 0) {
         g_shop_buy_total_shown = 0;
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF808, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_BUY_HOW_MANY, 0);
     }
     if (g_shop_quantity_menu_running == 0) {
         if (g_menu_screen_selection_results[MENU_SCREEN_SELECTION_PROMPT_RESULT] == 0) {
@@ -649,8 +639,8 @@ static s32 update_buy_quantity(void) {
     return g_shop_quantity_menu_running;
 }
 
-/* Equip-menu marker for the selected item: 8 when the unit already wears it
- * or cannot equip it, -1 when it is a fresh equippable choice. */
+/* Unit grid marker for the candidate item: the Equip label when the unit already wears it or
+ * cannot equip it, none (-1) when it can. */
 static s32 get_equip_marker(s32 unit_index) {
     formation_unit_t* unit = g_formation_unit_pointers[unit_index];
     s32 i;
@@ -682,7 +672,7 @@ static s32 get_equip_brightness(s32 unit_index) {
  * buy list.
  */
 void shop_buy_update_unit_preview(void) {
-    s32 unused[16];
+    s32 unused[16]; /* unreferenced; measured: keeps the target's stack frame */
     s32 input;
     u8 equipped;
     s32 i;
@@ -778,14 +768,15 @@ s32 shop_sell_get_price(s32 unused_row) {
     return result;
 }
 
-/* Shop sell list step: on first entry prompts 0xF80B (0xF80C when the
+/* Shop sell list step: on first entry prompts TEXT_ID_SHOP_SELL_NOTHING (TEXT_ID_SHOP_SELL_PROMPT when the
  * player already holds items), rebuilds the item list and installs the seven
  * column callbacks, then handles Cross (back to the main menu) and Circle
  * (sell the highlighted item).
  */
 void shop_sell_update_list(void) {
     if (g_shop_sell_list_initialized == 0) {
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, formation_has_items(0) != 0 ? 0xF80C : 0xF80B, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX,
+            formation_has_items(0) != 0 ? TEXT_ID_SHOP_SELL_PROMPT : TEXT_ID_SHOP_SELL_NOTHING, 0);
         g_shop_item_category = menu_selection_set_value(MENU_SCREEN_CURSOR_SHOP_ITEM_TAB, 0);
         equipment_build_item_list(-1, g_shop_item_category + 1,
             g_shop_item_category != ITEM_MENU_TAB_OTHER ? g_shop_item_category + 1 : ITEM_LIST_FILTER_OTHER,
@@ -805,7 +796,7 @@ void shop_sell_update_list(void) {
     if (g_menu_input_primary_repeat & PSX_PAD_CROSS) {
         g_shop_sell_list_initialized = 0;
         g_sound_queued_effect_id = SOUND_SFX_CANCEL;
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF802, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_ANYTHING_ELSE, 0);
         g_shop_menu_step = SHOP_STEP_MAIN_MENU;
     } else if (g_menu_input_primary_repeat & PSX_PAD_CIRCLE) {
         if (g_menu_list_entry_count == 0) {
@@ -822,9 +813,8 @@ void shop_sell_update_list(void) {
     shop_draw_gil();
 }
 
-/* Item sell confirmation step: pays half price times the quantity, removes the
- * items, prompts 0xF811 and rebuilds the list (0xF80A when nothing to sell).
- */
+/* Item sell confirmation step: on acceptance pays half price times the quantity, removes the
+ * items, says TEXT_ID_SHOP_THANKS and rebuilds the list, otherwise says TEXT_ID_SHOP_DECLINED. */
 void shop_sell_update_confirm(void) {
     s32 result = 1;
 
@@ -832,7 +822,8 @@ void shop_sell_update_confirm(void) {
         if (g_menu_input_primary_repeat
             & (PSX_PAD_TRIANGLE | PSX_PAD_CIRCLE | PSX_PAD_CROSS | PSX_PAD_SQUARE | PSX_PAD_DPAD_MASK)) {
             g_shop_sell_message_wait = 0;
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF80D, 0);
+            thread_set_parameters(
+                THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SELL_ANYTHING_ELSE, 0);
             g_shop_menu_step = SHOP_STEP_SELL_LIST;
             g_menu_screen_prompt_active = 0;
         }
@@ -845,7 +836,7 @@ void shop_sell_update_confirm(void) {
                 * g_menu_screen_selection_results[MENU_SCREEN_SELECTION_SHOP_QUANTITY]);
             item_adjust_inventory_count(g_item_list_entries[g_menu_list_selected_index],
                 -g_menu_screen_selection_results[MENU_SCREEN_SELECTION_SHOP_QUANTITY]);
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF811, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_THANKS, 0);
             item_list_rebuild_category(g_shop_item_category);
             equipment_build_item_list(0, g_shop_item_category + 1,
                 g_shop_item_category != ITEM_MENU_TAB_OTHER ? g_shop_item_category + 1 : ITEM_LIST_FILTER_OTHER,
@@ -854,7 +845,7 @@ void shop_sell_update_confirm(void) {
                 g_text_section_pointers[TEXT_SECTION_ITEM_NAMES], (menu_instruction_t*)g_shop_sell_list_menu_script);
             menu_window_set_scale_step(10);
         } else {
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF80A, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_DECLINED, 0);
         }
     }
     if (result <= 0) {
@@ -867,43 +858,44 @@ void shop_sell_update_confirm(void) {
 
 /* Shop: the quantity prompt of a sale, capped by the inventory count.
  *
- * The first call returns -1 with message 0xF80E when none of the highlighted
+ * The first call returns -1 with message TEXT_ID_SHOP_SELL_ALL_EQUIPPED when none of the highlighted
  * item is in the inventory. Otherwise it returns the quantity menu's thread
- * state, showing the total (half price times quantity, message 0xF810) while
- * the confirmation child runs and the plain prompt (0xF80F) otherwise. The
- * final frame queues the transaction sound for "yes" and the confirm sound
- * for "no". */
+ * state, showing the total (half price times quantity, message TEXT_ID_SHOP_SELL_OFFER) while
+ * the confirmation child runs and the plain prompt (TEXT_ID_SHOP_SELL_HOW_MANY) otherwise. The
+ * final frame queues the transaction sound for an accepted sale and the confirm sound
+ * for a declined one. */
 static s32 update_sell_quantity(void) {
     s32 count;
 
-    if (g_shop_sell_result == 0) {
+    if (g_shop_sell_menu_running == 0) {
         g_shop_sell_confirm_shown = 0;
         g_shop_sell_item = g_item_list_entries[g_menu_list_selected_index];
         g_menu_screen_prompt_active = 1;
         count = item_adjust_inventory_count(g_shop_sell_item, 0);
         if (count == 0) {
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF80E, 0);
+            thread_set_parameters(
+                THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SELL_ALL_EQUIPPED, 0);
             return -1;
         }
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF80F, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SELL_HOW_MANY, 0);
         g_shop_quantity_range.bounds.max = count;
         g_shop_sell_confirm_shown = 0;
         g_sound_suppressed = 1;
     }
-    g_shop_sell_result
+    g_shop_sell_menu_running
         = menu_managed_thread_start_or_poll(MENU_SCREEN_THREAD_SLOT_UPPER_MENU, g_shop_quantity_menu_data);
     if (thread_is_running(MENU_SCREEN_THREAD_SLOT_UPPER_MENU_CHILD) != 0 && g_shop_sell_confirm_shown == 0) {
         g_text_substitution_values[0] = shop_get_item_half_price(g_shop_sell_item)
             * g_menu_screen_selection_results[MENU_SCREEN_SELECTION_SHOP_QUANTITY];
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF810, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SELL_OFFER, 0);
         g_shop_sell_confirm_shown = 1;
         g_sound_queued_effect_id = SOUND_SFX_CONFIRM;
     }
     if (thread_is_running(MENU_SCREEN_THREAD_SLOT_UPPER_MENU_CHILD) == 0 && g_shop_sell_confirm_shown != 0) {
         g_shop_sell_confirm_shown = 0;
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF80F, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SELL_HOW_MANY, 0);
     }
-    if (g_shop_sell_result == 0) {
+    if (g_shop_sell_menu_running == 0) {
         if (g_menu_screen_selection_results[MENU_SCREEN_SELECTION_PROMPT_RESULT] == 0) {
             g_sound_queued_effect_id = SOUND_SFX_SHOP_TRANSACTION;
         }
@@ -912,5 +904,5 @@ static s32 update_sell_quantity(void) {
         }
         g_sound_suppressed = 0;
     }
-    return g_shop_sell_result;
+    return g_shop_sell_menu_running;
 }

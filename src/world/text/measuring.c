@@ -13,7 +13,7 @@ s32 menu_screen_text_measure_width(const u8* text) {
     s32 width = 0;
     s32 code;
 
-    while (*text != 0xFE) {
+    while (*text != TEXT_END_WAIT_FOR_CONFIRM) {
         code = *text;
         if (code < TEXT_FORMAT_FIRST) {
             if (code >= TEXT_EXTENDED_GLYPH_PREFIX_FIRST) {

@@ -20,10 +20,11 @@ s32 shop_adjust_gil(s32 delta) {
     return gil;
 }
 
-/* Convert inventory copies above the owned-item limit into gil.
+/* Convert inventory copies above the owned-item limit into gil at half price.
  *
- * Equipped copies count toward 99; only inventory quantities are reduced.
- */
+ * Equipped copies count toward 99; only inventory quantities are reduced. Retail stops one
+ * item short, so excess Phoenix Downs (the last item) are kept, and it includes item 0, whose
+ * equipped count is the party's empty equipment slots. */
 void shop_cash_out_excess_items(void) {
     s32 item_id = 0;
     s32 excess;

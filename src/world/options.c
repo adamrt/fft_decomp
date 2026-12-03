@@ -5,6 +5,7 @@
 #include "fft/gfx/gfx.h"
 #include "fft/gfx/gfx_image.h"
 #include "fft/gfx/gfx_primitive.h"
+#include "fft/menu/help.h"
 #include "fft/menu/menu.h"
 #include "fft/menu/menu_gfx.h"
 #include "fft/menu/menu_input.h"
@@ -66,7 +67,7 @@ void option_entrypoint(s32 mode) {
     if (mode == OPTION_SCREEN_GAME_OPTIONS) {
         tutorial_pulse_wait_value(SCRIPT_TUTORIAL_WAIT_GAME_OPTIONS);
         thread_start(g_thread_current_id - 1, option_game_options_thread);
-        entry->select_text_table = 1;
+        entry->select_text_table = HELP_REQUEST_GAME_OPTIONS;
         entry->context = &g_option_entry_table;
         thread_set_parameters(g_thread_current_id - 1, (s32)entry, 0, 0);
         thread_wait_inactive(g_thread_current_id - 1);
@@ -171,9 +172,9 @@ void option_game_options_thread(void) {
         &texture_window);
 
     arrow = page->arrows;
-    for (i = 0, arrow_u = 0xD8; i < 2; i++) {
+    for (i = 0, arrow_u = 216; i < 2; i++) {
         menu_init_sprt(&arrow[i]);
-        page->arrows[i].clut = 0x7D7C;
+        page->arrows[i].clut = getClut(960, 501);
         arrow[i].w = 8;
         arrow[i].h = 16;
         arrow[i].u0 = arrow_u;
@@ -187,11 +188,11 @@ void option_game_options_thread(void) {
     base = g_option_pages;
     base->arrows[0].y0 += 4;
     menu_init_sprt(&base->thumb);
-    base->thumb.u0 = 0x10;
-    base->thumb.v0 = 0x10;
+    base->thumb.u0 = 16;
+    base->thumb.v0 = 16;
     base->thumb.w = 8;
     base->thumb.h = 8;
-    base->thumb.clut = 0x7D7C;
+    base->thumb.clut = getClut(960, 501);
     menu_init_sprt(&base->list_text);
     gfx_set_image_primitive_layout(&base->list_text, &entry->vram_origin, &entry->window, &image_parameters);
 
@@ -200,12 +201,12 @@ void option_game_options_thread(void) {
     base->arrow_marks[0].h = 12;
     base->arrow_marks[1].w = 4;
     base->arrow_marks[1].h = 4;
-    base->arrow_marks[0].u0 = 0xE8;
-    base->arrow_marks[1].u0 = 0xE8;
+    base->arrow_marks[0].u0 = 232;
+    base->arrow_marks[1].u0 = 232;
     base->arrow_marks[0].v0 = 0;
     base->arrow_marks[0].x0 = base->arrows[0].x0 - 1;
     base->arrow_marks[0].y0 = base->arrows[0].y0 + 3;
-    base->arrow_marks[1].v0 = 0xC;
+    base->arrow_marks[1].v0 = 12;
     base->arrow_marks[1].x0 = base->arrows[1].x0;
     base->arrow_marks[1].y0 = base->arrows[1].y0 + 14;
 
@@ -231,7 +232,7 @@ void option_game_options_thread(void) {
     base->setting_panel.y0 = entry->window.y + entry->window.h + 1;
     g_menu_window_text_pen.stride = entry->inner_width;
     menu_text_set_origin(24, 14);
-    text_render_entry_to_image(0x502B, image, &g_menu_window_text_pen);
+    text_render_entry_to_image(OPTION_TEXT_ID_CURRENT_SETTING, image, &g_menu_window_text_pen);
     LoadImage(&g_option_title_image_rect, (u32*)image);
     thread_wait_frames(1);
     menu_free_memory(image);
@@ -254,6 +255,8 @@ void option_game_options_thread(void) {
     mem_zero_words(buffer, 480);
     g_menu_window_text_pen.stride = 60;
     menu_text_set_origin(0, 0);
+    /* A fixed first value (text 0x5021, the second cursor movement setting) until the loop draws the
+     * highlighted row's. */
     text_render_entry_to_image(0x5021, buffer, &g_menu_window_text_pen);
     LoadImage(&g_option_value_image_rect, (u32*)buffer);
 

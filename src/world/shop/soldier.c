@@ -23,7 +23,28 @@
 #include "psx/pad.h"
 #include "psx/types.h"
 
-extern u8 g_shop_background_visible;
+/* Rows of the Soldier Office's menu. The two hire rows are the unit types formation_unit_generate
+ * takes. */
+typedef enum shop_soldier_menu_row {
+    SHOP_SOLDIER_MENU_ROW_HIRE_MALE = 0,
+    SHOP_SOLDIER_MENU_ROW_HIRE_FEMALE = 1,
+    SHOP_SOLDIER_MENU_ROW_RENAME = 2,
+    SHOP_SOLDIER_MENU_ROW_LEAVE = 3
+} shop_soldier_menu_row_e;
+
+/* Rows of the prompt under a recruit's status. */
+typedef enum shop_soldier_hire_row {
+    SHOP_SOLDIER_HIRE_ROW_HIRE = 0,
+    SHOP_SOLDIER_HIRE_ROW_CANCEL = 1, /* the recruit leaves the roster */
+    SHOP_SOLDIER_HIRE_ROW_REVIEW = 2  /* back to the recruit's status */
+} shop_soldier_hire_row_e;
+
+/* Rows of the fee prompt after the recruit's name entry. */
+typedef enum shop_soldier_fee_row {
+    SHOP_SOLDIER_FEE_ROW_PAY = 0,
+    SHOP_SOLDIER_FEE_ROW_CANCEL = 1, /* the recruit leaves the roster */
+    SHOP_SOLDIER_FEE_ROW_RENAME = 2  /* back to the name entry */
+} shop_soldier_fee_row_e;
 
 /* The Soldier Office's party count and limit display stream, through its end opcode. */
 typedef struct unit_count_script {
@@ -38,6 +59,7 @@ typedef struct unit_count_script {
     u8 end;                                             /* 0x42; MENU_SCREEN_SCRIPT_END */
 } unit_count_script_t;
 typedef char unit_count_script_size_must_be_67[(sizeof(unit_count_script_t) == 67) ? 1 : -1];
+
 extern u8 g_shop_soldier_hire_menu_initialized;
 extern u8 g_shop_soldier_hire_unread_flag_1; /* cleared when the Soldier Office hire menu opens; never read */
 
@@ -58,8 +80,6 @@ static u32 s_office_fee;
 extern unit_count_script_t g_shop_soldier_unit_count_script;
 extern u8 g_shop_soldier_unit_count;
 
-/* The cursor doubles as the soldier-office mode (get_hire_fee). */
-extern menu_entry_t g_shop_soldier_hire_menu_thread_data;
 extern u8 g_shop_soldier_fee_script[34];
 
 /* Soldier Office main step: runs the hire menu. Rows 0-1 generate a recruit of the chosen
@@ -97,22 +117,24 @@ void shop_soldier_update_menu(void) {
         i = menu_managed_thread_start_or_poll(
             MENU_SCREEN_THREAD_SLOT_UPPER_MENU, &g_shop_soldier_hire_menu_thread_data);
         if (i == 0) {
-            if (g_menu_screen_selection_results[0] == 3 || g_menu_screen_selection_results[0] == -1) {
+            if (g_menu_screen_selection_results[0] == SHOP_SOLDIER_MENU_ROW_LEAVE
+                || g_menu_screen_selection_results[0] == -1) {
                 g_shop_soldier_hire_menu_initialized = 0;
                 g_shop_menu_step = SHOP_STEP_EXIT_FADE;
-                thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF825, 0);
+                thread_set_parameters(
+                    THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SOLDIER_GOODBYE, 0);
                 shop_cash_out_excess_items();
-            } else if (g_menu_screen_selection_results[0] == 2) {
+            } else if (g_menu_screen_selection_results[0] == SHOP_SOLDIER_MENU_ROW_RENAME) {
                 g_formation_unit_count
                     = formation_build_record_list(0, g_formation_unit_pointers, FORMATION_RECORD_LIST_MONSTERS);
                 if (g_formation_unit_count != 0) {
                     g_shop_menu_step = SHOP_STEP_SOLDIER_RENAME_SELECT_UNIT;
-                    i = 0xF847;
+                    i = TEXT_ID_SHOP_SOLDIER_RENAME_WHICH;
                 } else {
-                    i = 0xF846;
+                    i = TEXT_ID_SHOP_SOLDIER_NO_MONSTERS;
                     g_shop_soldier_hire_result_shown = 1;
                 }
-                thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, i, 0);
+                thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, i, 0);
             } else {
                 slot = formation_unit_generate(g_menu_screen_selection_results[0]);
                 if (slot >= 0) {
@@ -122,7 +144,8 @@ void shop_soldier_update_menu(void) {
                         s_office_fee += shop_get_item_price(g_formation_unit_pointers[slot]->detail.equipment[i]);
                     }
                     if (shop_adjust_gil(0) < s_office_fee) {
-                        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF823, 0);
+                        thread_set_parameters(
+                            THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SOLDIER_SHORT_OF_GIL, 0);
                         party_unit_remove(g_formation_unit_pointers[slot]->identity.roster_slot);
                         g_shop_soldier_hire_result_shown = 1;
                     } else {
@@ -130,11 +153,13 @@ void shop_soldier_update_menu(void) {
                         formation_stage_selected_unit();
                         g_formation_unit_banner_at_bottom = 0;
                         g_formation_unit_banner_at_bottom_latch = 0;
-                        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF824, 0);
+                        thread_set_parameters(
+                            THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SOLDIER_HOW_ABOUT, 0);
                         g_shop_menu_step = SHOP_STEP_SOLDIER_HIRE_PREVIEW;
                     }
                 } else {
-                    thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF822, 0);
+                    thread_set_parameters(
+                        THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SOLDIER_NO_SPACE, 0);
                     g_shop_soldier_hire_result_shown = 1;
                 }
             }
@@ -151,12 +176,12 @@ void shop_soldier_update_menu(void) {
  * Any face button dismisses the message box; once it has closed, unit
  * browsing and the status banner are turned on for the preview. A further
  * face button closes the panels and moves on to the hire confirmation
- * (message 0xF826).
+ * (message TEXT_ID_SHOP_SOLDIER_ADD_TO_PARTY).
  */
 void shop_soldier_hire_update_preview(void) {
     if (!g_shop_soldier_hire_preview_initialized) {
         if (g_menu_input_primary_repeat & (PSX_PAD_TRIANGLE | PSX_PAD_CIRCLE | PSX_PAD_CROSS | PSX_PAD_SQUARE)) {
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, -1, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, -1, 0);
         }
         if (!thread_is_running(THREAD_SCREEN_SLOT_MESSAGE)) {
             g_formation_unit_browse_enabled = 1;
@@ -176,7 +201,8 @@ void shop_soldier_hire_update_preview(void) {
         unit_panel_toggle_numbers_thread(0);
         menu_thread_request_stop(THREAD_SCREEN_SLOT_CHARACTER_STATUS);
         thread_start(THREAD_SCREEN_SLOT_MESSAGE, message_box_thread);
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF826, 0);
+        thread_set_parameters(
+            THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SOLDIER_ADD_TO_PARTY, 0);
         g_sound_queued_effect_id = SOUND_SFX_CONFIRM;
         g_shop_soldier_hire_preview_initialized = 0;
     }
@@ -194,7 +220,7 @@ void shop_soldier_hire_update_confirm(void) {
 
     if (g_shop_soldier_hire_confirm_message_wait) {
         if (g_menu_input_primary_repeat & (PSX_PAD_TRIANGLE | PSX_PAD_CIRCLE | PSX_PAD_CROSS | PSX_PAD_SQUARE)) {
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, -1, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, -1, 0);
         }
         if (!thread_is_running(THREAD_SCREEN_SLOT_MESSAGE)) {
             g_shop_soldier_hire_confirm_message_wait = 0;
@@ -203,16 +229,17 @@ void shop_soldier_hire_update_confirm(void) {
     } else if (menu_managed_thread_start_or_poll(MENU_SCREEN_THREAD_SLOT_UPPER_MENU, &g_shop_soldier_hire_confirm_menu)
         == 0) {
         selection = g_menu_screen_selection_results[2];
-        if (selection == 1 || selection == -1) {
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF827, 0);
+        if (selection == SHOP_SOLDIER_HIRE_ROW_CANCEL || selection == -1) {
+            thread_set_parameters(
+                THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SOLDIER_HIRE_SOMEONE_ELSE, 0);
             g_shop_soldier_hire_menu_initialized = 0;
             party_unit_remove(g_formation_unit_pointers[g_unit_selected_index]->identity.roster_slot);
             g_shop_menu_step = SHOP_STEP_SOLDIER_MENU;
-        } else if (selection == 2) {
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, -1, 0);
+        } else if (selection == SHOP_SOLDIER_HIRE_ROW_REVIEW) {
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, -1, 0);
             g_shop_menu_step = SHOP_STEP_SOLDIER_HIRE_PREVIEW;
         } else {
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF829, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SOLDIER_NAME, 0);
             g_shop_soldier_hire_confirm_message_wait = 1;
         }
     }
@@ -233,7 +260,7 @@ void shop_soldier_hire_update_name(void) {
         g_shop_soldier_hire_name_entry_initialized = 0;
         g_text_substitution_values[0] = s_office_fee;
         thread_start(THREAD_SCREEN_SLOT_MESSAGE, message_box_thread);
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF82A, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SOLDIER_FEE, 0);
         g_shop_menu_step = SHOP_STEP_SOLDIER_HIRE_FEE_CONFIRM;
     }
 }
@@ -257,18 +284,19 @@ void shop_soldier_hire_update_fee(void) {
                    MENU_SCREEN_THREAD_SLOT_UPPER_MENU, &g_shop_soldier_hire_fee_confirm_menu)
         == 0) {
         choice = g_menu_screen_selection_results[MENU_SCREEN_SELECTION_PROMPT_RESULT];
-        if (choice == 0) {
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xf82b, 0);
+        if (choice == SHOP_SOLDIER_FEE_ROW_PAY) {
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SOLDIER_DEAL, 0);
             shop_adjust_gil(-s_office_fee);
             formation_unit_set_name(g_unit_selected_index, s_office_entered_name);
             g_shop_soldier_hire_fee_message_wait = 1;
-        } else if (choice == 1 || choice == -1) {
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xf827, 0);
+        } else if (choice == SHOP_SOLDIER_FEE_ROW_CANCEL || choice == -1) {
+            thread_set_parameters(
+                THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SOLDIER_HIRE_SOMEONE_ELSE, 0);
             g_shop_menu_step = SHOP_STEP_SOLDIER_MENU;
             party_unit_remove(g_formation_unit_pointers[g_unit_selected_index]->identity.roster_slot);
             g_shop_soldier_hire_menu_initialized = 0;
         } else {
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, -1, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, -1, 0);
             g_shop_soldier_hire_fee_confirm_menu.selected_index = 0;
             g_shop_menu_step = SHOP_STEP_SOLDIER_HIRE_NAME_ENTRY;
         }
@@ -278,10 +306,10 @@ void shop_soldier_hire_update_fee(void) {
     shop_soldier_draw_unit_count();
 }
 
-/* Return to the soldier office menu with message 0xf821, redrawing the gil,
+/* Return to the soldier office menu with message TEXT_ID_SHOP_SOLDIER_ANYTHING_ELSE, redrawing the gil,
  * fee and roster-count displays for this frame. */
 void shop_soldier_reopen_menu(void) {
-    thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xf821, 0);
+    thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SOLDIER_ANYTHING_ELSE, 0);
     g_shop_menu_step = SHOP_STEP_SOLDIER_MENU;
     g_shop_soldier_hire_menu_initialized = 0;
     shop_draw_gil();
@@ -297,7 +325,7 @@ static s32 get_rename_unit_marker(s32 unused_unit_index) {
 /*
  * Soldier Office rename step: waits for a face button to dismiss the
  * message, then shows the monster grid. Circle opens the name entry for the
- * selected unit, except that Reis in dragon form refuses (message 0xF848, in
+ * selected unit, except that Reis in dragon form refuses (message TEXT_ID_SHOP_SOLDIER_RENAME_REIS, in
  * a box placed away from the unit banner); Cross returns to the Soldier
  * Office menu.
  */
@@ -313,7 +341,7 @@ void shop_soldier_rename_update_unit(void) {
             shop_soldier_draw_unit_count();
             return;
         }
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, -1, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, -1, 0);
         g_shop_soldier_rename_error_shown = 0;
         g_shop_soldier_rename_prompt_initialized = 1;
         formation_grid_init(0);
@@ -333,7 +361,7 @@ void shop_soldier_rename_update_unit(void) {
         g_help_message_text_id = -1;
         if (g_menu_input_primary_repeat & (PSX_PAD_TRIANGLE | PSX_PAD_CIRCLE | PSX_PAD_CROSS | PSX_PAD_SQUARE)) {
             g_shop_soldier_rename_error_shown = 0;
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, -1, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, -1, 0);
         }
     }
     if (!thread_is_running(THREAD_SCREEN_SLOT_MESSAGE) && unit_grid_check_scroll() == 0) {
@@ -341,12 +369,13 @@ void shop_soldier_rename_update_unit(void) {
         if (input & PSX_PAD_CIRCLE) {
             if (g_formation_unit_pointers[g_unit_selected_index]->sprite_set == CHARACTER_IDENTITY_REIS_DRAGON) {
                 if (g_formation_unit_banner_at_bottom) {
-                    mode = 1;
+                    mode = DIALOG_POSITION_TOP;
                 } else {
-                    mode = 2;
+                    mode = DIALOG_POSITION_BOTTOM;
                 }
                 thread_start(THREAD_SCREEN_SLOT_MESSAGE, message_box_thread);
-                thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, mode | 0x18, 0xF848, 0);
+                thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE,
+                    DIALOG_BOX_TYPE_PORTRAIT | DIALOG_OPTIONS_NO_TAIL | mode, TEXT_ID_SHOP_SOLDIER_RENAME_REIS, 0);
                 g_sound_queued_effect_id = SOUND_SFX_INVALID;
                 g_shop_soldier_rename_error_shown = 1;
             } else {
@@ -360,7 +389,8 @@ void shop_soldier_rename_update_unit(void) {
             g_shop_soldier_rename_prompt_initialized = 0;
             g_formation_unit_banner_enabled = 0;
             thread_start(THREAD_SCREEN_SLOT_MESSAGE, message_box_thread);
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF821, 0);
+            thread_set_parameters(
+                THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SOLDIER_ANYTHING_ELSE, 0);
             g_sound_queued_effect_id = SOUND_SFX_CANCEL;
             g_shop_menu_step = SHOP_STEP_SOLDIER_REOPEN;
         }
@@ -368,7 +398,7 @@ void shop_soldier_rename_update_unit(void) {
 }
 
 /* Soldier office: the name entry keyboard of the Rename service; sibling of
- * shop_soldier_hire_update_name, which goes on to the fee prompt (0xF82A). */
+ * shop_soldier_hire_update_name, which goes on to the fee prompt (TEXT_ID_SHOP_SOLDIER_FEE). */
 void shop_soldier_rename_update_name(void) {
     if (!g_shop_soldier_rename_name_entry_initialized) {
         g_formation_unit_banner_enabled = 0;
@@ -381,22 +411,23 @@ void shop_soldier_rename_update_name(void) {
         g_shop_menu_step = SHOP_STEP_SOLDIER_REOPEN;
         formation_unit_set_name(g_unit_selected_index, s_office_entered_name);
         thread_start(THREAD_SCREEN_SLOT_MESSAGE, message_box_thread);
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xF821, 0);
+        thread_set_parameters(
+            THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SOLDIER_ANYTHING_ELSE, 0);
         g_shop_background_visible = 1;
         g_shop_soldier_rename_name_entry_initialized = 0;
     }
 }
 
-/* Menu callback: the hiring fee shown for the highlighted row of the hire menu,
- * 1500 for row 0, 1400 for row 1 and 0 otherwise. The fee actually charged is
- * computed when the recruit is generated (shop_soldier_update_menu). */
+/* Menu callback: the hiring fee shown for the highlighted row of the hire menu, 1500 gil for
+ * a male recruit and 1400 for a female one. The fee actually charged is 1000 plus the
+ * recruit's equipment, computed when the recruit is generated (shop_soldier_update_menu). */
 static s32 get_hire_fee(s32 unused_row) {
-    s16 mode = g_shop_soldier_hire_menu_thread_data.selected_index;
+    s16 row = g_shop_soldier_hire_menu_thread_data.selected_index;
 
-    if (mode == 0) {
+    if (row == SHOP_SOLDIER_MENU_ROW_HIRE_MALE) {
         return 1500;
     }
-    return (mode == 1) ? 1400 : 0;
+    return (row == SHOP_SOLDIER_MENU_ROW_HIRE_FEMALE) ? 1400 : 0;
 }
 
 /* Run the soldier office's fee display script with

@@ -381,8 +381,8 @@ s32 equipment_set_slot_item(s16 unit, s16 slot, s16 item_id) {
     if (unit != FORMATION_PREVIEW_UNIT_INDEX) {
         item_adjust_inventory_count(g_formation_unit_pointers[unit]->detail.equipment[slot], 1);
     }
-    if (slot < 2 && status != 1) {
-        other = slot == 0;
+    if (slot < MENU_EQUIPMENT_SLOT_HEAD && status != 1) {
+        other = slot == MENU_EQUIPMENT_SLOT_RIGHT_HAND;
         if (unit != FORMATION_PREVIEW_UNIT_INDEX) {
             item_adjust_inventory_count(g_formation_unit_pointers[unit]->detail.equipment[other], 1);
         }
@@ -535,7 +535,7 @@ s32 formation_job_change(s16 unit_id, s16 job_id, s32 update_equipment) {
             item_adjust_inventory_count(equipment[i], -1);
         }
         formation_save_records();
-        formation_update_banner(0xD811, 30);
+        formation_update_banner(TEXT_ID_FORMATION_EQUIP_TO_MAXIMUM, 30);
     }
     return 1;
 }
@@ -645,8 +645,8 @@ s32 equipment_build_item_list(s16 unit_id, s16 sort_mode, s8 category, s16* entr
         }
         type = item_list_get_category(entry);
         result = 0;
-        if (category < 2) {
-            result = type < 2;
+        if (category < ITEM_LIST_FILTER_HEADGEAR) {
+            result = type <= ITEM_MENU_CATEGORY_SHIELD;
         } else if (category == ITEM_LIST_FILTER_HEADGEAR) {
             if (type == category) {
                 result = 1;
@@ -677,7 +677,7 @@ s32 equipment_build_item_list(s16 unit_id, s16 sort_mode, s8 category, s16* entr
         }
         if (mode != ITEM_LIST_MODE_ALL) {
             result = equipment_check_item_compatibility(unit_id, entry);
-            if (mode >= 2 && result == -1) {
+            if (mode >= ITEM_LIST_MODE_EQUIPPABLE && result == -1) {
                 continue;
             }
             if (mode == ITEM_LIST_MODE_MARK_UNEQUIPPABLE && result == -1) {
@@ -690,12 +690,13 @@ s32 equipment_build_item_list(s16 unit_id, s16 sort_mode, s8 category, s16* entr
     list_index = 100;
     if (category == ITEM_LIST_FILTER_HAND) {
         list_index = 0;
-    } else if (category < 5) {
+    } else if (category < ITEM_LIST_FILTER_WEAPON) {
         list_index = category - 1;
     } else if (category == ITEM_LIST_FILTER_OTHER) {
-        list_index = 4;
+        list_index = ITEM_MENU_TAB_OTHER;
     }
-    if (list_index < 5 && sort_mode >= 1 && sort_mode < 6) {
+    if (list_index <= ITEM_MENU_TAB_OTHER && sort_mode >= ITEM_SORT_ORDER_WEAPONS_AND_SHIELDS
+        && sort_mode <= ITEM_SORT_ORDER_OTHER_ITEMS) {
         count = item_list_sort_by_category_order(list_index, entries);
     } else {
         item_list_sort(sort_mode & 0xF, entries);

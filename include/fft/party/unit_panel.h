@@ -345,6 +345,9 @@ extern point16_t g_unit_panel_button_prompt_frame_scales[76];
  * Each prompt has a countdown byte; 0xff hides it. */
 extern u8 g_unit_panel_button_prompt_animation[];
 extern u8 g_unit_panel_button_prompt_count;
+extern u8 g_unit_panel_button_prompt_ids[];
+extern u8 g_unit_panel_button_prompt_cell_bounds[];
+extern sprite_draw_offset_t g_unit_panel_button_prompt_offsets[];
 
 void unit_panel_build_button_prompts(POLY_FT4* poly);
 

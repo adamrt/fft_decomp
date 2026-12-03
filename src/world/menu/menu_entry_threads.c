@@ -59,7 +59,7 @@ void menu_screen_help_text_thread(void) {
         menu_text_layout_t* layout = entry->context;
 
         value = layout->text_ids[0][index];
-        value &= 0x7FF;
+        value &= TEXT_ID_ENTRY_MASK;
         if (value == 0x2B) {
             value = 0x63;
         }
@@ -68,7 +68,8 @@ void menu_screen_help_text_thread(void) {
         value = g_menu_screen_entry_text_id_tables[kind][index];
     }
     g_sound_pending_sfx_id = SOUND_SFX_WINDOW_OPEN;
-    thread_set_parameters(g_thread_current_id, 0x3F, value, 0);
+    thread_set_parameters(
+        g_thread_current_id, DIALOG_BOX_TYPE_HELP | DIALOG_OPTIONS_SELECT_HELP | DIALOG_POSITION_CENTER, value, 0);
     message_dialog_thread();
     g_menu_screen_new_buttons = 0;
     g_menu_input_lock_mode = 0;
@@ -84,7 +85,7 @@ void menu_screen_help_text_thread(void) {
 void menu_screen_clamped_icon_list_thread(void) {
     RECT rect;
     menu_icon_record_t records[2];
-    menu_entry_t* param;
+    menu_entry_t* entry;
     u8* buffer;
     s32 i;
     s32 cursor;
@@ -92,19 +93,19 @@ void menu_screen_clamped_icon_list_thread(void) {
     menu_icon_sprites_t* sprites;
 
     s_screen_list_controller_input = script_get_controller_input_pointer(0);
-    param = (menu_entry_t*)thread_current_get_parameter_1();
-    cursor = param->selected_index;
+    entry = (menu_entry_t*)thread_current_get_parameter_1();
+    cursor = entry->selected_index;
     record = &records[0];
     if (cursor == -1) {
         cursor = 0;
     }
-    menu_build_window_sprites(&rect, param, record);
+    menu_build_window_sprites(&rect, entry, record);
     mem_copy_bytes_nonempty(&records[1], record, sizeof(records[1]));
-    buffer = menu_build_window_frame_image(param->inner_width, param->inner_height, &rect, MENU_WINDOW_FRAME_BUILD);
-    g_menu_window_text_pen.stride = param->inner_width;
+    buffer = menu_build_window_frame_image(entry->inner_width, entry->inner_height, &rect, MENU_WINDOW_FRAME_BUILD);
+    g_menu_window_text_pen.stride = entry->inner_width;
     menu_text_set_origin(8, 9);
     g_menu_text_palette_offset = 0;
-    text_render_entry_to_image(param->text_id, buffer, &g_menu_window_text_pen);
+    text_render_entry_to_image(entry->text_id, buffer, &g_menu_window_text_pen);
     LoadImage(&rect, buffer);
     for (i = 0;; i++) {
         record = &records[i & 1];
@@ -112,7 +113,7 @@ void menu_screen_clamped_icon_list_thread(void) {
         if (i == 0) {
             menu_free_memory(buffer);
         }
-        param->selected_index = cursor;
+        entry->selected_index = cursor;
         if (menu_poll_thread_close(s_screen_list_controller_input) != 0) {
             break;
         }
@@ -120,15 +121,15 @@ void menu_screen_clamped_icon_list_thread(void) {
             if ((*s_screen_list_controller_input & PSX_PAD_UP) && cursor != 0) {
                 cursor--;
             }
-            if (!(*s_screen_list_controller_input & PSX_PAD_DOWN) && cursor != param->max_row_index) {
+            if (!(*s_screen_list_controller_input & PSX_PAD_DOWN) && cursor != entry->max_row_index) {
                 cursor++;
             }
-            menu_handle_confirm_input(param, cursor);
-            menu_handle_cancel_input(param);
+            menu_handle_confirm_input(entry, cursor);
+            menu_handle_cancel_input(entry);
         }
         sprites = &record->base;
         menu_select_icon_cluts(sprites);
-        menu_update_icon_cursor_sprites(param, &record->base, i, cursor);
+        menu_update_icon_cursor_sprites(entry, &record->base, i, cursor);
         gfx_draw_or_append_gpu_primitive(&sprites->sprites[3].tag);
         gfx_draw_or_append_gpu_primitive(&sprites->sprites[2].tag);
         gfx_draw_or_append_gpu_primitive(&sprites->sprites[1].tag);
@@ -179,8 +180,8 @@ static void place_digit_cursor(menu_entry_t* entry, POLY_FT4* quad, POLY_FT4* sh
     }
 }
 
-/* Numeric entry thread: edits the 16-bit value at param->value one decimal digit
- * at a time within the range bound at param->context. Left/right move the digit cursor, up/down
+/* Numeric entry thread: edits the 16-bit value at entry->value one decimal digit
+ * at a time within the range bound at entry->context. Left/right move the digit cursor, up/down
  * step the value by the g_menu_screen_number_entry_digit_steps step of that digit (clamped to the range),
  * and a changed value is redrawn as a signed number in the window. When the
  * cancel/confirm handlers change the 32-bit input mask, a -1 left in the value
@@ -197,7 +198,7 @@ void menu_screen_number_entry_thread(void) {
     s32 digits;
     thread_t* thread;
     s32* parameter;
-    menu_entry_t* param;
+    menu_entry_t* entry;
     s16 value;
     s32 i;
     s32 j;
@@ -215,13 +216,13 @@ void menu_screen_number_entry_thread(void) {
     thread = &g_threads[g_thread_current_id];
     /* Reading the entry through a parameter pointer keeps the original load order. */
     parameter = &thread->function_parameter_1;
-    param = (menu_entry_t*)*parameter;
-    range = param->context;
+    entry = (menu_entry_t*)*parameter;
+    range = entry->context;
     digits = text_count_decimal_digits(range->bounds.max);
 
     /* Start from the stored value, or from the minimum when it is out of range. */
     {
-        s16* result = param->value;
+        s16* result = entry->value;
         original = *result;
         value = original;
         if (value < range->bounds.min || range->bounds.max < value) {
@@ -229,44 +230,44 @@ void menu_screen_number_entry_thread(void) {
         }
     }
 
-    menu_build_window_sprites(&rect, param, &records[0]);
+    menu_build_window_sprites(&rect, entry, &records[0]);
     mem_copy_bytes_nonempty(&records[1], &records[0], sizeof(records[1]));
 
     /* One digit cursor and translucent shadow per frame buffer. */
     for (j = 0; j < 2; j++) {
         menu_init_default_poly_ft4(&cursor_quads[j]);
         SetSemiTrans(&cursor_quads[j], 0);
-        cursor_quads[j].tpage = GetTPage(0, 0, 0x3C0, 0x100);
-        cursor_quads[j].clut = 0x7D7C;
-        cursor_quads[j].u0 = 0xB7;
-        cursor_quads[j].u1 = 0xB7;
-        cursor_quads[j].u2 = 0xA7;
-        cursor_quads[j].u3 = 0xA7;
+        cursor_quads[j].tpage = GetTPage(0, 0, 960, 256);
+        cursor_quads[j].clut = getClut(960, 501);
+        cursor_quads[j].u0 = 183;
+        cursor_quads[j].u1 = 183;
+        cursor_quads[j].u2 = 167;
+        cursor_quads[j].u3 = 167;
         cursor_quads[j].v0 = 0;
-        cursor_quads[j].v1 = 0x10;
+        cursor_quads[j].v1 = 16;
         cursor_quads[j].v2 = 0;
-        cursor_quads[j].v3 = 0x10;
+        cursor_quads[j].v3 = 16;
         menu_init_default_poly_ft4(&shadow_quads[j]);
         SetSemiTrans(&shadow_quads[j], 1);
-        shadow_quads[j].tpage = GetTPage(0, 2, 0x3C0, 0x100);
-        shadow_quads[j].clut = 0x7DBC;
-        shadow_quads[j].u0 = 0xC7;
-        shadow_quads[j].u1 = 0xC7;
-        shadow_quads[j].u2 = 0xB7;
-        shadow_quads[j].u3 = 0xB7;
+        shadow_quads[j].tpage = GetTPage(0, 2, 960, 256);
+        shadow_quads[j].clut = getClut(960, 502);
+        shadow_quads[j].u0 = 199;
+        shadow_quads[j].u1 = 199;
+        shadow_quads[j].u2 = 183;
+        shadow_quads[j].u3 = 183;
         shadow_quads[j].v0 = 0;
-        shadow_quads[j].v1 = 0x10;
+        shadow_quads[j].v1 = 16;
         shadow_quads[j].v2 = 0;
-        shadow_quads[j].v3 = 0x10;
+        shadow_quads[j].v3 = 16;
     }
 
     /* Draw the first value; redraw = 1 frees this image after the first wait. The (8, 9) origin goes
      * unused here; the labeled twin draws its label there. */
     digit = 0;
-    buffer = menu_build_window_frame_image(param->inner_width, param->inner_height, &rect, MENU_WINDOW_FRAME_BUILD);
-    *stride = param->inner_width;
+    buffer = menu_build_window_frame_image(entry->inner_width, entry->inner_height, &rect, MENU_WINDOW_FRAME_BUILD);
+    *stride = entry->inner_width;
     menu_text_set_origin(8, 9);
-    menu_text_set_origin(param->inner_width - digits * 6 - 16, 9);
+    menu_text_set_origin(entry->inner_width - digits * 6 - 16, 9);
     draw_signed_number(value, digits, buffer, (glyph_blit_t*)((u8*)stride - offsetof(glyph_blit_t, stride)));
     LoadImage(&rect, buffer);
     redraw = 1;
@@ -274,7 +275,7 @@ void menu_screen_number_entry_thread(void) {
     for (i = 0;; i++) {
         record = &records[i & 1].base;
         {
-            s16* result = param->value;
+            s16* result = entry->value;
             *result = value;
         }
         thread_wait_frames(1);
@@ -290,10 +291,10 @@ void menu_screen_number_entry_thread(void) {
         /* The handlers consume the input bits they act on, so a changed mask means one of them ran.
          * A cancel leaves -1 in the result, which restores the original value. */
         input = *s_screen_list_controller_input;
-        menu_handle_cancel_input(param);
-        menu_handle_confirm_input(param, 0);
+        menu_handle_cancel_input(entry);
+        menu_handle_confirm_input(entry, 0);
         if (input != *s_screen_list_controller_input) {
-            s16* result = param->value;
+            s16* result = entry->value;
             if (*result == -1) {
                 *result = original;
             } else {
@@ -301,7 +302,7 @@ void menu_screen_number_entry_thread(void) {
 
                 /* The original reloads the range from the entry here. */
                 *result = value;
-                current_range = param->context;
+                current_range = entry->context;
                 current_range->on_confirm();
             }
         }
@@ -335,9 +336,9 @@ void menu_screen_number_entry_thread(void) {
 
         if (redraw == 1) {
             buffer = menu_build_window_frame_image(
-                param->inner_width, param->inner_height, &rect, MENU_WINDOW_FRAME_BUILD);
-            *stride = param->inner_width;
-            menu_text_set_origin(param->inner_width - digits * 6 - 16, 9);
+                entry->inner_width, entry->inner_height, &rect, MENU_WINDOW_FRAME_BUILD);
+            *stride = entry->inner_width;
+            menu_text_set_origin(entry->inner_width - digits * 6 - 16, 9);
             draw_signed_number(value, digits, buffer, (glyph_blit_t*)((u8*)stride - offsetof(glyph_blit_t, stride)));
             LoadImage(&rect, buffer);
         }
@@ -345,18 +346,18 @@ void menu_screen_number_entry_thread(void) {
         /* The cursor and its shadow switch to dimmed CLUTs while the thread before this one runs. */
         cursor_quad = &cursor_quads[i & 1];
         shadow_quad = &shadow_quads[i & 1];
-        place_digit_cursor(param, cursor_quad, shadow_quad, i, digit);
+        place_digit_cursor(entry, cursor_quad, shadow_quad, i, digit);
         menu_select_sprite_clut(cursor_quad);
         menu_select_sprite_clut(shadow_quad);
         if (thread_is_previous_running() == 0) {
-            cursor_quad->clut = 0x7D7C;
-            shadow_quad->clut = 0x7DBC;
+            cursor_quad->clut = getClut(960, 501);
+            shadow_quad->clut = getClut(960, 502);
         } else {
-            cursor_quad->clut = 0x7DFC;
-            shadow_quad->clut = 0x7E3C;
+            cursor_quad->clut = getClut(960, 503);
+            shadow_quad->clut = getClut(960, 504);
         }
 
-        menu_update_icon_cursor_sprites(param, record, i, -1);
+        menu_update_icon_cursor_sprites(entry, record, i, -1);
         menu_select_icon_cluts(record);
         gfx_draw_or_append_gpu_primitive(&cursor_quads[i & 1]);
         gfx_draw_or_append_gpu_primitive(&shadow_quads[i & 1]);
@@ -371,8 +372,8 @@ void menu_screen_number_entry_thread(void) {
 /*
  * Labeled numeric entry thread: menu_screen_number_entry_thread with a text label.
  *
- * Draws param->text_id left of the number and edits the 16-bit value at
- * param->value one decimal digit at a time within the range bound at param->context. The value is
+ * Draws entry->text_id left of the number and edits the 16-bit value at
+ * entry->value one decimal digit at a time within the range bound at entry->context. The value is
  * written back each frame only while g_formation_screen_active is set. The initial label is
  * measured in pixels and each redraw in character columns (times 6).
  * i is shared by the quad setup loop and the frame loop, as in the target.
@@ -388,7 +389,7 @@ void menu_screen_labeled_number_entry_thread(void) {
     s16 original;
     s32 digits;
     thread_t* thread;
-    menu_entry_t* param;
+    menu_entry_t* entry;
     s16 value;
     s32 i;
     s32 digit;
@@ -401,13 +402,13 @@ void menu_screen_labeled_number_entry_thread(void) {
     thread = &g_threads[g_thread_current_id];
     /* Read the first thread payload as a menu entry; using the named field
      * moves the input-pointer store after the thread and entry loads. */
-    param = *(menu_entry_t**)thread;
-    range = param->context;
+    entry = *(menu_entry_t**)thread;
+    range = entry->context;
     digits = text_count_decimal_digits(range->bounds.max);
 
     /* Start from the stored value, or from the minimum when it is out of range. */
     {
-        s16* result = param->value;
+        s16* result = entry->value;
         original = *result;
         value = original;
         if (value < range->bounds.min || range->bounds.max < value) {
@@ -415,53 +416,53 @@ void menu_screen_labeled_number_entry_thread(void) {
         }
     }
 
-    menu_build_window_sprites(&rect, param, &record);
+    menu_build_window_sprites(&rect, entry, &record);
 
     /* One digit cursor and translucent shadow per frame buffer. */
     for (i = 0; i < 2; i++) {
         menu_init_default_poly_ft4(&cursor_quads[i]);
         SetSemiTrans(&cursor_quads[i], 0);
-        cursor_quads[i].tpage = GetTPage(0, 0, 0x3C0, 0x100);
-        cursor_quads[i].clut = 0x7D7C;
-        cursor_quads[i].u0 = 0xB7;
-        cursor_quads[i].u1 = 0xB7;
-        cursor_quads[i].u2 = 0xA7;
-        cursor_quads[i].u3 = 0xA7;
+        cursor_quads[i].tpage = GetTPage(0, 0, 960, 256);
+        cursor_quads[i].clut = getClut(960, 501);
+        cursor_quads[i].u0 = 183;
+        cursor_quads[i].u1 = 183;
+        cursor_quads[i].u2 = 167;
+        cursor_quads[i].u3 = 167;
         cursor_quads[i].v0 = 0;
-        cursor_quads[i].v1 = 0x10;
+        cursor_quads[i].v1 = 16;
         cursor_quads[i].v2 = 0;
-        cursor_quads[i].v3 = 0x10;
+        cursor_quads[i].v3 = 16;
         menu_init_default_poly_ft4(&shadow_quads[i]);
         SetSemiTrans(&shadow_quads[i], 1);
-        shadow_quads[i].tpage = GetTPage(0, 2, 0x3C0, 0x100);
-        shadow_quads[i].clut = 0x7DBC;
-        shadow_quads[i].u0 = 0xC7;
-        shadow_quads[i].u1 = 0xC7;
-        shadow_quads[i].u2 = 0xB7;
-        shadow_quads[i].u3 = 0xB7;
+        shadow_quads[i].tpage = GetTPage(0, 2, 960, 256);
+        shadow_quads[i].clut = getClut(960, 502);
+        shadow_quads[i].u0 = 199;
+        shadow_quads[i].u1 = 199;
+        shadow_quads[i].u2 = 183;
+        shadow_quads[i].u3 = 183;
         shadow_quads[i].v0 = 0;
-        shadow_quads[i].v1 = 0x10;
+        shadow_quads[i].v1 = 16;
         shadow_quads[i].v2 = 0;
-        shadow_quads[i].v3 = 0x10;
+        shadow_quads[i].v3 = 16;
     }
 
     /* Draw the label and the first value; redraw = 1 frees this image after the first wait. The
      * origin after the label is overridden at once by the right-aligned number's. */
     digit = 0;
-    buffer = menu_build_window_frame_image(param->inner_width, param->inner_height, &rect, MENU_WINDOW_FRAME_BUILD);
-    g_menu_window_text_pen.stride = param->inner_width;
-    text_measure_pixels(&label_size.width, &label_size.rows, text_find_entry(param->text_id));
+    buffer = menu_build_window_frame_image(entry->inner_width, entry->inner_height, &rect, MENU_WINDOW_FRAME_BUILD);
+    g_menu_window_text_pen.stride = entry->inner_width;
+    text_measure_pixels(&label_size.width, &label_size.rows, text_find_entry(entry->text_id));
     menu_text_set_origin(8, 9);
-    text_render_entry_to_image(param->text_id, buffer, &g_menu_window_text_pen);
+    text_render_entry_to_image(entry->text_id, buffer, &g_menu_window_text_pen);
     menu_text_set_origin((u16)label_size.width + 8, 9);
-    menu_text_set_origin(param->inner_width - digits * 6 - 16, 9);
+    menu_text_set_origin(entry->inner_width - digits * 6 - 16, 9);
     draw_signed_number(value, digits, buffer, &g_menu_window_text_pen);
     LoadImage(&rect, buffer);
     redraw = 1;
 
     for (i = 0;; i++) {
         if (g_formation_screen_active != 0) {
-            s16* result = param->value;
+            s16* result = entry->value;
             *result = value;
         }
         thread_wait_frames(1);
@@ -477,10 +478,10 @@ void menu_screen_labeled_number_entry_thread(void) {
         /* The handlers consume the input bits they act on, so a changed mask means one of them ran.
          * A cancel leaves -1 in the result, which restores the original value. */
         input = *s_screen_list_controller_input;
-        menu_handle_cancel_input(param);
-        menu_handle_confirm_input(param, 0);
+        menu_handle_cancel_input(entry);
+        menu_handle_confirm_input(entry, 0);
         if (input != *s_screen_list_controller_input) {
-            s16* result = param->value;
+            s16* result = entry->value;
             if (*result == -1) {
                 *result = original;
             } else {
@@ -488,7 +489,7 @@ void menu_screen_labeled_number_entry_thread(void) {
 
                 /* The original reloads the range from the entry here. */
                 *result = value;
-                current_range = param->context;
+                current_range = entry->context;
                 current_range->on_confirm();
             }
         }
@@ -523,13 +524,13 @@ void menu_screen_labeled_number_entry_thread(void) {
         /* A redraw measures the label in character columns (times 6), the setup above in pixels. */
         if (redraw == 1) {
             buffer = menu_build_window_frame_image(
-                param->inner_width, param->inner_height, &rect, MENU_WINDOW_FRAME_BUILD);
-            g_menu_window_text_pen.stride = param->inner_width;
-            text_measure_columns(&label_size.width, &label_size.rows, text_find_entry(param->text_id));
+                entry->inner_width, entry->inner_height, &rect, MENU_WINDOW_FRAME_BUILD);
+            g_menu_window_text_pen.stride = entry->inner_width;
+            text_measure_columns(&label_size.width, &label_size.rows, text_find_entry(entry->text_id));
             menu_text_set_origin(8, 9);
-            text_render_entry_to_image(param->text_id, buffer, &g_menu_window_text_pen);
+            text_render_entry_to_image(entry->text_id, buffer, &g_menu_window_text_pen);
             menu_text_set_origin((u16)label_size.width * 6 + 8, 9);
-            menu_text_set_origin(param->inner_width - digits * 6 - 16, 9);
+            menu_text_set_origin(entry->inner_width - digits * 6 - 16, 9);
             draw_signed_number(value, digits, buffer, &g_menu_window_text_pen);
             LoadImage(&rect, buffer);
         }
@@ -537,18 +538,18 @@ void menu_screen_labeled_number_entry_thread(void) {
         /* The cursor and its shadow switch to dimmed CLUTs while the thread before this one runs. */
         cursor_quad = &cursor_quads[i & 1];
         shadow_quad = &shadow_quads[i & 1];
-        place_digit_cursor(param, cursor_quad, shadow_quad, i, digit);
+        place_digit_cursor(entry, cursor_quad, shadow_quad, i, digit);
         menu_select_sprite_clut(cursor_quad);
         menu_select_sprite_clut(shadow_quad);
         if (thread_is_previous_running() == 0) {
-            cursor_quad->clut = 0x7D7C;
-            shadow_quad->clut = 0x7DBC;
+            cursor_quad->clut = getClut(960, 501);
+            shadow_quad->clut = getClut(960, 502);
         } else {
-            cursor_quad->clut = 0x7DFC;
-            shadow_quad->clut = 0x7E3C;
+            cursor_quad->clut = getClut(960, 503);
+            shadow_quad->clut = getClut(960, 504);
         }
 
-        menu_update_icon_cursor_sprites(param, &record.base, i, -1);
+        menu_update_icon_cursor_sprites(entry, &record.base, i, -1);
         menu_select_icon_cluts(&record.base);
         gfx_draw_or_append_gpu_primitive(&cursor_quads[i & 1]);
         gfx_draw_or_append_gpu_primitive(&shadow_quads[i & 1]);

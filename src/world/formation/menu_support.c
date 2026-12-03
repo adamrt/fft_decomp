@@ -86,7 +86,7 @@ void menu_screen_icon_list_thread(void) {
     thread_current_exit();
 }
 
-/* Rebuild the roster name text section from the party data: one 0xFE
+/* Rebuild the roster name text section from the party data: one TEXT_END_WAIT_FOR_CONFIRM
  * terminated name per roster slot, empty for a vacant slot, with a terminator
  * appended to a name that fills all 16 bytes. A 0xFF byte also ends a name
  * and is copied as its terminator. Bumps the name string revision. */
@@ -100,7 +100,7 @@ void formation_roster_build_names(void) {
     for (i = 0; i < PARTY_ROSTER_SLOT_COUNT; i++) {
         unit = party_unit_get(i);
         if (unit->party_id == PARTY_ID_NONE) {
-            *out = 0xFE;
+            *out = TEXT_END_WAIT_FOR_CONFIRM;
             out++;
         } else {
             for (j = 0; j < UNIT_NAME_SIZE; j++) {
@@ -112,7 +112,7 @@ void formation_roster_build_names(void) {
                 }
                 out++;
                 if (j == UNIT_NAME_SIZE - 1) {
-                    *out = 0xFE;
+                    *out = TEXT_END_WAIT_FOR_CONFIRM;
                     out++;
                 }
             }

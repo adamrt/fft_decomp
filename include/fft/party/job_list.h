@@ -28,6 +28,15 @@ s32 job_list_build(u8 unit_index, s16* job_ids, s32 mode);
 #endif
 
 /* row callbacks */
+/* Slots of g_menu_row_callbacks that the job list display scripts call. */
+typedef enum job_list_callback {
+    JOB_LIST_CALLBACK_LEVEL = 0,
+    JOB_LIST_CALLBACK_JP = 2,
+    JOB_LIST_CALLBACK_NEXT_LEVEL_JP = 5,
+    JOB_LIST_CALLBACK_TOTAL_JP = 6,
+    JOB_LIST_CALLBACK_MASTERED = 13
+} job_list_callback_e;
+
 /* Row callbacks of the job lists: the menu script calls them for a row's level and JP numbers. */
 extern s16 g_job_list_job_ids[];
 extern s32 g_job_list_job_current_level;

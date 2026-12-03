@@ -19,8 +19,8 @@ static u8 s_fade_disabled = 0;
 static u8 s_fade_out_active = 0;
 static RECT s_screen_fade_tile_rect = { 0, 0, 256, 240 };
 
-/* Return the active WORLD fades as SCREEN_FADE_STATE bits (decreasing 1, increasing 2), or none
- * while fades are disabled. */
+/* Return the active WORLD fades as FADE_MENU_STATE bits (the fade in decreases the level, the fade
+ * out increases it), or none while fades are disabled. */
 s32 fade_menu_get_state(void) {
     if (s_fade_disabled) {
         return FADE_MENU_STATE_NONE;
@@ -68,7 +68,7 @@ s32 fade_menu_update_in(void) {
             s_fade_in_active = 0;
             running = 0;
         }
-        menu_gfx_enqueue_draw_mode(0, 0, GetTPage(0, 2, 0x100, 0), 0, g_menu_screen_ot_length - 2);
+        menu_gfx_enqueue_draw_mode(0, 0, GetTPage(0, 2, 256, 0), 0, g_menu_screen_ot_length - 2);
         g_fade_menu_tile_color.r = g_fade_menu_tile_color.g = g_fade_menu_tile_color.b = s_screen_fade_intensity;
         gfx_enqueue_tile(&s_screen_fade_tile_rect, &g_fade_menu_tile_color, 1, g_menu_screen_ot_length - 1);
     }
@@ -93,7 +93,7 @@ s32 fade_menu_update_out(void) {
             s_fade_out_active = 0;
             s_screen_fade_intensity = 255;
         }
-        menu_gfx_enqueue_draw_mode(0, 0, GetTPage(0, 2, 0x100, 0), 0, g_menu_screen_ot_length - 2);
+        menu_gfx_enqueue_draw_mode(0, 0, GetTPage(0, 2, 256, 0), 0, g_menu_screen_ot_length - 2);
         g_fade_menu_tile_color.r = g_fade_menu_tile_color.g = g_fade_menu_tile_color.b = s_screen_fade_intensity;
         gfx_enqueue_tile(&s_screen_fade_tile_rect, &g_fade_menu_tile_color, 1, g_menu_screen_ot_length - 1);
     }

@@ -30,30 +30,15 @@
 #include "psx/types.h"
 
 /* grid and stat-bar graphics */
-extern oriented_quad_t g_formation_cursor_sprite;
-extern oriented_quad_t g_formation_cursor_shadow_sprite;
 extern point16_t g_formation_cursor_position;
 static point16_t s_formation_cursor_target;
 static s8 s_formation_scroll_unread; /* cleared with the formation scroll velocity; never read */
-extern oriented_quad_t g_formation_unit_dot_sprite;
-extern s8 g_formation_dot_glow_timer;
-extern s8 g_formation_dot_glow_direction;
-extern rgb24_t g_formation_away_unit_color;
 extern rgb24_t g_formation_saved_sprite_color;
 extern rgb24_t g_formation_normal_sprite_color;
-extern oriented_quad_t g_formation_label_leaving;
-extern oriented_quad_t g_formation_label_missing;
-extern menu_sprite_cell_t g_formation_label_tiles[8];
-extern menu_sprite_cell_t g_formation_label_tiles_bottom[8];
-extern u8 g_formation_grid_transition_frame;
-extern u8 g_formation_grid_return_frame;
-extern u8 g_formation_grid_return_done;
 
 /* Cursor trail position history, reset by init_cursor_trail; entry 7 is the newest and
  * x is -1 in an unused entry. */
 extern point16_t g_formation_cursor_trail[8];
-extern u8 g_formation_cursor_trail_brightness[8];
-extern u8 g_formation_sprite_slide_frame;
 extern u8 g_formation_stat_display_mode; /* menu_unit_readout_e, HP to BRAVE_FAITH */
 extern u8 g_formation_stat_bar_window_top[12];
 extern u8 g_formation_stat_bar_window_bottom[12];
@@ -81,8 +66,6 @@ typedef struct background_tile {
 } background_tile_t;
 typedef char background_tile_size_must_be_4[(sizeof(background_tile_t) == 4) ? 1 : -1];
 
-extern background_tile_t g_formation_background_tiles[2][4];
-
 /* Left edge of the slanted gauge fill; the right edge is 32 pixels to the right. */
 typedef struct gauge_offsets {
     s8 top_x;
@@ -107,8 +90,40 @@ static rgb24_t s_formation_ct_gauge_colors[4]
     = { { 80, 104, 64 }, { 176, 176, 64 }, { 80, 104, 64 }, { 176, 176, 64 } };
 
 /* Equipment labels; drawing supplies their positions and texture page. */
-static oriented_quad_t s_formation_label_cant_equip = { { 0, 0 }, 38, 10, { 48, 245, 38, 10, 0x7d7c, 0x65 } };
-static oriented_quad_t s_formation_label_equipping = { { 0, 0 }, 34, 10, { 88, 245, 34, 10, 0x7d7c, 0x65 } };
+static oriented_quad_t s_formation_label_cant_equip
+    = { { 0, 0 }, 38, 10, { 48, 245, 38, 10, getClut(960, 501), 0x65 } };
+static oriented_quad_t s_formation_label_equipping = { { 0, 0 }, 34, 10, { 88, 245, 34, 10, getClut(960, 501), 0x65 } };
+
+/* Provisional: a 14x8 label quad no code draws. */
+static oriented_quad_t s_formation_label_unused = { { 0, 0 }, 14, 8, { 199, 120, 14, 8, getClut(960, 498), 0x1f } };
+
+/* Departure labels and the party dot; drawing supplies their positions and texture page. */
+static oriented_quad_t s_formation_label_leaving = { { 0, 0 }, 44, 10, { 0, 245, 44, 10, getClut(960, 501), 0x65 } };
+static oriented_quad_t s_formation_unit_dot_sprite = { { 0, 0 }, 12, 12, { 243, 73, 12, 12, 0x7f27, 0x1f } };
+static oriented_quad_t s_formation_label_missing = { { 0, 0 }, 27, 10, { 128, 245, 27, 10, getClut(960, 501), 0x65 } };
+
+static menu_sprite_cell_t s_formation_label_tiles[8] = { { 69, 18, 13, 9, 168, 32 }, { 88, 18, 13, 9, 184, 32 },
+    { 107, 18, 14, 8, 200, 32 }, { 127, 18, 13, 8, 49, 16 }, { 140, 18, 16, 8, 145, 32 }, { 162, 18, 11, 8, 216, 32 },
+    { 171, 23, 3, 3, 59, 21 }, { 174, 18, 12, 8, 144, 120 } };
+static menu_sprite_cell_t s_formation_label_tiles_bottom[8]
+    = { { 69, 222, 13, 9, 168, 32 }, { 88, 222, 13, 9, 184, 32 }, { 107, 222, 14, 8, 200, 32 },
+          { 127, 222, 13, 8, 49, 16 }, { 140, 222, 16, 8, 145, 32 }, { 162, 222, 11, 8, 216, 32 },
+          { 171, 227, 3, 3, 59, 21 }, { 174, 222, 12, 8, 144, 120 } };
+static u8 s_formation_unused_8018c840 = 0; /* Provisional: never referenced */
+static s8 s_formation_dot_glow_timer = 0;
+static s8 s_formation_dot_glow_direction = 1;
+static background_tile_t s_formation_background_tiles[2][4]
+    = { { { 0, 88 }, { 64, 152 }, { 128, 88 }, { 192, 152 } }, { { 0, 152 }, { 64, 88 }, { 128, 152 }, { 192, 88 } } };
+static oriented_quad_t s_formation_cursor_shadow_sprite = { { 0, 0 }, 32, 15, { 216, 216, 32, 15, 0x7f65, 0x1f } };
+static oriented_quad_t s_formation_cursor_sprite = { { 0, 0 }, 32, 15, { 216, 216, 32, 15, 0x7f65, 0x1f } };
+static u8 s_formation_cursor_trail_brightness[8] = { 20, 35, 50, 65, 80, 90, 100, 128 };
+static u8 s_formation_unused_8018c894 = 0; /* Provisional: never referenced */
+static u8 s_formation_grid_transition_frame = 0;
+static u8 s_formation_grid_return_frame = 0;
+static u8 s_formation_grid_return_done = 0;
+static u8 s_formation_sprite_slide_frame = 0;
+static rgb24_t s_formation_away_unit_color = { 80, 80, 80 };
+static u8 s_formation_unused_8018c89f = 16; /* Provisional: never referenced */
 
 static s32 calculate_brightness_falloff(s32 x, s32 y, s32 base, s32 floor);
 static void update_cursor_trail(point16_t* cursor);
@@ -572,28 +587,27 @@ s32 unit_grid_update(s16 background_y, s16 toggle_banner, s16 allow_browse, s16 
     if (g_formation_banner_slide_step == 0 && menu_screen_get_input_lockout() == 0 && enabled != 0 && get_mode == NULL
         && g_formation_unit_banner_enabled != 0 && g_formation_unit_browse_enabled == 0
         && g_formation_selection_cursor_ready != 0 && g_formation_current_menu != FORMATION_MENU_DISMISS_UNIT) {
-        value = 0xf;
+        value = 15;
         if (g_formation_unit_banner_at_bottom != 0) {
             window = g_formation_stat_bar_window_top;
-            cells = g_formation_label_tiles;
+            cells = s_formation_label_tiles;
         } else {
-            value = 0xdb;
+            value = 219;
             window = g_formation_stat_bar_window_bottom;
-            cells = g_formation_label_tiles_bottom;
+            cells = s_formation_label_tiles_bottom;
         }
         row = 0;
         if (thread_is_running(THREAD_SCREEN_SLOT_MENU) != 0) {
             row = g_formation_current_menu == FORMATION_MENU_UNIT_GRID;
         }
         row |= g_menu_input_lock_mode != 0 || g_menu_screen_grid_id != HELP_GRID_NONE;
+        menu_draw_pressable_button(MENU_PRESSABLE_BUTTON_L2, 38, value, input & PSX_PAD_L2, row, SOUND_SFX_PAGE_SWITCH);
         menu_draw_pressable_button(
-            MENU_PRESSABLE_BUTTON_L2, 0x26, value, input & PSX_PAD_L2, row, SOUND_SFX_PAGE_SWITCH);
-        menu_draw_pressable_button(
-            MENU_PRESSABLE_BUTTON_R2, 0xc2, value, input & PSX_PAD_R2, row, SOUND_SFX_PAGE_SWITCH);
+            MENU_PRESSABLE_BUTTON_R2, 194, value, input & PSX_PAD_R2, row, SOUND_SFX_PAGE_SWITCH);
         menu_script_run_with_palette_mode(window, 0, 0);
         menu_gfx_enqueue_textured_quad_list(
-            cells, 0, 0, g_menu_cursor_texture_page, g_menu_screen_palette_clut_normal, 0xb, 8);
-        if (g_formation_stat_display_mode < 3) {
+            cells, 0, 0, g_menu_cursor_texture_page, g_menu_screen_palette_clut_normal, 11, 8);
+        if (g_formation_stat_display_mode <= MENU_UNIT_READOUT_CT) {
             row = g_formation_stat_display_mode;
             col = 1;
         } else if (g_formation_stat_display_mode == MENU_UNIT_READOUT_LEVEL_EXP) {
@@ -604,14 +618,14 @@ s32 unit_grid_update(s16 background_y, s16 toggle_banner, s16 allow_browse, s16 
             col = 3;
         }
         menu_gfx_enqueue_textured_quad_list(
-            &cells[row], 0, 0, g_menu_cursor_texture_page, g_menu_screen_alternate_number_clut_normal, 0xc, col);
+            &cells[row], 0, 0, g_menu_cursor_texture_page, g_menu_screen_alternate_number_clut_normal, 12, col);
     }
     if (toggle_banner != 0) {
         g_formation_unit_banner_at_bottom = check_banner_at_bottom(g_formation_scroll_position);
     }
     pos.w = 56;
     pos.h = 48;
-    y = 0x24 + g_formation_scroll_position + g_formation_scroll_velocity;
+    y = 36 + g_formation_scroll_position + g_formation_scroll_velocity;
     gfx_set_otag_index(8);
     i = 0;
     color = menu_gfx_get_draw_color();
@@ -619,12 +633,12 @@ s32 unit_grid_update(s16 background_y, s16 toggle_banner, s16 allow_browse, s16 
     g_formation_saved_sprite_color.g = color->g;
     g_formation_saved_sprite_color.b = color->b;
     /* Draw the visible unit slots row by row; rows the banner covers are dimmed. */
-    for (row = 0; row < 5; row++, y += 0x3c) {
+    for (row = 0; row < 5; row++, y += 60) {
         value = 0;
         if (g_formation_unit_banner_enabled != 0 && g_unit_panel_status_display_thread_params.flags == 0) {
             if (g_formation_unit_banner_at_bottom != 0) {
-                value = y > 0x8f;
-            } else if (y < 0x47) {
+                value = y > 143;
+            } else if (y < 71) {
                 value = 1;
             }
         }
@@ -636,10 +650,10 @@ s32 unit_grid_update(s16 background_y, s16 toggle_banner, s16 allow_browse, s16 
             pos.position.x = col * 62 + 6;
             pos.position.y = y;
             if (i == g_unit_selected_index) {
-                s_formation_cursor_target.x = col * 62 + 0x22;
-                s_formation_cursor_target.y = y + 0x19;
+                s_formation_cursor_target.x = col * 62 + 34;
+                s_formation_cursor_target.y = y + 25;
             }
-            if (y < -0x3c || y >= 0xf0) {
+            if (y < -60 || y >= 240) {
                 continue;
             }
             if (g_formation_unit_browse_enabled == 0) {
@@ -678,23 +692,23 @@ s32 unit_grid_update(s16 background_y, s16 toggle_banner, s16 allow_browse, s16 
             } else {
                 formation_unit_draw_sprite(i, &pos.position, &rgb, 6);
             }
-            g_formation_unit_dot_sprite.position.x = pos.position.x;
-            g_formation_unit_dot_sprite.position.y = pos.position.y;
-            g_formation_unit_dot_sprite.source.tpage = GetTPage(0, 1, 0x3c0, 0x100);
+            s_formation_unit_dot_sprite.position.x = pos.position.x;
+            s_formation_unit_dot_sprite.position.y = pos.position.y;
+            s_formation_unit_dot_sprite.source.tpage = GetTPage(0, 1, 960, 256);
             if (i == g_unit_selected_index) {
                 /* The selected unit's dot pulses between -0x28 and 0x28 brighter. */
-                g_formation_dot_glow_timer += g_formation_dot_glow_direction * 2;
-                if (g_formation_dot_glow_timer > 0x28) {
-                    g_formation_dot_glow_direction = -1;
+                s_formation_dot_glow_timer += s_formation_dot_glow_direction * 2;
+                if (s_formation_dot_glow_timer > 0x28) {
+                    s_formation_dot_glow_direction = -1;
                 }
-                if (g_formation_dot_glow_timer < -0x28) {
-                    g_formation_dot_glow_direction = 1;
+                if (s_formation_dot_glow_timer < -0x28) {
+                    s_formation_dot_glow_direction = 1;
                 }
-                rgb.r += g_formation_dot_glow_timer;
-                rgb.g += g_formation_dot_glow_timer;
-                rgb.b += g_formation_dot_glow_timer;
+                rgb.r += s_formation_dot_glow_timer;
+                rgb.g += s_formation_dot_glow_timer;
+                rgb.b += s_formation_dot_glow_timer;
             }
-            menu_gfx_enqueue_oriented_textured_quad(&g_formation_unit_dot_sprite, &rgb, TEXTURE_UV_FLIP_NONE, 1, 8);
+            menu_gfx_enqueue_oriented_textured_quad(&s_formation_unit_dot_sprite, &rgb, TEXTURE_UV_FLIP_NONE, 1, 8);
         }
     }
     menu_gfx_set_draw_color(&g_formation_saved_sprite_color);
@@ -746,7 +760,7 @@ static s32 calculate_brightness_falloff(s32 x, s32 y, s32 base, s32 floor) {
 void unit_grid_draw_background(s32 y, s32 unused_1) {
     textured_rect_source_t rect;
     /* Unused local bytes and RGB alignment retain the target frame. */
-    u8 unused_frame[8];
+    u8 unused[8];
     rgb24_t rgb[4];
     u8 shades[16][5];
     s32 row;
@@ -762,19 +776,19 @@ void unit_grid_draw_background(s32 y, s32 unused_1) {
     rect.clut = 0x40;
     rect.h = 32;
     rect.tpage = 0x20;
-    rect.v = 0xD8;
-    for (row = 0; y < 0x101; row++) {
+    rect.v = 216;
+    for (row = 0; y < 257; row++) {
         for (col = 0; col < 5; col++) {
             shade = calculate_brightness_falloff(col << 6, y, 0xFF, 0x50);
             shades[row][col] = (shade >= 0xDD) ? 0xDC : shade;
         }
-        y += 0x20;
+        y += 32;
     }
     rect.clut = g_menu_screen_background_clut;
     rect.tpage = g_menu_cursor_texture_page;
-    for (; rect.y < 0xF0; draw_row++) {
-        tiles = g_formation_background_tiles;
-        if (rect.y >= -0x20) {
+    for (; rect.y < 240; draw_row++) {
+        tiles = s_formation_background_tiles;
+        if (rect.y >= -32) {
             col = 0;
             tile = tiles[draw_row % 2];
             for (; col < 4; col++) {
@@ -784,10 +798,10 @@ void unit_grid_draw_background(s32 y, s32 unused_1) {
                 rgb[1].r = rgb[1].g = rgb[1].b = shades[draw_row][col + 1];
                 rgb[2].r = rgb[2].g = rgb[2].b = shades[draw_row + 1][col];
                 rgb[3].r = rgb[3].g = rgb[3].b = shades[draw_row + 1][col + 1];
-                gfx_enqueue_gouraud_textured_quad(&rect, rgb, 0, rect.u == 0x58);
+                gfx_enqueue_gouraud_textured_quad(&rect, rgb, 0, rect.u == 88);
             }
         }
-        rect.y += 0x20;
+        rect.y += 32;
     }
 }
 
@@ -799,8 +813,8 @@ static void init_cursor_trail(void) {
     for (i = 0; i < 8; i++) {
         g_formation_cursor_trail[i].x = -1;
     }
-    g_formation_cursor_shadow_sprite.source.tpage = GetTPage(0, 2, 0x3c0, 0x100);
-    g_formation_cursor_sprite.source.tpage = GetTPage(0, 1, 0x3c0, 0x100);
+    s_formation_cursor_shadow_sprite.source.tpage = GetTPage(0, 2, 960, 256);
+    s_formation_cursor_sprite.source.tpage = GetTPage(0, 1, 960, 256);
 }
 
 /*
@@ -810,7 +824,7 @@ static void init_cursor_trail(void) {
  * Each coordinate moves a quarter of the way per frame and snaps to the
  * target once the step stops changing it. A point is drawn only when its x+y
  * differs from the last drawn point by at least 5; older points are tinted
- * with the g_formation_cursor_trail_brightness brightness ramp. Each frame is drawn as four quadrant
+ * with the s_formation_cursor_trail_brightness brightness ramp. Each frame is drawn as four quadrant
  * pieces (menu_gfx_enqueue_oriented_textured_quad modes 0..3) from two sprite layers at OT 3 and 4.
  * Compiled at -O1 like the other formation sprite drawers; the mix of direct,
  * struct-pointer and s16-pointer accesses to the newest point selects the
@@ -857,7 +871,7 @@ static void update_cursor_trail(point16_t* cursor) {
     }
     previous_sum = 1000;
     for (i = 7; i >= 0; i--) {
-        rgb.r = rgb.g = rgb.b = g_formation_cursor_trail_brightness[i];
+        rgb.r = rgb.g = rgb.b = s_formation_cursor_trail_brightness[i];
         sum = g_formation_cursor_trail[i].x + g_formation_cursor_trail[i].y;
         delta = sum - previous_sum;
         if (delta < 0) {
@@ -870,34 +884,34 @@ static void update_cursor_trail(point16_t* cursor) {
                 color = &rgb;
             }
             if (g_formation_cursor_trail[i].x != -1) {
-                g_formation_cursor_sprite.position.x = g_formation_cursor_shadow_sprite.position.x
+                s_formation_cursor_sprite.position.x = s_formation_cursor_shadow_sprite.position.x
                     = g_formation_cursor_trail[i].x;
-                g_formation_cursor_sprite.h = g_formation_cursor_sprite.source.h = g_formation_cursor_shadow_sprite.h
-                    = g_formation_cursor_shadow_sprite.source.h = 16;
-                g_formation_cursor_shadow_sprite.position.y = g_formation_cursor_trail[i].y;
-                g_formation_cursor_sprite.position.y = g_formation_cursor_trail[i].y - 1;
+                s_formation_cursor_sprite.h = s_formation_cursor_sprite.source.h = s_formation_cursor_shadow_sprite.h
+                    = s_formation_cursor_shadow_sprite.source.h = 16;
+                s_formation_cursor_shadow_sprite.position.y = g_formation_cursor_trail[i].y;
+                s_formation_cursor_sprite.position.y = g_formation_cursor_trail[i].y - 1;
                 menu_gfx_enqueue_oriented_textured_quad(
-                    &g_formation_cursor_shadow_sprite, color, TEXTURE_UV_FLIP_NONE, 1, 3);
-                menu_gfx_enqueue_oriented_textured_quad(&g_formation_cursor_sprite, color, TEXTURE_UV_FLIP_NONE, 1, 4);
-                g_formation_cursor_shadow_sprite.position.x += 31;
-                g_formation_cursor_sprite.position.x += 31;
+                    &s_formation_cursor_shadow_sprite, color, TEXTURE_UV_FLIP_NONE, 1, 3);
+                menu_gfx_enqueue_oriented_textured_quad(&s_formation_cursor_sprite, color, TEXTURE_UV_FLIP_NONE, 1, 4);
+                s_formation_cursor_shadow_sprite.position.x += 31;
+                s_formation_cursor_sprite.position.x += 31;
                 menu_gfx_enqueue_oriented_textured_quad(
-                    &g_formation_cursor_shadow_sprite, color, TEXTURE_UV_FLIP_X, 1, 3);
-                menu_gfx_enqueue_oriented_textured_quad(&g_formation_cursor_sprite, color, TEXTURE_UV_FLIP_X, 1, 4);
-                g_formation_cursor_sprite.position.x = g_formation_cursor_shadow_sprite.position.x
+                    &s_formation_cursor_shadow_sprite, color, TEXTURE_UV_FLIP_X, 1, 3);
+                menu_gfx_enqueue_oriented_textured_quad(&s_formation_cursor_sprite, color, TEXTURE_UV_FLIP_X, 1, 4);
+                s_formation_cursor_sprite.position.x = s_formation_cursor_shadow_sprite.position.x
                     = g_formation_cursor_trail[i].x;
-                g_formation_cursor_sprite.h = g_formation_cursor_sprite.source.h = g_formation_cursor_shadow_sprite.h
-                    = g_formation_cursor_shadow_sprite.source.h = 15;
-                g_formation_cursor_shadow_sprite.position.y = g_formation_cursor_trail[i].y + 16;
-                g_formation_cursor_sprite.position.y = g_formation_cursor_trail[i].y + 15;
+                s_formation_cursor_sprite.h = s_formation_cursor_sprite.source.h = s_formation_cursor_shadow_sprite.h
+                    = s_formation_cursor_shadow_sprite.source.h = 15;
+                s_formation_cursor_shadow_sprite.position.y = g_formation_cursor_trail[i].y + 16;
+                s_formation_cursor_sprite.position.y = g_formation_cursor_trail[i].y + 15;
                 menu_gfx_enqueue_oriented_textured_quad(
-                    &g_formation_cursor_shadow_sprite, color, TEXTURE_UV_FLIP_Y, 1, 3);
-                menu_gfx_enqueue_oriented_textured_quad(&g_formation_cursor_sprite, color, TEXTURE_UV_FLIP_Y, 1, 4);
-                g_formation_cursor_shadow_sprite.position.x += 31;
-                g_formation_cursor_sprite.position.x += 31;
+                    &s_formation_cursor_shadow_sprite, color, TEXTURE_UV_FLIP_Y, 1, 3);
+                menu_gfx_enqueue_oriented_textured_quad(&s_formation_cursor_sprite, color, TEXTURE_UV_FLIP_Y, 1, 4);
+                s_formation_cursor_shadow_sprite.position.x += 31;
+                s_formation_cursor_sprite.position.x += 31;
                 menu_gfx_enqueue_oriented_textured_quad(
-                    &g_formation_cursor_shadow_sprite, color, TEXTURE_UV_FLIP_XY, 1, 3);
-                menu_gfx_enqueue_oriented_textured_quad(&g_formation_cursor_sprite, color, TEXTURE_UV_FLIP_XY, 1, 4);
+                    &s_formation_cursor_shadow_sprite, color, TEXTURE_UV_FLIP_XY, 1, 3);
+                menu_gfx_enqueue_oriented_textured_quad(&s_formation_cursor_sprite, color, TEXTURE_UV_FLIP_XY, 1, 4);
             }
         }
     }
@@ -910,7 +924,7 @@ static void draw_unit_slots(point16_t* positions, s32 shade) {
     rgb24_t backdrop_rgb;
     s32 i;
     s32 ot_index;
-    s32 palette;
+    s32 mode;
     formation_unit_t* unit;
     s32 brightness;
     s8 rgb_value;
@@ -920,20 +934,20 @@ static void draw_unit_slots(point16_t* positions, s32 shade) {
     backdrop_rgb.r = shade;
 
     for (i = 0; i < g_formation_unit_count; i++) {
-        if (positions[i].x < -0x1E || positions[i].y < -0x1E || positions[i].x >= 0x101 || positions[i].y >= 0xF1) {
+        if (positions[i].x < -30 || positions[i].y < -30 || positions[i].x >= 257 || positions[i].y >= 241) {
             continue;
         }
         if (i != g_unit_selected_index) {
             if (g_formation_unit_pointers[i]->proposition_status & FORMATION_UNIT_PROPOSITION_LEAVING) {
-                palette = MENU_UNIT_READOUT_LEAVING;
+                mode = MENU_UNIT_READOUT_LEAVING;
             } else if (g_formation_unit_pointers[i]->gender_flags & UNIT_FLAG_EGG) {
-                palette = MENU_UNIT_READOUT_EGG;
+                mode = MENU_UNIT_READOUT_EGG;
             } else if (g_formation_unit_pointers[i]->proposition_status & FORMATION_UNIT_PROPOSITION_MISSING) {
-                palette = MENU_UNIT_READOUT_MISSING;
+                mode = MENU_UNIT_READOUT_MISSING;
             } else {
-                palette = g_formation_stat_display_mode;
+                mode = g_formation_stat_display_mode;
             }
-            draw_unit_readout(i, palette, positions[i].x, positions[i].y, &backdrop_rgb, 0, 0, 9);
+            draw_unit_readout(i, mode, positions[i].x, positions[i].y, &backdrop_rgb, 0, 0, 9);
             ot_index = 8;
         } else {
             ot_index = 10;
@@ -958,7 +972,7 @@ static void draw_unit_slots(point16_t* positions, s32 shade) {
 /* Steps the 24-frame formation-grid transition and draws it.
  *
  * The selected unit slides from its grid cell to the sprite rest point
- * (0x8b,0x9e; 0x61,0x63 when mode >= 2) and drags the cursor with it; the
+ * (139, 158; 97, 99 when mode >= 2) and drags the cursor with it; the
  * other units drift sideways by frame^2/2 (alternating direction per row)
  * while the backdrop shade fades. Returns the frame counter, which wraps to
  * 0 and clears g_formation_unit_banner_at_bottom when the transition ends. Compiled at -O1. */
@@ -975,27 +989,27 @@ s32 formation_grid_update_slide_out(s32 mode) {
     s32 target_y;
     s32 direction;
 
-    frame = g_formation_grid_transition_frame;
+    frame = s_formation_grid_transition_frame;
     spread = (frame * frame) >> 1;
     shade = 0x80 - (frame << 7) / 24;
     for (i = 0; i < g_formation_unit_count; i++) {
-        row_y = (i / 4) * 60 + 0x24;
+        row_y = (i / 4) * 60 + 36;
         y = g_formation_scroll_position + row_y;
         x = (i % 4) * 62 + 6;
         if (i == g_unit_selected_index) {
             if (mode < 2) {
-                target_x = 0x8B;
-                target_y = 0x9E;
+                target_x = 139;
+                target_y = 158;
             } else {
-                target_x = 0x61;
-                target_y = 0x63;
+                target_x = 97;
+                target_y = 99;
             }
             positions[i].x
-                = (x * (24 - g_formation_grid_transition_frame) + target_x * g_formation_grid_transition_frame) / 24;
+                = (x * (24 - s_formation_grid_transition_frame) + target_x * s_formation_grid_transition_frame) / 24;
             positions[i].y
-                = (y * (24 - g_formation_grid_transition_frame) + target_y * g_formation_grid_transition_frame) / 24;
-            g_formation_cursor_position.x = positions[i].x + 0x1C;
-            g_formation_cursor_position.y = positions[i].y + 0x19;
+                = (y * (24 - s_formation_grid_transition_frame) + target_y * s_formation_grid_transition_frame) / 24;
+            g_formation_cursor_position.x = positions[i].x + 28;
+            g_formation_cursor_position.y = positions[i].y + 25;
         } else {
             if (i < 4) {
                 direction = -1;
@@ -1010,13 +1024,13 @@ s32 formation_grid_update_slide_out(s32 mode) {
             positions[i].y = y;
         }
     }
-    g_formation_grid_transition_frame++;
-    if (g_formation_grid_transition_frame == 24) {
-        g_formation_grid_transition_frame = 0;
+    s_formation_grid_transition_frame++;
+    if (s_formation_grid_transition_frame == 24) {
+        s_formation_grid_transition_frame = 0;
         g_formation_unit_banner_at_bottom = 0;
     }
     draw_unit_slots(positions, shade);
-    return g_formation_grid_transition_frame;
+    return s_formation_grid_transition_frame;
 }
 
 /*
@@ -1029,7 +1043,7 @@ s32 formation_grid_update_slide_out(s32 mode) {
  * original 16-byte gap below positions. Compiled at -O1.
  */
 s32 formation_grid_update_return(s32 mode) {
-    point16_t unused[4];
+    point16_t unused[4]; /* unreferenced; measured: keeps the target's stack frame */
     point16_t positions[20];
     u8 frame;
     s32 spread;
@@ -1042,34 +1056,34 @@ s32 formation_grid_update_return(s32 mode) {
     s32 target_y;
     s32 direction;
 
-    if (g_formation_grid_return_done != 0) {
-        g_formation_grid_return_done = 0;
+    if (s_formation_grid_return_done != 0) {
+        s_formation_grid_return_done = 0;
         return 0;
     }
-    if (g_formation_grid_return_frame == 0) {
+    if (s_formation_grid_return_frame == 0) {
         formation_grid_select_unit(g_unit_selected_index);
-        g_formation_grid_return_done = 0;
-        g_formation_grid_return_frame = 24;
+        s_formation_grid_return_done = 0;
+        s_formation_grid_return_frame = 24;
     }
-    frame = g_formation_grid_return_frame;
+    frame = s_formation_grid_return_frame;
     spread = (frame * frame) >> 1;
     shade = 0x80 - ((frame - 1) << 7) / 24;
     for (i = 0; i < g_formation_unit_count; i++) {
-        row_y = (i / 4) * 60 + 0x24;
+        row_y = (i / 4) * 60 + 36;
         y = g_formation_scroll_position + row_y;
         x = (i % 4) * 62 + 6;
         if (i == g_unit_selected_index) {
             if (mode < 2) {
-                target_x = 0x8B;
-                target_y = 0x9E;
+                target_x = 139;
+                target_y = 158;
             } else {
-                target_x = 0x61;
-                target_y = 0x63;
+                target_x = 97;
+                target_y = 99;
             }
-            positions[i].x = (x * (24 - g_formation_grid_return_frame) + target_x * g_formation_grid_return_frame) / 24;
-            positions[i].y = (y * (24 - g_formation_grid_return_frame) + target_y * g_formation_grid_return_frame) / 24;
-            g_formation_cursor_position.x = positions[i].x + 0x1C;
-            g_formation_cursor_position.y = positions[i].y + 0x19;
+            positions[i].x = (x * (24 - s_formation_grid_return_frame) + target_x * s_formation_grid_return_frame) / 24;
+            positions[i].y = (y * (24 - s_formation_grid_return_frame) + target_y * s_formation_grid_return_frame) / 24;
+            g_formation_cursor_position.x = positions[i].x + 28;
+            g_formation_cursor_position.y = positions[i].y + 25;
         } else {
             if (i < 4) {
                 direction = -1;
@@ -1084,40 +1098,40 @@ s32 formation_grid_update_return(s32 mode) {
             positions[i].y = y;
         }
     }
-    g_formation_grid_return_frame--;
-    if (g_formation_grid_return_frame == 0) {
-        g_formation_grid_return_done = 1;
+    s_formation_grid_return_frame--;
+    if (s_formation_grid_return_frame == 0) {
+        s_formation_grid_return_done = 1;
     }
     draw_unit_slots(positions, shade);
     return 1;
 }
 
-/* Interpolates the sprite position from (0x61, 0x63) to (0x8b, 0x9e) over 24
+/* Interpolates the sprite position from (97, 99) to (139, 158) over 24
  * steps and advances the step counter, wrapping back to zero. */
 u8 formation_sprite_update_slide(void) {
     point16_t pos;
-    s32 to_x = 0x8b;
-    s32 to_y = 0x9e;
-    s32 from_x = 0x61;
-    s32 from_y = 0x63;
+    s32 to_x = 139;
+    s32 to_y = 158;
+    s32 from_x = 97;
+    s32 from_y = 99;
     s32 step;
     s32 remaining;
 
-    step = g_formation_sprite_slide_frame;
+    step = s_formation_sprite_slide_frame;
     remaining = 24 - step;
     pos.x = (remaining * from_x + step * to_x) / 24;
     pos.y = (remaining * from_y + step * to_y) / 24;
-    g_formation_cursor_position.x = pos.x + 0x1c;
-    g_formation_cursor_position.y = pos.y + 0x19;
-    formation_unit_draw_sprite(g_unit_selected_index, &pos, 0, 0x32);
-    g_formation_sprite_slide_frame++;
-    if (g_formation_sprite_slide_frame == 24) {
-        g_formation_sprite_slide_frame = 0;
+    g_formation_cursor_position.x = pos.x + 28;
+    g_formation_cursor_position.y = pos.y + 25;
+    formation_unit_draw_sprite(g_unit_selected_index, &pos, 0, 50);
+    s_formation_sprite_slide_frame++;
+    if (s_formation_sprite_slide_frame == 24) {
+        s_formation_sprite_slide_frame = 0;
     }
-    return g_formation_sprite_slide_frame;
+    return s_formation_sprite_slide_frame;
 }
 
-/* Draw a formation unit's sprite at its resting position (0x8B, 0x9E). */
+/* Draw a formation unit's sprite at its resting position (139, 158). */
 void formation_sprite_draw_at_rest(s16 unit_index) {
     point16_t pos;
 
@@ -1130,7 +1144,7 @@ void formation_sprite_draw_at_rest(s16 unit_index) {
  *
  * When g_formation_dismiss_anim_timer selects this unit (high byte) the sprite is drawn shrunk by
  * (low byte + 1) without a shadow. Otherwise units with a proposition status
- * get a palette 9/11 backdrop first and the sprite is drawn with its shadow.
+ * get their Leaving or Missing label first and the sprite is drawn with its shadow.
  * Compiled at -O1; the (s16) casts keep the centering offset from being
  * reassociated onto pos. */
 void formation_unit_draw_sprite(s16 unit_index, point16_t* pos, rgb24_t* rgb, s32 ot_index) {
@@ -1145,15 +1159,15 @@ void formation_unit_draw_sprite(s16 unit_index, point16_t* pos, rgb24_t* rgb, s3
         scale = (g_formation_dismiss_anim_timer & 0xFF) + 1;
         w = sprite.source.w / scale;
         h = sprite.source.h / scale;
-        sprite.position.x = pos->x - (s16)(w / 2 - 0x1C);
-        sprite.position.y = pos->y - (s16)(h / 2 - 0x18);
+        sprite.position.x = pos->x - (s16)(w / 2 - 28);
+        sprite.position.y = pos->y - (s16)(h / 2 - 24);
         sprite.w = w;
         sprite.h = h;
         menu_gfx_enqueue_oriented_textured_quad(&sprite, rgb, TEXTURE_UV_FLIP_NONE, 0, ot_index);
         return;
     }
-    sprite.position.x = pos->x - (s16)(sprite.source.w / 2 - 0x1F);
-    sprite.position.y = pos->y - (s16)(sprite.source.h / 2 - 0x18);
+    sprite.position.x = pos->x - (s16)(sprite.source.w / 2 - 31);
+    sprite.position.y = pos->y - (s16)(sprite.source.h / 2 - 24);
     sprite.w = sprite.source.w;
     sprite.h = sprite.source.h;
     if (g_formation_unit_pointers[unit_index]->proposition_status != 0) {
@@ -1167,7 +1181,7 @@ void formation_unit_draw_sprite(s16 unit_index, point16_t* pos, rgb24_t* rgb, s3
                 ? MENU_UNIT_READOUT_LEAVING
                 : MENU_UNIT_READOUT_MISSING,
             pos->x, pos->y, backdrop_rgb, 0, 1, ot_index + 2);
-        rgb = &g_formation_away_unit_color;
+        rgb = &s_formation_away_unit_color;
     }
     formation_sprite_draw_with_shadow(&sprite, rgb, ot_index);
 }
@@ -1180,18 +1194,18 @@ void formation_unit_draw_sprite(s16 unit_index, point16_t* pos, rgb24_t* rgb, s3
  * hatch_countdown; the second layer is drawn only while it is below 2.
  */
 static void draw_egg_sprite(point16_t* pos, s32 palette, const rgb24_t* rgb, s32 hatch_countdown, s32 ot_index) {
-    s_formation_shadow_egg_sprites[2].position.x = s_formation_shadow_egg_sprites[1].position.x = pos->x + 0x14;
-    s_formation_shadow_egg_sprites[2].position.y = s_formation_shadow_egg_sprites[1].position.y = pos->y + 0x10;
+    s_formation_shadow_egg_sprites[2].position.x = s_formation_shadow_egg_sprites[1].position.x = pos->x + 20;
+    s_formation_shadow_egg_sprites[2].position.y = s_formation_shadow_egg_sprites[1].position.y = pos->y + 16;
     s_formation_shadow_egg_sprites[2].source.clut = s_formation_shadow_egg_sprites[1].source.clut
-        = GetClut((palette % 4) * 0x10 + 0x140, 0xFF);
+        = GetClut((palette % 4) * 16 + 320, 255);
     menu_gfx_enqueue_oriented_textured_quad(&s_formation_shadow_egg_sprites[1], rgb, TEXTURE_UV_FLIP_NONE, 0, ot_index);
     if (hatch_countdown < 2) {
         menu_gfx_enqueue_oriented_textured_quad(
             &s_formation_shadow_egg_sprites[2], rgb, TEXTURE_UV_FLIP_NONE, 0, ot_index + 1);
     }
-    s_formation_shadow_egg_sprites[0].position.x = pos->x + 0x13;
-    s_formation_shadow_egg_sprites[0].position.y = pos->y + 0x23;
-    s_formation_shadow_egg_sprites[0].source.tpage = GetTPage(0, 2, 0x3C0, 0x100);
+    s_formation_shadow_egg_sprites[0].position.x = pos->x + 19;
+    s_formation_shadow_egg_sprites[0].position.y = pos->y + 35;
+    s_formation_shadow_egg_sprites[0].source.tpage = GetTPage(0, 2, 960, 256);
     menu_gfx_enqueue_oriented_textured_quad(
         &s_formation_shadow_egg_sprites[0], 0, TEXTURE_UV_FLIP_NONE, 1, ot_index - 1);
 }
@@ -1201,14 +1215,14 @@ static void draw_egg_sprite(point16_t* pos, s32 palette, const rgb24_t* rgb, s32
  * lower and further right for a sprite wider than 24 texels. */
 void formation_sprite_draw_with_shadow(const oriented_quad_t* pos, const rgb24_t* rgb, s32 ot_index) {
     menu_gfx_enqueue_oriented_textured_quad(pos, rgb, TEXTURE_UV_FLIP_NONE, 0, ot_index);
-    if (pos->source.w >= 0x19) {
-        s_formation_shadow_egg_sprites[0].position.x = pos->position.x + 0xC;
-        s_formation_shadow_egg_sprites[0].position.y = pos->position.y + 0x23;
+    if (pos->source.w > 24) {
+        s_formation_shadow_egg_sprites[0].position.x = pos->position.x + 12;
+        s_formation_shadow_egg_sprites[0].position.y = pos->position.y + 35;
     } else {
         s_formation_shadow_egg_sprites[0].position.x = pos->position.x;
-        s_formation_shadow_egg_sprites[0].position.y = pos->position.y + 0x1E;
+        s_formation_shadow_egg_sprites[0].position.y = pos->position.y + 30;
     }
-    s_formation_shadow_egg_sprites[0].source.tpage = GetTPage(0, 2, 0x3C0, 0x100);
+    s_formation_shadow_egg_sprites[0].source.tpage = GetTPage(0, 2, 960, 256);
     menu_gfx_enqueue_oriented_textured_quad(
         &s_formation_shadow_egg_sprites[0], 0, TEXTURE_UV_FLIP_NONE, 1, ot_index - 1);
 }
@@ -1216,8 +1230,8 @@ void formation_sprite_draw_with_shadow(const oriented_quad_t* pos, const rgb24_t
 /* Returns 1 when x and y both lie in 0..254: the number commands keep their position in bytes,
  * so readouts that would not fit are skipped. */
 static s32 check_readout_position(s32 x, s32 y) {
-    if (x >= 0 && x < 0xff) {
-        return y >= 0 && y < 0xff;
+    if (x >= 0 && x < 255) {
+        return y >= 0 && y < 255;
     }
     return 0;
 }
@@ -1261,14 +1275,14 @@ static void draw_unit_readout(
                 return;
             }
         } while (0);
-        if (g_formation_stat_display_mode < 3) {
+        if (g_formation_stat_display_mode <= MENU_UNIT_READOUT_CT) {
             /* HP, MP or CT: the label, the current and maximum values with a separator glyph between,
              * and the gauge. */
             rect.x = x;
             rect.y = top;
-            rect.w = g_formation_label_tiles[mode].w;
-            rect.h = g_formation_label_tiles[mode].h;
-            menu_gfx_enqueue_textured_quad(&rect, g_formation_label_tiles[mode].u, g_formation_label_tiles[mode].v,
+            rect.w = s_formation_label_tiles[mode].w;
+            rect.h = s_formation_label_tiles[mode].h;
+            menu_gfx_enqueue_textured_quad(&rect, s_formation_label_tiles[mode].u, s_formation_label_tiles[mode].v,
                 color, 0, g_menu_cursor_texture_page, g_menu_screen_alternate_number_clut, priority);
             num_x = x + 40;
             num_y = y + 45;
@@ -1291,7 +1305,7 @@ static void draw_unit_readout(
             rect.w = 6;
             rect.h = 11;
             menu_gfx_enqueue_textured_quad(
-                &rect, 0xB4, 0x10, color, 0, g_menu_screen_window_tpage, g_menu_screen_alternate_number_clut, priority);
+                &rect, 180, 16, color, 0, g_menu_screen_window_tpage, g_menu_screen_alternate_number_clut, priority);
             if (mode == MENU_UNIT_READOUT_HP) {
                 clut = g_menu_screen_hp_gauge_clut;
                 rgb = s_formation_hp_gauge_colors;
@@ -1306,7 +1320,7 @@ static void draw_unit_readout(
             rect.y = top + 8;
             rect.w = 37;
             rect.h = 3;
-            menu_gfx_enqueue_textured_quad(&rect, 0xD8, 0xCA, color, 0, g_menu_cursor_texture_page, clut, priority - 1);
+            menu_gfx_enqueue_textured_quad(&rect, 216, 202, color, 0, g_menu_cursor_texture_page, clut, priority - 1);
             xy[0].x = s_formation_gauge_bar_offsets.top_x + x;
             xy[0].y = s_formation_gauge_bar_offsets.top_y + top + 8;
             xy[3].x = xy[1].x = 32;
@@ -1325,15 +1339,15 @@ static void draw_unit_readout(
             label_y = top;
             y40 = y + 40;
             rect.y = y40;
-            rect.w = g_formation_label_tiles[3].w + 3;
-            rect.h = g_formation_label_tiles[3].h + 1;
-            menu_gfx_enqueue_textured_quad(&rect, g_formation_label_tiles[3].u, g_formation_label_tiles[3].v, color, 0,
+            rect.w = s_formation_label_tiles[3].w + 3;
+            rect.h = s_formation_label_tiles[3].h + 1;
+            menu_gfx_enqueue_textured_quad(&rect, s_formation_label_tiles[3].u, s_formation_label_tiles[3].v, color, 0,
                 g_menu_cursor_texture_page, g_menu_screen_alternate_number_clut, priority);
             rect.x = x + 26;
             rect.y = label_y;
-            rect.w = g_formation_label_tiles[4].w + 2;
-            rect.h = g_formation_label_tiles[4].h;
-            menu_gfx_enqueue_textured_quad(&rect, g_formation_label_tiles[4].u, g_formation_label_tiles[4].v, color, 0,
+            rect.w = s_formation_label_tiles[4].w + 2;
+            rect.h = s_formation_label_tiles[4].h;
+            menu_gfx_enqueue_textured_quad(&rect, s_formation_label_tiles[4].u, s_formation_label_tiles[4].v, color, 0,
                 g_menu_cursor_texture_page, g_menu_screen_alternate_number_clut, priority);
             num_x = x + 13;
             num_y = y40;
@@ -1359,28 +1373,28 @@ static void draw_unit_readout(
             label_y = top;
             y40 = y + 40;
             rect.y = y40;
-            rect.w = g_formation_label_tiles[5].w;
-            rect.h = g_formation_label_tiles[5].h;
-            menu_gfx_enqueue_textured_quad(&rect, g_formation_label_tiles[5].u, g_formation_label_tiles[5].v, color, 0,
+            rect.w = s_formation_label_tiles[5].w;
+            rect.h = s_formation_label_tiles[5].h;
+            menu_gfx_enqueue_textured_quad(&rect, s_formation_label_tiles[5].u, s_formation_label_tiles[5].v, color, 0,
                 g_menu_cursor_texture_page, g_menu_screen_alternate_number_clut, priority);
             rect.x += rect.w - 2;
             rect.y += 5;
             rect.w = 3;
             rect.h = 3;
             menu_gfx_enqueue_textured_quad(
-                &rect, 0x3B, 0x15, color, 0, g_menu_cursor_texture_page, g_menu_screen_alternate_number_clut, priority);
+                &rect, 59, 21, color, 0, g_menu_cursor_texture_page, g_menu_screen_alternate_number_clut, priority);
             rect.x = x + 26;
             rect.y = label_y;
-            rect.w = g_formation_label_tiles[7].w;
-            rect.h = g_formation_label_tiles[7].h;
-            menu_gfx_enqueue_textured_quad(&rect, g_formation_label_tiles[7].u, g_formation_label_tiles[7].v, color, 0,
+            rect.w = s_formation_label_tiles[7].w;
+            rect.h = s_formation_label_tiles[7].h;
+            menu_gfx_enqueue_textured_quad(&rect, s_formation_label_tiles[7].u, s_formation_label_tiles[7].v, color, 0,
                 g_menu_cursor_texture_page, g_menu_screen_alternate_number_clut, priority);
             rect.x += rect.w;
             rect.y += 5;
             rect.w = 3;
             rect.h = 3;
             menu_gfx_enqueue_textured_quad(
-                &rect, 0x3B, 0x15, color, 0, g_menu_cursor_texture_page, g_menu_screen_alternate_number_clut, priority);
+                &rect, 59, 21, color, 0, g_menu_cursor_texture_page, g_menu_screen_alternate_number_clut, priority);
             num_x = x + 13;
             if (check_readout_position(num_x - 3, (s16)y40)) {
                 g_formation_brave_number.x = num_x;
@@ -1418,15 +1432,15 @@ static void draw_unit_readout(
             sprite->position.x = x + 11;
         }
     } else if (mode == MENU_UNIT_READOUT_LEAVING && enabled != 0) {
-        sprite = &g_formation_label_leaving;
+        sprite = &s_formation_label_leaving;
         sprite->position.x = x + 6;
     } else if (mode == MENU_UNIT_READOUT_MISSING && enabled != 0) {
-        sprite = &g_formation_label_missing;
+        sprite = &s_formation_label_missing;
         sprite->position.x = x + 15;
     } else {
         return;
     }
     sprite->position.y = y + 40;
-    sprite->source.tpage = GetTPage(0, 0, 0x180, 0);
+    sprite->source.tpage = GetTPage(0, 0, 384, 0);
     menu_gfx_enqueue_oriented_textured_quad(sprite, color, TEXTURE_UV_FLIP_NONE, 0, priority);
 }

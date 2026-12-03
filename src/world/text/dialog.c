@@ -6,6 +6,7 @@
 #include "fft/game/party_unit.h"
 #include "fft/gfx/gfx_image.h"
 #include "fft/map/map_unit.h"
+#include "fft/menu/help.h"
 #include "fft/menu/menu_gfx.h"
 #include "fft/menu/menu_input.h"
 #include "fft/menu/menu_screen.h"
@@ -109,11 +110,12 @@ void message_dialog_thread(void) {
     variable_base = SCRIPT_VAR_SELECTED_DIALOG_OPTION;
     thread = &g_threads[g_thread_current_id];
 
-    /* Box type 0x70 becomes a portrait box placed by the speaker's facing relative to the camera. */
     param = thread_current_get_parameter_1();
     rec.dialog_type = param;
-    if ((param & 0x70) == 0x70) {
-        rec.dialog_type = (param & 0x1C) | 0x10;
+    /* The mask keeps the portrait bit that is then set again; facing away (1) adds 1 to give
+     * DIALOG_POSITION_BOTTOM, else DIALOG_POSITION_TOP. */
+    if ((param & DIALOG_TYPE_BOX_TYPE_MASK) == DIALOG_BOX_TYPE_PORTRAIT_BY_FACING) {
+        rec.dialog_type = (param & (DIALOG_BOX_TYPE_PORTRAIT | DIALOG_TYPE_OPTIONS_MASK)) | DIALOG_BOX_TYPE_PORTRAIT;
         rec.dialog_type |= map_unit_is_facing_away_from_camera_by_event_unit_id(thread_current_get_parameter_3()) + 1;
     }
 
@@ -129,15 +131,15 @@ void message_dialog_thread(void) {
     rec.y_offset = thread->task_words[DIALOG_THREAD_WORD_Y_OFFSET];
 
     /* Help text is read through WORLD's text sections; the saved pointers come back at `end`. */
-    if (rec.box_type == DIALOG_BOX_TYPE_HELP && rec.options == 0xC) {
+    if (rec.box_type == DIALOG_BOX_TYPE_HELP && rec.options == DIALOG_OPTIONS_SELECT_HELP) {
         text_save_section_pointers();
         text_bind_section_pointers(&g_menu_screen_text_bank);
     }
     if (rec.box_type == DIALOG_BOX_TYPE_HELP && !g_formation_screen_active) {
         text_save_section_pointers();
         text_bind_section_pointers(&g_menu_screen_text_bank);
-        /* Message 0x807 shows the selected party unit's name in a portrait box instead. */
-        if (thread->function_parameter_2 == 0x807) {
+        /* The unit name help shows the selected party unit's name in a portrait box instead. */
+        if (thread->function_parameter_2 == HELP_TEXT_ID_UNIT_NAME) {
             i = formation_get_selected_unit_name_id();
             if (i >= 0x2FF) {
                 i = 0x2FF;
@@ -153,8 +155,9 @@ void message_dialog_thread(void) {
         g_menu_input_lock_mode = g_formation_screen_active;
     }
 
-    /* Types with bit 0x10 map the unit's sprite set, or a generic unit's job, to a portrait and palette. */
-    if (rec.dialog_type & 0x10) {
+    /* Types with the portrait bit (0x10, also set in the Help type 0x30 and the eight-line type 0x50) map the unit's
+     * sprite set, or a generic unit's job, to a portrait and palette. */
+    if (rec.dialog_type & DIALOG_BOX_TYPE_PORTRAIT) {
         if (!party_name_request) {
             rec.portrait = thread->function_parameter_4;
         }
@@ -257,6 +260,7 @@ void message_dialog_thread(void) {
             } else {
                 rec.position = DIALOG_POSITION_TOP;
             }
+            /* The mask also clears the options, so the box gets the normal tail image (QUIRKS.md). */
             rec.dialog_type = (rec.dialog_type & 0xFFF0) | rec.position;
         }
         if (rec.position == DIALOG_POSITION_TOP) {
@@ -349,8 +353,8 @@ void message_dialog_thread(void) {
         menu_upload_dialog_window_image(rec.width, rec.height, &rec.rect, rec.dialog_type, rec.tail_offset);
         win->portrait_battle_unit_id = value;
     } else if (rec.box_type == DIALOG_BOX_TYPE_CENTERED) {
-        win[0].quads[0].clut = 0x7CBC;
-        win[1].quads[0].clut = 0x7CBC;
+        win[0].quads[0].clut = getClut(960, 498);
+        win[1].quads[0].clut = getClut(960, 498);
         ClearImage(&rec.rect, 0, 0, 0);
     } else {
         rec.first_line = 0;
@@ -432,7 +436,7 @@ void message_dialog_thread(void) {
         win->sprites[3].y0 = from.y - 2;
         win->sprites[3].w = 20;
         win->sprites[3].h = 9;
-        win->sprites[3].clut = 0x7CBC;
+        win->sprites[3].clut = getClut(960, 498);
     }
     if (rec.box_type == DIALOG_BOX_TYPE_CHECK) {
         win->sprites[3].u0 = 64;
@@ -441,7 +445,7 @@ void message_dialog_thread(void) {
         win->sprites[3].y0 = from.y - 2;
         win->sprites[3].w = 28;
         win->sprites[3].h = 8;
-        win->sprites[3].clut = 0x7CBC;
+        win->sprites[3].clut = getClut(960, 498);
     }
 
     /* The pair's two buffers alternate by frame, so the second starts as a copy of the first. */
@@ -553,7 +557,7 @@ void message_dialog_thread(void) {
                             if (character == TEXT_NEWLINE
                                 || (character == TEXT_END_WAIT_FOR_CONFIRM
                                     && rec.box_type == DIALOG_BOX_TYPE_CENTERED)) {
-                                WINDOW_AT(g_menu_packet_buffer_index)->sprites[2].u0 = (tick & 0x30) - 0x58;
+                                WINDOW_AT(g_menu_packet_buffer_index)->sprites[2].u0 = (tick & 0x30) - 88;
                                 WINDOW_AT(g_menu_packet_buffer_index)->sprites[2].v0 = 16;
                                 arrow_window = WINDOW_AT(g_menu_packet_buffer_index);
                                 arrow_window->sprites[2].x0 = rec.arrow_x;
@@ -948,13 +952,13 @@ end:
     if (rec.box_type == DIALOG_BOX_TYPE_HELP && g_formation_screen_active == 1) {
         g_menu_input_lock_mode = 0;
     }
-    if (((rec.box_type == DIALOG_BOX_TYPE_HELP || party_name_request) && rec.options == 0xC)
+    if (((rec.box_type == DIALOG_BOX_TYPE_HELP || party_name_request) && rec.options == DIALOG_OPTIONS_SELECT_HELP)
         || ((rec.box_type == DIALOG_BOX_TYPE_HELP || party_name_request) && !g_formation_screen_active)) {
         text_restore_section_pointers();
     }
 
-    /* Options 0xC on the screen text slot is a direct call from Select's help thread, so return to it. */
-    if (g_thread_current_id != THREAD_SCREEN_SLOT_TEXT || rec.options != 0xC) {
+    /* On the screen text slot these options mean a direct call from Select's help thread, so return to it. */
+    if (g_thread_current_id != THREAD_SCREEN_SLOT_TEXT || rec.options != DIALOG_OPTIONS_SELECT_HELP) {
         thread_current_exit();
     }
 }

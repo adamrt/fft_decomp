@@ -21,7 +21,7 @@ typedef enum formation_ability_slot {
 } formation_ability_slot_e;
 
 s32 formation_ability_set_slot(s16 unit_id, s16 slot, s16 ability, s32 update_equipment);
-s32 formation_ability_build_rsm_list(s16 unit_index, s32 slot, s16* out);
+s32 formation_ability_build_rsm_list(s16 unit_index, s32 category, s16* out);
 void formation_ability_calculate_movement_delta(unit_panel_record_t* stat_diff, s32 old_ability, s32 new_ability);
 s32 formation_ability_has_secret_hunt(s32 unit_id);
 

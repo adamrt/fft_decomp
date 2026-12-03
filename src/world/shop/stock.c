@@ -276,32 +276,21 @@ static shop_item_availability_t s_shop_item_availability[ITEM_ID_COUNT] = {
     { 0x00, 0x00 },
 };
 
-/* Build the -1 terminated item list offered by a normal shop or the Fur Shop
- * (poachers' den), sorted, and return its count.
+/* Build the -1 terminated item list offered by a normal shop or the Fur Shop, sorted, and
+ * return its count.
  *
- * A normal shop selects items whose big-endian availability mask contains the
- * requested shop bit and whose required progression does not exceed the
- * shop item availability script variable. Shop ids from
- * MENU_SCREEN_CONTEXT_FUR_SHOP (100) up select the poached items in stock.
- * Entries the selected unit cannot equip are hidden or marked with 0x4000,
- * according to mode and the Show Unequippable Items option.
+ * A normal shop lists the items whose availability mask has its town's bit and whose
+ * required progression does not exceed SCRIPT_VAR_SHOP_ITEM_AVAILABILITY; shop ids from
+ * MENU_SCREEN_CONTEXT_FUR_SHOP up list the poached items in stock. Items the selected unit
+ * cannot equip are hidden or marked ITEM_ENTRY_UNEQUIPPABLE, according to mode and the Show
+ * Unequippable Items option.
  *
- * Three constructs are load-bearing:
- *   - The tied launder on primary_category at the top of loop 1. The `(u16)`
- *     casts create the zero-extension the target emits twice here
- *     (`andi v1,s4,0xffff` then `andi v0,v0,0xffff`), but cse then shares one
- *     masked copy across both loops, which frees a callee-saved register and
- *     deletes the target's `sw zero,32(sp)` count spill. The launder makes
- *     primary_category opaque inside loop 1, so the mask is recomputed in the
- *     body here and stays hoisted into loop 2's preheader, as the target has
- *     it. No other spelling of loop 1's category compare (operand order,
- *     either cast form, masking the secondary too) avoids the shared copy.
- *   - The `$16` pin on `entry`, which fixes the s0/s1/s2 rotation. Pinning
- *     item_id instead does not work: it is the basic induction variable, and
- *     pinning it kills strength reduction.
- *   - `entry = item_id | 0x4000;` rather than `entry |= 0x4000;`. The target
- *     computes `ori s0,s2,0x4000` with distinct source and destination; the
- *     compound form makes the destination self-referencing (`ori s0,s0`).
+ * Residue the bytes need: the tied asm keeps primary_category's zero-extension inside the
+ * first loop, where cse would otherwise share one masked copy across both loops (no other
+ * spelling of the category compare avoids the shared copy); the $16 pin on `entry` fixes the
+ * target's s0/s1/s2 rotation (pinning item_id, the induction variable, kills strength
+ * reduction); and `entry = item_id | ...` keeps the target's distinct source and destination
+ * registers.
  */
 s32 shop_build_stock_list(s16 unit_id, s16 shop_id, s16 category, s16* entries, s32 mode) {
     s32 count;

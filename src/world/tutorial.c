@@ -27,8 +27,8 @@ static s16 s_tutorial_highlight_brightness;
 static s16 s_tutorial_buttons;
 
 /* Opcode byte of a tutorial command, the value tutorial_update dispatches on. Commands below 0x10 are one-byte
- * presses of that PadRead bit; the rest are the opcode followed by their parameters: 0x10 message id (2) and y (1),
- * 0x11 message id (2), 0x13 x, y, size, width mod and height mod (1 each), 0x15 time (1). */
+ * presses of that PadRead bit; the rest are the opcode followed by their operand bytes: 0x10 message id (2, little
+ * endian) and y offset (1), 0x11 message id (2), 0x13 x, y, radius, x scale and y scale (1 each), 0x15 frames (1). */
 typedef enum tutorial_opcode {
     TUTORIAL_OPCODE_PRESS_L2 = 0x00,
     TUTORIAL_OPCODE_PRESS_R2 = 0x01,
@@ -55,36 +55,6 @@ typedef enum tutorial_opcode {
     TUTORIAL_OPCODE_WAIT_FOR_BUTTON = 0x16,
     TUTORIAL_OPCODE_END = 0x17
 } tutorial_opcode_e;
-
-/* Serialized tutorial commands; opcode selects the operand record. */
-typedef struct tutorial_message_instruction {
-    u8 opcode;
-    u8 text_id_le[2];
-    u8 y_offset;
-} tutorial_message_instruction_t;
-typedef char tutorial_message_instruction_size_must_be_4[sizeof(tutorial_message_instruction_t) == 4 ? 1 : -1];
-
-typedef struct tutorial_dialog_instruction {
-    u8 opcode;
-    u8 text_id_le[2];
-} tutorial_dialog_instruction_t;
-typedef char tutorial_dialog_instruction_size_must_be_3[sizeof(tutorial_dialog_instruction_t) == 3 ? 1 : -1];
-
-typedef struct tutorial_circle_instruction {
-    u8 opcode;
-    u8 x;
-    u8 y;
-    u8 radius;
-    u8 scale_x;
-    u8 scale_y;
-} tutorial_circle_instruction_t;
-typedef char tutorial_circle_instruction_size_must_be_6[sizeof(tutorial_circle_instruction_t) == 6 ? 1 : -1];
-
-typedef struct tutorial_wait_instruction {
-    u8 opcode;
-    u8 frames;
-} tutorial_wait_instruction_t;
-typedef char tutorial_wait_instruction_size_must_be_2[sizeof(tutorial_wait_instruction_t) == 2 ? 1 : -1];
 
 static s16 s_tutorial_wait_time_remaining = 0;
 static tutorial_state_t s_tutorial_state = { 0 };
@@ -151,7 +121,7 @@ void tutorial_start(s32 index) {
  *
  * Reads pad 0 as the tutorial's own button input (the soft-reset combination
  * resets the game), advances the highlight brightness while a wait is timed,
- * and dispatches the command byte at g_tutorial_command_ptr:
+ * and dispatches the command byte at s_tutorial_command_ptr:
  * values through TUTORIAL_OPCODE_PRESS_LEFT are pad-input commands, the
  * rest display a message, draw the highlight ring, wait or end.
  */
@@ -247,25 +217,25 @@ static void tutorial_opcode_press_button(void) {
             ++s_tutorial_command_ptr;
         }
     } else {
-        s_tutorial_command_active = 0x1E;
+        s_tutorial_command_active = 30;
         g_tutorial_pressed_button = 1 << *s_tutorial_command_ptr;
     }
 }
 
 /* TUTORIAL_OPCODE_DISPLAY_MESSAGE (0x10)
  * Start the text thread on a new message. Operands: two
- * message-id bytes (little-endian, biased by 0xB800) and a third byte stored
+ * message-id bytes (little-endian, biased by TEXT_ID_TUTORIAL_MESSAGE_BASE) and a third byte stored
  * as the text thread's y offset.
  *
  * -O0, like the neighboring tutorial handlers. The message id is summed as
  * pointer arithmetic on purpose: written as plain integer addition, GCC
- * 2.6.3's fold re-associates `hi + (lo + 0xB800)` into `(hi + 0xB800) + lo`,
- * and the target adds the bias to the low byte first. Taking the address of
- * the operand fields preserves the -O0 byte-address steps. */
+ * 2.6.3's fold re-associates `hi + (lo + base)` into `(hi + base) + lo`,
+ * and the target adds the bias to the low byte first. */
 static void tutorial_opcode_display_message(void) {
     thread_start(MENU_SCREEN_THREAD_SLOT_TUTORIAL_TEXT, message_dialog_thread);
-    thread_set_parameters(MENU_SCREEN_THREAD_SLOT_TUTORIAL_TEXT, 0x99,
-        (s32)((u8*)(s_tutorial_command_ptr[2] * 0x100) + (s_tutorial_command_ptr[1] + 0xB800)), 0);
+    thread_set_parameters(MENU_SCREEN_THREAD_SLOT_TUTORIAL_TEXT, DIALOG_TYPE_KEEP_OPEN | DIALOG_TYPE_MESSAGE_BOX,
+        (s32)((u8*)(s_tutorial_command_ptr[2] * 0x100) + (s_tutorial_command_ptr[1] + TEXT_ID_TUTORIAL_MESSAGE_BASE)),
+        0);
     /* Direct slot/member indexing splits this address at -O0. */
     *(s32*)((u8*)g_threads
         + (u32)(&((thread_t*)0)[MENU_SCREEN_THREAD_SLOT_TUTORIAL_TEXT].task_words[DIALOG_THREAD_WORD_Y_OFFSET]))
@@ -286,17 +256,18 @@ static void tutorial_opcode_wait_for_message(void) {
 /* TUTORIAL_OPCODE_CHANGE_DIALOG (0x11)
  * Replace the dialog text once the current text has
  * finished printing. Operands: two message-id bytes (little-endian, biased
- * by 0xB800) that are handed to the text thread as its second parameter.
+ * by TEXT_ID_TUTORIAL_MESSAGE_BASE) that are handed to the text thread as its second parameter.
  *
  * -O0, like the neighboring tutorial handlers. The message id is summed as
  * pointer arithmetic on purpose: written as plain integer addition, GCC
- * 2.6.3's fold re-associates `hi + (lo + 0xB800)` into `(hi + 0xB800) + lo`,
- * and the target adds the bias to the low byte first. Taking the address of
- * the operand fields preserves the -O0 byte-address steps. */
+ * 2.6.3's fold re-associates `hi + (lo + base)` into `(hi + base) + lo`,
+ * and the target adds the bias to the low byte first. */
 static void tutorial_opcode_change_dialog(void) {
     if (menu_screen_text_is_printing(MENU_SCREEN_THREAD_SLOT_TUTORIAL_TEXT) != 1) {
-        thread_set_parameters(MENU_SCREEN_THREAD_SLOT_TUTORIAL_TEXT, 0x99,
-            (s32)((u8*)(s_tutorial_command_ptr[2] * 0x100) + (s_tutorial_command_ptr[1] + 0xB800)), 0);
+        thread_set_parameters(MENU_SCREEN_THREAD_SLOT_TUTORIAL_TEXT, DIALOG_TYPE_KEEP_OPEN | DIALOG_TYPE_MESSAGE_BOX,
+            (s32)((u8*)(s_tutorial_command_ptr[2] * 0x100)
+                + (s_tutorial_command_ptr[1] + TEXT_ID_TUTORIAL_MESSAGE_BASE)),
+            0);
         s_tutorial_command_ptr += 3;
         /* Direct slot/member indexing splits this address at -O0. */
         *(s32*)((u8*)g_threads + (u32) & ((thread_t*)0)[MENU_SCREEN_THREAD_SLOT_TUTORIAL_TEXT].task_id)
@@ -315,8 +286,7 @@ static void tutorial_opcode_change_dialog(void) {
  * bytes after the opcode, so the command pointer advances by six.
  *
  * The step is 0x88 and the phase bias is 1024 (ONE / 4), i.e. a quarter
- * turn on the GTE's ONE-unit circle, so sample 0 starts at the top. Taking
- * the address of the operand fields preserves the -O0 byte-address steps.
+ * turn on the GTE's ONE-unit circle, so sample 0 starts at the top.
  */
 static void tutorial_opcode_highlight_ring(void) {
     s32 radius;
@@ -363,15 +333,15 @@ static void tutorial_opcode_highlight_ring(void) {
     s_tutorial_highlight_quad_count = 0;
 }
 
-/* Draw the tutorial highlight ring each frame while it is up. Until a WAIT
- * command runs, the ring grows by one quad per VSync up to all 30, at full
- * brightness (18); WAIT then counts the brightness down to fade it out. */
+/* Draw the tutorial highlight ring each frame while it is up. Until a FADE_OUT_HIGHLIGHT
+ * command runs, the ring grows by one quad per VSync up to all 30, at full brightness (18);
+ * that command then counts the brightness down. */
 static void update_highlight(void) {
     if (*s_tutorial_command_ptr != TUTORIAL_OPCODE_FADE_OUT_HIGHLIGHT) {
-        s_tutorial_highlight_brightness = 0x12;
+        s_tutorial_highlight_brightness = 18;
         s_tutorial_highlight_quad_count += menu_get_event_speed();
-        if (s_tutorial_highlight_quad_count >= 0x1e) {
-            s_tutorial_highlight_quad_count = 0x1e;
+        if (s_tutorial_highlight_quad_count >= 30) {
+            s_tutorial_highlight_quad_count = 30;
         }
     }
     draw_highlight(s_tutorial_highlight_brightness);
@@ -398,7 +368,7 @@ static void draw_highlight(s32 brightness) {
     s32 i;
 
     brightness = brightness * 10;
-    menu_gfx_enqueue_draw_mode(1, 0, GetTPage(0, 1, 0, 0), 0, 0x3C);
+    menu_gfx_enqueue_draw_mode(1, 0, GetTPage(0, 1, 0, 0), 0, 60);
     s_tutorial_highlight_colors_a[2].r = s_tutorial_highlight_colors_a[0].r = brightness >> 1;
     s_tutorial_highlight_colors_a[2].g = s_tutorial_highlight_colors_a[0].g = brightness >> 3;
     s_tutorial_highlight_colors_a[2].b = s_tutorial_highlight_colors_a[0].b = brightness >> 3;
@@ -412,15 +382,14 @@ static void draw_highlight(s32 brightness) {
     s_tutorial_highlight_colors_b[0].g = s_tutorial_highlight_colors_b[2].g = brightness >> 2;
     s_tutorial_highlight_colors_b[0].b = s_tutorial_highlight_colors_b[2].b = brightness >> 2;
     for (i = 0; i < s_tutorial_highlight_quad_count; i++) {
-        gfx_enqueue_gouraud_quad(s_tutorial_highlight_corners_a[i], s_tutorial_highlight_colors_a, 1, 0x3D);
-        gfx_enqueue_gouraud_quad(s_tutorial_highlight_corners_b[i], s_tutorial_highlight_colors_b, 1, 0x3D);
+        gfx_enqueue_gouraud_quad(s_tutorial_highlight_corners_a[i], s_tutorial_highlight_colors_a, 1, 61);
+        gfx_enqueue_gouraud_quad(s_tutorial_highlight_corners_b[i], s_tutorial_highlight_colors_b, 1, 61);
     }
 }
 
 /* TUTORIAL_OPCODE_WAIT_TIME (0x15)
  * Wait the number of frames in the command's operand byte
- * (counted by the VSync mode), then step past the two-byte command. Taking the
- * address of the operand field preserves the -O0 byte-address steps. */
+ * (counted by the VSync mode), then step past the two-byte command. */
 static void tutorial_opcode_wait_time(void) {
     if (s_tutorial_command_active != 0) {
         s_tutorial_wait_time_remaining -= menu_get_event_speed();

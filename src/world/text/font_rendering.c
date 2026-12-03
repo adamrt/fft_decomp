@@ -13,7 +13,7 @@ static u8 s_text_row_image[2048];
 
 /* Renders each text id of a -1 terminated list into its own 16 pixel line of
  * `destination`, uploading one line at a time through the scratch image at
- * g_text_row_image. */
+ * s_text_row_image. */
 void text_render_id_rows_to_vram(const u8* text_table, const s16* text_ids, const RECT* destination, s32 flags) {
     text_image_bounds_t bounds;
     RECT destination_row;
@@ -22,7 +22,7 @@ void text_render_id_rows_to_vram(const u8* text_table, const s16* text_ids, cons
     bounds.x = 0;
     bounds.y = 0;
     bounds.row_stride = destination->w;
-    bounds.line_height = 0x10;
+    bounds.line_height = 16;
     destination_row.x = destination->x;
     destination_row.y = destination->y;
     destination_row.w = destination->w;
@@ -30,11 +30,12 @@ void text_render_id_rows_to_vram(const u8* text_table, const s16* text_ids, cons
     for (; *text_ids != -1; text_ids++) {
         row_text_ids[0] = *text_ids;
         row_text_ids[1] = -1;
-        memset(s_text_row_image, 0, 0x800);
+        memset(s_text_row_image, 0, sizeof(s_text_row_image));
+        /* Flagged rows draw glyph 0xE7, the bars BUNIT's copy of this routine also uses. */
         menu_text_render_encoded_ids_to_image(
-            s_text_row_image, &bounds, 0xa, 0x64, text_table, row_text_ids, 0x64, 0xe7, flags);
+            s_text_row_image, &bounds, 10, 100, text_table, row_text_ids, 100, 0xE7, flags);
         gfx_load_image_and_wait(&destination_row, s_text_row_image);
-        destination_row.y += 0x10;
+        destination_row.y += 16;
     }
 }
 

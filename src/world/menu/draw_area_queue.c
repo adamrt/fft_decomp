@@ -14,8 +14,8 @@
 void menu_gfx_enqueue_draw_area(RECT* rect, s32 ot_index) {
     DR_AREA* area;
 
-    if (g_menu_screen_draw_buffer_clip_y >= 0x65) {
-        rect->y += 0xF0;
+    if (g_menu_screen_draw_buffer_clip_y > 100) {
+        rect->y += 240;
     }
     area = &g_menu_gfx_context->draw_areas[g_menu_screen_draw_area_count++];
     SetDrawArea(area, rect);

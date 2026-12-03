@@ -165,6 +165,13 @@ s32 item_list_update(void);
 s32 item_list_update_browse_state(void);
 
 /* item action menu */
+/* Rows of the action menu under an item. */
+typedef enum item_action_row {
+    ITEM_ACTION_ROW_DISCARD = 0,     /* throw away a quantity of the stock */
+    ITEM_ACTION_ROW_UNEQUIP_ALL = 1, /* remove the item from every unit */
+    ITEM_ACTION_ROW_SORT = 2         /* the sort-order sub-menu */
+} item_action_row_e;
+
 extern struct menu_entry g_item_action_menu;
 
 /* The item list's action menu and its sort-order sub-menu (WORLD's Formation items, EQUIP); each returns the list's

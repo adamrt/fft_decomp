@@ -148,11 +148,11 @@ void formation_unit_build_record(const battle_unit_t* unit, formation_unit_t* re
     bcopy(&party->career.job_points.current, &record->job_points.current, sizeof(record->job_points.current));
     bcopy(&party->career.job_points.total, &record->job_points.total, sizeof(record->job_points.total));
     for (i = 0; i < JOB_ID_GENERIC_COUNT; i++) {
-        if (record->job_points.current.values[i] >= 10000) {
-            record->job_points.current.values[i] = 9999;
+        if (record->job_points.current.values[i] > UNIT_JOB_POINT_MAX) {
+            record->job_points.current.values[i] = UNIT_JOB_POINT_MAX;
         }
-        if (record->job_points.total.values[i] >= 10000) {
-            record->job_points.total.values[i] = 9999;
+        if (record->job_points.total.values[i] > UNIT_JOB_POINT_MAX) {
+            record->job_points.total.values[i] = UNIT_JOB_POINT_MAX;
         }
     }
     bcopy(party->name, record->name, sizeof(record->name));

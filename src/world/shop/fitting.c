@@ -29,7 +29,14 @@
 #include "psx/pad.h"
 #include "psx/types.h"
 
-extern u8 g_shop_background_visible;
+/* Rows of the fitting room's menu; any other row, or a cancel, returns to the unit grid. */
+typedef enum shop_fitting_menu_row {
+    SHOP_FITTING_MENU_ROW_EQUIP = 0,
+    SHOP_FITTING_MENU_ROW_BEST_FIT = 1,
+    SHOP_FITTING_MENU_ROW_REMOVE = 2,
+    SHOP_FITTING_MENU_ROW_SELL = 3,    /* its submenu's row 0 sells equipped items, the other the stock */
+    SHOP_FITTING_MENU_ROW_CHECKOUT = 4 /* ends the fitting and pays */
+} shop_fitting_menu_row_e;
 
 /* Result of update_checkout_prompt. */
 typedef enum checkout_result {
@@ -37,8 +44,8 @@ typedef enum checkout_result {
     SHOP_FITTING_CHECKOUT_CANCELED = 0, /* back to the fitting room */
     SHOP_FITTING_CHECKOUT_PROMPT_OPEN = 1
 } checkout_result_e;
+
 extern u8 g_shop_fitting_initialized;
-extern u8 g_shop_fitting_cost_visible;
 extern s32 g_shop_fitting_cost;
 extern u8 g_shop_fitting_unit_chosen;
 extern s8 g_shop_fitting_item_list_open;
@@ -67,7 +74,7 @@ extern u8 g_shop_fitting_checkout_prompt_initialized;
 extern menu_entry_t* g_shop_fitting_checkout_prompt_menu;
 extern u8 g_shop_fitting_checkout_prompt_active;
 extern u8 g_shop_fitting_checkout_prompt_result;
-extern u8 g_shop_fitting_checkout_complete;
+static u8 s_shop_fitting_checkout_complete;
 extern u8 g_shop_fitting_checkout_insufficient_gil;
 
 /* Two-entry menu chain: row 3 of [0] opens [1] through [0]'s parent-index table. */
@@ -81,7 +88,7 @@ extern s16 g_shop_fitting_remove_previewed_unit_index;
 /* The best-fit confirmation menu entry, followed directly by its open/closed
  * gate byte, as g_shop_fitting_sell_equipped_menu / _open are paired. */
 extern menu_entry_t g_shop_fitting_best_fit_menu;
-static s8 s_shop_fitting_best_fit_menu_open = 0;
+static s8 s_shop_fitting_best_fit_menu_open = 0; /* s8, not u8: the target loads it with lb */
 extern u8 g_shop_fitting_item_list_menu_script[213];
 extern u8 g_shop_fitting_cost_menu_script[103];
 
@@ -121,7 +128,7 @@ void shop_fitting_update_menu(void) {
         add_fitting_cost(-add_fitting_cost(0));
         g_shop_fitting_unit_chosen = 0;
         g_shop_fitting_cost_visible = 0;
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, -1, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, -1, 0);
         g_shop_fitting_initialized = 1;
         return;
     }
@@ -140,7 +147,7 @@ void shop_fitting_update_menu(void) {
             g_formation_unit_banner_enabled = 0;
             g_shop_menu_step = SHOP_STEP_FITTING_ROOM_CHECKOUT;
         } else if ((g_menu_input_primary_repeat & (PSX_PAD_TRIANGLE | PSX_PAD_CIRCLE)) && busy == 0) {
-            g_formation_unit_cycle_mode = 2;
+            g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
             g_sound_queued_effect_id = SOUND_SFX_CONFIRM;
             g_shop_fitting_unit_chosen = 1;
             g_formation_unit_browse_enabled = 1;
@@ -157,13 +164,13 @@ void shop_fitting_update_menu(void) {
         g_shop_background_visible = 1;
         g_help_message_text_id = 0;
         if (menu_managed_thread_start_or_poll(THREAD_SCREEN_SLOT_MENU, g_shop_fitting_menu_thread_data) == 0) {
-            if (g_menu_screen_selection_results[1] == 0) {
+            if (g_menu_screen_selection_results[1] == SHOP_FITTING_MENU_ROW_EQUIP) {
                 g_shop_menu_step = SHOP_STEP_FITTING_ROOM_EQUIP;
-            } else if (g_menu_screen_selection_results[1] == 1) {
+            } else if (g_menu_screen_selection_results[1] == SHOP_FITTING_MENU_ROW_BEST_FIT) {
                 g_shop_menu_step = SHOP_STEP_FITTING_ROOM_BEST_FIT;
-            } else if (g_menu_screen_selection_results[1] == 2) {
+            } else if (g_menu_screen_selection_results[1] == SHOP_FITTING_MENU_ROW_REMOVE) {
                 g_shop_menu_step = SHOP_STEP_FITTING_ROOM_REMOVE;
-            } else if (g_menu_screen_selection_results[1] == 3) {
+            } else if (g_menu_screen_selection_results[1] == SHOP_FITTING_MENU_ROW_SELL) {
                 if (g_menu_screen_selection_results[2] == 0) {
                     g_shop_menu_step = SHOP_STEP_FITTING_ROOM_SELL_EQUIPPED;
                 } else {
@@ -172,10 +179,10 @@ void shop_fitting_update_menu(void) {
             } else {
                 g_shop_fitting_unit_chosen = 0;
                 formation_grid_select_unit(g_unit_selected_index);
-                g_formation_unit_cycle_mode = 0;
+                g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_HIDDEN;
                 g_formation_unit_browse_enabled = 0;
                 g_shop_fitting_cost_visible = 0;
-                if (g_menu_screen_selection_results[1] == 4) {
+                if (g_menu_screen_selection_results[1] == SHOP_FITTING_MENU_ROW_CHECKOUT) {
                     g_formation_unit_banner_enabled = 0;
                     g_shop_menu_step = SHOP_STEP_FITTING_ROOM_CHECKOUT;
                 }
@@ -189,15 +196,15 @@ void shop_fitting_update_menu(void) {
     }
 }
 
-/* Shop fitting-room equipment step, the shop twin of update_equip_menu.
+/* Fitting room Equip step, the shop's counterpart of formation's update_equip_menu.
  *
  * With the slot list active, steps the equipment-slot cursor and shows the
  * equipped item's description; confirming opens the shop item list for the
  * slot. In the item list, confirming an equippable item returns the unit's
- * current item to the fitting room, equips the shop item (bit 15 marks it as
- * unpaid), adds its price to the fitting-room cost and recalculates stats,
+ * current item to the fitting room, equips the shop item (marked
+ * SHOP_FITTING_ITEM, unpaid), adds its price to the fitting-room cost and recalculates stats,
  * while moving the cursor previews the stat change. Cancel leaves the list,
- * or from the slot list goes back to the fitting room's unit grid. */
+ * or from the slot list goes back to the fitting room's menu. */
 void shop_fitting_update_equipment_menu(void) {
     s16 selected_index;
     s16 scroll_base_index;
@@ -215,7 +222,7 @@ void shop_fitting_update_equipment_menu(void) {
         g_menu_list_selected_index = 0;
     }
 
-    /* Cross closes the open list below, or leaves for the fitting room's unit grid. */
+    /* Cross closes the open list below, or leaves for the fitting room's menu. */
     if (g_menu_input_primary_repeat & PSX_PAD_CROSS) {
         g_sound_queued_effect_id = SOUND_SFX_CANCEL;
         if (g_shop_fitting_item_list_open != 0) {
@@ -244,7 +251,7 @@ void shop_fitting_update_equipment_menu(void) {
 
         if (g_menu_input_primary_repeat & PSX_PAD_CIRCLE) {
             g_sound_queued_effect_id = SOUND_SFX_CONFIRM;
-            g_formation_unit_cycle_mode = 1;
+            g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_DISABLED;
             g_shop_fitting_item_list_open = 1;
             g_shop_fitting_previewed_cursor = -1;
             g_shop_fitting_cost_visible = 0;
@@ -324,7 +331,7 @@ void shop_fitting_update_equipment_menu(void) {
         g_shop_fitting_item_list_close = 0;
         g_formation_change_banner_thread_params.style = 0;
         g_shop_fitting_item_list_open = 0;
-        g_formation_unit_cycle_mode = 2;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
         menu_set_event_speed(0);
         unit_panel_toggle_preview_stats_thread(0);
         g_unit_panel_status_display_thread_params.redraw_request = 1;
@@ -336,7 +343,7 @@ void shop_fitting_update_equipment_menu(void) {
     }
 
     g_shop_fitting_slot_cursor_point.y = g_shop_fitting_equip_slot * 16 + 144;
-    gfx_set_otag_index(0x3d);
+    gfx_set_otag_index(61);
     menu_draw_sliding_cursor(&g_shop_fitting_slot_cursor_point, &g_shop_fitting_slot_cursor_anim,
         g_shop_fitting_item_list_open != 0 || g_menu_input_lock_mode != 0);
     if (g_shop_fitting_cost_visible != 0) {
@@ -351,10 +358,8 @@ static s32 get_remaining_gil(s32 unused_row) {
     return gil - add_fitting_cost(0);
 }
 
-/* Report whether menu input is locked or the screen menu slot's thread still runs.
- *
- * Its only caller passes 0, but the body never reads that argument: `$a0` is
- * overwritten with 6 before any use and the result starts from zero. */
+/* Report whether menu input is locked or the screen menu slot's thread still runs. The
+ * argument is never read; the only caller passes 0. */
 static s32 check_fitting_menu_busy(s32 unused) {
     s32 result = 0;
 
@@ -377,20 +382,15 @@ static void draw_fitting_cost(void) {
         g_shop_fitting_cost_menu_script, g_menu_input_primary_repeat, check_fitting_menu_busy(0));
 }
 
-/* Fitting-room counterpart of update_remove_menu: takes one equipment
- * slot off the selected unit, refunding a shop item's price from the fitting
- * room cost, and previews the stat change of the slot under the cursor
- * against the unit's own item held in the fitting room.
+/* Fitting room Remove step, the counterpart of formation's update_remove_menu: takes a
+ * tried-on item off the selected unit, refunding its price from the fitting room cost, and
+ * previews the stat change of the slot under the cursor against the unit's own item held in
+ * the fitting room.
  *
- * The prologue's $a0 is not an argument register here. The callee,
- * shop_update_unit_selection, takes no arguments; $a0 simply holds the copy of the selected-unit index that
- * the store to g_shop_fitting_remove_previewed_unit_index consumes, while the compare keeps the load in $v1. A
- * one-argument prototype would pull the load pseudo into $a0 and push the copy into $v1; pins and launders cannot
- * compensate, because the target's copy sits in the beq's delay slot and a tied asm is never a delay-slot candidate. */
+ * shop_update_unit_selection takes no arguments; with a one-argument prototype the
+ * selected-unit copy leaves the target's delay slot. */
 void shop_fitting_update_remove_menu(void) {
-    /* The target reserves 64 local bytes whose contents are not accessed;
-     * saved registers sit at 0x60..0x70 under a -0x78 frame. */
-    s32 unused[16];
+    s32 unused[16]; /* unreferenced; keeps the target's 0x78-byte frame */
     s8 slot;
     s32 index;
     s32 value;
@@ -425,10 +425,10 @@ void shop_fitting_update_remove_menu(void) {
     }
     g_help_message_text_id = value;
     g_shop_fitting_remove_cursor_point.y = (u8)slot * 16 + 144;
-    gfx_set_otag_index(0x3D);
+    gfx_set_otag_index(61);
     menu_draw_sliding_cursor(
         &g_shop_fitting_remove_cursor_point, &g_shop_fitting_remove_cursor_anim, menu_input_get_lock_mode(0));
-    /* Only a tried-on shop item (bit 15) can be taken off here; its price comes off the cost. */
+    /* Only a tried-on shop item (SHOP_FITTING_ITEM) can be taken off here; its price comes off the cost. */
     if (g_menu_input_primary_repeat & PSX_PAD_CIRCLE) {
         equipped_item = g_formation_unit_pointers[g_unit_selected_index]->detail.equipment[(u8)slot];
         if ((equipped_item >> 15) == 0) {
@@ -464,18 +464,18 @@ void shop_fitting_update_remove_menu(void) {
  * Fitting room step that prices the tried-on equipment.
  *
  * Runs the checkout prompt: done returns to the shop's main menu (message
- * 0xf802); canceled shows message 0xf818 until any face button, which
+ * TEXT_ID_SHOP_ANYTHING_ELSE); canceled shows message TEXT_ID_SHOP_FITTING_WHO until any face button, which
  * returns to the fitting room with the unit's stats recalculated.
  */
 void shop_fitting_update_checkout(void) {
     s32 result;
 
     g_shop_background_visible = 1;
-    if (g_shop_fitting_checkout_complete != 0) {
+    if (s_shop_fitting_checkout_complete != 0) {
         if (g_menu_input_primary_repeat & (PSX_PAD_TRIANGLE | PSX_PAD_CIRCLE | PSX_PAD_CROSS | PSX_PAD_SQUARE)) {
             g_shop_menu_step = SHOP_STEP_FITTING_ROOM;
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, -1, 0);
-            g_shop_fitting_checkout_complete = 0;
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, -1, 0);
+            s_shop_fitting_checkout_complete = 0;
             g_formation_unit_banner_enabled = 1;
             formation_refresh_selected_stats();
         }
@@ -483,11 +483,11 @@ void shop_fitting_update_checkout(void) {
         result = update_checkout_prompt();
         if (result == SHOP_FITTING_CHECKOUT_DONE) {
             g_shop_menu_step = SHOP_STEP_MAIN_MENU;
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xf802, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_ANYTHING_ELSE, 0);
             g_shop_fitting_initialized = 0;
         } else if (result == SHOP_FITTING_CHECKOUT_CANCELED) {
-            g_shop_fitting_checkout_complete = 1;
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xf818, 0);
+            s_shop_fitting_checkout_complete = 1;
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_FITTING_WHO, 0);
         }
     }
     shop_draw_gil();
@@ -498,8 +498,7 @@ void shop_fitting_update_checkout(void) {
  *
  * Opens the pay prompt when the party can afford the fitting-room cost and
  * the "not enough gil" prompt otherwise; an empty cart is bought
- * immediately. Returns 1 while a prompt is open; 0 and -1 are the two
- * closing outcomes shop_fitting_update_checkout dispatches on.
+ * immediately.
  */
 static s32 update_checkout_prompt(void) {
     s32 balance;
@@ -521,11 +520,12 @@ static s32 update_checkout_prompt(void) {
             g_sound_suppressed = 1;
             g_shop_fitting_checkout_prompt_menu = &g_shop_fitting_checkout_confirm_menu;
             g_text_substitution_values[0] = cost;
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xf819, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_FITTING_PRICE, 0);
             g_shop_fitting_checkout_insufficient_gil = 0;
         } else {
             g_shop_fitting_checkout_prompt_menu = &g_shop_fitting_checkout_short_gil_menu;
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xf81a, 0);
+            thread_set_parameters(
+                THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_FITTING_SHORT_OF_GIL, 0);
             g_shop_fitting_checkout_insufficient_gil = 1;
         }
         g_shop_fitting_checkout_prompt_initialized = 1;
@@ -558,7 +558,8 @@ static s32 update_checkout_prompt(void) {
             if (g_shop_fitting_checkout_prompt_result == 1) {
                 g_sound_queued_effect_id = SOUND_SFX_CONFIRM;
             }
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xf81c, 0);
+            thread_set_parameters(
+                THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_FITTING_NOTHING_MORE, 0);
             return SHOP_FITTING_CHECKOUT_PROMPT_OPEN;
         }
         if (g_shop_fitting_checkout_prompt_result != 1) {
@@ -566,7 +567,7 @@ static s32 update_checkout_prompt(void) {
             g_shop_fitting_checkout_prompt_initialized = 0;
             return SHOP_FITTING_CHECKOUT_DONE;
         }
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, -1, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, -1, 0);
         g_shop_fitting_checkout_prompt_initialized = 0;
         return SHOP_FITTING_CHECKOUT_CANCELED;
     }
@@ -581,12 +582,12 @@ static s32 update_checkout_prompt(void) {
         }
         return SHOP_FITTING_CHECKOUT_DONE;
     }
-    thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, -1, 0);
+    thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, -1, 0);
     return SHOP_FITTING_CHECKOUT_CANCELED;
 }
 
 /* Undo the fitting room: give every unit back the items it set aside there and clear the
- * reservations. A slot holding a tried-on shop item (bit 14 or 15 set) is restored even when
+ * reservations. A slot holding a flagged item (bit 14 or 15) is restored even when
  * nothing was set aside, which empties it. */
 static void undo_fitting(void) {
     s32 i;
@@ -604,71 +605,22 @@ static void undo_fitting(void) {
 }
 
 /*
- * Shop "best fit / fitting room" preview step, entry 8
- * (SHOP_STEP_FITTING_ROOM_BEST_FIT) of g_shop_step_handlers.
+ * Fitting room Best Fit step. On entry it puts the unit's own items, set aside in the fitting
+ * room, back into the weapon and armor slots holding tried-on items, asks
+ * shop_fitting_build_best_fit for a suggested set, restores the slots and previews the stat
+ * change. Confirming commits the suggestion slot by slot: a suggested shop item sets the
+ * slot's item aside (or refunds it) and adds its price, and a slot losing a tried-on item has
+ * its price refunded. Either way the step returns to the fitting room's menu.
  *
- * On entry it stages the selected unit's four weapon/armor slots, fills any
- * slot already taken from the shop with that slot's fitting-room reservation,
- * asks shop_fitting_build_best_fit for a suggested set,
- * restores the staged slots and previews
- * the resulting stat delta. It then runs the confirmation menu; on confirm it
- * commits the suggested set slot by slot, returning each displaced item to the
- * fitting room or refunding a shop item's price, and returns to the fitting
- * room's unit grid.
- *
- * The gate g_shop_fitting_best_fit_menu_open is `s8`, not `u8` (the target
- * sign-loads it, `lb`).
- * Loop 2 computes both the suggested item and the unit's own slot at the
- * dominator; deferring either load into an arm costs a duplicate load and the
- * hoist of the selected-unit index.
- *
- * `item` is s32. As `s16` it is an HImode pseudo, so gcc emits a truncation
- * copy (`move s3,s0`) and stores through the copy while testing and passing
- * the original: seven callee-saved registers where the target uses six
- * (s0-s4 + ra), an extra save and a 136-byte frame. With `item` wide,
- * `shifted = suggested << 16; item = shifted >> 16;` restores the target's
- * `lhu` / `sll` / `sra` triple and lets the shifted value serve the sign test
- * (`bgez`); an HImode value folds the pair into one `lh`.
- *
- * The frame pad is split around the staging buffer -- `unused[16]`, `staged`,
- * `unused_tail[2]` -- to keep the buffer at the target's sp+80
- * (`.frame vars=88, regs=6/0, args=16`); a single `unused[18]` pushes it to
- * sp+88.
- *
- * The target has `move s1,v0` after menu_managed_thread_start_or_poll and no
- * initialization of s1 at loop 2's head: loop 2's counter is the run_thread
- * result's allocno, so the source assigns the result to `i` and the loop is
- * written `for (; i < MENU_EQUIPMENT_SLOT_ACCESSORY; i++)`. A fresh block-local takes a call-clobbered
- * register; reusing a function-scope allocno that is already dead puts the
- * counter in the target's callee-saved s1 and decides which of the two loop
- * quantities is allocated first.
- *
- * In the loop-1 preheader the target computes
- * `&g_formation_unit_pointers[idx]` first (into a1) and the
- * fitting-room row base second (into a0). Giving the unit slot its own local
- * (`unit_slot`), assigned just before `reserved`, and reading the loop body
- * through `(*unit_slot)->equipment[i]`, puts the two preheader address
- * computations in that order. The `lw` stays inside the loop, since the store
- * through `reserved` may alias the pointer array.
- *
- * Within `reserved`'s address expression the target materializes the
- * fitting-room base `lui`/`addiu` before the `idx*5*2` index arithmetic. cc1
- * itself emits `addu`/`sll`/`la`/`addu` in the other order under one `.loc`,
- * because the symbol canonicalizes to the second operand of the address PLUS
- * and is expanded last; no operand respelling changes that (`fold` rewrites
- * `base - -(idx * 5)` straight back to a PLUS). Giving the row base its own
- * local and its own statement (`room_base = &g_shop_fitting_items[0][0];`
- * then `reserved = room_base + idx * 5;`) forces the `la` to be emitted at
- * that statement, ahead of the index arithmetic.
- *
- * The confirmation result g_menu_screen_selection_results[5] is read directly
- * each time. Its address stays in one register across the calls and the last
- * read is scheduled ahead of the two byte stores that precede it in source.
+ * Shapes the bytes need: the unused arrays keep `staged` at the target's sp+80 in a 128-byte
+ * frame (a single unused[18] puts it at sp+88); the menu result goes to `i` because the target
+ * reuses its register as the commit loop's counter; `unit_slot` and `room_base` take their own
+ * statements so the preheader computes the two addresses in the target's order (no respelling
+ * of the address sum does); the commit loop loads both slots at its head, as loading either in
+ * an arm duplicates the load; and g_menu_screen_selection_results[5] is reread each time rather
+ * than kept in a local.
  */
 void shop_fitting_update_best_fit(void) {
-    /* The target reserves vars the code never touches: args 16 + vars 88 +
-     * 6 saves 24 = the frame of 128, while only the 8-byte staging buffer at
-     * sp+80 is accessed. */
     s32 unused[16];
     u16 staged[4];
     s32 unused_tail[2];
@@ -705,7 +657,7 @@ void shop_fitting_update_best_fit(void) {
         g_unit_panel_status_display_thread_params.redraw_request = 1;
         g_unit_panel_preview_stats_thread_params.redraw_request = 1;
         s_shop_fitting_best_fit_menu_open = 1;
-        g_formation_unit_cycle_mode = 1;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_DISABLED;
         g_sound_suppressed = 1;
     }
     i = menu_managed_thread_start_or_poll(THREAD_SCREEN_SLOT_MENU, &g_shop_fitting_best_fit_menu);
@@ -720,19 +672,16 @@ void shop_fitting_update_best_fit(void) {
         unit_panel_toggle_preview_stats_thread(0);
         g_unit_panel_status_display_thread_params.redraw_request = 1;
         s_shop_fitting_best_fit_menu_open = 0;
-        g_formation_unit_cycle_mode = 2;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
         if (g_menu_screen_selection_results[5] == 0) {
             for (; i < MENU_EQUIPMENT_SLOT_ACCESSORY; i++) {
                 u16 suggested;
                 s32 shifted;
                 s32 current;
 
-                /* The target reads the suggested item unsigned and widens it
-                 * explicitly, reusing the shifted value for the sign test
-                 * (`lhu` / `sll 16` / `sra 16`, then `bgez` on the shift), and
-                 * it loads the unit's own slot ONCE at the loop head -- the
-                 * `sra ,0xf` lands in the `bgez` delay slot and the same
-                 * register is sign-extended again for shop_get_item_price. */
+                /* Widened by hand from the unsigned slot so the shift also serves the sign
+                 * (SHOP_FITTING_ITEM) test; an s16 `item` costs a truncation copy and a
+                 * seventh saved register. */
                 suggested = g_item_preview_stat_detail.state.equipment[i];
                 shifted = suggested << 16;
                 item = shifted >> 16;
@@ -750,7 +699,7 @@ void shop_fitting_update_best_fit(void) {
         }
         g_shop_menu_step = SHOP_STEP_FITTING_ROOM;
         g_sound_suppressed = 0;
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, -1, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, -1, 0);
     }
     if (g_shop_fitting_cost_visible != 0) {
         draw_fitting_cost();
@@ -763,7 +712,7 @@ void shop_fitting_update_best_fit(void) {
  * The cursor walks the selected unit's five equipment slots; confirming a
  * slot the unit owns (non-empty, not taken from the shop) opens a sale prompt
  * for half the item's price and, on acceptance, credits the gil and clears
- * the slot. Cross returns to the fitting room's unit grid.
+ * the slot. Cross returns to the fitting room's menu.
  */
 void shop_fitting_update_equipped_sale(void) {
     s32 close = 0;
@@ -774,9 +723,9 @@ void shop_fitting_update_equipped_sale(void) {
     if (g_shop_fitting_sell_equipped_menu_open == 0) {
         if (thread_is_running(THREAD_SCREEN_SLOT_MESSAGE) == 0) {
             thread_start(THREAD_SCREEN_SLOT_MESSAGE, message_box_thread);
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xf80c, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SELL_PROMPT, 0);
             g_shop_fitting_sell_equipped_prompt_active = 0;
-            g_formation_unit_cycle_mode = 1;
+            g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_DISABLED;
             g_shop_fitting_sell_equipped_menu_open = 1;
             g_shop_fitting_sell_equipped_result_shown = 0;
         }
@@ -784,7 +733,8 @@ void shop_fitting_update_equipped_sale(void) {
         if (g_shop_fitting_sell_equipped_result_shown != 0) {
             if (g_menu_input_primary_repeat
                 & (PSX_PAD_TRIANGLE | PSX_PAD_CIRCLE | PSX_PAD_CROSS | PSX_PAD_SQUARE | PSX_PAD_DPAD_MASK)) {
-                thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xf80d, 0);
+                thread_set_parameters(
+                    THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SELL_ANYTHING_ELSE, 0);
                 g_shop_fitting_sell_equipped_result_shown = 0;
             }
         } else if (g_shop_fitting_sell_equipped_prompt_active == 0) {
@@ -811,7 +761,8 @@ void shop_fitting_update_equipped_sale(void) {
                     g_shop_fitting_sell_equipped_prompt_active = 1;
                     g_shop_fitting_sell_equipped_menu.selected_index = 0;
                     g_text_substitution_values[0] = shop_get_item_half_price(item);
-                    thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xf810, 0);
+                    thread_set_parameters(
+                        THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_SELL_OFFER, 0);
                 }
             } else if (input & PSX_PAD_CROSS) {
                 close = 1;
@@ -822,7 +773,7 @@ void shop_fitting_update_equipped_sale(void) {
                 = menu_managed_thread_start_or_poll(THREAD_SCREEN_SLOT_MENU, &g_shop_fitting_sell_equipped_menu);
             if (g_shop_fitting_sell_equipped_prompt_active == 0) {
                 if (g_menu_screen_selection_results[MENU_SCREEN_SELECTION_PROMPT_RESULT] == 0) {
-                    thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xf811, 0);
+                    thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_THANKS, 0);
                     shop_adjust_gil(g_text_substitution_values[0]);
                     g_formation_unit_pointers[g_unit_selected_index]
                         ->detail.equipment[g_shop_fitting_sell_equipped_slot] = ITEM_ID_NOTHING;
@@ -832,20 +783,21 @@ void shop_fitting_update_equipped_sale(void) {
                     if (g_menu_screen_selection_results[MENU_SCREEN_SELECTION_PROMPT_RESULT] == 1) {
                         g_sound_queued_effect_id = SOUND_SFX_CONFIRM;
                     }
-                    thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, 0xf80a, 0);
+                    thread_set_parameters(
+                        THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_DECLINED, 0);
                 }
                 g_shop_fitting_sell_equipped_result_shown = 1;
             }
         }
         if (close != 0) {
             g_sound_queued_effect_id = SOUND_SFX_CANCEL;
-            g_formation_unit_cycle_mode = 2;
+            g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
             g_shop_fitting_sell_equipped_menu_open = 0;
             g_shop_menu_step = SHOP_STEP_FITTING_ROOM;
-            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, -1, 0);
+            thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, -1, 0);
         }
         g_shop_fitting_sell_equipped_cursor_point.y = g_shop_fitting_sell_equipped_slot * 16 + 144;
-        gfx_set_otag_index(0x3d);
+        gfx_set_otag_index(61);
         menu_draw_sliding_cursor(&g_shop_fitting_sell_equipped_cursor_point, &g_shop_fitting_sell_equipped_cursor_anim,
             menu_input_get_lock_mode(0));
     }
@@ -859,7 +811,7 @@ void shop_fitting_update_equipped_sale(void) {
  *
  * Those steps set g_shop_menu_step themselves; their result is kept as
  * the sub-step and the shop step put back to FITTING_ROOM_SELL, except that
- * leaving for the main menu returns to the fitting room's unit grid instead.
+ * leaving for the main menu returns to the fitting room's menu instead.
  */
 void shop_fitting_update_inventory_sale(void) {
     if (g_shop_fitting_sell_initialized == 0) {
@@ -870,7 +822,7 @@ void shop_fitting_update_inventory_sale(void) {
         g_formation_unit_browse_enabled = 0;
         g_formation_unit_banner_enabled = 0;
         unit_panel_stop_all();
-        g_formation_unit_cycle_mode = 0;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_HIDDEN;
         g_shop_fitting_sell_step = SHOP_STEP_SELL_LIST;
         menu_selection_clear_record(5);
         menu_selection_clear_record(6);
@@ -890,20 +842,19 @@ void shop_fitting_update_inventory_sale(void) {
     }
     if (g_shop_menu_step == SHOP_STEP_MAIN_MENU) {
         g_shop_menu_step = SHOP_STEP_FITTING_ROOM;
-        g_formation_unit_cycle_mode = 2;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
         g_shop_fitting_sell_initialized = 0;
         g_formation_unit_browse_enabled = 1;
         menu_set_event_speed(2);
-        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, 0x19, -1, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, -1, 0);
         return;
     }
     g_shop_fitting_sell_step = g_shop_menu_step;
     g_shop_menu_step = SHOP_STEP_FITTING_ROOM_SELL;
 }
 
-/* Clears one equipment slot of a formation unit.  An item the unit owned goes
- * back to the fitting room reserve; an item taken from the shop (bit 15 set)
- * is refunded from the fitting room cost instead. */
+/* Clears one equipment slot of a formation unit. An item the unit owned goes
+ * back to the fitting room reserve; a tried-on shop item is refunded from the fitting room cost instead. */
 static void return_equipped_item(s16 unit_index, s16 equipment_index) {
     s32 equipped_item = g_formation_unit_pointers[unit_index]->detail.equipment[equipment_index];
 

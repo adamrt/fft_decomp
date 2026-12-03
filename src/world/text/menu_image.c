@@ -52,7 +52,7 @@ void text_render_to_image(s32 text_id, u8* image, glyph_blit_t* origin, const u8
     variable_id = SCRIPT_VAR_SELECTED_DIALOG_OPTION;
     state->return_cursor = (const u8*)-1;
     state->value_cursor = g_text_substitution_values;
-    state->pending_width = 0xFFFF;
+    state->pending_width = TEXT_NUMBER_WIDTH_NONE;
     state->remaining_bytes = 0;
     state->column = 0;
     state->max_column = 0;
@@ -123,11 +123,11 @@ void text_render_to_image(s32 text_id, u8* image, glyph_blit_t* origin, const u8
 
                     /* Print in the pending width when one was set, padding leading zeros with blank columns. */
                     i = state->pending_width - 1;
-                    if (state->pending_width == 0xFFFF) {
+                    if (state->pending_width == TEXT_NUMBER_WIDTH_NONE) {
                         started = 0;
                         i = text_count_decimal_digits(state->value) - 1;
                     } else {
-                        state->pending_width = 0xFFFF;
+                        state->pending_width = TEXT_NUMBER_WIDTH_NONE;
                         started = 0;
                     }
                     for (; i >= 0; i--) {

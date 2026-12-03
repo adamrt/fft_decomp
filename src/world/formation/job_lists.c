@@ -307,13 +307,13 @@ s32 ability_list_build(s16 unit_index, s16 job, menu_ability_category_e ability_
  * The list includes abilities learned in the unit's base job and generic jobs
  * Chemist through Dancer. Squire appears only when it is the base job, and
  * Mime is excluded. The -1-terminated result marks the current job's innate
- * support ability unavailable so the menu rejects it. The slot values are 1
- * for Reaction, 2 for Support, and 3 for Movement.
+ * support ability unavailable so the menu rejects it. `category` is the
+ * menu_ability_category_e: REACTION, SUPPORT or MOVEMENT.
  *
  * `n` is the bubble-sort bound and then the ability being filtered; the two
  * uses share one register.
  */
-s32 formation_ability_build_rsm_list(s16 unit_index, s32 slot, s16* out) {
+s32 formation_ability_build_rsm_list(s16 unit_index, s32 category, s16* out) {
     s16 abilities[204];
     s32 count;
     s32 i;
@@ -322,10 +322,11 @@ s32 formation_ability_build_rsm_list(s16 unit_index, s32 slot, s16* out) {
     s32 last;
     s16 job_id = g_formation_unit_pointers[unit_index]->identity.job_id;
 
-    count = ability_list_build(unit_index, get_base_job(unit_index), slot, abilities, ABILITY_LIST_MODE_LEARNED_ONLY);
+    count
+        = ability_list_build(unit_index, get_base_job(unit_index), category, abilities, ABILITY_LIST_MODE_LEARNED_ONLY);
     for (i = 1; i < JOB_ID_GENERIC_COUNT - 1; i++) {
         count += ability_list_build(
-            unit_index, JOB_ID_SQUIRE + i, slot, &abilities[count], ABILITY_LIST_MODE_LEARNED_ONLY);
+            unit_index, JOB_ID_SQUIRE + i, category, &abilities[count], ABILITY_LIST_MODE_LEARNED_ONLY);
     }
 
     for (n = count - 1; n > 0; n--) {

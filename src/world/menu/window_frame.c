@@ -40,27 +40,27 @@ void menu_screen_window_frame_thread(void) {
     s32 frame;
 
     menu = (urect16_t*)thread_current_get_parameter_1();
-    pixels = menu_alloc_memory(0x400);
+    pixels = menu_alloc_memory(1024);
 
-    mem_zero_words(pixels, 0x400);
+    mem_zero_words(pixels, 1024);
     texture.w = 128;
     texture.h = 16;
     gfx_alloc_texture_rect(&texture, &prim->texture_prim, (u32*)-1);
-    g_text_glyph_source.stride = 0x100;
-    g_text_glyph_dest.stride = 0x80;
+    g_text_glyph_source.stride = 256;
+    g_text_glyph_dest.stride = 128;
 
     /* Copy the border pieces from the menu glyph sheet into one 128x16 image and upload it. */
-    text_set_blit_source_rect(8, 8, 0x20, 0x10);
+    text_set_blit_source_rect(8, 8, 32, 16);
     menu_screen_set_blit_destination(0, 0);
     text_blit_glyph(g_menu_glyph_sheet->pixels, pixels, &g_text_glyph_source, &g_text_glyph_dest);
-    text_set_blit_source_rect(0, 8, 8, 0x10);
-    menu_screen_set_blit_destination(0x20, 0);
+    text_set_blit_source_rect(0, 8, 8, 16);
+    menu_screen_set_blit_destination(32, 0);
     text_blit_glyph(g_menu_glyph_sheet->pixels, pixels, &g_text_glyph_source, &g_text_glyph_dest);
-    text_set_blit_source_rect(0xd8, 0, 0x28, 0x10);
-    menu_screen_set_blit_destination(0x28, 0);
+    text_set_blit_source_rect(216, 0, 40, 16);
+    menu_screen_set_blit_destination(40, 0);
     text_blit_glyph(g_menu_glyph_sheet->pixels, pixels, &g_text_glyph_source, &g_text_glyph_dest);
-    text_set_blit_source_rect(0xd8, 0x10, 0x28, 0x10);
-    menu_screen_set_blit_destination(0x58, 0);
+    text_set_blit_source_rect(216, 16, 40, 16);
+    menu_screen_set_blit_destination(88, 0);
     text_blit_glyph(g_menu_glyph_sheet->pixels, pixels, &g_text_glyph_source, &g_text_glyph_dest);
 
     LoadImage(&texture, (u32*)pixels);
@@ -69,14 +69,14 @@ void menu_screen_window_frame_thread(void) {
     texture_u = (texture.x & 0x3f) * 4;
     texture_v = texture.y & 0xFF;
     for (index = 0; index < 4; index++) {
-        g_menu_screen_panel_texture_windows[index].x = (texture_u + index) * 0x10;
+        g_menu_screen_panel_texture_windows[index].x = (texture_u + index) * 16;
         g_menu_screen_panel_texture_windows[index].y = texture_v;
     }
-    g_menu_screen_panel_texture_windows[4].x = texture_u + 0x60;
+    g_menu_screen_panel_texture_windows[4].x = texture_u + 96;
     g_menu_screen_panel_texture_windows[4].y = texture_v;
 
     for (index = 0; index < 7; index++) {
-        SetDrawMode(&prim->modes[index], 1, 0, GetTPage(0, 0, 0x1c0, 0), &g_menu_screen_panel_texture_windows[index]);
+        SetDrawMode(&prim->modes[index], 1, 0, GetTPage(0, 0, 448, 0), &g_menu_screen_panel_texture_windows[index]);
     }
 
     /* Sprite 0 fills the interior and sprites 1-4 are the right, left, top and bottom edges;

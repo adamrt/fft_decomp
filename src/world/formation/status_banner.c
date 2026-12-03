@@ -151,13 +151,13 @@ void unit_panel_banner_thread(void) {
     unit_panel_init_numeric_frame(&g_menu_portrait_origin, &editor->numeric_frame);
     gfx_set_draw_mode_for_texture_page(&editor->draw_mode_a, MENU_TEXTURE_PAGE_ALLOCATED_IMAGES);
     gfx_set_draw_mode_for_texture_page(&editor->draw_mode_b, MENU_TEXTURE_PAGE_FRAME);
-    menu_init_sprite_array(&editor->label_sprites[0], 7, 0x7CBC);
-    menu_init_sprite_array(&editor->value_sprites[0], 4, 0x7CBC);
+    menu_init_sprite_array(&editor->label_sprites[0], 7, getClut(960, 498));
+    menu_init_sprite_array(&editor->value_sprites[0], 4, getClut(960, 498));
     for (frame = 0; frame < 4; frame++) {
         menu_init_default_poly_ft4(&editor->portrait[frame]);
     }
-    text_alloc_image_rect(&rects[0], 0x38, 0x28, &editor->value_sprites[0], 2);
-    text_alloc_image_rect(&rects[1], 0x60, 0x10, &editor->value_sprites[1], 2);
+    text_alloc_image_rect(&rects[0], 56, 40, &editor->value_sprites[0], 2);
+    text_alloc_image_rect(&rects[1], 96, 16, &editor->value_sprites[1], 2);
     for (frame = 0; frame < 4; frame++) {
         gfx_set_image_primitive_layout(&editor->value_sprites[frame], &g_unit_panel_texture_origin,
             &g_menu_portrait_origin, &g_formation_summary_value_sprite_params[frame]);
@@ -186,10 +186,10 @@ void unit_panel_banner_thread(void) {
     unit_panel_init_numeric_frame(&g_formation_status_panel_origin, &panel->numeric_frame);
     menu_init_sprite_array(panel->sprites, 7, MENU_CLUT_NORMAL);
     menu_init_default_poly_ft4(&panel->portrait);
-    text_alloc_image_rect(&rects[2], 0x58, 0x20, panel->sprites, 0);
-    text_alloc_image_rect(&rects[3], 0x10, 0xA, &panel->sprites[1], 0);
-    text_alloc_image_rect(&rects[4], 0x10, 0xA, &panel->sprites[2], 0);
-    text_alloc_image_rect(&rects[5], 0x10, 0xA, &panel->sprites[3], 0);
+    text_alloc_image_rect(&rects[2], 88, 32, panel->sprites, 0);
+    text_alloc_image_rect(&rects[3], 16, 10, &panel->sprites[1], 0);
+    text_alloc_image_rect(&rects[4], 16, 10, &panel->sprites[2], 0);
+    text_alloc_image_rect(&rects[5], 16, 10, &panel->sprites[3], 0);
     for (frame = 0; frame < 7; frame++) {
         gfx_set_image_primitive_layout(&panel->sprites[frame], &g_unit_panel_texture_origin,
             &g_formation_status_panel_origin, &g_formation_status_sprite_params[frame]);
@@ -201,7 +201,7 @@ void unit_panel_banner_thread(void) {
     } else {
         panel->portrait.clut = 0x7FBD;
     }
-    panel->portrait.tpage = GetTPage(0, 1, 0x3C0, 0x100);
+    panel->portrait.tpage = GetTPage(0, 1, 960, 256);
     mem_copy_bytes_nonempty(panel + 1, panel, sizeof(menu_status_panel_packet_t));
 
     frame = 0;
@@ -318,7 +318,7 @@ void unit_panel_banner_thread(void) {
 
         draw_x = (u16)thread->position.x;
         draw_y = g_gfx_draw_offset_y;
-        panel->draw_offset_a.position.x = draw_x - 0x80;
+        panel->draw_offset_a.position.x = draw_x - 128;
         panel->draw_offset_a.position.y = thread->position.y + draw_y;
         SetDrawOffset(&panel->draw_offset_a.packet, (u16*)&panel->draw_offset_a.position);
         panel->draw_offset_b.position.x = -128;
@@ -326,7 +326,7 @@ void unit_panel_banner_thread(void) {
         SetDrawOffset(&panel->draw_offset_b.packet, (u16*)&panel->draw_offset_b.position);
         draw_x = (u16)thread->position.x;
         draw_y = g_gfx_draw_offset_y;
-        editor->draw_offset_a.position.x = draw_x - 0x80;
+        editor->draw_offset_a.position.x = draw_x - 128;
         editor->draw_offset_a.position.y = thread->position.y + draw_y;
         SetDrawOffset(&editor->draw_offset_a.packet, (u16*)&editor->draw_offset_a.position);
         editor->draw_offset_b.position.x = -128;
@@ -369,15 +369,15 @@ void unit_panel_banner_thread(void) {
                 s32 y;
 
                 SetPolyG4(&editor->bars[i]);
-                x0 = g_menu_portrait_origin.x + 0x2F;
+                x0 = g_menu_portrait_origin.x + 47;
                 editor->bars[i].x0 = x0;
-                y = i * 0xB + 0x18;
+                y = i * 11 + 24;
                 editor->bars[i].y0 = g_menu_portrait_origin.y + y;
-                editor->bars[i].x1 = x0 + 0x20;
+                editor->bars[i].x1 = x0 + 32;
                 editor->bars[i].y1 = g_menu_portrait_origin.y + y;
                 editor->bars[i].x2 = x0;
                 editor->bars[i].y2 = g_menu_portrait_origin.y + y + 3;
-                editor->bars[i].x3 = x0 + 0x20;
+                editor->bars[i].x3 = x0 + 32;
                 editor->bars[i].y3 = g_menu_portrait_origin.y + y + 3;
                 editor->bars[i].x2 -= 3;
                 editor->bars[i].x3 -= 3;
@@ -415,12 +415,12 @@ void unit_panel_banner_thread(void) {
             unit_panel_copy_billboard_in(&g_unit_panel_selected_unit_stat_summary,
                 (const unit_panel_unit_t*)&g_formation_selected_unit_identity, &g_formation_selected_unit_stat_detail);
             if (state->list_index < 0) {
-                number_entries[6].format = 0xC00;
+                number_entries[6].format = LARGE_NUMBER_PLACEHOLDER_DASHES;
             } else {
                 number_entries[6].format = 2;
             }
             mem_zero_words(number_pixels, 0x700);
-            g_menu_window_text_pen.stride = 0x38;
+            g_menu_window_text_pen.stride = 56;
             if (g_formation_preview_stats_window_active == 0) {
                 text_draw_number_entries(number_pixels, number_entries, &g_menu_window_text_pen, 6);
             } else {
@@ -432,23 +432,23 @@ void unit_panel_banner_thread(void) {
             }
             LoadImage(&rects[0], (u32*)number_pixels);
             stat_image_upper = number_pixels + 0x400;
-            g_menu_window_text_pen.stride = 0x60;
+            g_menu_window_text_pen.stride = 96;
             text_draw_number_entries(stat_image_upper, &number_entries[8], &g_menu_window_text_pen, 2);
             LoadImage(&rects[1], (u32*)stat_image_upper);
             thread->redraw_request = 0;
 
             /* Name and job, then the large Brave, Faith and roster numbers. */
             mem_zero_words(name_image, 0x580);
-            g_menu_window_text_pen.stride = 0x58;
+            g_menu_window_text_pen.stride = 88;
             menu_text_set_origin(0, 0);
             text_render_entry_to_image(
                 identity->unit_index + TEXT_ID_UNIT_NAME_BASE, name_image, &g_menu_window_text_pen);
-            menu_text_set_origin(0, 0x10);
+            menu_text_set_origin(0, 16);
             text_render_entry_to_image(identity->job_id + TEXT_ID_JOB_NAME_BASE, name_image, &g_menu_window_text_pen);
             LoadImage(&rects[2], (u32*)name_image);
 
             mem_zero_words(number_images, sizeof(*number_images));
-            g_menu_window_text_pen.stride = 0x10;
+            g_menu_window_text_pen.stride = 16;
             menu_text_set_origin(0, 0);
             text_draw_small_number_glyphs(
                 identity->brave, SMALL_NUMBER_WIDEN_FOR_100 | 2, number_images->brave, &g_menu_window_text_pen);
@@ -461,8 +461,8 @@ void unit_panel_banner_thread(void) {
              * upload call; one shared call changes the code. */
             if (g_menu_post_battle_unit_changes_active == 0) {
                 menu_text_set_origin(0, 0);
-                text_draw_small_number_glyphs(
-                    identity->roster_slot + 1, 0x4002, number_images->roster_slot, &g_menu_window_text_pen);
+                text_draw_small_number_glyphs(identity->roster_slot + 1, SMALL_NUMBER_LEADING_ZEROS | 2,
+                    number_images->roster_slot, &g_menu_window_text_pen);
                 LoadImage(&rects[5], (u32*)number_images->roster_slot);
             } else {
                 LoadImage(&rects[5], (u32*)number_images->roster_slot);

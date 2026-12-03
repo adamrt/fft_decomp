@@ -93,7 +93,7 @@ static void draw_box_glyph(s32 x, s32 y, s32 wait) {
 
     /* Only portrait, Check and centered (mode 0) boxes type glyph by glyph; the others just yield. */
     if (g_message_box_glyph.mode != DIALOG_BOX_TYPE_PORTRAIT && g_message_box_glyph.mode != DIALOG_BOX_TYPE_CHECK
-        && g_message_box_glyph.mode != 0) {
+        && g_message_box_glyph.mode != DIALOG_BOX_TYPE_CENTERED) {
         thread_yield();
         return;
     }
@@ -190,11 +190,11 @@ static void draw_box_glyph(s32 x, s32 y, s32 wait) {
     }
     s_message_box_slot_prev_width[slot] = width;
 
-    /* Fill the rest of the image with background pixels from the glyph sheet, or zero in mode 0. */
+    /* Fill the rest of the image with background pixels from the glyph sheet, or zero in a centered box. */
     for (j = 0; j < 14; j++) {
         offset = j * width;
         for (i = phase >> 1; i < width / 2; i++) {
-            if (g_message_box_glyph.mode == 0) {
+            if (g_message_box_glyph.mode == DIALOG_BOX_TYPE_CENTERED) {
                 (dst + i)[offset / 2] = 0;
             } else {
                 (dst + i)[offset / 2] = (g_menu_glyph_sheet->pixels
@@ -209,7 +209,7 @@ static void draw_box_glyph(s32 x, s32 y, s32 wait) {
         s_message_box_state.stride = width;
         text_render_glyph_to_4bpp_image(g_text_glyph_bitmap_data + g_message_box_glyph.glyph * TEXT_GLYPH_BYTES, dst,
             &s_message_box_state, g_message_box_glyph.palette);
-        s_message_box_vram_rect.x = (x >> 2) + 0x1c0;
+        s_message_box_vram_rect.x = (x >> 2) + 448;
         s_message_box_vram_rect.y = y;
         s_message_box_vram_rect.h = 14;
         LoadImage(&s_message_box_vram_rect, (u32*)dst);
@@ -246,7 +246,7 @@ static void draw_box_glyph(s32 x, s32 y, s32 wait) {
         }
     }
 
-    if (g_message_box_glyph.mode != 0) {
+    if (g_message_box_glyph.mode != DIALOG_BOX_TYPE_CENTERED) {
         g_sound_pending_sfx_id = SOUND_SFX_TEXT_GLYPH;
     }
 }
@@ -465,12 +465,12 @@ void message_box_thread(void) {
     script_variable_base = SCRIPT_VAR_SELECTED_DIALOG_OPTION;
     g_menu_screen_dialog_waiting = 0;
     param = thread_current_get_parameter_1();
-    rec.box_type = param & 0x70;
+    rec.box_type = param & DIALOG_TYPE_BOX_TYPE_MASK;
     rec.dialog_type = param;
-    rec.position = param & 3;
-    rec.options = param & 0xC;
+    rec.position = param & DIALOG_TYPE_POSITION_MASK;
+    rec.options = param & DIALOG_TYPE_OPTIONS_MASK;
     text = text_find_entry(thread_current_get_parameter_2());
-    base_entry = text_find_entry(thread_current_get_parameter_2() & 0xF800);
+    base_entry = text_find_entry(thread_current_get_parameter_2() & TEXT_ID_SECTION_MASK);
 
     /* Unlike a dialog, the box has a fixed size: 3 lines of 18 cells with a portrait, else 2 of 20. */
     if (rec.box_type == DIALOG_BOX_TYPE_PORTRAIT) {
@@ -491,13 +491,13 @@ void message_box_thread(void) {
     half_w = rec.width >> 1;
     x = (256 - half_w) & ~1;
     half_h = rec.height >> 1;
-    if (rec.position == 1) {
+    if (rec.position == DIALOG_POSITION_TOP) {
         y = 12;
     }
-    if (rec.position == 2) {
+    if (rec.position == DIALOG_POSITION_BOTTOM) {
         y = 228 - rec.height;
     }
-    if (rec.position == 3) {
+    if (rec.position == DIALOG_POSITION_CENTER) {
         y = (120 - half_h) & ~1;
     }
     right = x + half_w - 6;
@@ -543,7 +543,7 @@ void message_box_thread(void) {
     from.y = y;
     from.w = rec.width;
     from.h = rec.height;
-    if (rec.position == 1) {
+    if (rec.position == DIALOG_POSITION_TOP) {
         to.x = x + 8;
         to.y = y + 7;
         to.w = 31;
@@ -569,7 +569,7 @@ void message_box_thread(void) {
     /* From here x and y address the window's image in VRAM, not the screen. */
     x = win->quads[0].u0 + 8;
     y = win->quads[0].v0 + 8;
-    if (rec.box_type == DIALOG_BOX_TYPE_PORTRAIT && rec.position == 1) {
+    if (rec.box_type == DIALOG_BOX_TYPE_PORTRAIT && rec.position == DIALOG_POSITION_TOP) {
         x = win->quads[0].u0 + 48;
     }
 
@@ -593,7 +593,7 @@ void message_box_thread(void) {
          * shown once its text section resolves to the same start as the first message's. */
         if (thread_current_get_parameter_2() != message) {
             if ((thread_current_get_parameter_2() & no_value) != no_value) {
-                while (base_entry != text_find_entry(thread_current_get_parameter_2() & 0xF800)) {
+                while (base_entry != text_find_entry(thread_current_get_parameter_2() & TEXT_ID_SECTION_MASK)) {
                     thread_yield();
                 }
             }
@@ -692,8 +692,8 @@ void message_box_thread(void) {
                             cursor_window->sprites[1].y0 = cursor_window->sprites[0].y0 + 2;
                         } else {
                             if (code == TEXT_NEWLINE) {
-                                WINDOW_AT(g_menu_packet_buffer_index)->sprites[2].u0 = (i & 0x30) - 0x58;
-                                WINDOW_AT(g_menu_packet_buffer_index)->sprites[2].v0 = 0x10;
+                                WINDOW_AT(g_menu_packet_buffer_index)->sprites[2].u0 = (i & 0x30) - 88;
+                                WINDOW_AT(g_menu_packet_buffer_index)->sprites[2].v0 = 16;
                                 arrow_window = WINDOW_AT(g_menu_packet_buffer_index);
                                 arrow_window->sprites[2].x0 = cursor_x + arrow_window->quads[0].x0;
                                 arrow_window->sprites[2].y0

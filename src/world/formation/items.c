@@ -1,5 +1,5 @@
-/* The formation item menu, including equip, best fit, remove and remove-all, quantity discards and the selected unit HP
- * bonus. */
+/* The formation item menu, including equip, best fit, remove and remove-all, quantity discards and the selected unit's
+ * previewed HP and MP changes. */
 
 #include "fft/game/ability.h"
 #include "fft/game/battle_unit.h"
@@ -35,6 +35,7 @@ extern u8 g_formation_item_menu_unit_index;
 extern u8 g_formation_item_menu_saved_browse_enabled;
 extern u8 g_formation_item_submenu_exit_pending;
 extern u16 g_formation_item_equip_item_cursor_anim;
+static s8 s_formation_item_preview_active = 0;
 static point16_t s_formation_item_equip_item_cursor_point = { 0 };
 extern menu_entry_t g_formation_item_best_fit_confirm_menu;
 extern s8 g_formation_item_remove_unit_index;
@@ -47,9 +48,8 @@ extern point16_t g_formation_item_remove_all_cursor_point;
 extern u16 g_formation_item_remove_all_blink_counter;
 
 /* The formation item menu's copy of the EQUIP screen's item-list state. */
-extern s8 g_formation_item_list_open;
+static s8 s_formation_item_list_open;
 extern s8 g_formation_item_list_refresh;
-extern s8 g_formation_item_preview_active;
 extern s16 g_formation_item_previewed_cursor;
 extern s8 g_formation_item_slot;
 
@@ -128,7 +128,7 @@ void formation_item_update_menu(void) {
         g_formation_item_submenu_exit_pending = 0;
     }
     if (g_formation_current_menu == FORMATION_MENU_ITEM) {
-        g_formation_unit_cycle_mode = 2;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
         /* Equip, Best Fit and Remove (rows 0-2) are refused for a locked unit; the item list is not. */
         if (g_menu_screen_selection_results[1] >= 0 && g_menu_screen_selection_results[1] < 3
             && formation_unit_get_lock(g_unit_selected_index) < 0) {
@@ -199,17 +199,17 @@ static s32 update_equip_menu(void) {
     if (g_formation_item_equip_menu_initialized == 0) {
         g_formation_item_equip_menu_initialized = 1;
         g_formation_item_previewed_cursor = -1;
-        g_formation_item_list_open = 0;
-        g_formation_unit_cycle_mode = 2;
+        s_formation_item_list_open = 0;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
         g_formation_item_slot = 0;
         g_formation_item_list_refresh = 0;
-        g_formation_item_preview_active = 0;
+        s_formation_item_preview_active = 0;
     }
 
     /* Cross leaves the menu from the slot cursor, or closes the open list below. */
     if (g_menu_input_primary_repeat & PSX_PAD_CROSS) {
         g_sound_queued_effect_id = SOUND_SFX_CANCEL;
-        if (g_formation_item_list_open == 0) {
+        if (s_formation_item_list_open == 0) {
             g_formation_item_equip_menu_initialized = 0;
             menu_screen_reset_selection_results();
             return 0;
@@ -231,7 +231,7 @@ static s32 update_equip_menu(void) {
         return 1;
     }
 
-    if (g_formation_item_list_open == 0) {
+    if (s_formation_item_list_open == 0) {
         g_formation_item_slot = menu_selection_step_vertical_with_sound(MENU_EQUIPMENT_SLOT_COUNT,
             MENU_SCREEN_CURSOR_EQUIP_SLOT, g_menu_input_secondary_repeat, SOUND_SFX_PAGE_SWITCH);
         if (g_menu_input_primary_repeat & PSX_PAD_CIRCLE) {
@@ -239,8 +239,8 @@ static s32 update_equip_menu(void) {
                 g_item_list_entries, ITEM_LIST_MODE_MARK_UNEQUIPPABLE);
 
             menu_set_event_speed(2);
-            g_formation_unit_cycle_mode = 1;
-            g_formation_item_list_open = 1;
+            g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_DISABLED;
+            s_formation_item_list_open = 1;
             g_formation_change_banner_thread_params.style = 1;
             thread_suspend(MENU_SCREEN_THREAD_SLOT_UPPER_MENU);
             /* Both hand slots share selection record 0, so the record is the slot less one. */
@@ -278,7 +278,7 @@ static s32 update_equip_menu(void) {
                 equip = item;
                 /* A zero adjustment only reads the stock count. */
                 if (item_adjust_inventory_count(equip, 0) == 0) {
-                    message_box_show_with_sound(0xc003, SOUND_SFX_ERROR_MESSAGE);
+                    message_box_show_with_sound(TEXT_ID_FORMATION_NO_UNEQUIPPED_STOCK, SOUND_SFX_ERROR_MESSAGE);
                 } else if (equipment_set_slot_item(g_unit_selected_index, g_formation_item_slot, equip) == 1) {
                     item_adjust_inventory_count(equip, -1);
                     formation_stage_selected_unit();
@@ -294,7 +294,7 @@ static s32 update_equip_menu(void) {
         if (g_menu_list_entry_count != 0 && g_formation_item_previewed_cursor != g_menu_list_selected_index) {
             g_formation_item_previewed_cursor = g_menu_list_selected_index;
             if (equipment_set_slot_item(FORMATION_PREVIEW_UNIT_INDEX, g_formation_item_slot, item) == 1) {
-                g_formation_item_preview_active = 1;
+                s_formation_item_preview_active = 1;
                 g_unit_panel_preview_stats_thread_params.redraw_request = 1;
                 equipment_calculate_loadout_delta(&g_item_preview_stat_detail, &g_unit_panel_selected_unit_stat_summary,
                     g_formation_unit_pointers[g_unit_selected_index]->detail.equipment,
@@ -302,7 +302,7 @@ static s32 update_equip_menu(void) {
                 bcopy(g_formation_unit_pointers[g_unit_selected_index]->detail.equipment,
                     g_formation_preview_unit->detail.equipment, sizeof(g_formation_preview_unit->detail.equipment));
             } else {
-                g_formation_item_preview_active = 0;
+                s_formation_item_preview_active = 0;
             }
             g_unit_panel_status_display_thread_params.redraw_request = 1;
         }
@@ -311,10 +311,10 @@ static s32 update_equip_menu(void) {
 
     if (g_formation_item_list_refresh != 0) {
         g_formation_change_banner_thread_params.style = 0;
-        g_formation_item_list_open = 0;
-        g_formation_unit_cycle_mode = 2;
+        s_formation_item_list_open = 0;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
         menu_set_event_speed(0);
-        g_formation_item_preview_active = 0;
+        s_formation_item_preview_active = 0;
         g_unit_panel_status_display_thread_params.redraw_request = 1;
         thread_resume(MENU_SCREEN_THREAD_SLOT_UPPER_MENU);
         slot = 0;
@@ -325,13 +325,13 @@ static s32 update_equip_menu(void) {
         g_formation_item_list_refresh = 0;
     }
 
-    unit_panel_toggle_preview_stats_thread(g_formation_item_preview_active);
-    s_formation_item_equip_item_cursor_point.y = g_formation_item_slot * 16 + 0x90;
+    unit_panel_toggle_preview_stats_thread(s_formation_item_preview_active);
+    s_formation_item_equip_item_cursor_point.y = g_formation_item_slot * 16 + 144;
     gfx_set_otag_index(0x28);
     /* The mode is an argument expression so the cursor point's address is formed before its branches
      * and derived from the address of its y (addiu a0,s0,-2), as in the target. */
     menu_draw_sliding_cursor(&s_formation_item_equip_item_cursor_point, &g_formation_item_equip_item_cursor_anim,
-        g_formation_item_list_open != 0 || g_menu_input_lock_mode != 0);
+        s_formation_item_list_open != 0 || g_menu_input_lock_mode != 0);
     return 1;
 }
 
@@ -359,7 +359,7 @@ static s32 update_best_fit_menu(void) {
         g_unit_panel_preview_stats_thread_params.redraw_request = 1;
         g_unit_panel_status_display_thread_params.redraw_request = 1;
         thread_suspend(MENU_SCREEN_THREAD_SLOT_UPPER_MENU);
-        g_formation_unit_cycle_mode = 1;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_DISABLED;
         g_formation_item_best_remove_initialized = 1;
         g_sound_suppressed = 1;
     }
@@ -376,7 +376,7 @@ static s32 update_best_fit_menu(void) {
         formation_toggle_preview_equipment_panel(0);
         unit_panel_toggle_preview_stats_thread(0);
         g_unit_panel_status_display_thread_params.redraw_request = 1;
-        g_formation_unit_cycle_mode = 2;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
         if (*choice == 0) {
             for (i = 0; i < MENU_EQUIPMENT_SLOT_COUNT; i++) {
                 item_adjust_inventory_count(g_formation_unit_pointers[g_unit_selected_index]->detail.equipment[i], 1);
@@ -430,7 +430,7 @@ static s32 update_remove_menu(void) {
         bcopy(g_formation_unit_pointers[g_unit_selected_index]->detail.equipment, g_equipment_remove_item_equipment,
             sizeof(g_equipment_remove_item_equipment));
         g_equipment_remove_item_previewed_slot = -1;
-        g_formation_unit_cycle_mode = 2;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
         g_equipment_remove_all_equipment_prompt_active = 0;
         g_formation_item_best_remove_initialized = 1;
         g_formation_item_remove_unit_index = g_unit_selected_index;
@@ -476,7 +476,7 @@ static s32 update_remove_menu(void) {
     /* A direct store to the cursor point changes the code; the original went through a pointer. */
     cursor_y = &g_formation_item_remove_cursor_point.y;
     index = slot;
-    *cursor_y = index * 16 + 0x90;
+    *cursor_y = index * 16 + 144;
     gfx_set_otag_index(0x28);
     menu_draw_sliding_cursor(
         &g_formation_item_remove_cursor_point, &g_formation_item_remove_cursor_anim, g_menu_input_lock_mode);
@@ -540,7 +540,7 @@ static s32 update_remove_all_prompt(void) {
     g_formation_item_remove_all_blink_counter++;
     if (g_formation_item_remove_all_blink_counter % 2) {
         for (i = 0; i < MENU_EQUIPMENT_SLOT_COUNT; i++) {
-            g_formation_item_remove_all_cursor_point.y = i * 16 + 0x90;
+            g_formation_item_remove_all_cursor_point.y = i * 16 + 144;
             value = 0;
             menu_draw_sliding_cursor(&g_formation_item_remove_all_cursor_point, &value, g_menu_input_lock_mode);
         }

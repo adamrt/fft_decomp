@@ -18,9 +18,7 @@
 
 /* banner menu state */
 extern menu_entry_t g_formation_banner_menu;
-static s8 s_formation_banner_state = 0;
-
-/* banner state: 0 idle, 1 finishing, else countdown */
+static s8 s_formation_banner_state = 0; /* 0 idle, 1 finishing, else the frames left */
 
 extern help_navigation_record_t g_menu_screen_grid_default_cells[31];
 extern help_navigation_record_t g_menu_screen_grid_shop_cells[12];
@@ -30,20 +28,16 @@ static u8 s_menu_screen_grid_selected_cell;
 extern u16 g_menu_screen_grid_cursor_anim;
 extern u8 g_menu_screen_grid_initialized;
 
-/* g_menu_screen_grid_default_cells[23]/[24].help_base, bound separately: as
- * members GCC addresses the second store from the first's base. */
-
 /* Open the pending menu description in a Help dialog at the requested position.
- * Grid-menu ids above 0x1FFFF are latched without opening a text thread. */
+ * Help grid ids (help_grid_id_e) are latched without opening a text thread. */
 void help_start_text(s32 position) {
-    if (g_help_message_text_id > 0x1FFFF) {
+    if (g_help_message_text_id >= HELP_GRID_BANNER_TOP) {
         g_menu_screen_grid_id = g_help_message_text_id;
         return;
     }
     if (g_help_message_text_id > 0) {
         thread_start(THREAD_SCREEN_SLOT_TEXT, message_dialog_thread);
-        thread_set_parameters(THREAD_SCREEN_SLOT_TEXT, position + (DIALOG_BOX_TYPE_HELP | DIALOG_OPTIONS_NO_TAIL),
-            g_help_message_text_id, 0);
+        thread_set_parameters(THREAD_SCREEN_SLOT_TEXT, position + HELP_DIALOG_TYPE, g_help_message_text_id, 0);
         g_menu_input_lock_mode = 1;
     }
 }
@@ -137,9 +131,9 @@ void menu_screen_update_help_grid(s16 alternate) {
     }
 }
 
-/* Starts the banner menu for `message_id` (0xD811 after auto-equip) in the screen menu thread
- * slot and counts `frames` calls down before stopping it; returns 1 while the banner is up and 0
- * once it has closed. */
+/* Starts the banner menu for `message_id` (TEXT_ID_FORMATION_EQUIP_TO_MAXIMUM after auto-equip) in the screen menu
+ * thread slot and counts `frames` calls down before stopping it; returns 1 while the banner is up and 0 once it has
+ * closed. */
 s32 formation_update_banner(s32 message_id, s32 frames) {
     s8 current;
 

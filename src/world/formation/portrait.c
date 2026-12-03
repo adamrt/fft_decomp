@@ -8,8 +8,7 @@
 #include "psx/libgpu.h"
 #include "psx/types.h"
 
-extern u16 g_portrait_code_by_sprite_sheet_id[];
-/* packed portrait code per sprite-sheet id */ /* packed portrait code per sprite-sheet id */
+extern u16 g_portrait_code_by_sprite_sheet_id[]; /* packed portrait code per sprite-sheet id */
 
 /*
  * Resolves a roster slot's sprite sheet to its 16-bit portrait code and,

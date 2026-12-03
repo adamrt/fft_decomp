@@ -33,7 +33,7 @@ extern oriented_quad_t g_formation_item_category_tab_sprites[MENU_EQUIPMENT_SLOT
 extern u8 g_formation_item_category_tab_x[MENU_EQUIPMENT_SLOT_COUNT];                    /* per-tab base x */
 extern oriented_quad_t g_formation_item_category_tab_cursor_sprite;
 
-/* The two item-category icon strips; the active one is kept in g_formation_item_category_icon_strip. */
+/* The two item-category icon strips; the active one is kept in s_formation_item_category_icon_strip. */
 extern menu_entry_t g_formation_item_category_icon_strip_a;
 extern menu_entry_t g_formation_item_category_icon_strip_b;
 static s16 s_formation_item_category_strip_text_ids[8]; /* option text ids of the active strip, -1 terminated */
@@ -50,9 +50,8 @@ extern u8 g_formation_item_category_tabs_wide_script[121];
  * canceled, SORT_ORDER once the sort option is chosen.
  *
  * On entry the three option lines are enabled or grayed from the selected
- * item: option 0 (discard a quantity) needs some in the inventory, option 1
- * (unequip it from every formation unit) needs it equipped somewhere, and
- * option 2 (sort order) needs at least two list entries. With no option
+ * item: ITEM_ACTION_ROW_DISCARD needs some in the inventory, UNEQUIP_ALL
+ * needs it equipped somewhere, and SORT needs at least two list entries. With no option
  * chosen, Left/Right switch the category tab.
  *
  * `item` first holds the chosen option and `selected` copies it: the target
@@ -76,7 +75,7 @@ s8 item_list_update_action_menu(void) {
         g_unit_panel_preview_stats_thread_params.style = 0;
 
         /* Each option line starts with a palette code (0xE3) whose operand 4 grays the line out;
-         * option states of 0x1000 and up refuse Circle. */
+         * a grayed option's row action is a silent CLEAR_SELECTION, and Circle on it plays the invalid sound. */
         /* The text seek returns a read-only view; this loaded menu table is mutable. */
         text = (u8*)menu_text_find_entry_by_index(g_formation_menu_text_table, 3, 2);
         if (g_menu_list_entry_count != 0
@@ -86,7 +85,7 @@ s8 item_list_update_action_menu(void) {
             g_formation_item_action_quantity_range.bounds.max = result;
         } else {
             text[1] = 4;
-            g_formation_item_action_option_states[0] = 0x14D2;
+            g_formation_item_action_option_states[0] = MENU_ROW_ACTION_SILENT | MENU_ROW_ACTION_CLEAR_SELECTION;
         }
 
         text++;
@@ -99,7 +98,7 @@ s8 item_list_update_action_menu(void) {
             g_formation_item_action_option_states[1] = 4;
         } else {
             text[1] = 4;
-            g_formation_item_action_option_states[1] = 0x14D2;
+            g_formation_item_action_option_states[1] = MENU_ROW_ACTION_SILENT | MENU_ROW_ACTION_CLEAR_SELECTION;
         }
 
         text++;
@@ -111,7 +110,7 @@ s8 item_list_update_action_menu(void) {
             g_formation_item_action_option_states[2] = -1;
         } else {
             text[1] = 4;
-            g_formation_item_action_option_states[2] = 0x14D2;
+            g_formation_item_action_option_states[2] = MENU_ROW_ACTION_SILENT | MENU_ROW_ACTION_CLEAR_SELECTION;
         }
 
         g_menu_screen_text_redraw_request = 1;
@@ -125,7 +124,7 @@ s8 item_list_update_action_menu(void) {
             return MENU_ITEM_LIST_STATE_BROWSE;
         }
     }
-    if (g_formation_item_action_option_states[g_item_action_menu.selected_index] >= 0x1000
+    if (g_formation_item_action_option_states[g_item_action_menu.selected_index] >= MENU_ROW_ACTION_SILENT
         && (g_menu_input_primary_repeat & PSX_PAD_CIRCLE)) {
         g_sound_queued_effect_id = SOUND_SFX_INVALID;
     }
@@ -133,7 +132,7 @@ s8 item_list_update_action_menu(void) {
     item = g_menu_screen_selection_results[3];
     selected = item;
     if (selected != -1) {
-        if (selected == 0) {
+        if (selected == ITEM_ACTION_ROW_DISCARD) {
             g_unit_panel_preview_stats_thread_params.style = 1;
             if (thread_is_running(THREAD_SCREEN_SLOT_MENU_CHILD)) {
                 return MENU_ITEM_LIST_STATE_ACTION;
@@ -161,7 +160,7 @@ s8 item_list_update_action_menu(void) {
             g_unit_panel_preview_stats_thread_params.style = 0;
             g_formation_item_quantity_change_menu.selected_index = 0;
             return MENU_ITEM_LIST_STATE_ACTION;
-        } else if (selected == 1) {
+        } else if (selected == ITEM_ACTION_ROW_UNEQUIP_ALL) {
             g_unit_panel_preview_stats_thread_params.style = selected;
             item = g_item_list_entries[g_menu_list_selected_index];
             if (g_formation_item_action_menu_initialized == selected) {
@@ -253,7 +252,7 @@ s8 item_list_update_sort_menu(void) {
         item_list_load_sort_order(g_menu_selected_slot + 1, s_formation_item_category_strip_text_ids);
         i = 0;
         while ((text_ids[i] = s_formation_item_category_strip_text_ids[i]) != -1) {
-            text_ids[i] += 4;
+            text_ids[i] += FORMATION_MENU_TEXT_ITEM_SORT_KEY_FIRST;
             i++;
         }
         text_concatenate_entries(g_formation_menu_text_table, g_formation_menu_text_buffer, text_ids, 1);
@@ -286,7 +285,7 @@ s8 item_list_update_sort_menu(void) {
         item_list_store_sort_order(g_menu_selected_slot + 1, s_formation_item_category_strip_text_ids);
         i = 0;
         while ((text_ids[i] = s_formation_item_category_strip_text_ids[i]) != -1) {
-            text_ids[i] += 4;
+            text_ids[i] += FORMATION_MENU_TEXT_ITEM_SORT_KEY_FIRST;
             i++;
         }
         text_concatenate_entries(g_formation_menu_text_table, g_formation_menu_text_buffer, text_ids, 1);
@@ -335,7 +334,7 @@ s32 formation_item_update_equipped_units(void) {
         formation_stage_selected_unit();
         g_formation_item_equipping_units_initialized = 1;
         menu_set_event_speed(0);
-        g_formation_unit_cycle_mode = 2;
+        g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_ENABLED;
     }
     if (!thread_is_running(THREAD_SCREEN_SLOT_COMPARISON_STATUS)) {
         if ((g_menu_input_newly_pressed & PSX_PAD_CROSS) || (g_menu_input_newly_pressed & PSX_PAD_CIRCLE)) {
@@ -349,7 +348,7 @@ s32 formation_item_update_equipped_units(void) {
             menu_thread_request_stop(THREAD_SCREEN_SLOT_NUMERIC_PANEL);
             menu_thread_request_stop(THREAD_SCREEN_SLOT_UNIT_STATUS);
             g_formation_item_equipping_units_initialized = 0;
-            g_formation_unit_cycle_mode = 0;
+            g_formation_unit_cycle_mode = FORMATION_UNIT_CYCLE_HIDDEN;
             g_sound_queued_effect_id = SOUND_SFX_CANCEL;
             return MENU_ITEM_LIST_STATE_BROWSE;
         }
