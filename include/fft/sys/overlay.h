@@ -12,7 +12,7 @@ void overlay_load_world(s32 mode);
 
 /* companion overlays */
 /* Companion overlay requests: index into the overlay LBA, size and load offset
- * tables (g_overlay_companion_executable_lbas). */
+ * tables (s_overlay_companion_executable_lbas). */
 typedef enum overlay_companion {
     COMPANION_OVERLAY_OPTION = 1,             /* EVENT/OPTION.OUT */
     COMPANION_OVERLAY_BUNIT = 2,              /* EVENT/BUNIT.OUT, first half */

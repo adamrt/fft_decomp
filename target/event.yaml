@@ -33,7 +33,7 @@ units:
   - {name: scaled_draw_area, source: src/lib/menu/graphics/scaled_draw_area.c}
   - {name: window_frame, source: src/lib/menu/window_frame.c, data: [{addr: 0x801c34c8, size: 56, hash: 5ecfc8aa956f1209}], bss: [{addr: 0x801c9d04, size: 1024, hash: 5f70bf18a0860070}]}
   - {name: at_list_threads, source: src/lib/menu/at_list_and_pickups.c, bss: [{addr: 0x801cb6fc, size: 160, hash: b393978842a0fa3d}]}
-  - {name: option_choice, source: src/lib/menu/option_choice.c, data: [{addr: 0x801c3994, size: 56, hash: 363145519a4b87be}, {addr: 0x801c39cc, size: 56, hash: 968d38035e40a07d}], bss: [{addr: 0x801cbf7c, size: 248, hash: b3ab6982980fddf4}]}
+  - {name: option_choice, source: src/lib/menu/option_choice.c, data: [{addr: 0x801c3994, size: 56, hash: 363145519a4b87be}, {addr: 0x801c39cc, size: 56, hash: 968d38035e40a07d}, {addr: 0x801c3a04, size: 56, hash: 3c92c52358a8d064}, {addr: 0x801c3a3c, size: 60, hash: b5998f1abcac820a}], bss: [{addr: 0x801cbf7c, size: 248, hash: b3ab6982980fddf4}]}
 
 functions:
   - {addr: 0x801bf000, size: 480, name: menu_draw_text_columns, hash: dff47199f4742289, source: src/lib/menu/text/columns.c}
@@ -71,7 +71,7 @@ data:
   - {addr: 0x801c3994, name: s_option_choice_widths}
   - {addr: 0x801c39cc, name: s_option_choice_counts}
   - {addr: 0x801c3a04, name: g_option_value_text_id_bases}
-  - {addr: 0x801c3a3c, name: g_option_icon_thread_param}
+  - {addr: 0x801c3a3c, name: s_option_icon_thread_param}
   - {addr: 0x801c3a78, name: g_crystal_pickup_controller_input}
   - {addr: 0x801c3a7c, name: g_menu_render_buffer}
   - {addr: 0x801c9a7c, name: g_at_list_pages}

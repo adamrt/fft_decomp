@@ -26,12 +26,30 @@
  *   it the target's second unreferenced 8-byte slot (frame 0x60; the text loop's entry test
  *   supplies the first). */
 
-extern menu_entry_t g_option_icon_thread_param;
 static menu_icon_record_t s_option_picker_icon_records[2];
 /* Picker widths in pixels and choice counts, by option row including Initialize. */
 static s32 s_option_choice_widths[GAME_OPTION_MENU_ROW_COUNT]
     = { 50, 50, 50, 52, 50, 38, 38, 38, 38, 38, 38, 38, 52, 62 };
 static s32 s_option_choice_counts[GAME_OPTION_MENU_ROW_COUNT] = { 2, 3, 4, 7, 3, 2, 2, 2, 2, 2, 2, 2, 3, 2 };
+/* Each row's first value text; the picker adds the choice index. */
+s32 g_option_value_text_id_bases[GAME_OPTION_MENU_ROW_COUNT] = {
+    0x5020,
+    0x5024,
+    0x5077,
+    0x5070,
+    0x5024,
+    0x5027,
+    0x5027,
+    0x5027,
+    0x5027,
+    0x5027,
+    0x5027,
+    0x5027,
+    0x507b,
+    0x5029,
+};
+/* The picker window; option_choice_thread fills in its position and size. */
+static menu_entry_t s_option_icon_thread_param = { .select_text_table = -1 };
 
 /* Option-menu value picker thread for one game option.
  *
@@ -61,8 +79,8 @@ void option_choice_thread(void) {
     script_get_controller_input_pointer(1);
     thread = &g_threads[g_thread_current_id];
     kind = thread->function_parameter_1;
-    thread->function_parameter_1 = (s32)&g_option_icon_thread_param;
-    param = &g_option_icon_thread_param;
+    thread->function_parameter_1 = (s32)&s_option_icon_thread_param;
+    param = &s_option_icon_thread_param;
 
     /* The 4-bit text image must span whole VRAM halfwords (4 pixels each); adding 2 aligns a
      * width of 4n + 2, but would leave an odd width unaligned. */

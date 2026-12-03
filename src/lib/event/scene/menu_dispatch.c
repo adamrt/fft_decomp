@@ -24,14 +24,21 @@
 #include "psx/types.h"
 
 /* Overlay load bookkeeping and disc tables. */
-extern s32 g_overlay_companion_executable_lbas[COMPANION_OVERLAY_BUNIT_SECOND_HALF + 1];
-extern s32 g_overlay_companion_executable_sizes[COMPANION_OVERLAY_BUNIT_SECOND_HALF + 1];
-extern s32 g_overlay_companion_executable_offsets[COMPANION_OVERLAY_BUNIT_SECOND_HALF + 1];
+/* Each companion overlay's disc sector, byte size and load offset, by overlay_companion_e. */
+static s32 s_overlay_companion_executable_lbas[COMPANION_OVERLAY_BUNIT_SECOND_HALF + 1]
+    = { 0, 2128, 2832, 2256, 2960, 2064, 2192, 2384, 2000, 2640, 2704, 2512, 2576, 2448, 2768, 2896 };
+static s32 s_overlay_companion_executable_sizes[COMPANION_OVERLAY_BUNIT_SECOND_HALF + 1] = { 0, 55296, 131072, 100352,
+    2048, 2048, 129024, 131072, 8192, 131072, 131072, 65536, 8192, 131072, 131072, 131072 };
+static s32 s_overlay_companion_executable_offsets[COMPANION_OVERLAY_BUNIT_SECOND_HALF + 1]
+    = { 0, 0, 0, 131072, 0, 0, 0, 131072, 98304, 0, 131072, 0, 0, 0, 0, 131072 };
+/* Each companion data file's disc sector and byte size, by overlay_companion_file_e. */
+static s32 s_overlay_companion_data_file_lbas[16]
+    = { 0, 0, 6292, 5824, 7000, 0, 0, 0, 6292, 6292, 6292, 6292, 6292, 6292, 6292, 6292 };
+static s32 s_overlay_companion_data_file_sizes[16]
+    = { 0, 0, 10240, 958464, 14336, 0, 0, 0, 10240, 10240, 10240, 10240, 10240, 10240, 10240, 10240 };
 extern s32 g_overlay_companion_data_file_request_index;
 static s32 s_overlay_companion_data_file_loading;
 static s32 s_overlay_companion_executable_loading;
-extern s32 g_overlay_companion_data_file_lbas[16];
-extern s32 g_overlay_companion_data_file_sizes[16];
 extern u8* g_overlay_companion_data_file_buffer;
 
 /* Menu threads and panel rendering. */
@@ -47,8 +54,8 @@ void overlay_companion_poll_file(void) {
 
     if ((request != 0) && (s_overlay_companion_data_file_loading == 0)) {
         g_thread_call_target = (void (*)(void))file_request_read_bytes;
-        if (thread_call_on_main_stack(g_overlay_companion_data_file_lbas[request],
-                g_overlay_companion_data_file_sizes[request], g_overlay_companion_data_file_buffer)
+        if (thread_call_on_main_stack(s_overlay_companion_data_file_lbas[request],
+                s_overlay_companion_data_file_sizes[request], g_overlay_companion_data_file_buffer)
             == 0) {
             s_overlay_companion_data_file_loading = 1;
         }
@@ -70,9 +77,9 @@ void overlay_companion_poll(void) {
 
     if ((idx != 0) && (s_overlay_companion_executable_loading == 0)) {
         g_thread_call_target = (void (*)(void))file_request_read_bytes;
-        if (thread_call_on_main_stack(g_overlay_companion_executable_lbas[idx],
-                g_overlay_companion_executable_sizes[idx],
-                g_overlay_companion_executable_offsets[idx] + (s32)g_heap_companion_overlay_load_address)
+        if (thread_call_on_main_stack(s_overlay_companion_executable_lbas[idx],
+                s_overlay_companion_executable_sizes[idx],
+                s_overlay_companion_executable_offsets[idx] + (s32)g_heap_companion_overlay_load_address)
             == 0) {
             s_overlay_companion_executable_loading = 1;
         }

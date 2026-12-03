@@ -14,12 +14,12 @@
 #include "psx/pad.h"
 #include "psx/types.h"
 
-extern u16 g_message_duration_frames;
+static u16 s_message_duration_frames = 60;
 
 /* Set the frame budget of the next timed message (menu_icon_timed_thread); adding 0x100 also holds
  * off cancel until it runs out. */
 void message_set_duration(u16 frames) {
-    g_message_duration_frames = frames;
+    s_message_duration_frames = frames;
 }
 
 /* Size a message entry's window to its text and center it on x = 0x102.
@@ -56,7 +56,7 @@ static void size_entry_to_text(menu_entry_t* entry, s16* width, s16* height, s32
 }
 
 /* Timed menu icon thread: shows one text entry with alternating sprite
- * records until input arrives or the g_message_duration_frames frame budget (scaled by the
+ * records until input arrives or the s_message_duration_frames frame budget (scaled by the
  * event speed) runs out. Bit 8 of the budget suppresses cancel handling
  * until the budget expires. The thread-id check reads an unset local in the
  * original. */
@@ -74,9 +74,9 @@ void menu_icon_timed_thread(void) {
     s32 unset;
 
     hold = 0;
-    if (g_message_duration_frames >= 0x100) {
+    if (s_message_duration_frames >= 0x100) {
         hold = 1;
-        g_message_duration_frames &= 0xFF;
+        s_message_duration_frames &= 0xFF;
     }
     param = (menu_entry_t*)thread_current_get_parameter_1();
     size_entry_to_text(param, &width, &height, &pad, 1);
@@ -94,7 +94,7 @@ void menu_icon_timed_thread(void) {
         }
         /* Out of time: press Circle on the player's behalf, silently, so the menu closes
          * as if confirmed. */
-        if (g_message_duration_frames < i * g_script_event_speed) {
+        if (s_message_duration_frames < i * g_script_event_speed) {
             hold = 0;
             g_script_event_input = PSX_PAD_CIRCLE;
             g_sound_suppressed = 1;

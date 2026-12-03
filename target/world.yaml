@@ -31,12 +31,12 @@ units:
   - {name: menu_entry_graphics, source: src/lib/menu/graphics/entry_graphics.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, rodata: [{addr: 0x801533b8, size: 24, hash: e63f757dcd06f8bb}], data: [{addr: 0x80156224, size: 240, hash: d7bc04a05b00901b}, {addr: 0x80156314, size: 60, hash: 65d0190d17e9d8b3}, {addr: 0x80156350, size: 16, hash: d97b0fbadb184c5a}, {addr: 0x80156360, size: 26, hash: 96f2a0178f0106e0}]}
   - {name: icon_selection, source: src/lib/menu/command_choices.c, data: [{addr: 0x80153d08, size: 16, hash: 4bb06fad13fd7602}]}
   - {name: ability_list_text, source: src/world/menu/ability_list_text.c}
-  - {name: message_threads, source: src/lib/menu/message_threads.c}
+  - {name: message_threads, source: src/lib/menu/message_threads.c, data: [{addr: 0x80156384, size: 2, hash: 4a2a7b898f79e4e4}]}
   - {name: script_variables, source: src/lib/event/script/variables.c, data: [{addr: 0x80153280, size: 4, hash: 3d46b9b2a473a124}]}
   - {name: fade_primitives, source: src/lib/menu/graphics/fade_primitives.c, bss: [{addr: 0x801a63d8, size: 632, hash: a8fe888f287d6d55}]}
   - {name: menu_overlays, source: src/lib/event/scene/menu_overlays.c, rodata: [{addr: 0x800e0054, size: 25, hash: f71a695df31c3f94}]}
   - {name: event_resources, source: src/lib/event/scene/resources.c, data: [{addr: 0x801531a0, size: 16, hash: f1e39985d8b141f3}]}
-  - {name: overlay_dispatch, source: src/lib/event/scene/menu_dispatch.c, bss: [{addr: 0x801564c8, size: 4, hash: df3f619804a92fdb}, {addr: 0x801564cc, size: 4, hash: df3f619804a92fdb}]}
+  - {name: overlay_dispatch, source: src/lib/event/scene/menu_dispatch.c, data: [{addr: 0x80156388, size: 64, hash: 0f2feebf78d87864}, {addr: 0x801563c8, size: 64, hash: 51367e340f1ac863}, {addr: 0x80156408, size: 64, hash: 151c9b5dad6c0798}, {addr: 0x80156448, size: 64, hash: f4e41580f490b0cd}, {addr: 0x80156488, size: 64, hash: 712390e4a99eb779}], bss: [{addr: 0x801564c8, size: 4, hash: df3f619804a92fdb}, {addr: 0x801564cc, size: 4, hash: df3f619804a92fdb}]}
   - {name: music_tracks, source: src/lib/sound/tracks.c}
   - {name: scene_menus, source: src/lib/event/scene/menu_sessions.c, data: [{addr: 0x801564d0, size: 336, hash: aee19a4a8c26100e}]}
   - {name: script_calendar, source: src/lib/event/script/calendar.c}
@@ -60,7 +60,7 @@ units:
   - {name: window_frame, source: src/lib/menu/window_frame.c, data: [{addr: 0x80156cd8, size: 56, hash: 5ecfc8aa956f1209}], bss: [{addr: 0x801ac93c, size: 1024, hash: 5f70bf18a0860070}]}
   - {name: at_list_threads, source: src/lib/menu/at_list_and_pickups.c, bss: [{addr: 0x801ae334, size: 160, hash: b393978842a0fa3d}]}
   - {name: options, source: src/world/options.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck}
-  - {name: option_choice, source: src/lib/menu/option_choice.c, data: [{addr: 0x801571a4, size: 56, hash: 363145519a4b87be}, {addr: 0x801571dc, size: 56, hash: 968d38035e40a07d}], bss: [{addr: 0x801aebb4, size: 248, hash: b3ab6982980fddf4}]}
+  - {name: option_choice, source: src/lib/menu/option_choice.c, data: [{addr: 0x801571a4, size: 56, hash: 363145519a4b87be}, {addr: 0x801571dc, size: 56, hash: 968d38035e40a07d}, {addr: 0x80157214, size: 56, hash: 3c92c52358a8d064}, {addr: 0x8015724c, size: 60, hash: b5998f1abcac820a}], bss: [{addr: 0x801aebb4, size: 248, hash: b3ab6982980fddf4}]}
   - {name: help_overlay, source: src/lib/menu/help_overlay.c, bss: [{addr: 0x801aecb4, size: 4, hash: df3f619804a92fdb}, {addr: 0x801aecb8, size: 4, hash: df3f619804a92fdb}]}
   - {name: menu_runtime, source: src/world/menu/menu_runtime.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, data: [{addr: 0x801aed64, size: 16, hash: 374708fff7719dd5}, {addr: 0x801aed74, size: 24, hash: 9d908ecfb6b256de}, {addr: 0x801aed8c, size: 66048, hash: cf1cc8dd4cd12e47}, {addr: 0x801bef8c, size: 128, hash: 38723a2e5e8a17aa}, {addr: 0x801bf00c, size: 4, hash: df3f619804a92fdb}], bss: [{addr: 0x8016e45c, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e45e, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e460, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e462, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e464, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e466, size: 2, hash: 96a296d224f285c6}, {addr: 0x8016e468, size: 4, hash: df3f619804a92fdb}, {addr: 0x8016e46c, size: 4, hash: df3f619804a92fdb}, {addr: 0x8016e470, size: 8, hash: af5570f5a1810b7a}]}
   - {name: formation_icon_list, source: src/world/formation/menu_support.c, data: [{addr: 0x80189f6c, size: 4, hash: df3f619804a92fdb}]}
@@ -1374,12 +1374,12 @@ data:
   - {addr: 0x80156314, name: s_menu_single_icon_image_params}
   - {addr: 0x80156350, name: s_menu_cursor_bob_thresholds}
   - {addr: 0x80156360, name: s_menu_cursor_bob_active_thresholds}
-  - {addr: 0x80156384, name: g_message_duration_frames}
-  - {addr: 0x80156388, name: g_overlay_companion_executable_lbas}
-  - {addr: 0x801563c8, name: g_overlay_companion_executable_sizes}
-  - {addr: 0x80156408, name: g_overlay_companion_executable_offsets}
-  - {addr: 0x80156448, name: g_overlay_companion_data_file_lbas}
-  - {addr: 0x80156488, name: g_overlay_companion_data_file_sizes}
+  - {addr: 0x80156384, name: s_message_duration_frames}
+  - {addr: 0x80156388, name: s_overlay_companion_executable_lbas}
+  - {addr: 0x801563c8, name: s_overlay_companion_executable_sizes}
+  - {addr: 0x80156408, name: s_overlay_companion_executable_offsets}
+  - {addr: 0x80156448, name: s_overlay_companion_data_file_lbas}
+  - {addr: 0x80156488, name: s_overlay_companion_data_file_sizes}
   - {addr: 0x801564c8, name: s_overlay_companion_data_file_loading}
   - {addr: 0x801564cc, name: s_overlay_companion_executable_loading}
   - {addr: 0x801564d0, name: s_view_threads}
@@ -1423,7 +1423,7 @@ data:
   - {addr: 0x801571a4, name: s_option_choice_widths}
   - {addr: 0x801571dc, name: s_option_choice_counts}
   - {addr: 0x80157214, name: g_option_value_text_id_bases}
-  - {addr: 0x8015724c, name: g_option_icon_thread_param}
+  - {addr: 0x8015724c, name: s_option_icon_thread_param}
   - {addr: 0x80157288, name: g_help_menu_cursor_tile}
   - {addr: 0x80157294, name: g_help_active_banner}
   - {addr: 0x801572dc, name: g_help_active_unit_data}

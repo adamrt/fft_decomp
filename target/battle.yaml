@@ -51,12 +51,12 @@ units:
   - {name: menu_entry_graphics, source: src/lib/menu/graphics/entry_graphics.c, rodata: [{addr: 0x801660d4, size: 24, hash: e63f757dcd06f8bb}], data: [{addr: 0x80168d94, size: 240, hash: d7bc04a05b00901b}, {addr: 0x80168e84, size: 60, hash: 65d0190d17e9d8b3}, {addr: 0x80168ec0, size: 16, hash: d97b0fbadb184c5a}, {addr: 0x80168ed0, size: 26, hash: 96f2a0178f0106e0}]}
   - {name: icon_selection, source: src/lib/menu/command_choices.c, data: [{addr: 0x80166a24, size: 16, hash: 4bb06fad13fd7602}]}
   - {name: ability_list_text, source: src/battle/event/ability_text.c}
-  - {name: message_threads, source: src/lib/menu/message_threads.c}
+  - {name: message_threads, source: src/lib/menu/message_threads.c, data: [{addr: 0x80168ef4, size: 2, hash: 4a2a7b898f79e4e4}]}
   - {name: script_variables, source: src/lib/event/script/variables.c, data: [{addr: 0x80165f9c, size: 4, hash: 3d46b9b2a473a124}]}
   - {name: fade_primitives, source: src/lib/menu/graphics/fade_primitives.c, bss: [{addr: 0x801739bc, size: 632, hash: a8fe888f287d6d55}]}
   - {name: menu_overlays, source: src/lib/event/scene/menu_overlays.c, rodata: [{addr: 0x8012d8a4, size: 25, hash: f71a695df31c3f94}]}
   - {name: event_resources, source: src/lib/event/scene/resources.c, data: [{addr: 0x80165ebc, size: 16, hash: 6176d19a13b8eb27}]}
-  - {name: overlay_dispatch, source: src/lib/event/scene/menu_dispatch.c, bss: [{addr: 0x80169038, size: 4, hash: df3f619804a92fdb}, {addr: 0x8016903c, size: 4, hash: df3f619804a92fdb}]}
+  - {name: overlay_dispatch, source: src/lib/event/scene/menu_dispatch.c, data: [{addr: 0x80168ef8, size: 64, hash: 0f2feebf78d87864}, {addr: 0x80168f38, size: 64, hash: 51367e340f1ac863}, {addr: 0x80168f78, size: 64, hash: 151c9b5dad6c0798}, {addr: 0x80168fb8, size: 64, hash: f4e41580f490b0cd}, {addr: 0x80168ff8, size: 64, hash: 712390e4a99eb779}], bss: [{addr: 0x80169038, size: 4, hash: df3f619804a92fdb}, {addr: 0x8016903c, size: 4, hash: df3f619804a92fdb}]}
   - {name: music_tracks, source: src/lib/sound/tracks.c}
   - {name: scene_menus, source: src/lib/event/scene/menu_sessions.c, data: [{addr: 0x80169040, size: 336, hash: 2fa2faff14b7708a}]}
   - {name: script_calendar, source: src/lib/event/script/calendar.c}
@@ -2569,12 +2569,12 @@ data:
   - {addr: 0x80168ec0, name: s_menu_cursor_bob_thresholds}
   - {addr: 0x80168ed0, name: s_menu_cursor_bob_active_thresholds}
   - {addr: 0x80168eec, name: g_menu_ability_list_clut_rect}
-  - {addr: 0x80168ef4, name: g_message_duration_frames}
-  - {addr: 0x80168ef8, name: g_overlay_companion_executable_lbas}
-  - {addr: 0x80168f38, name: g_overlay_companion_executable_sizes}
-  - {addr: 0x80168f78, name: g_overlay_companion_executable_offsets}
-  - {addr: 0x80168fb8, name: g_overlay_companion_data_file_lbas}
-  - {addr: 0x80168ff8, name: g_overlay_companion_data_file_sizes}
+  - {addr: 0x80168ef4, name: s_message_duration_frames}
+  - {addr: 0x80168ef8, name: s_overlay_companion_executable_lbas}
+  - {addr: 0x80168f38, name: s_overlay_companion_executable_sizes}
+  - {addr: 0x80168f78, name: s_overlay_companion_executable_offsets}
+  - {addr: 0x80168fb8, name: s_overlay_companion_data_file_lbas}
+  - {addr: 0x80168ff8, name: s_overlay_companion_data_file_sizes}
   - {addr: 0x80169038, name: s_overlay_companion_data_file_loading}
   - {addr: 0x8016903c, name: s_overlay_companion_executable_loading}
   - {addr: 0x80169040, name: s_view_threads}
