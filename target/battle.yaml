@@ -46,7 +46,7 @@ units:
   - {name: unit_panel_status, source: src/lib/menu/unit_view/status_lists.c, bss: [{addr: 0x801697d8, size: 40, hash: 2c34ce1df23b838c}, {addr: 0x80169800, size: 40, hash: 2c34ce1df23b838c}]}
   - {name: text_bank_sections, source: src/lib/event/dialog/banks.c, data: [{addr: 0x8016791c, size: 4, hash: df3f619804a92fdb}], bss: [{addr: 0x801721d8, size: 128, hash: 38723a2e5e8a17aa}]}
   - {name: script_party, source: src/lib/event/script/party_commands.c, bss: [{addr: 0x8016e420, size: 6, hash: b0f66adc83641586}]}
-  - {name: unit_view_render, source: src/lib/menu/unit_view/render.c, data: [{addr: 0x801688fc, size: 216, hash: 00d6533341ea134b}, {addr: 0x801689d4, size: 180, hash: 69a939a348d358c5}, {addr: 0x80168a88, size: 8, hash: 518da1a815a13e6c}, {addr: 0x80168a90, size: 8, hash: 090c0aecca1f3371}, {addr: 0x80168a98, size: 8, hash: 4ddd89146e4fcb5e}, {addr: 0x80168aa0, size: 8, hash: 8d30ba6149f0ce72}, {addr: 0x80168aa8, size: 228, hash: ed7de49a1d853db8}, {addr: 0x80168b8c, size: 228, hash: d960aeccf45c220f}, {addr: 0x80168c70, size: 48, hash: 7875e0ef62b55857}, {addr: 0x80168ca0, size: 48, hash: 3f2c3f62b90e598a}, {addr: 0x80168cd0, size: 60, hash: 55b67051bc25b258}, {addr: 0x80168d0c, size: 56, hash: 21c40c5841c2ca31}, {addr: 0x80168d44, size: 76, hash: ec0d1125a0b03828}], bss: [{addr: 0x80172258, size: 4, hash: df3f619804a92fdb}, {addr: 0x8017225c, size: 5984, hash: d92ef359a43bd17c}]}
+  - {name: unit_view_render, source: src/lib/menu/unit_view/render.c, data: [{addr: 0x80167954, size: 26, hash: 3c34ab5ba8abe177}, {addr: 0x8016796e, size: 2, hash: 96a296d224f285c6}, {addr: 0x80167970, size: 2, hash: 96a296d224f285c6}, {addr: 0x80167972, size: 2, hash: 96a296d224f285c6}, {addr: 0x80167974, size: 8, hash: 45b9b3abd4958c48}, {addr: 0x8016797c, size: 24, hash: 39a23e55bfbe38b0}, {addr: 0x80167994, size: 2448, hash: 5b24f990d0374899}, {addr: 0x80168324, size: 65, hash: c56d6df61b05d627}, {addr: 0x80168368, size: 20, hash: 314640a99dfd9ca7}, {addr: 0x8016837c, size: 8, hash: 4c5bd729caa89a8a}, {addr: 0x80168384, size: 40, hash: 161c35bbfb086333}, {addr: 0x801683ac, size: 60, hash: 580522f172fda49f}, {addr: 0x801683e8, size: 60, hash: 580522f172fda49f}, {addr: 0x80168424, size: 48, hash: 3587882bf881ad25}, {addr: 0x80168454, size: 120, hash: 60e93894e06f59d4}, {addr: 0x801684cc, size: 36, hash: d54bc36553510da5}, {addr: 0x801684f0, size: 36, hash: 62761f9614d318eb}, {addr: 0x80168514, size: 48, hash: e02ec95036f5b749}, {addr: 0x80168544, size: 16, hash: 3533dfdd57ab6215}, {addr: 0x80168554, size: 84, hash: 684e3229dfef2782}, {addr: 0x801685a8, size: 84, hash: edb7892e99a6b1fb}, {addr: 0x801685fc, size: 28, hash: 95142b2923d69aa4}, {addr: 0x80168618, size: 48, hash: a7325a670181d088}, {addr: 0x80168648, size: 8, hash: 1247c68a5f04f2c4}, {addr: 0x80168650, size: 8, hash: 200769a9dbf8a5a5}, {addr: 0x80168658, size: 8, hash: 48bd170958bfdb9a}, {addr: 0x80168660, size: 8, hash: 41be3bfb673f4b6b}, {addr: 0x80168668, size: 120, hash: 73d148360bf06289}, {addr: 0x801686e0, size: 120, hash: f96899edf2d1968f}, {addr: 0x80168758, size: 96, hash: 3fb9aeb408f29b07}, {addr: 0x801687b8, size: 96, hash: 3d2ff62bc1a795eb}, {addr: 0x80168818, size: 48, hash: 077e4ed117d822c6}, {addr: 0x80168848, size: 16, hash: 0977355d61379a14}, {addr: 0x80168858, size: 16, hash: 17145b17d9c58dbc}, {addr: 0x80168868, size: 4, hash: 1b22b54dd12e72ce}, {addr: 0x8016886c, size: 8, hash: 5e9f4c50c3986f2d}, {addr: 0x80168874, size: 84, hash: 3906fb088c913227}, {addr: 0x801688c8, size: 12, hash: 3fa7ae2111c0b0b7}, {addr: 0x801688d4, size: 8, hash: 86440ad3a73cabe1}, {addr: 0x801688dc, size: 8, hash: 673c9af1f45279e2}, {addr: 0x801688e4, size: 8, hash: 2e413c21ecc3e812}, {addr: 0x801688ec, size: 8, hash: d95dae7c1bd498a9}, {addr: 0x801688f4, size: 8, hash: b5810f0d1b96c5c8}, {addr: 0x801688fc, size: 216, hash: 00d6533341ea134b}, {addr: 0x801689d4, size: 180, hash: 69a939a348d358c5}, {addr: 0x80168a88, size: 8, hash: 518da1a815a13e6c}, {addr: 0x80168a90, size: 8, hash: 090c0aecca1f3371}, {addr: 0x80168a98, size: 8, hash: 4ddd89146e4fcb5e}, {addr: 0x80168aa0, size: 8, hash: 8d30ba6149f0ce72}, {addr: 0x80168aa8, size: 228, hash: ed7de49a1d853db8}, {addr: 0x80168b8c, size: 228, hash: d960aeccf45c220f}, {addr: 0x80168c70, size: 48, hash: 7875e0ef62b55857}, {addr: 0x80168ca0, size: 48, hash: 3f2c3f62b90e598a}, {addr: 0x80168cd0, size: 60, hash: 55b67051bc25b258}, {addr: 0x80168d0c, size: 56, hash: 21c40c5841c2ca31}, {addr: 0x80168d44, size: 76, hash: ec0d1125a0b03828}], bss: [{addr: 0x80172258, size: 4, hash: df3f619804a92fdb}, {addr: 0x8017225c, size: 5984, hash: d92ef359a43bd17c}]}
   - {name: menu_actions, source: src/lib/menu/menu_actions.c}
   - {name: menu_entry_graphics, source: src/lib/menu/graphics/entry_graphics.c, rodata: [{addr: 0x801660d4, size: 24, hash: e63f757dcd06f8bb}], data: [{addr: 0x80168d94, size: 240, hash: d7bc04a05b00901b}, {addr: 0x80168e84, size: 60, hash: 65d0190d17e9d8b3}, {addr: 0x80168ec0, size: 16, hash: d97b0fbadb184c5a}, {addr: 0x80168ed0, size: 26, hash: 96f2a0178f0106e0}]}
   - {name: icon_selection, source: src/lib/menu/command_choices.c, data: [{addr: 0x80166a24, size: 16, hash: 4bb06fad13fd7602}]}
@@ -2508,45 +2508,49 @@ data:
   - {addr: 0x8016791c, name: s_text_section_backup_active}
   - {addr: 0x80167920, name: g_status_display_image_ids}
   - {addr: 0x80167948, name: g_auto_battle_option_colors}
-  - {addr: 0x80167954, name: g_unit_view_stats_bounce_offsets}
-  - {addr: 0x8016796e, name: g_unit_view_stats_bounce_step}
+  - {addr: 0x80167954, name: s_unit_view_stats_bounce_offsets}
+  - {addr: 0x8016796e, name: s_unit_view_stats_bounce_step}
   - {addr: 0x80167970, name: g_unit_view_depth_display_suppressed}
-  - {addr: 0x80167972, name: g_unit_view_hovered_stats_frame_count}
-  - {addr: 0x80167974, name: g_unit_view_tile_info_image_location}
-  - {addr: 0x8016797c, name: g_unit_view_tile_info_image_params}
-  - {addr: 0x80167994, name: g_unit_view_quad_pieces}
-  - {addr: 0x80168324, name: g_unit_view_quad_group_starts}
-  - {addr: 0x80168368, name: g_unit_view_quad_colors}
-  - {addr: 0x8016837c, name: g_unit_view_quad_origin}
-  - {addr: 0x80168384, name: g_menu_sprite_page_texture_windows}
-  - {addr: 0x801683ac, name: g_menu_sprite_page_image_params}
-  - {addr: 0x801683e8, name: g_menu_sprite_page_image_param_bases}
-  - {addr: 0x80168454, name: g_menu_attack_caster_quad_image_params}
-  - {addr: 0x801684cc, name: g_unit_view_target_quad_image_params}
-  - {addr: 0x801684f0, name: g_unit_view_target_quad_default_image_params}
-  - {addr: 0x80168544, name: g_unit_view_stats_quad_clut_pairs}
-  - {addr: 0x801685fc, name: g_unit_view_stats_sprite_clut_pairs}
-  - {addr: 0x80168618, name: g_unit_view_stats_icon_image_params}
+  - {addr: 0x80167972, name: s_unit_view_hovered_stats_frame_count}
+  - {addr: 0x80167974, name: s_unit_view_tile_info_image_location}
+  - {addr: 0x8016797c, name: s_unit_view_tile_info_image_params}
+  - {addr: 0x80167994, name: s_unit_view_quad_pieces}
+  - {addr: 0x80168324, name: s_unit_view_quad_group_starts}
+  - {addr: 0x80168368, name: s_unit_view_quad_colors}
+  - {addr: 0x8016837c, name: s_unit_view_quad_origin}
+  - {addr: 0x80168384, name: s_menu_sprite_page_texture_windows}
+  - {addr: 0x801683ac, name: s_menu_sprite_page_image_params}
+  - {addr: 0x801683e8, name: s_menu_sprite_page_image_param_bases}
+  - {addr: 0x80168424, name: s_unit_view_hovered_quad_image_params}
+  - {addr: 0x80168454, name: s_menu_attack_caster_quad_image_params}
+  - {addr: 0x801684cc, name: s_unit_view_target_quad_image_params}
+  - {addr: 0x801684f0, name: s_unit_view_target_quad_default_image_params}
+  - {addr: 0x80168514, name: s_unit_view_right_quad_image_params}
+  - {addr: 0x80168544, name: s_unit_view_stats_quad_clut_pairs}
+  - {addr: 0x80168554, name: s_unit_view_left_panel_sprite_image_params}
+  - {addr: 0x801685a8, name: s_unit_view_right_panel_sprite_image_params}
+  - {addr: 0x801685fc, name: s_unit_view_stats_sprite_clut_pairs}
+  - {addr: 0x80168618, name: s_unit_view_stats_icon_image_params}
   - {addr: 0x80168648, name: g_unit_view_hovered_stats_rect}
   - {addr: 0x80168650, name: g_unit_view_attack_caster_stats_rect}
   - {addr: 0x80168658, name: g_unit_view_attack_target_stats_rect}
   - {addr: 0x80168660, name: g_unit_view_right_stats_rect}
-  - {addr: 0x80168668, name: g_unit_view_hovered_stats_setup}
-  - {addr: 0x801686e0, name: g_unit_view_right_stats_setup}
-  - {addr: 0x80168758, name: g_unit_view_attack_caster_stats_setup}
-  - {addr: 0x801687b8, name: g_unit_view_attack_target_stats_setup}
-  - {addr: 0x80168818, name: g_unit_view_stats_gauge_colors}
-  - {addr: 0x80168848, name: g_unit_view_stats_quad_image_params_by_mode}
-  - {addr: 0x80168858, name: g_unit_view_stats_sprite_image_params_by_mode}
-  - {addr: 0x80168868, name: g_unit_view_stats_first_page_by_mode}
-  - {addr: 0x8016886c, name: g_unit_view_summary_panel_rect}
-  - {addr: 0x80168874, name: g_unit_view_summary_sprite_image_params}
-  - {addr: 0x801688c8, name: g_unit_view_summary_portrait_image_params}
-  - {addr: 0x801688d4, name: g_status_screen_numbers_frame_rect}
-  - {addr: 0x801688dc, name: g_status_screen_numbers_panel_texture_window}
-  - {addr: 0x801688e4, name: g_status_screen_numbers_text_rect_a}
-  - {addr: 0x801688ec, name: g_status_screen_numbers_text_rect_b}
-  - {addr: 0x801688f4, name: g_status_screen_numbers_text_rect_c}
+  - {addr: 0x80168668, name: s_unit_view_hovered_stats_setup}
+  - {addr: 0x801686e0, name: s_unit_view_right_stats_setup}
+  - {addr: 0x80168758, name: s_unit_view_attack_caster_stats_setup}
+  - {addr: 0x801687b8, name: s_unit_view_attack_target_stats_setup}
+  - {addr: 0x80168818, name: s_unit_view_stats_gauge_colors}
+  - {addr: 0x80168848, name: s_unit_view_stats_quad_image_params_by_mode}
+  - {addr: 0x80168858, name: s_unit_view_stats_sprite_image_params_by_mode}
+  - {addr: 0x80168868, name: s_unit_view_stats_first_page_by_mode}
+  - {addr: 0x8016886c, name: s_unit_view_summary_panel_rect}
+  - {addr: 0x80168874, name: s_unit_view_summary_sprite_image_params}
+  - {addr: 0x801688c8, name: s_unit_view_summary_portrait_image_params}
+  - {addr: 0x801688d4, name: s_status_screen_numbers_frame_rect}
+  - {addr: 0x801688dc, name: s_status_screen_numbers_panel_texture_window}
+  - {addr: 0x801688e4, name: s_status_screen_numbers_text_rect_a}
+  - {addr: 0x801688ec, name: s_status_screen_numbers_text_rect_b}
+  - {addr: 0x801688f4, name: s_status_screen_numbers_text_rect_c}
   - {addr: 0x801688fc, name: s_status_screen_numbers_image_params}
   - {addr: 0x801689d4, name: s_status_screen_numbers_entries}
   - {addr: 0x80168a88, name: s_status_screen_panel_rect}

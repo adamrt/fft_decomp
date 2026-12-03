@@ -38,7 +38,7 @@
 #include "psx/pad.h"
 #include "psx/types.h"
 
-/* The four vertex colors build_height_pieces applies (g_unit_view_quad_colors); the leading 32-bit value is
+/* The four vertex colors build_height_pieces applies (s_unit_view_quad_colors); the leading 32-bit value is
  * untyped. Provisional. */
 typedef struct menu_quad_colors {
     u32 _unused_00;
@@ -55,23 +55,7 @@ typedef struct menu_quad_page {
 } menu_quad_page_t;
 typedef char menu_quad_page_size_must_be_324[sizeof(menu_quad_page_t) == 324 ? 1 : -1];
 
-extern menu_quad_colors_t g_unit_view_quad_colors;
-
-/* Height readout pieces: source rectangles and offsets from the display origin. */
-extern image_layout_t g_unit_view_quad_pieces[204];
-extern u8 g_unit_view_quad_group_starts[65];
 extern menu_quad_page_t g_unit_view_height_display_pages[2];
-
-/* unit stats panels */
-/* The sprite page the stats panels draw their labels with (menu_sprite_page_t). */
-extern RECT g_menu_sprite_page_texture_windows[5];
-extern image_layout_t g_menu_sprite_page_image_params[5];
-
-/* selected-tile display */
-/* The panel describing the tile under the cursor. */
-extern point16_t g_unit_view_quad_origin;
-extern RECT g_unit_view_tile_info_image_location;
-extern image_layout_t g_unit_view_tile_info_image_params[2];
 
 static s32 build_height_pieces(s32 group, POLY_GT4* poly);
 
@@ -104,7 +88,7 @@ typedef enum unit_stats_panel {
 } unit_stats_panel_e;
 
 /* Double-buffered 0x2ec-byte page of a unit stats panel (s_unit_view_stats_panel_pages; each mode's first page
- * comes from g_unit_view_stats_first_page_by_mode). Status-screen primitives reuse
+ * comes from s_unit_view_stats_first_page_by_mode). Status-screen primitives reuse
  * portions of this storage while the attack-preview and right-unit views are inactive. */
 typedef struct unit_view_stats_page {
     POLY_G4 bars[3];                          /* 0x000: HP/MP/CT gauges */
@@ -130,38 +114,12 @@ typedef struct unit_view_summary_frame {
     POLY_FT4 portrait;                         /* 0xc8 */
 } unit_view_summary_frame_t;
 
-/* Default placement for all five reaction-name sprite pieces. */
-extern image_layout_t g_menu_sprite_page_image_param_bases[5];
-
-/* Live caster-panel image parameters followed by their defaults. */
-extern image_layout_t g_menu_attack_caster_quad_image_params[2][5];
-
-/* Attack-target labels and their reset values are separate three-piece layouts. */
-extern image_layout_t g_unit_view_target_quad_image_params[3];
-extern image_layout_t g_unit_view_target_quad_default_image_params[3];
-extern menu_number_entry_t g_unit_view_hovered_stats_setup[10];
-extern menu_number_entry_t g_unit_view_right_stats_setup[10];
-extern menu_number_entry_t g_unit_view_attack_caster_stats_setup[8];
-extern menu_number_entry_t g_unit_view_attack_target_stats_setup[8];
 static struct action_data* s_unit_view_preview_target_action;
 static unit_view_stats_page_t s_unit_view_stats_panel_pages[8];
-extern u16 g_unit_view_hovered_stats_frame_count;
-extern u8 g_unit_view_stats_first_page_by_mode[4];
-extern u16 g_unit_view_stats_bounce_step;
-extern u16 g_unit_view_stats_bounce_offsets[13];              /* steps 1-0xB read; symmetric, 0 at both ends */
-extern CVECTOR g_unit_view_stats_gauge_colors[12];            /* four corners for each of the three bars */
-extern image_layout_t g_unit_view_stats_icon_image_params[4]; /* by team_kind */
-extern u16 g_unit_view_stats_quad_clut_pairs[4][2];
-extern image_layout_t* g_unit_view_stats_quad_image_params_by_mode[4]; /* by unit_stats_panel_e */
-extern u16 g_unit_view_stats_sprite_clut_pairs[7][2];
-extern image_layout_t* g_unit_view_stats_sprite_image_params_by_mode[4]; /* by unit_stats_panel_e */
 
 /* unit summary */
-extern RECT g_unit_view_summary_panel_rect;
 extern menu_unit_number_images_t g_unit_view_summary_digit_images;
 extern menu_numeric_frame_slot_t g_unit_view_summary_numeric_frames[];
-extern image_layout_t g_unit_view_summary_sprite_image_params[7];
-extern image_layout_t g_unit_view_summary_portrait_image_params;
 
 static s32 build_action_preview(POLY_FT4* unused_primitive, const point16_t* unused_base_load,
     const RECT* unused_base_screen, image_layout_t* unused_parameters);
@@ -198,14 +156,7 @@ typedef char status_screen_numbers_record_size_must_be_428[sizeof(status_screen_
 extern status_screen_frame_t g_status_screen_frames[2];
 extern unit_panel_numeric_frame_t g_status_screen_numeric_frame;
 extern status_screen_numbers_record_t g_status_screen_numbers_panel_records[2];
-extern RECT g_status_screen_numbers_frame_rect;
 extern menu_numeric_frame_slot_t g_status_screen_numbers_frames[];
-extern RECT g_status_screen_numbers_text_rect_a;
-extern RECT g_status_screen_numbers_text_rect_b;
-extern RECT g_status_screen_numbers_text_rect_c;
-extern RECT g_status_screen_numbers_panel_texture_window;
-
-/* nonzero while effects hide the tile's depth number */
 
 /* Seven-byte panel-line layouts: color followed by endpoint offsets. */
 typedef enum menu_status_screen_line_layout_offset {
@@ -218,6 +169,293 @@ typedef enum menu_status_screen_line_layout_offset {
     MENU_STATUS_SCREEN_LINE_Y1 = 6,
     MENU_STATUS_SCREEN_LINE_SIZE = 7
 } menu_status_screen_line_layout_offset_e;
+
+// clang-format off
+/* Steps 1-0xB read; symmetric, 0 at both ends. */
+static u16 s_unit_view_stats_bounce_offsets[13] = {
+    0, -72, -108, -126, -135, -139, -144, -139, -135, -126, -108, -72, 0,
+};
+static u16 s_unit_view_stats_bounce_step = 0;
+/* Nonzero while effects hide the tile's depth number. */
+u16 g_unit_view_depth_display_suppressed = 0;
+static u16 s_unit_view_hovered_stats_frame_count = 0;
+/* The selected-tile panel describing the tile under the cursor. */
+static RECT s_unit_view_tile_info_image_location = { 140, 24, 39, 22 };
+static image_layout_t s_unit_view_tile_info_image_params[2] = {
+    { { -1, -1, 24, 16 }, 207, 29 },
+    { { 0, 218, 20, 10 }, 202, 33 },
+};
+/* Height readout pieces: source rectangles and offsets from the display origin. */
+static image_layout_t s_unit_view_quad_pieces[204] = {
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 168, 88, 16, 32 }, -17, -1 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 168, 88, 16, 32 }, -32, -1 }, { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 0, 88, 10, 32 }, -13, -1 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 0, 88, 10, 32 }, -27, -1 },
+    { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 10, 88, 20, 32 }, -19, -1 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 10, 88, 20, 32 }, -34, -1 }, { { 188, 88, 16, 24 }, -16, 0 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 30, 88, 17, 32 }, -18, -1 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 30, 88, 17, 32 }, -33, -1 }, { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 48, 88, 17, 32 }, -18, -1 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 48, 88, 17, 32 }, -32, -1 },
+    { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 67, 88, 17, 32 }, -18, -1 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 67, 88, 17, 32 }, -33, -1 }, { { 188, 88, 16, 24 }, -16, 0 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 87, 88, 17, 32 }, -18, -1 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 87, 88, 17, 32 }, -33, -1 }, { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 107, 88, 17, 32 }, -19, -1 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 107, 88, 17, 32 }, -31, -1 },
+    { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 128, 88, 17, 32 }, -18, -1 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 128, 88, 17, 32 }, -32, -1 }, { { 188, 88, 16, 24 }, -16, 0 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 146, 88, 17, 32 }, -19, -1 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 146, 88, 17, 32 }, -33, -1 }, { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 0, 88, 11, 32 }, -28, -1 }, { { 168, 88, 16, 32 }, -17, -1 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 0, 88, 11, 32 }, -43, -1 }, { { 168, 88, 16, 32 }, -32, -1 }, { { 188, 88, 16, 24 }, -16, 0 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 0, 88, 11, 32 }, -27, -1 }, { { 0, 88, 10, 32 }, -13, -1 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 0, 88, 11, 32 }, -41, -1 }, { { 0, 88, 10, 32 }, -27, -1 },
+    { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 0, 88, 11, 32 }, -28, -1 },
+    { { 10, 88, 20, 32 }, -19, -1 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 0, 88, 11, 32 }, -43, -1 },
+    { { 10, 88, 20, 32 }, -34, -1 }, { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 0, 88, 11, 32 }, -28, -1 }, { { 30, 88, 17, 32 }, -18, -1 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 0, 88, 11, 32 }, -43, -1 }, { { 30, 88, 17, 32 }, -33, -1 }, { { 188, 88, 16, 24 }, -16, 0 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 0, 88, 11, 32 }, -29, -1 }, { { 48, 88, 17, 32 }, -18, -1 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 0, 88, 11, 32 }, -43, -1 }, { { 48, 88, 17, 32 }, -32, -1 },
+    { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 0, 88, 11, 32 }, -28, -1 },
+    { { 67, 88, 17, 32 }, -18, -1 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 0, 88, 11, 32 }, -43, -1 },
+    { { 67, 88, 17, 32 }, -33, -1 }, { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 0, 88, 11, 32 }, -28, -1 }, { { 87, 88, 17, 32 }, -18, -1 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 0, 88, 11, 32 }, -43, -1 }, { { 87, 88, 17, 32 }, -33, -1 }, { { 188, 88, 16, 24 }, -16, 0 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 0, 88, 11, 32 }, -29, -1 }, { { 107, 88, 17, 32 }, -19, -1 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 0, 88, 11, 32 }, -41, -1 }, { { 107, 88, 17, 32 }, -31, -1 },
+    { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 0, 88, 11, 32 }, -29, -1 },
+    { { 128, 88, 17, 32 }, -18, -2 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 0, 88, 11, 32 }, -43, -1 },
+    { { 128, 88, 17, 32 }, -32, -2 }, { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 0, 88, 11, 32 }, -28, -1 }, { { 146, 88, 17, 32 }, -18, -1 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 0, 88, 11, 32 }, -43, -1 }, { { 146, 88, 17, 32 }, -33, -1 }, { { 188, 88, 16, 24 }, -16, 0 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 12, 88, 16, 31 }, -33, -1 }, { { 168, 88, 16, 32 }, -17, -1 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 12, 88, 16, 31 }, -48, -1 }, { { 168, 88, 16, 32 }, -32, -1 },
+    { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 12, 88, 16, 31 }, -29, -1 },
+    { { 0, 88, 10, 32 }, -13, -1 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 12, 88, 16, 31 }, -43, -1 },
+    { { 0, 88, 10, 32 }, -27, -1 }, { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 12, 88, 16, 31 }, -33, -1 }, { { 10, 88, 20, 32 }, -19, -1 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 12, 88, 16, 31 }, -48, -1 }, { { 10, 88, 20, 32 }, -34, -1 }, { { 188, 88, 16, 24 }, -16, 0 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 12, 88, 16, 31 }, -32, -1 }, { { 30, 88, 17, 32 }, -18, -1 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 12, 88, 16, 31 }, -47, -1 }, { { 30, 88, 17, 32 }, -33, -1 },
+    { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 12, 88, 16, 31 }, -33, -1 },
+    { { 48, 88, 17, 32 }, -18, -1 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 12, 88, 16, 31 }, -47, -1 },
+    { { 48, 88, 17, 32 }, -32, -1 }, { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 12, 88, 16, 31 }, -33, -1 }, { { 67, 88, 17, 32 }, -18, -1 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 12, 88, 16, 31 }, -48, -1 }, { { 67, 88, 17, 32 }, -33, -1 }, { { 188, 88, 16, 24 }, -16, 0 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 12, 88, 16, 31 }, -33, -1 }, { { 87, 88, 17, 32 }, -18, -1 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 12, 88, 16, 31 }, -48, -1 }, { { 87, 88, 17, 32 }, -33, -1 },
+    { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 12, 88, 16, 31 }, -33, -1 },
+    { { 107, 88, 17, 32 }, -18, -1 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 12, 88, 16, 31 }, -46, -1 },
+    { { 107, 88, 17, 32 }, -31, -1 }, { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 12, 88, 16, 31 }, -32, -1 }, { { 128, 88, 17, 32 }, -17, -1 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 12, 88, 16, 31 }, -47, -1 }, { { 128, 88, 17, 32 }, -32, -1 }, { { 188, 88, 16, 24 }, -16, 0 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 12, 88, 16, 31 }, -33, -1 }, { { 146, 88, 17, 32 }, -18, -1 },
+    { { 204, 88, 13, 23 }, 0, 0 }, { { 12, 88, 16, 31 }, -48, -1 }, { { 146, 88, 17, 32 }, -33, -1 },
+    { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 32, 88, 15, 32 }, -31, -1 },
+    { { 168, 88, 16, 32 }, -17, -1 }, { { 204, 88, 13, 23 }, 0, 0 }, { { 32, 88, 15, 32 }, -46, -1 },
+    { { 168, 88, 16, 32 }, -32, -1 }, { { 188, 88, 16, 24 }, -16, 0 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 32, 88, 15, 32 }, -28, -1 }, { { 0, 88, 10, 32 }, -13, -1 }, { { 204, 88, 13, 23 }, 0, 0 },
+    { { 32, 88, 15, 32 }, -42, -1 }, { { 0, 88, 10, 32 }, -27, -1 }, { { 188, 88, 16, 24 }, -16, 0 },
+};
+static u8 s_unit_view_quad_group_starts[65] = {
+    0, 2, 5, 7, 10, 12, 15, 17, 20, 22, 25, 27, 30, 32, 35, 37,
+    40, 42, 45, 47, 50, 53, 57, 60, 64, 67, 71, 74, 78, 81, 85, 88,
+    92, 95, 99, 102, 106, 109, 113, 116, 120, 123, 127, 130, 134, 137, 141, 144,
+    148, 151, 155, 158, 162, 165, 169, 172, 176, 179, 183, 186, 190, 193, 197, 200,
+    204,
+};
+static menu_quad_colors_t s_unit_view_quad_colors = { 0, { { 48, 88, 148, 0 }, { 148, 128, 88, 0 }, { 120, 148, 68, 0 }, { 48, 148, 88, 0 } } };
+/* The height display origin; its width and height are unread. */
+static RECT s_unit_view_quad_origin = { 356, 24, 39, 22 };
+/* unit stats panels: the sprite page the stats panels draw their labels with (menu_sprite_page_t) */
+static RECT s_menu_sprite_page_texture_windows[5] = {
+    { 240, 0, 16, 16 },
+    { 224, 176, 16, 8 },
+    { 224, 200, 16, 8 },
+    { 0, 0, 256, 256 },
+    { 0, 0, 256, 256 },
+};
+static image_layout_t s_menu_sprite_page_image_params[5] = {
+    { { 0, 0, 88, 16 }, -89, 41 },
+    { { 0, 4, 88, 4 }, -89, 37 },
+    { { 0, 0, 88, 2 }, -89, 57 },
+    { { 220, 180, 4, 22 }, -93, 37 },
+    { { 240, 180, 12, 22 }, -1, 37 },
+};
+/* Default placement for all five reaction-name sprite pieces. */
+static image_layout_t s_menu_sprite_page_image_param_bases[5] = {
+    { { 0, 0, 88, 16 }, -89, 41 },
+    { { 0, 4, 88, 4 }, -89, 37 },
+    { { 0, 0, 88, 2 }, -89, 57 },
+    { { 220, 180, 4, 22 }, -93, 37 },
+    { { 240, 180, 12, 22 }, -1, 37 },
+};
+/* Each stats panel's quads, by unit_stats_panel_e. */
+static image_layout_t s_unit_view_hovered_quad_image_params[4] = {
+    { { -1, -1, 40, 40 }, 78, 18 },
+    { { -1, -1, 96, 16 }, 26, 0 },
+    { { 48, 16, 14, 8 }, 63, 4 },
+    { { 146, 32, 20, 10 }, 90, 4 },
+};
+/* Live caster-panel image parameters followed by their defaults. */
+static image_layout_t s_menu_attack_caster_quad_image_params[2][5] = {
+    {
+        { { -1, -1, 40, 40 }, 78, 18 },
+        { { -1, -1, 96, 16 }, 26, 0 },
+        { { 168, 32, 16, 10 }, 63, 4 },
+        { { 184, 32, 16, 10 }, 100, 4 },
+        { { 24, 200, 12, 18 }, 114, 16 },
+    },
+    {
+        { { -1, -1, 40, 40 }, 78, 18 },
+        { { -1, -1, 96, 16 }, 26, 0 },
+        { { 168, 32, 16, 10 }, 63, 4 },
+        { { 184, 32, 16, 10 }, 100, 5 },
+        { { 24, 200, 12, 18 }, 114, 16 },
+    },
+};
+/* Attack-target labels and their reset values are separate three-piece layouts. */
+static image_layout_t s_unit_view_target_quad_image_params[3] = {
+    { { -1, -1, 40, 40 }, -32, 3 },
+    { { -1, -1, 96, 16 }, -80, 42 },
+    { { 147, 0, 12, 14 }, -91, 42 },
+};
+static image_layout_t s_unit_view_target_quad_default_image_params[3] = {
+    { { -1, -1, 40, 40 }, -32, 3 },
+    { { -1, -1, 96, 16 }, -80, 43 },
+    { { 147, 0, 12, 14 }, -91, 42 },
+};
+static image_layout_t s_unit_view_right_quad_image_params[4] = {
+    { { -1, -1, 40, 40 }, -32, 4 },
+    { { -1, -1, 96, 16 }, -80, 38 },
+    { { 48, 16, 14, 8 }, -43, 42 },
+    { { 146, 32, 20, 10 }, -16, 42 },
+};
+static u16 s_unit_view_stats_quad_clut_pairs[4][2] = {
+    { 0x7cbc, 0x7c7c },
+    { 0x7cbc, 0x7c7c },
+    { 0x7cbc, 0x7c7c },
+    { 0x7cbc, 0x7c7c },
+};
+/* Sprite pieces of the left panels (hovered unit, attack caster) and the right panels (attack target, right unit). */
+static image_layout_t s_unit_view_left_panel_sprite_image_params[7] = {
+    { { 216, 202, 38, 6 }, 43, 23 },
+    { { 216, 202, 38, 6 }, 43, 34 },
+    { { 216, 202, 38, 6 }, 43, 45 },
+    { { 168, 32, 16, 9 }, 31, 19 },
+    { { 184, 32, 16, 9 }, 31, 30 },
+    { { 200, 32, 16, 8 }, 31, 41 },
+    { { 204, 144, 24, 10 }, -1, -3 },
+};
+static image_layout_t s_unit_view_right_panel_sprite_image_params[7] = {
+    { { 216, 202, 38, 6 }, -67, 7 },
+    { { 216, 202, 38, 6 }, -67, 18 },
+    { { 216, 202, 38, 6 }, -67, 29 },
+    { { 168, 32, 16, 9 }, -79, 3 },
+    { { 184, 32, 16, 9 }, -79, 14 },
+    { { 200, 32, 16, 8 }, -79, 25 },
+    { { 204, 144, -87, 10 }, -1, -3 },
+};
+static u16 s_unit_view_stats_sprite_clut_pairs[7][2] = {
+    { 0x7efc, 0x7efc },
+    { 0x7f3c, 0x7f3c },
+    { 0x7f7c, 0x7f7c },
+    { 0x7cbc, 0x7c7c },
+    { 0x7cbc, 0x7c7c },
+    { 0x7cbc, 0x7c7c },
+    { 0x7cbc, 0x7c7c },
+};
+/* By team_kind. */
+static image_layout_t s_unit_view_stats_icon_image_params[4] = {
+    { { 0, 0, 2, 2 }, 512, 0 },
+    { { 228, 144, 28, 10 }, -2, -4 },
+    { { 204, 144, 24, 10 }, -1, -3 },
+    { { 232, 64, 24, 8 }, 0, -4 },
+};
+RECT g_unit_view_hovered_stats_rect = { 140, 170, 35, 51 };
+RECT g_unit_view_attack_caster_stats_rect = { 133, 170, 35, 51 };
+RECT g_unit_view_attack_target_stats_rect = { 339, 170, 35, 51 };
+RECT g_unit_view_right_stats_rect = { 337, 170, 35, 51 };
+static menu_number_entry_t s_unit_view_hovered_stats_setup[10] = {
+    { 0, 0, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].value, 3, 0 },
+    { 14, 4, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].max, 0x1003, 0 },
+    { 0, 11, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].value, 3, 0 },
+    { 14, 15, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].max, 0x1003, 0 },
+    { 0, 22, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].value, 3, 0 },
+    { 14, 26, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].max, 0x1003, 0 },
+    { 0, 0, &g_unit_panel_selected_unit_status.list_index, 2, 1 },
+    { 14, 0, &g_unit_panel_selected_unit_status.unit_count, 0x1002, 1 },
+    { 50, 4, &g_unit_panel_selected_unit_status.level, 2, 0 },
+    { 82, 4, &g_unit_panel_selected_unit_status.experience, 2, 0 },
+};
+static menu_number_entry_t s_unit_view_right_stats_setup[10] = {
+    { 0, 0, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].value, 3, 0 },
+    { 14, 4, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].max, 0x1003, 0 },
+    { 0, 11, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].value, 3, 0 },
+    { 14, 15, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].max, 0x1003, 0 },
+    { 0, 22, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].value, 3, 0 },
+    { 14, 26, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].max, 0x1003, 0 },
+    { 0, 0, &g_unit_panel_comparison_unit_status.list_index, 2, 1 },
+    { 14, 0, &g_unit_panel_comparison_unit_status.unit_count, 0x1002, 1 },
+    { 50, 4, &g_unit_panel_comparison_unit_status.level, 2, 0 },
+    { 82, 4, &g_unit_panel_comparison_unit_status.experience, 2, 0 },
+};
+static menu_number_entry_t s_unit_view_attack_caster_stats_setup[8] = {
+    { 0, 0, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].value, 3, 0 },
+    { 14, 4, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].max, 0x1003, 0 },
+    { 0, 11, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].value, 3, 0 },
+    { 14, 15, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].max, 0x1003, 0 },
+    { 0, 22, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].value, 3, 0 },
+    { 14, 26, &g_unit_panel_selected_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].max, 0x1003, 0 },
+    { 15, 0, &g_unit_panel_selected_unit_status.projected_display_value, MENU_DECIMAL_SIGN_MINUS | 3, 1 },
+    { 46, 4, (s16*)&g_unit_panel_selected_unit_status.projected_hit_percent, MENU_DECIMAL_THREE_COLUMN_FIELD | MENU_DECIMAL_SIGN_PLUS | 3, 0 },
+};
+static menu_number_entry_t s_unit_view_attack_target_stats_setup[8] = {
+    { 0, 0, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].value, 3, 0 },
+    { 14, 4, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_HP].max, 0x1003, 0 },
+    { 0, 11, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].value, 3, 0 },
+    { 14, 15, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_MP].max, 0x1003, 0 },
+    { 0, 22, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].value, 3, 0 },
+    { 14, 26, &g_unit_panel_comparison_unit_status.gauges[MENU_UNIT_STATUS_GAUGE_CT].max, 0x1003, 0 },
+    { 15, 0, &g_unit_panel_comparison_unit_status.projected_display_value, MENU_DECIMAL_SIGN_MINUS | 3, 1 },
+    { 46, 4, (s16*)&g_unit_panel_comparison_unit_status.projected_hit_percent, MENU_DECIMAL_THREE_COLUMN_FIELD | MENU_DECIMAL_SIGN_PLUS | 3, 0 },
+};
+/* Four corners for each of the three bars. */
+static CVECTOR s_unit_view_stats_gauge_colors[12] = {
+    { 72, 104, 120, 0 }, { 168, 184, 112, 0 }, { 72, 104, 120, 0 }, { 168, 184, 112, 0 },
+    { 128, 64, 56, 0 }, { 224, 160, 80, 0 }, { 128, 64, 56, 0 }, { 224, 160, 80, 0 },
+    { 80, 104, 64, 0 }, { 176, 176, 64, 0 }, { 80, 104, 64, 0 }, { 176, 176, 64, 0 },
+};
+/* By unit_stats_panel_e. */
+static image_layout_t* s_unit_view_stats_quad_image_params_by_mode[4] = {
+    s_unit_view_hovered_quad_image_params,
+    s_menu_attack_caster_quad_image_params[0],
+    s_unit_view_target_quad_image_params,
+    s_unit_view_right_quad_image_params,
+};
+static image_layout_t* s_unit_view_stats_sprite_image_params_by_mode[4] = {
+    s_unit_view_left_panel_sprite_image_params,
+    s_unit_view_left_panel_sprite_image_params,
+    s_unit_view_right_panel_sprite_image_params,
+    s_unit_view_right_panel_sprite_image_params,
+};
+static u8 s_unit_view_stats_first_page_by_mode[4] = { 0, 2, 4, 6 };
+static RECT s_unit_view_summary_panel_rect = { 262, 170, 112, 52 };
+static image_layout_t s_unit_view_summary_sprite_image_params[7] = {
+    { { -1, -1, 88, 32 }, 24, 5 },
+    { { -1, -1, 16, 10 }, 53, 39 },
+    { { -1, -1, 16, 10 }, 92, 39 },
+    { { -1, -1, 16, 10 }, 13, 5 },
+    { { 24, 8, 24, 8 }, 28, 39 },
+    { { 24, 16, 24, 8 }, 70, 39 },
+    { { -1, -1, 24, 24 }, 3, 29 },
+};
+static image_layout_t s_unit_view_summary_portrait_image_params = { { 243, 73, 12, 12 }, 2, 3 };
+static RECT s_status_screen_numbers_frame_rect = { 140, 82, 234, 42 };
+static RECT s_status_screen_numbers_panel_texture_window = { 132, 74, 250, 58 };
+static RECT s_status_screen_numbers_text_rect_a = { 438, 0, 5, 36 };
+static RECT s_status_screen_numbers_text_rect_b = { 384, 144, 16, 24 };
+static RECT s_status_screen_numbers_text_rect_c = { 418, 80, 25, 24 };
+// clang-format on
 
 /* Numeric-side-panel image pieces and the live values drawn into its three text images. */
 static image_layout_t s_status_screen_numbers_image_params[18] = {
@@ -357,8 +595,8 @@ void unit_view_tile_info_thread(void) {
     menu_init_sprite_array(page->sprites, 2, 0x7CBC);
     page->sprites[1].clut = 0x7D7C;
     for (i = 0; i < 2; i++) {
-        gfx_set_image_primitive_layout(&page->sprites[i], &g_menu_texture_origin, &g_unit_view_tile_info_image_location,
-            &g_unit_view_tile_info_image_params[i]);
+        gfx_set_image_primitive_layout(&page->sprites[i], &g_menu_texture_origin, &s_unit_view_tile_info_image_location,
+            &s_unit_view_tile_info_image_params[i]);
     }
     text_alloc_image_rect(&rect, 0x18, 0x10, &page->sprites[0], 0);
     mem_copy_bytes_nonempty(
@@ -403,24 +641,24 @@ void unit_view_tile_info_thread(void) {
 }
 
 /* Lay out the textured pieces of piece group `group` (the tile height readout for one
- * display_height value) as gradient quads at g_unit_view_quad_origin. Returns the number of quads
+ * display_height value) as gradient quads at s_unit_view_quad_origin. Returns the number of quads
  * written. */
 static s32 build_height_pieces(s32 group, POLY_GT4* poly) {
     image_layout_t* piece;
     s32 count;
     s32 i;
-    menu_quad_colors_t* colors = &g_unit_view_quad_colors;
+    menu_quad_colors_t* colors = &s_unit_view_quad_colors;
 
-    piece = &g_unit_view_quad_pieces[g_unit_view_quad_group_starts[group]];
-    count = g_unit_view_quad_group_starts[group + 1] - g_unit_view_quad_group_starts[group];
+    piece = &s_unit_view_quad_pieces[s_unit_view_quad_group_starts[group]];
+    count = s_unit_view_quad_group_starts[group + 1] - s_unit_view_quad_group_starts[group];
     for (i = 0; i < count; i++) {
-        setXY4(poly, g_unit_view_quad_origin.x + piece->x_screen_offset,
-            g_unit_view_quad_origin.y + piece->y_screen_offset,
-            g_unit_view_quad_origin.x + piece->x_screen_offset + piece->source.w,
-            g_unit_view_quad_origin.y + piece->y_screen_offset, g_unit_view_quad_origin.x + piece->x_screen_offset,
-            g_unit_view_quad_origin.y + piece->y_screen_offset + (piece->source.h - 1),
-            g_unit_view_quad_origin.x + piece->x_screen_offset + piece->source.w,
-            g_unit_view_quad_origin.y + piece->y_screen_offset + (piece->source.h - 1));
+        setXY4(poly, s_unit_view_quad_origin.x + piece->x_screen_offset,
+            s_unit_view_quad_origin.y + piece->y_screen_offset,
+            s_unit_view_quad_origin.x + piece->x_screen_offset + piece->source.w,
+            s_unit_view_quad_origin.y + piece->y_screen_offset, s_unit_view_quad_origin.x + piece->x_screen_offset,
+            s_unit_view_quad_origin.y + piece->y_screen_offset + (piece->source.h - 1),
+            s_unit_view_quad_origin.x + piece->x_screen_offset + piece->source.w,
+            s_unit_view_quad_origin.y + piece->y_screen_offset + (piece->source.h - 1));
         setUV4(poly, piece->source.x, piece->source.y - 120, piece->source.x + piece->source.w, piece->source.y - 120,
             piece->source.x, piece->source.y - 120 + (piece->source.h - 1), piece->source.x + piece->source.w,
             piece->source.y - 120 + (piece->source.h - 1));
@@ -447,9 +685,9 @@ static void draw_sprite_page(s32 page_index, RECT* base_screen) {
     for (i = 0; i < 5; i++) {
         sprite = &page->sprites[i];
         menu_init_sprt(sprite);
-        SetDrawMode(&page->modes[i], 1, 0, GetTPage(0, 2, 0x3c0, 0x100), &g_menu_sprite_page_texture_windows[i]);
+        SetDrawMode(&page->modes[i], 1, 0, GetTPage(0, 2, 0x3c0, 0x100), &s_menu_sprite_page_texture_windows[i]);
         gfx_set_image_primitive_layout(
-            sprite, &g_menu_texture_origin, base_screen, &g_menu_sprite_page_image_params[i]);
+            sprite, &g_menu_texture_origin, base_screen, &s_menu_sprite_page_image_params[i]);
     }
     for (i = 4; i >= 0; i--) {
         gfx_draw_or_append_gpu_primitive(&page->sprites[i]);
@@ -496,19 +734,19 @@ static s32 build_action_preview(
      * Number formats are a digit count plus an optional sign flag; kind 2 hides an entry. */
     extra = 0;
     show_empty = 0;
-    panel = &g_unit_view_attack_caster_stats_setup[6];
+    panel = &s_unit_view_attack_caster_stats_setup[6];
     panel[0].x = 15;
     panel[0].kind = 1;
     panel[0].format = MENU_DECIMAL_SIGN_MINUS | 3;
     panel[0].y = 0;
     digits_x = &panel[1].x;
     *digits_x = 0x32;
-    label_x = &g_menu_attack_caster_quad_image_params[0][2].x_screen_offset;
+    label_x = &s_menu_attack_caster_quad_image_params[0][2].x_screen_offset;
     image = 0;
     panel[1].kind = 0;
-    *label_x = g_menu_attack_caster_quad_image_params[1][2].x_screen_offset;
-    extra_label_x = &g_menu_attack_caster_quad_image_params[0][3].x_screen_offset;
-    *extra_label_x = g_menu_attack_caster_quad_image_params[1][3].x_screen_offset;
+    *label_x = s_menu_attack_caster_quad_image_params[1][2].x_screen_offset;
+    extra_label_x = &s_menu_attack_caster_quad_image_params[0][3].x_screen_offset;
+    *extra_label_x = s_menu_attack_caster_quad_image_params[1][3].x_screen_offset;
     /* A skipped preview leaves the action null, and its accuracy is read
      * (from kernel RAM) before the null test. */
     action = s_unit_view_preview_target_action;
@@ -790,7 +1028,7 @@ static void stats_panel_thread(
     slide = 0x84;
     g_unit_panel_hide_numeric_values = unit->unit_flags & UNIT_FLAG_EGG;
     if (thread_current_get_task() == THREAD_TASK_HOVERED_UNIT_STATS) {
-        g_unit_view_hovered_stats_frame_count++;
+        s_unit_view_hovered_stats_frame_count++;
     }
     if (mode == UNIT_STATS_PANEL_ATTACK_TARGET) {
         text_id = unit->abilities.reaction;
@@ -808,21 +1046,21 @@ static void stats_panel_thread(
             if (extent_w > 0x100) {
                 extent_w = 0;
             }
-            g_unit_view_target_quad_image_params[1].x_screen_offset
-                = g_unit_view_target_quad_default_image_params[1].x_screen_offset + extent_w;
-            g_unit_view_target_quad_image_params[2].x_screen_offset
-                = g_unit_view_target_quad_default_image_params[2].x_screen_offset + extent_w;
+            s_unit_view_target_quad_image_params[1].x_screen_offset
+                = s_unit_view_target_quad_default_image_params[1].x_screen_offset + extent_w;
+            s_unit_view_target_quad_image_params[2].x_screen_offset
+                = s_unit_view_target_quad_default_image_params[2].x_screen_offset + extent_w;
             for (frame = 0; frame < 3; frame++) {
-                g_menu_sprite_page_image_params[frame].x_screen_offset
-                    = g_menu_sprite_page_image_param_bases[frame].x_screen_offset + extent_w;
-                g_menu_sprite_page_image_params[frame].source.w
-                    = g_menu_sprite_page_image_param_bases[frame].source.w - extent_w;
+                s_menu_sprite_page_image_params[frame].x_screen_offset
+                    = s_menu_sprite_page_image_param_bases[frame].x_screen_offset + extent_w;
+                s_menu_sprite_page_image_params[frame].source.w
+                    = s_menu_sprite_page_image_param_bases[frame].source.w - extent_w;
             }
-            g_menu_sprite_page_image_params[3].x_screen_offset
-                = g_menu_sprite_page_image_param_bases[3].x_screen_offset + extent_w;
+            s_menu_sprite_page_image_params[3].x_screen_offset
+                = s_menu_sprite_page_image_param_bases[3].x_screen_offset + extent_w;
         }
     }
-    page = &s_unit_view_stats_panel_pages[g_unit_view_stats_first_page_by_mode[mode]];
+    page = &s_unit_view_stats_panel_pages[s_unit_view_stats_first_page_by_mode[mode]];
     unit_panel_init_numeric_frame(frame_rect, &page->numeric_frame);
     gfx_set_draw_mode_for_texture_page(&page->draw_mode_1, MENU_TEXTURE_PAGE_ALLOCATED_IMAGES);
     gfx_set_draw_mode_for_texture_page(&page->draw_mode_0, MENU_TEXTURE_PAGE_FRAME);
@@ -833,7 +1071,7 @@ static void stats_panel_thread(
     menu_init_default_poly_ft4(&page->portrait);
     text_alloc_image_rect(&rects[0], 0x28, 0x28, &page->quads[0], 2);
     text_alloc_image_rect(&rects[1], 0x60, 0x10, &page->quads[1], 2);
-    params = g_unit_view_stats_quad_image_params_by_mode[mode];
+    params = s_unit_view_stats_quad_image_params_by_mode[mode];
     if (mode == UNIT_STATS_PANEL_ATTACK_CASTER) {
         gfx_set_image_primitive_layout(&page->quads[4], &g_menu_texture_origin, frame_rect, &params[4]);
         for (frame = 0; frame < 2; frame++, params++) {
@@ -892,7 +1130,7 @@ static void stats_panel_thread(
         if (running != 0 && thread_is_running_asm(running - 1) == 0) {
             running = 0;
         }
-        page = &s_unit_view_stats_panel_pages[g_unit_view_stats_first_page_by_mode[mode] + (frame & 1)];
+        page = &s_unit_view_stats_panel_pages[s_unit_view_stats_first_page_by_mode[mode] + (frame & 1)];
 #ifdef FFT_BATTLE
         portrait_build_unit_poly(&page->portrait, unit_id);
 #else
@@ -914,19 +1152,19 @@ static void stats_panel_thread(
         if (unit->auto_battle_setting != AI_AUTOBATTLE_MANUAL) {
             status->team_kind = 3;
         }
-        params = g_unit_view_stats_sprite_image_params_by_mode[mode];
-        if (g_unit_view_stats_bounce_step == 0) {
+        params = s_unit_view_stats_sprite_image_params_by_mode[mode];
+        if (s_unit_view_stats_bounce_step == 0) {
             setXY4(&page->portrait, frame_rect->x + 2, frame_rect->y + 2, frame_rect->x + 33, frame_rect->y + 2,
                 frame_rect->x + 2, frame_rect->y + 50, frame_rect->x + 33, frame_rect->y + 50);
             mem_copy_bytes_nonempty(
-                &params[6], &g_unit_view_stats_icon_image_params[status->team_kind], sizeof(*params));
+                &params[6], &s_unit_view_stats_icon_image_params[status->team_kind], sizeof(*params));
             for (i = 0; i < 7; i++, params++) {
                 gfx_set_image_primitive_layout(&page->sprites[i], &g_menu_texture_origin, frame_rect, params);
             }
         }
         if (mode != UNIT_STATS_PANEL_ATTACK_CASTER) {
             for (i = 0; i < 4; i++) {
-                page->quads[i].clut = g_unit_view_stats_quad_clut_pairs[i][running & 1];
+                page->quads[i].clut = s_unit_view_stats_quad_clut_pairs[i][running & 1];
             }
         }
         poly = page->bars;
@@ -934,7 +1172,7 @@ static void stats_panel_thread(
             page->quads[1].clut = MENU_CLUT_NORMAL;
             page->quads[2].clut = 0x7D7C;
         }
-        color = g_unit_view_stats_gauge_colors;
+        color = s_unit_view_stats_gauge_colors;
         gauge = status->gauges;
         for (i = 0; i < 3; i++) {
             SetPolyG4(poly);
@@ -1019,8 +1257,8 @@ static void stats_panel_thread(
         } else {
             offs->a.position.x = -0x80 - slide;
         }
-        if (g_unit_view_stats_bounce_step != 0) {
-            offs->a.position.y = base_y + g_unit_view_stats_bounce_offsets[g_unit_view_stats_bounce_step];
+        if (s_unit_view_stats_bounce_step != 0) {
+            offs->a.position.y = base_y + s_unit_view_stats_bounce_offsets[s_unit_view_stats_bounce_step];
         } else {
             offs->a.position.y = base_y;
         }
@@ -1048,7 +1286,7 @@ static void stats_panel_thread(
             draw_sprite_page(frame, frame_rect);
         }
         for (i = 0; i < 7; i++) {
-            page->sprites[i].clut = g_unit_view_stats_sprite_clut_pairs[i][running & 1];
+            page->sprites[i].clut = s_unit_view_stats_sprite_clut_pairs[i][running & 1];
             gfx_draw_or_append_gpu_primitive(&page->sprites[i]);
         }
         gfx_draw_or_append_gpu_primitive(&page->draw_mode_0);
@@ -1063,13 +1301,13 @@ static void stats_panel_thread(
         thread_yield();
         g_unit_panel_hide_numeric_values = unit->unit_flags & UNIT_FLAG_EGG;
         if (thread_current_get_task() == THREAD_TASK_HOVERED_UNIT_STATS) {
-            g_unit_view_hovered_stats_frame_count++;
+            s_unit_view_hovered_stats_frame_count++;
         }
     }
 exit:
     thread_yield();
     if (thread_current_get_task() == THREAD_TASK_HOVERED_UNIT_STATS) {
-        g_unit_view_hovered_stats_frame_count = 0;
+        s_unit_view_hovered_stats_frame_count = 0;
     }
     gfx_free_texture_rect(&rects[0]);
     gfx_free_texture_rect(&rects[1]);
@@ -1079,22 +1317,22 @@ exit:
 /* Reload the unit and redraw its status panel; a negative list index draws dashes. */
 void unit_view_hovered_stats_thread(void) {
     unit_panel_load_selected();
-    g_unit_view_hovered_stats_setup[6].format = 2;
+    s_unit_view_hovered_stats_setup[6].format = 2;
     if (g_unit_panel_selected_unit_status.list_index < 0) {
-        g_unit_view_hovered_stats_setup[6].format = 0x0c00;
+        s_unit_view_hovered_stats_setup[6].format = 0x0c00;
     }
-    stats_panel_thread(&g_unit_view_hovered_stats_rect, UNIT_STATS_PANEL_HOVERED_UNIT, g_unit_view_hovered_stats_setup,
+    stats_panel_thread(&g_unit_view_hovered_stats_rect, UNIT_STATS_PANEL_HOVERED_UNIT, s_unit_view_hovered_stats_setup,
         &g_unit_panel_selected_unit_status);
 }
 
 /* Reload the unit and redraw its status panel; a negative list index draws dashes. */
 void unit_view_right_stats_thread(void) {
     unit_panel_load_selected();
-    g_unit_view_right_stats_setup[6].format = 2;
+    s_unit_view_right_stats_setup[6].format = 2;
     if (g_unit_panel_comparison_unit_status.list_index < 0) {
-        g_unit_view_right_stats_setup[6].format = 0x0c00;
+        s_unit_view_right_stats_setup[6].format = 0x0c00;
     }
-    stats_panel_thread(&g_unit_view_right_stats_rect, UNIT_STATS_PANEL_RIGHT_UNIT, g_unit_view_right_stats_setup,
+    stats_panel_thread(&g_unit_view_right_stats_rect, UNIT_STATS_PANEL_RIGHT_UNIT, s_unit_view_right_stats_setup,
         &g_unit_panel_comparison_unit_status);
 }
 
@@ -1127,7 +1365,7 @@ void unit_view_attack_caster_stats_thread(void) {
     thread_yield();
     unit_panel_load_selected();
     stats_panel_thread(&g_unit_view_attack_caster_stats_rect, UNIT_STATS_PANEL_ATTACK_CASTER,
-        g_unit_view_attack_caster_stats_setup, &g_unit_panel_selected_unit_status);
+        s_unit_view_attack_caster_stats_setup, &g_unit_panel_selected_unit_status);
 }
 
 /* Load the preview target, restore the active unit, then display its panel. */
@@ -1148,7 +1386,7 @@ void unit_view_attack_target_stats_thread(void) {
     g_unit_panel_comparison_unit_fields.state.ability_ids[2] = g_unit_panel_selected_unit_fields.state.ability_ids[2];
     unit_panel_load_selected();
     stats_panel_thread(&g_unit_view_attack_target_stats_rect, UNIT_STATS_PANEL_ATTACK_TARGET,
-        g_unit_view_attack_target_stats_setup, &g_unit_panel_comparison_unit_status);
+        s_unit_view_attack_target_stats_setup, &g_unit_panel_comparison_unit_status);
 }
 
 /* Draw the unit summary and slide it out when the third thread parameter is set. */
@@ -1189,10 +1427,10 @@ void unit_view_summary_thread(void) {
     text_alloc_image_rect(&rects[3], 0x10, 0xA, &frames[0].sprites[3], 0);
     for (frame = 0; frame < 7; frame++) {
         gfx_set_image_primitive_layout(&frames[0].sprites[frame], &g_menu_texture_origin,
-            &g_unit_view_summary_panel_rect, &g_unit_view_summary_sprite_image_params[frame]);
+            &s_unit_view_summary_panel_rect, &s_unit_view_summary_sprite_image_params[frame]);
     }
-    gfx_set_image_primitive_layout(&frames[0].portrait, &g_menu_texture_origin, &g_unit_view_summary_panel_rect,
-        &g_unit_view_summary_portrait_image_params);
+    gfx_set_image_primitive_layout(&frames[0].portrait, &g_menu_texture_origin, &s_unit_view_summary_panel_rect,
+        &s_unit_view_summary_portrait_image_params);
     if (unit->initial_team_flags & UNIT_TEAM_MASK) {
         frames[0].portrait.clut = 0x7FFD;
     } else {
@@ -1245,8 +1483,8 @@ void unit_view_summary_thread(void) {
     mem_copy_bytes_nonempty(&frames[1], &frames[0], sizeof(unit_view_summary_frame_t));
     frames[0].numeric_frame = &g_unit_view_summary_numeric_frames[0].primitives;
     frames[1].numeric_frame = &g_unit_view_summary_numeric_frames[1].primitives;
-    unit_panel_init_numeric_frame(&g_unit_view_summary_panel_rect, frames[0].numeric_frame);
-    unit_panel_init_numeric_frame(&g_unit_view_summary_panel_rect, frames[1].numeric_frame);
+    unit_panel_init_numeric_frame(&s_unit_view_summary_panel_rect, frames[0].numeric_frame);
+    unit_panel_init_numeric_frame(&s_unit_view_summary_panel_rect, frames[1].numeric_frame);
 
     for (frame = 0;; frame++) {
         thread_yield();
@@ -1282,24 +1520,24 @@ void unit_view_summary_thread(void) {
 
         /* Bounce after the Status screen moves the panel: steps 1-6 at the top (y 0x1A), then
          * 7-0xB at the bottom (y 0xAA) and back to 0, which the screen waits for. */
-        if (g_unit_view_summary_panel_rect.y == 0x1A) {
-            if (g_unit_view_stats_bounce_step == 0) {
-                g_unit_view_stats_bounce_step = 1;
-            } else if (g_unit_view_stats_bounce_step < 6) {
-                g_unit_view_stats_bounce_step = g_unit_view_stats_bounce_step + 1;
+        if (s_unit_view_summary_panel_rect.y == 0x1A) {
+            if (s_unit_view_stats_bounce_step == 0) {
+                s_unit_view_stats_bounce_step = 1;
+            } else if (s_unit_view_stats_bounce_step < 6) {
+                s_unit_view_stats_bounce_step = s_unit_view_stats_bounce_step + 1;
             }
         }
-        if (g_unit_view_summary_panel_rect.y == 0xAA) {
-            if (g_unit_view_stats_bounce_step == 6) {
-                g_unit_view_stats_bounce_step = 7;
-            } else if (g_unit_view_stats_bounce_step >= 7 && g_unit_view_stats_bounce_step < 0xB) {
-                g_unit_view_stats_bounce_step = g_unit_view_stats_bounce_step + 1;
-            } else if (g_unit_view_stats_bounce_step == 0xB) {
-                g_unit_view_stats_bounce_step = 0;
+        if (s_unit_view_summary_panel_rect.y == 0xAA) {
+            if (s_unit_view_stats_bounce_step == 6) {
+                s_unit_view_stats_bounce_step = 7;
+            } else if (s_unit_view_stats_bounce_step >= 7 && s_unit_view_stats_bounce_step < 0xB) {
+                s_unit_view_stats_bounce_step = s_unit_view_stats_bounce_step + 1;
+            } else if (s_unit_view_stats_bounce_step == 0xB) {
+                s_unit_view_stats_bounce_step = 0;
             }
         }
-        if (g_unit_view_stats_bounce_step != 0) {
-            frame_record->offset_a.y = value + g_unit_view_stats_bounce_offsets[g_unit_view_stats_bounce_step];
+        if (s_unit_view_stats_bounce_step != 0) {
+            frame_record->offset_a.y = value + s_unit_view_stats_bounce_offsets[s_unit_view_stats_bounce_step];
         } else {
             frame_record->offset_a.y = value;
         }
@@ -1489,26 +1727,26 @@ void status_screen_numbers_thread(void) {
     g_menu_window_text_pen.stride = 0x64;
     menu_text_set_origin(0, 0);
     text_draw_number_entries(number_images->combat, &s_status_screen_numbers_entries[7], &g_menu_window_text_pen, 8);
-    LoadImage(&g_status_screen_numbers_text_rect_a, (u32*)number_images->mobility);
-    LoadImage(&g_status_screen_numbers_text_rect_b, (u32*)number_images->weapons);
-    LoadImage(&g_status_screen_numbers_text_rect_c, (u32*)number_images->combat);
+    LoadImage(&s_status_screen_numbers_text_rect_a, (u32*)number_images->mobility);
+    LoadImage(&s_status_screen_numbers_text_rect_b, (u32*)number_images->weapons);
+    LoadImage(&s_status_screen_numbers_text_rect_c, (u32*)number_images->combat);
     thread_wait_frames(1);
     menu_free_memory(number_images);
     for (i = 0; i < 18; i++) {
         menu_init_sprt(&record->sprites[i]);
-        gfx_set_image_primitive_layout(&record->sprites[i], &g_menu_texture_origin, &g_status_screen_numbers_frame_rect,
+        gfx_set_image_primitive_layout(&record->sprites[i], &g_menu_texture_origin, &s_status_screen_numbers_frame_rect,
             &s_status_screen_numbers_image_params[i]);
     }
     mem_copy_bytes_nonempty(&record[1], record, sizeof(*record));
     record[0].numeric_frame = &g_status_screen_numbers_frames[0].primitives;
     record[1].numeric_frame = &g_status_screen_numbers_frames[1].primitives;
-    unit_panel_init_numeric_frame(&g_status_screen_numbers_frame_rect, record[0].numeric_frame);
-    unit_panel_init_numeric_frame(&g_status_screen_numbers_frame_rect, record[1].numeric_frame);
+    unit_panel_init_numeric_frame(&s_status_screen_numbers_frame_rect, record[0].numeric_frame);
+    unit_panel_init_numeric_frame(&s_status_screen_numbers_frame_rect, record[1].numeric_frame);
     for (frame = 0;; frame++) {
         thread_yield();
         record = &records[frame & 1];
         menu_build_scaled_draw_area_pair_swapped(
-            &record->draw_areas, &g_status_screen_numbers_panel_texture_window, frame, g_gfx_screen_polarity);
+            &record->draw_areas, &s_status_screen_numbers_panel_texture_window, frame, g_gfx_screen_polarity);
         if (thread_current_get_parameter_3() != 0) {
             break;
         }
@@ -1577,7 +1815,7 @@ void status_screen_thread(void) {
     /* The hovered-unit stats thread counts its frames; wait until it has drawn two. */
     do {
         thread_yield();
-    } while (g_unit_view_hovered_stats_frame_count < 2);
+    } while (s_unit_view_hovered_stats_frame_count < 2);
     menu_mark_modal_closed();
 
     frame_record = g_status_screen_frames;
@@ -1585,7 +1823,7 @@ void status_screen_thread(void) {
     menu_init_scaled_draw_area_packets(&frame_record->draw_areas);
     /* Move the hovered-unit and summary panels to the top while the editor shows. */
     g_unit_view_hovered_stats_rect.y = 26;
-    g_unit_view_summary_panel_rect.y = 26;
+    s_unit_view_summary_panel_rect.y = 26;
     gfx_set_draw_mode_for_texture_page(&frame_record->frame.frame_draw_mode, MENU_TEXTURE_PAGE_FRAME);
     gfx_set_draw_mode_for_texture_page(&frame_record->frame.text_draw_mode, MENU_TEXTURE_PAGE_TEXT_IMAGES);
     gfx_set_draw_mode_for_texture_page(&frame_record->frame.image_draw_mode, MENU_TEXTURE_PAGE_ITEM_ICONS);
@@ -1805,13 +2043,13 @@ void status_screen_thread(void) {
     /* Return the panels to the bottom; step 6 starts the summary panel's bounce there,
      * and it resets the step to 0 when the bounce ends. */
     g_unit_view_hovered_stats_rect.y = 170;
-    g_unit_view_summary_panel_rect.y = 170;
+    s_unit_view_summary_panel_rect.y = 170;
     g_menu_panel_fade_mode = MENU_PANEL_FADE_IN;
-    g_unit_view_stats_bounce_step = 6;
+    s_unit_view_stats_bounce_step = 6;
     sound_queue_cancel();
     do {
         thread_yield();
-    } while (g_unit_view_stats_bounce_step != 0);
+    } while (s_unit_view_stats_bounce_step != 0);
 
     thread_start(THREAD_SLOT_TILE_INFO_PANEL, unit_view_tile_info_thread);
     thread_set_parameters(THREAD_SLOT_TILE_INFO_PANEL, 0, 0, 0);

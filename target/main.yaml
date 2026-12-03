@@ -25,7 +25,7 @@ units:
   - {name: startup, source: src/main/startup.c, data: [{addr: 0x8004d9b4, size: 4, hash: df3f619804a92fdb}], bss: [{addr: 0x8004e5b8, size: 4, hash: df3f619804a92fdb}]}
   - {name: system, source: src/main/system.c, data: [{addr: 0x80047080, size: 800, hash: 9ac66e2befd1621a}], bss: [{addr: 0x800459b8, size: 4, hash: df3f619804a92fdb}, {addr: 0x800459bc, size: 4, hash: df3f619804a92fdb}, {addr: 0x800459c0, size: 4, hash: df3f619804a92fdb}, {addr: 0x800459c4, size: 4, hash: df3f619804a92fdb}]}
   - {name: save_state, source: src/main/save_state.c, rodata: [{addr: 0x800473b0, size: 4, hash: 27d9bda8887f41f6}], data: [{addr: 0x8004c6c4, size: 4, hash: df3f619804a92fdb}], bss: [{addr: 0x8005771c, size: 1024, hash: 5f70bf18a0860070}]}
-  - {name: zodiac_primitives, source: src/lib/menu/unit_view/zodiac_primitives.c}
+  - {name: zodiac_primitives, source: src/lib/menu/unit_view/zodiac_primitives.c, data: [{addr: 0x800473c4, size: 348, hash: 5abdea52281e56f6}, {addr: 0x80047520, size: 116, hash: d93b58df6658c7a4}, {addr: 0x80047594, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x80047595, size: 1, hash: 1f18d650d205d71d}]}
   - {name: frame_graphics, source: src/main/frame_graphics.c, data: [{addr: 0x80047598, size: 8, hash: 37cd35309c7e000f}, {addr: 0x800475a0, size: 8, hash: 6590074fb72aab6f}, {addr: 0x800475a8, size: 8, hash: 1c46d0293ec224c0}]}
   - {name: world_overlay, source: src/main/world_overlay.c, profile: gcc-2.6.3_O2_aspsx-2.21, data: [{addr: 0x80059594, size: 280, hash: 1f6c9de2e555d5d5}]}
   - {name: open_overlay, source: src/main/open_overlay.c}
@@ -1265,9 +1265,10 @@ data:
   - {addr: 0x800473b0, name: s_game_options_defaults}
   - {addr: 0x800473b4, name: g_zodiac_screen_position}
   - {addr: 0x800473bc, name: g_zodiac_texture_page_origin}
-  - {addr: 0x800473c4, name: g_zodiac_sprite_frames}
-  - {addr: 0x80047520, name: g_zodiac_sprite_scales}
-  - {addr: 0x80047595, name: g_zodiac_sprite_count}
+  - {addr: 0x800473c4, name: s_zodiac_sprite_frames}
+  - {addr: 0x80047520, name: s_zodiac_sprite_scales}
+  - {addr: 0x80047594, name: s_zodiac_unread_byte}
+  - {addr: 0x80047595, name: s_zodiac_sprite_count}
   - {addr: 0x80047598, name: s_gfx_frame_image_rect}
   - {addr: 0x800475a0, name: s_gfx_frame_palette_rect}
   - {addr: 0x800475a8, name: s_gfx_frame_palette_tail_rect}

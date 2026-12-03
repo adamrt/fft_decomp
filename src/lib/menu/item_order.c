@@ -7,7 +7,13 @@
 
 /* The owned items of each list category (0 weapons and shields, then headgear, body armor, accessories and
  * other: the menu category minus one), byte lists ending in a terminator. */
-extern u8* g_item_category_lists[5];
+static u8* s_item_category_lists[5] = {
+    g_item_weapon_page_order,
+    g_item_helmet_page_order,
+    g_item_armor_page_order,
+    g_item_accessory_page_order,
+    g_item_page_order,
+};
 
 static s32 is_in_category_list(s32 item_id, s32 category_index);
 static void prepend_to_category_list(s32 item_id, s32 category_index);
@@ -43,7 +49,7 @@ void item_list_store_sort_order(s32 list_index, const s16* source) {
 
 /* Compact a -1-terminated s16 item list and append its byte terminator. */
 void item_list_store_category(s32 category_index, const s16* source) {
-    u8* base = g_item_category_lists[category_index];
+    u8* base = s_item_category_lists[category_index];
     s32 count = 0;
 
     while (*source != -1) {
@@ -61,7 +67,7 @@ s32 item_list_sort_by_category_order(s32 category_index, s16* list) {
     s32 sorted_count;
     s32 category_order_index;
 
-    category_order = g_item_category_lists[category_index];
+    category_order = s_item_category_lists[category_index];
     for (category_item_count = 0; category_order[category_item_count] != ITEM_LIST_END; category_item_count++) { }
 
     category_order_index = 0;
@@ -119,7 +125,7 @@ void item_list_rebuild_category(s32 category) {
 static s32 is_in_category_list(s32 item_id, s32 category_index) {
     u8* item;
 
-    for (item = g_item_category_lists[category_index]; *item != ITEM_LIST_END; item++) {
+    for (item = s_item_category_lists[category_index]; *item != ITEM_LIST_END; item++) {
         if (*item == item_id) {
             return 1;
         }
@@ -131,7 +137,7 @@ static s32 is_in_category_list(s32 item_id, s32 category_index) {
  *
  * The existing entries and their terminator move one byte to the right. */
 static void prepend_to_category_list(s32 item_id, s32 category_index) {
-    u8* list = g_item_category_lists[category_index];
+    u8* list = s_item_category_lists[category_index];
     s32 i = 0;
 
     while (list[i] != ITEM_LIST_END) {
@@ -145,7 +151,7 @@ static void prepend_to_category_list(s32 item_id, s32 category_index) {
 
 /* Remove the first matching item from a category list. */
 static void remove_from_category_list(s32 item_id, s32 category_index) {
-    u8* list = g_item_category_lists[category_index];
+    u8* list = s_item_category_lists[category_index];
     s32 i;
 
     for (i = 0; list[i] != item_id; i++) {

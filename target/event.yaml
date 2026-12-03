@@ -119,7 +119,7 @@ units:
   - {name: menu_window_threads, source: src/lib/menu/menu_window_threads.c}
   - {name: menu_panel_backdrops, source: src/lib/menu/unit_view/backdrops.c, data: [{addr: 0x801cb2f0, size: 32, hash: 66687aadf862bd77}], bss: [{addr: 0x801d1b9c, size: 1264, hash: e448b18d634ce66c}]}
   - {name: status_billboard, source: src/lib/menu/unit_view/billboard.c}
-  - {name: zodiac_primitives, source: src/lib/menu/unit_view/zodiac_primitives.c}
+  - {name: zodiac_primitives, source: src/lib/menu/unit_view/zodiac_primitives.c, data: [{addr: 0x801d082c, size: 348, hash: 5abdea52281e56f6}, {addr: 0x801d0988, size: 116, hash: d93b58df6658c7a4}, {addr: 0x801d09fc, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801d09fd, size: 1, hash: 1f18d650d205d71d}]}
   - {name: helpers, source: src/event/require/screen_support.c, data: [{addr: 0x801d0068, size: 8, hash: 4bf4d677f323ee13}]}
   - {name: music_tracks, source: src/lib/sound/tracks.c}
   - {name: post_battle_party, source: src/event/require/party_changes.c, rodata: [{addr: 0x801bf000, size: 25, hash: f71a695df31c3f94}], data: [{addr: 0x801d71f8, size: 200, hash: 6d9c54dee5660c46}, {addr: 0x801d72c0, size: 200, hash: 6d9c54dee5660c46}, {addr: 0x801d7388, size: 200, hash: 6d9c54dee5660c46}, {addr: 0x801d7450, size: 2400, hash: a0ee989ed2a0a2e3}]}
@@ -292,9 +292,10 @@ data:
   - {addr: 0x801d07d4, name: g_unit_panel_button_prompt_animation}
   - {addr: 0x801d07dc, name: g_unit_panel_button_prompt_y_offsets}
   - {addr: 0x801d07f0, name: g_unit_panel_button_prompt_offsets}
-  - {addr: 0x801d082c, name: g_zodiac_sprite_frames}
-  - {addr: 0x801d0988, name: g_zodiac_sprite_scales}
-  - {addr: 0x801d09fd, name: g_zodiac_sprite_count}
+  - {addr: 0x801d082c, name: s_zodiac_sprite_frames}
+  - {addr: 0x801d0988, name: s_zodiac_sprite_scales}
+  - {addr: 0x801d09fc, name: s_zodiac_unread_byte}
+  - {addr: 0x801d09fd, name: s_zodiac_sprite_count}
   - {addr: 0x801d0a00, name: g_party_message_identity_groups}
   - {addr: 0x801d0adc, name: g_party_bio_update_records}
   - {addr: 0x801d0b34, name: g_party_affected_unit_count}
@@ -744,7 +745,7 @@ units:
   - {name: panel_text, source: src/lib/menu/unit_view/text.c, data: [{addr: 0x801cabc4, size: 16, hash: 3a4a58bab2c48f5e}]}
   - {name: menu_panel_backdrops, source: src/lib/menu/unit_view/backdrops.c, data: [{addr: 0x801ca054, size: 32, hash: 66687aadf862bd77}], bss: [{addr: 0x801d6010, size: 1264, hash: e448b18d634ce66c}]}
   - {name: deploy_panel_primitives, source: src/event/attack/deploy_panel_primitives.c}
-  - {name: zodiac_primitives, source: src/lib/menu/unit_view/zodiac_primitives.c}
+  - {name: zodiac_primitives, source: src/lib/menu/unit_view/zodiac_primitives.c, data: [{addr: 0x801cf648, size: 348, hash: 5abdea52281e56f6}, {addr: 0x801cf7a4, size: 116, hash: d93b58df6658c7a4}, {addr: 0x801cf818, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801cf819, size: 1, hash: 1f18d650d205d71d}]}
   - {name: fieldable_units, source: src/event/attack/fieldable_units.c}
   - {name: music_tracks, source: src/lib/sound/tracks.c}
   - {name: scenario_setup, source: src/event/attack/scenario_setup.c, rodata: [{addr: 0x801bf000, size: 4, hash: df3f619804a92fdb}]}
@@ -937,9 +938,10 @@ data:
   - {addr: 0x801cf5f0, name: g_unit_panel_button_prompt_animation}
   - {addr: 0x801cf5f8, name: g_deploy_slot_offsets}
   - {addr: 0x801cf60c, name: g_unit_panel_button_prompt_offsets}
-  - {addr: 0x801cf648, name: g_zodiac_sprite_frames}
-  - {addr: 0x801cf7a4, name: g_zodiac_sprite_scales}
-  - {addr: 0x801cf819, name: g_zodiac_sprite_count}
+  - {addr: 0x801cf648, name: s_zodiac_sprite_frames}
+  - {addr: 0x801cf7a4, name: s_zodiac_sprite_scales}
+  - {addr: 0x801cf818, name: s_zodiac_unread_byte}
+  - {addr: 0x801cf819, name: s_zodiac_sprite_count}
   - {addr: 0x801cf938, name: g_scenario_table}
   - {addr: 0x801d3938, name: g_scenario_event_condition_blocks}
   - {addr: 0x801d5af4, name: g_deploy_sprite_copy_source_rect}
@@ -1036,7 +1038,7 @@ units:
   - {name: menu_window_threads, source: src/lib/menu/menu_window_threads.c}
   - {name: menu_panel_backdrops, source: src/lib/menu/unit_view/backdrops.c, data: [{addr: 0x801c52b0, size: 32, hash: 66687aadf862bd77}], bss: [{addr: 0x801c68fc, size: 1264, hash: e448b18d634ce66c}]}
   - {name: status_billboard, source: src/lib/menu/unit_view/billboard.c}
-  - {name: zodiac_primitives, source: src/lib/menu/unit_view/zodiac_primitives.c}
+  - {name: zodiac_primitives, source: src/lib/menu/unit_view/zodiac_primitives.c, data: [{addr: 0x801c66d4, size: 348, hash: 5abdea52281e56f6}, {addr: 0x801c6830, size: 116, hash: d93b58df6658c7a4}, {addr: 0x801c68a4, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c68a5, size: 1, hash: 1f18d650d205d71d}]}
   - {name: editor, source: src/event/debugchr/entry.c, rodata: [{addr: 0x801c5ee4, size: 352, hash: c3896812912ae940}], data: [{addr: 0x801ce2e4, size: 2400, hash: a0ee989ed2a0a2e3}, {addr: 0x801cec44, size: 80, hash: 5b6fb58e61fa4759}, {addr: 0x801cec94, size: 80, hash: 5b6fb58e61fa4759}, {addr: 0x801cece4, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cece8, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cecec, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cecf0, size: 4, hash: df3f619804a92fdb}], bss: [{addr: 0x801c68a8, size: 20, hash: de47c9b27eb8d300}]}
 
 functions:
@@ -1151,9 +1153,10 @@ data:
   - {addr: 0x801c667c, name: g_unit_panel_button_prompt_animation}
   - {addr: 0x801c6684, name: g_unit_panel_button_prompt_y_offsets}
   - {addr: 0x801c6698, name: g_unit_panel_button_prompt_offsets}
-  - {addr: 0x801c66d4, name: g_zodiac_sprite_frames}
-  - {addr: 0x801c6830, name: g_zodiac_sprite_scales}
-  - {addr: 0x801c68a5, name: g_zodiac_sprite_count}
+  - {addr: 0x801c66d4, name: s_zodiac_sprite_frames}
+  - {addr: 0x801c6830, name: s_zodiac_sprite_scales}
+  - {addr: 0x801c68a4, name: s_zodiac_unread_byte}
+  - {addr: 0x801c68a5, name: s_zodiac_sprite_count}
   - {addr: 0x801c68a8, name: s_unit_editor_status_display_thread_params}
   - {addr: 0x801c68bc, name: g_unit_panel_numbers_thread_params}
   - {addr: 0x801c68d0, name: g_unit_panel_character_status_frame_config}
@@ -1249,7 +1252,7 @@ units:
   - {name: inventory_totals, source: src/event/equip/inventory_totals.c}
   - {name: unit_loadout, source: src/event/equip/unit_loadout.c, data: [{addr: 0x801e8db0, size: 2, hash: 96a296d224f285c6}, {addr: 0x801e8db4, size: 244, hash: b33e76357c515a25}], bss: [{addr: 0x801e8dac, size: 2, hash: 96a296d224f285c6}]}
   - {name: item_list_sort, source: src/event/equip/item_sort.c, rodata: [{addr: 0x801cfb44, size: 24, hash: a787439a26721345}]}
-  - {name: item_order, source: src/lib/menu/item_order.c}
+  - {name: item_order, source: src/lib/menu/item_order.c, data: [{addr: 0x801cfb5c, size: 20, hash: aa7391aee7cf1476}]}
   - {name: equipment_stats, source: src/lib/menu/equipment_stats.c}
   - {name: equipment_items, source: src/event/equip/equipment_items.c}
   - {name: item_types, source: src/lib/menu/item_types.c}
@@ -1559,7 +1562,7 @@ data:
   - {addr: 0x801cf9e4, name: g_equipment_slot_marker_x}
   - {addr: 0x801cf9ec, name: g_unit_panel_status_display_image_rects}
   - {addr: 0x801cfb44, name: g_item_type_order_lists}
-  - {addr: 0x801cfb5c, name: g_item_category_lists}
+  - {addr: 0x801cfb5c, name: s_item_category_lists}
   - {addr: 0x801cfb70, name: g_item_type_icon_origins}
   - {addr: 0x801cfbb8, name: g_equipment_text_message_thread_active}
   - {addr: 0x801cfbd4, name: s_menu_managed_thread_state}
@@ -1776,7 +1779,7 @@ links: [battle]
 
 units:
   - {name: save_screen, source: src/event/card/entry.c, profile: gcc-2.6.3_O0_aspsx-2.34, data: [{addr: 0x801c9570, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c9572, size: 2, hash: 96a296d224f285c6}, {addr: 0x801c9574, size: 2, hash: 78a23af8da46b1b3}, {addr: 0x801c9576, size: 2, hash: 96a296d224f285c6}, {addr: 0x801c9578, size: 2, hash: 96a296d224f285c6}, {addr: 0x801c957a, size: 2, hash: ca2fd00fa0011907}, {addr: 0x801c957c, size: 2, hash: 96a296d224f285c6}, {addr: 0x801c957e, size: 2, hash: 47dc540c94ceb704}, {addr: 0x801c9580, size: 2, hash: ca2fd00fa0011907}, {addr: 0x801c9582, size: 2, hash: ca2fd00fa0011907}, {addr: 0x801c9584, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c9588, size: 8, hash: 311ffc6bfd5bdbb3}, {addr: 0x801c9590, size: 3, hash: 709e80c88487a241}, {addr: 0x801c9594, size: 120, hash: e0b38750aeeeaef9}, {addr: 0x801c960c, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c9610, size: 120, hash: 97f0dc7602baa824}, {addr: 0x801c9688, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c968c, size: 60, hash: 44304123ae4542d0}, {addr: 0x801c96c8, size: 4, hash: df3f619804a92fdb}, {addr: 0x801c96cc, size: 60, hash: c2fc5d3a9632cb21}, {addr: 0x801c9708, size: 60, hash: 1a5ed3c7a6fcbd01}, {addr: 0x801c9744, size: 60, hash: 15584e9bf2cf3549}, {addr: 0x801c9780, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c9784, size: 120, hash: 02480e53ade20bab}, {addr: 0x801c97fc, size: 120, hash: 1fb763e19c0d891e}, {addr: 0x801c9874, size: 60, hash: bf10fc3ee653d757}, {addr: 0x801c98b0, size: 60, hash: 90fc338685f5166e}, {addr: 0x801c98ec, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c98ed, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c98ee, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c98ef, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c98f0, size: 7, hash: 09dadf330492d72c}, {addr: 0x801c98f8, size: 14, hash: 6b06ea1be7f962e5}, {addr: 0x801c9908, size: 8, hash: cfe613ddf7ac996b}, {addr: 0x801c9910, size: 46, hash: 072f2816247853a7}], bss: [{addr: 0x801ca968, size: 7808, hash: b77ee6575e6146ff}, {addr: 0x801cc7e8, size: 1, hash: 6e340b9cffb37a98}]}
-  - {name: zodiac_primitives, source: src/lib/menu/unit_view/zodiac_primitives.c}
+  - {name: zodiac_primitives, source: src/lib/menu/unit_view/zodiac_primitives.c, data: [{addr: 0x801ca690, size: 348, hash: 5abdea52281e56f6}, {addr: 0x801ca7ec, size: 116, hash: d93b58df6658c7a4}, {addr: 0x801ca860, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801ca861, size: 1, hash: 1f18d650d205d71d}]}
   - {name: graphic_thread, source: src/event/card/backdrop.c, data: [{addr: 0x801d8874, size: 2400, hash: a0ee989ed2a0a2e3}, {addr: 0x801d91d4, size: 4, hash: df3f619804a92fdb}]}
   - {name: memcard, source: src/lib/memcard.c, profile: gcc-2.6.3_O0_aspsx-2.34, data: [{addr: 0x801ca888, size: 4, hash: ad95131bc0b799c0}]}
   - {name: gfx_contexts, source: src/event/card/gfx_contexts.c, bss: [{addr: 0x801d92a8, size: 4, hash: df3f619804a92fdb}]}
@@ -1945,9 +1948,10 @@ data:
   - {addr: 0x801c9d20, name: g_save_icon_records}
   - {addr: 0x801ca680, name: g_zodiac_texture_page_origin}
   - {addr: 0x801ca688, name: g_menu_draw_area_template}
-  - {addr: 0x801ca690, name: g_zodiac_sprite_frames}
-  - {addr: 0x801ca7ec, name: g_zodiac_sprite_scales}
-  - {addr: 0x801ca861, name: g_zodiac_sprite_count}
+  - {addr: 0x801ca690, name: s_zodiac_sprite_frames}
+  - {addr: 0x801ca7ec, name: s_zodiac_sprite_scales}
+  - {addr: 0x801ca860, name: s_zodiac_unread_byte}
+  - {addr: 0x801ca861, name: s_zodiac_sprite_count}
   - {addr: 0x801ca864, name: g_save_backdrop_draw_context}
   - {addr: 0x801ca888, name: s_file_descriptor}
   - {addr: 0x801ca88c, name: g_memcard_slot}

@@ -9,10 +9,74 @@
 #include "psx/types.h"
 
 /* MAIN, WORLD, ATTACK, CARD, DEBUGCHR and REQUIRE each link this 29-sprite catalog. */
-extern const u8 g_zodiac_sprite_count;
-extern const point16_t g_zodiac_sprite_scales[29];
 extern const point16_t g_zodiac_texture_page_origin;
-extern const sprite_sheet_frame_t g_zodiac_sprite_frames[29];
+
+/* The zodiac sign's 29 sprite pieces: source cell and screen offset, then each piece's x/y scale. */
+static sprite_sheet_frame_t s_zodiac_sprite_frames[29] = {
+    { { 0, 8, 120, 8 }, { -56, -104 } },
+    { { 0, 16, 128, 8 }, { -72, -96 } },
+    { { 88, 0, 16, 8 }, { 56, -96 } },
+    { { 0, 248, 128, 6 }, { -64, 104 } },
+    { { 0, 24, 128, 192 }, { -64, -88 } },
+    { { 184, 128, 56, 120 }, { 64, -48 } },
+    { { 128, 128, 56, 112 }, { -120, -48 } },
+    { { 8, 0, 80, 8 }, { -40, -112 } },
+    { { 240, 128, 8, 72 }, { -128, -24 } },
+    { { 240, 128, 8, 72 }, { 120, -32 } },
+    { { 48, 216, 40, 32 }, { 64, 72 } },
+    { { 88, 216, 24, 32 }, { 64, -80 } },
+    { { 112, 216, 16, 32 }, { -80, -80 } },
+    { { 0, 216, 48, 24 }, { -112, 64 } },
+    { { 128, 248, 32, 6 }, { -96, 104 } },
+    { { 104, 0, 24, 8 }, { 64, -88 } },
+    { { 240, 200, 8, 32 }, { -88, -80 } },
+    { { 168, 248, 32, 6 }, { 64, 104 } },
+    { { 0, 240, 40, 8 }, { -104, 88 } },
+    { { 128, 240, 32, 8 }, { -96, 96 } },
+    { { 200, 112, 16, 16 }, { -104, -64 } },
+    { { 216, 112, 16, 16 }, { 88, -64 } },
+    { { 168, 240, 16, 8 }, { -80, -88 } },
+    { { 120, 8, 8, 8 }, { -96, -72 } },
+    { { 40, 240, 8, 8 }, { -112, -56 } },
+    { { 240, 232, 8, 16 }, { 104, 72 } },
+    { { 232, 112, 16, 16 }, { 88, -80 } },
+    { { 160, 240, 8, 8 }, { 104, -56 } },
+    { { 160, 240, 8, 8 }, { 104, -56 } },
+};
+static point16_t s_zodiac_sprite_scales[29] = {
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { -ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+    { ONE, ONE },
+};
+/* Nothing reads this byte. */
+static u8 s_zodiac_unread_byte = 0;
+static u8 s_zodiac_sprite_count = 29;
 
 #if defined(FFT_EVENT_CARD) || defined(FFT_EVENT_DEBUGCHR) || defined(FFT_EVENT_REQUIRE) || defined(FFT_WORLD)
 /* Build an 8bpp sprite quad, rounding positive fixed-point remainders at half a pixel. */
@@ -78,15 +142,15 @@ void zodiac_build_primitives(zodiac_draw_context_t* context, POLY_FT4* poly) {
     s32 y;
     point16_t scale;
 
-    for (i = 0; i < g_zodiac_sprite_count; i++) {
+    for (i = 0; i < s_zodiac_sprite_count; i++) {
         SetPolyFT4(poly);
         poly->clut = GetClut(0, 0x1fd);
         setRGB0(poly, context->brightness, context->brightness, context->brightness);
         SetSemiTrans(poly, 1);
         SetShadeTex(poly, 0);
-        x = g_zodiac_sprite_scales[i].x;
+        x = s_zodiac_sprite_scales[i].x;
         x *= context->scale_x;
-        y = g_zodiac_sprite_scales[i].y;
+        y = s_zodiac_sprite_scales[i].y;
         y *= context->scale_y;
         if (x % ONE >= ONE / 2) {
             x++;
@@ -99,7 +163,7 @@ void zodiac_build_primitives(zodiac_draw_context_t* context, POLY_FT4* poly) {
         scale.x = x;
         scale.y = y;
         gfx_set_scaled_poly_ft4_8bpp(poly, &g_zodiac_texture_page_origin, &g_menu_draw_area_template,
-            &g_zodiac_sprite_frames[i], &scale, &context->offset);
+            &s_zodiac_sprite_frames[i], &scale, &context->offset);
         if (context->link_primitives != 0) {
             addPrim(context->ot, poly);
             poly++;
