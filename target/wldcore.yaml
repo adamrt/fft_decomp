@@ -15,20 +15,20 @@ units:
   - {name: input, source: src/wldcore/map/input.c, data: [{addr: 0x800c72f8, size: 36, hash: 6db65fd59fd356f6}]}
   - {name: map_fades, source: src/wldcore/map/fades.c}
   - {name: proposition_data, source: src/wldcore/proposition/data.c}
-  - {name: calendar, source: src/wldcore/calendar.c}
+  - {name: calendar, source: src/wldcore/calendar.c, data: [{addr: 0x8009e66c, size: 12, hash: 9d61d7d7a1aa7e8e}, {addr: 0x8009e678, size: 24, hash: b02fd48473d82a41}]}
   - {name: image_buffers, source: src/wldcore/map/image_buffers.c}
   - {name: calendar_day_index, source: src/lib/calendar.c}
   - {name: map_tiles, source: src/wldcore/map/tiles.c, data: [{addr: 0x8009f2c0, size: 40, hash: 2c34ce1df23b838c}], bss: [{addr: 0x800d3c88, size: 4, hash: df3f619804a92fdb}]}
   - {name: window_records, source: src/wldcore/display_objects.c, data: [{addr: 0x80092b2c, size: 8, hash: fc559ae5b7c6c78d}]}
   - {name: hud, source: src/wldcore/map/hud.c}
-  - {name: menu_levels, source: src/wldcore/menu_levels.c, data: [{addr: 0x8009e690, size: 228, hash: 27c8987b677b000d}, {addr: 0x8009e774, size: 228, hash: 17ce379e6bacf734}, {addr: 0x8009e858, size: 228, hash: 7a22627279b735fa}], bss: [{addr: 0x800d4584, size: 32, hash: 66687aadf862bd77}]}
+  - {name: menu_levels, source: src/wldcore/menu_levels.c, data: [{addr: 0x8009e690, size: 228, hash: 27c8987b677b000d}, {addr: 0x8009e774, size: 228, hash: 17ce379e6bacf734}, {addr: 0x8009e858, size: 228, hash: 7a22627279b735fa}, {addr: 0x8009e93c, size: 496, hash: 979196876c43106e}], bss: [{addr: 0x800d4584, size: 32, hash: 66687aadf862bd77}]}
   - {name: bar, source: src/wldcore/bar.c, data: [{addr: 0x800d09a0, size: 12, hash: 15ec7bf0b50732b4}], bss: [{addr: 0x800d457c, size: 4, hash: df3f619804a92fdb}]}
   - {name: bar_reports, source: src/wldcore/bar_reports.c}
   - {name: bar_results, source: src/wldcore/bar_results.c, data: [{addr: 0x8009eb34, size: 8, hash: 8fa5f1b1c1b875fa}, {addr: 0x8009eb3c, size: 8, hash: 9785aa74f03e66b7}]}
   - {name: brave_story, source: src/wldcore/brave_story.c, data: [{addr: 0x8009eb44, size: 4, hash: f899fc8788032267}, {addr: 0x8009eb48, size: 16, hash: 72055d73b96127de}, {addr: 0x8009eb58, size: 48, hash: 5793344d5546046e}, {addr: 0x8009eb88, size: 48, hash: e943df5c7ac46e73}, {addr: 0x8009ebb8, size: 8, hash: f228981313e86422}, {addr: 0x8009ebc0, size: 20, hash: de47c9b27eb8d300}, {addr: 0x8009ebd4, size: 20, hash: de47c9b27eb8d300}, {addr: 0x8009ebe8, size: 20, hash: de47c9b27eb8d300}], bss: [{addr: 0x800d467c, size: 448, hash: 5c55c8f4db4010ba}]}
   - {name: tutorial, source: src/wldcore/tutorial.c, data: [{addr: 0x8009ebfc, size: 32, hash: 493af45bc1a8a1a1}]}
   - {name: novel, source: src/wldcore/novel/script.c, data: [{addr: 0x8009ec1c, size: 224, hash: a7da17621ade6ee1}, {addr: 0x8009ecfc, size: 216, hash: 300c3cf483875ffa}], bss: [{addr: 0x800d099c, size: 4, hash: df3f619804a92fdb}]}
-  - {name: map_routes, source: src/wldcore/map/routes.c, data: [{addr: 0x80094df4, size: 524, hash: 4bda74adc3be0abe}, {addr: 0x80095000, size: 8, hash: 5c609baa7c039742}], bss: [{addr: 0x800d483c, size: 4, hash: df3f619804a92fdb}]}
+  - {name: map_routes, source: src/wldcore/map/routes.c, data: [{addr: 0x80094df4, size: 524, hash: 4bda74adc3be0abe}, {addr: 0x80095000, size: 8, hash: 5c609baa7c039742}, {addr: 0x80095008, size: 192, hash: 233ede7a91a9edf0}, {addr: 0x800950c8, size: 76, hash: b506ce4f6a9c5574}, {addr: 0x80095114, size: 100, hash: 55052120a48c0b82}, {addr: 0x80095178, size: 76, hash: feb4c94070ad093c}, {addr: 0x800951c4, size: 76, hash: b9b7c62f939e97cf}, {addr: 0x80095210, size: 76, hash: 8d5a946436b0af5e}, {addr: 0x8009525c, size: 76, hash: 67449ce08f4af9bc}, {addr: 0x800952a8, size: 76, hash: d7806830762cecd3}, {addr: 0x800952f4, size: 64, hash: f411fef9211a01a7}, {addr: 0x80095334, size: 88, hash: 02a685d556eef5bb}, {addr: 0x8009538c, size: 100, hash: 084e9aa1b88b6fe6}, {addr: 0x800953f0, size: 76, hash: 0f5e4e20bccfd0a8}, {addr: 0x8009543c, size: 88, hash: 05b28d82af24d083}, {addr: 0x80095494, size: 76, hash: 3bba9e8d8fb1e73e}, {addr: 0x800954e0, size: 64, hash: 363cc161ef343d85}, {addr: 0x80095520, size: 76, hash: 59e33903a7365493}, {addr: 0x8009556c, size: 100, hash: b93d00b56eb16b07}, {addr: 0x800955d0, size: 76, hash: 848e55a8261a7ee4}, {addr: 0x8009561c, size: 52, hash: 754fcaa9bc01d0ea}, {addr: 0x80095650, size: 64, hash: 760aacb8377f0b76}, {addr: 0x80095690, size: 76, hash: 78c4e7b0c27f21b9}, {addr: 0x800956dc, size: 76, hash: 577fac36ae39a9ec}, {addr: 0x80095728, size: 64, hash: b318f13a1c2cee76}, {addr: 0x80095768, size: 76, hash: 8a0ea1264db2d0a2}, {addr: 0x800957b4, size: 76, hash: 51d61325c495bbc4}, {addr: 0x80095800, size: 88, hash: 1dfb68035e1e3369}, {addr: 0x80095858, size: 76, hash: 4a8058672c04def3}, {addr: 0x800958a4, size: 88, hash: d3876870747caa3f}, {addr: 0x800958fc, size: 76, hash: ad6e19d1a053681e}, {addr: 0x80095948, size: 88, hash: 813c0c2760125688}, {addr: 0x800959a0, size: 88, hash: 7eecb0cb85688cd3}, {addr: 0x800959f8, size: 88, hash: 99432f86d612e15e}, {addr: 0x80095a50, size: 76, hash: 00eafcc6a00281d3}, {addr: 0x80095a9c, size: 76, hash: 7b15d967a3f35751}, {addr: 0x80095ae8, size: 88, hash: 4f185c22e0da420b}, {addr: 0x80095b40, size: 76, hash: d91335c475b6cae5}, {addr: 0x80095b8c, size: 88, hash: 0575aed99bb5ebbe}, {addr: 0x80095be4, size: 76, hash: ee77e13dabe1ec3b}, {addr: 0x80095c30, size: 76, hash: 52a71ec1ae589df3}, {addr: 0x80095c7c, size: 76, hash: 4b08d459423114f8}, {addr: 0x80095cc8, size: 64, hash: c9257bf0f772f232}, {addr: 0x80095d08, size: 76, hash: 343b4f5486918cc6}, {addr: 0x80095d54, size: 76, hash: 8c6041395d69bf50}, {addr: 0x80095da0, size: 76, hash: b66c998bb886eb2a}, {addr: 0x80095dec, size: 76, hash: 985b9d47c424e611}, {addr: 0x80095e38, size: 88, hash: 54f3f1fa9aedcd7a}, {addr: 0x80095e90, size: 88, hash: def36ef29f480e8c}, {addr: 0x80095ee8, size: 64, hash: 29e0d5c6ce61cb5f}, {addr: 0x80095f28, size: 136, hash: 1ac7c90b68171819}, {addr: 0x80095fb0, size: 192, hash: 4076e3397c4f9d98}, {addr: 0x80096070, size: 2512, hash: 2fddf37a15c145a2}], bss: [{addr: 0x800d483c, size: 4, hash: df3f619804a92fdb}]}
   - {name: window_render, source: src/wldcore/window_render.c, data: [{addr: 0x8009ee30, size: 32, hash: 0ba27e297a0422ae}], bss: [{addr: 0x800bb358, size: 12, hash: 15ec7bf0b50732b4}]}
   - {name: music_queue, source: src/wldcore/music_queue.c, data: [{addr: 0x800d45a4, size: 160, hash: b393978842a0fa3d}]}
   - {name: location_script, source: src/wldcore/map/location_script.c, data: [{addr: 0x8009ee50, size: 164, hash: 04a7b8a5a7222edf}]}
@@ -485,8 +485,57 @@ data:
   - {addr: 0x80094df8, name: g_location_records}
   - {addr: 0x80095000, name: s_world_map_routes}
   - {addr: 0x80095004, name: s_world_map_route_polylines}
-  - {addr: 0x80095008, name: g_world_map_route_table}
-  - {addr: 0x80095fb0, name: g_world_map_route_polyline_table}
+  - {addr: 0x80095008, name: s_world_map_route_table}
+  - {addr: 0x800950c8, name: s_world_map_route_00}
+  - {addr: 0x80095114, name: s_world_map_route_01}
+  - {addr: 0x80095178, name: s_world_map_route_02}
+  - {addr: 0x800951c4, name: s_world_map_route_03}
+  - {addr: 0x80095210, name: s_world_map_route_04}
+  - {addr: 0x8009525c, name: s_world_map_route_05}
+  - {addr: 0x800952a8, name: s_world_map_route_06}
+  - {addr: 0x800952f4, name: s_world_map_route_07}
+  - {addr: 0x80095334, name: s_world_map_route_08}
+  - {addr: 0x8009538c, name: s_world_map_route_09}
+  - {addr: 0x800953f0, name: s_world_map_route_10}
+  - {addr: 0x8009543c, name: s_world_map_route_11}
+  - {addr: 0x80095494, name: s_world_map_route_12}
+  - {addr: 0x800954e0, name: s_world_map_route_13}
+  - {addr: 0x80095520, name: s_world_map_route_14}
+  - {addr: 0x8009556c, name: s_world_map_route_15}
+  - {addr: 0x800955d0, name: s_world_map_route_16}
+  - {addr: 0x8009561c, name: s_world_map_route_17}
+  - {addr: 0x80095650, name: s_world_map_route_18}
+  - {addr: 0x80095690, name: s_world_map_route_19}
+  - {addr: 0x800956dc, name: s_world_map_route_20}
+  - {addr: 0x80095728, name: s_world_map_route_21}
+  - {addr: 0x80095768, name: s_world_map_route_22}
+  - {addr: 0x800957b4, name: s_world_map_route_23}
+  - {addr: 0x80095800, name: s_world_map_route_24}
+  - {addr: 0x80095858, name: s_world_map_route_25}
+  - {addr: 0x800958a4, name: s_world_map_route_26}
+  - {addr: 0x800958fc, name: s_world_map_route_27}
+  - {addr: 0x80095948, name: s_world_map_route_28}
+  - {addr: 0x800959a0, name: s_world_map_route_29}
+  - {addr: 0x800959f8, name: s_world_map_route_30}
+  - {addr: 0x80095a50, name: s_world_map_route_31}
+  - {addr: 0x80095a9c, name: s_world_map_route_32}
+  - {addr: 0x80095ae8, name: s_world_map_route_33}
+  - {addr: 0x80095b40, name: s_world_map_route_34}
+  - {addr: 0x80095b8c, name: s_world_map_route_35}
+  - {addr: 0x80095be4, name: s_world_map_route_36}
+  - {addr: 0x80095c30, name: s_world_map_route_37}
+  - {addr: 0x80095c7c, name: s_world_map_route_38}
+  - {addr: 0x80095cc8, name: s_world_map_route_39}
+  - {addr: 0x80095d08, name: s_world_map_route_40}
+  - {addr: 0x80095d54, name: s_world_map_route_41}
+  - {addr: 0x80095da0, name: s_world_map_route_42}
+  - {addr: 0x80095dec, name: s_world_map_route_43}
+  - {addr: 0x80095e38, name: s_world_map_route_44}
+  - {addr: 0x80095e90, name: s_world_map_route_45}
+  - {addr: 0x80095ee8, name: s_world_map_route_46}
+  - {addr: 0x80095f28, name: s_world_map_route_47}
+  - {addr: 0x80095fb0, name: s_world_map_route_polyline_table}
+  - {addr: 0x80096070, name: s_world_map_route_polyline_data}
   - {addr: 0x80096a40, name: g_random_battle_roads}
   - {addr: 0x80096a44, name: g_deep_dungeon_battles}
   - {addr: 0x80096a48, name: g_brave_story_birthdays}
@@ -496,8 +545,15 @@ data:
   - {addr: 0x80096a58, name: g_novel_default_sound_resource}
   - {addr: 0x80096a5c, name: g_world_map_tile_descriptors}
   - {addr: 0x80096a60, name: g_picture_dissolve_band_order}
+  - {addr: 0x80096a64, name: g_random_battle_road_table}
+  - {addr: 0x80096fc0, name: g_deep_dungeon_battle_table}
   - {addr: 0x80097028, name: g_brave_story_birthday_table}
+  - {addr: 0x800970ac, name: g_rumor_location_mask_table}
   - {addr: 0x800971b0, name: g_brave_story_replay_event_table}
+  - {addr: 0x80097234, name: g_location_script_default_data}
+  - {addr: 0x80098238, name: g_novel_default_sound_data}
+  - {addr: 0x80099b3c, name: g_world_map_tile_descriptor_table}
+  - {addr: 0x8009cb40, name: g_picture_dissolve_band_order_table}
   - {addr: 0x8009d340, name: g_proposition_data}
   - {addr: 0x8009e0ec, name: s_picture_sector_offsets}
   - {addr: 0x8009e260, name: s_picture_background_sector_offsets}
@@ -505,11 +561,11 @@ data:
   - {addr: 0x8009e634, name: s_novel_script_sector_offsets}
   - {addr: 0x8009e650, name: s_novel_text_sector_offsets}
   - {addr: 0x8009e66c, name: g_calendar_month_lengths}
-  - {addr: 0x8009e678, name: g_calendar_zodiac_start_dates}
+  - {addr: 0x8009e678, name: s_calendar_zodiac_start_dates}
   - {addr: 0x8009e690, name: s_level_update_handlers}
   - {addr: 0x8009e774, name: s_level_resume_handlers}
   - {addr: 0x8009e858, name: s_level_suspend_handlers}
-  - {addr: 0x8009e93c, name: g_unit_panel_help_rows}
+  - {addr: 0x8009e93c, name: s_unit_panel_help_rows}
   - {addr: 0x8009eb2c, name: g_bar_row_help_text_ids}
   - {addr: 0x8009eb34, name: s_proposition_treasure_milestones}
   - {addr: 0x8009eb3c, name: s_proposition_unexplored_land_milestones}

@@ -55,7 +55,6 @@ extern world_map_scroll_axis_t g_world_map_scroll_y;
 menu_stack_level_e g_menu_stack_types[MENU_STACK_CAPACITY];
 extern u32* g_location_picture_frame_tim;
 extern deep_dungeon_battle_t* g_deep_dungeon_battles;
-extern help_navigation_record_t g_unit_panel_help_rows[31];
 
 static void open_cursor_level(void);
 static void resume_cursor_level(menu_stack_record_t* level);
@@ -269,6 +268,44 @@ static void (*s_level_suspend_handlers[MENU_STACK_LEVEL_COUNT])(menu_stack_recor
     0,                                        /* MENU_STACK_LEVEL_PROPOSITION_DISCOVERY */
     suspend_panel_help,                       /* MENU_STACK_LEVEL_UNIT_PANEL_HELP */
 };
+
+/* The status panel's help cursor nodes: value, help text base, the node for up/down/right/left, cursor x and y,
+ * vertical cursor. A node with a value adds it to the text base (job, zodiac, item and ability names). */
+// clang-format off
+static help_navigation_record_t s_unit_panel_help_rows[31] = {
+    /*  0 */ { 0, 0x0801, { 0, 3, 2, 0 }, 196, 12, 1 },
+    /*  1 */ { 0, 0x0805, { 1, 3, 0, 1 }, 180, 12, 1 },
+    /*  2 */ { 0, 0x0806, { 2, 3, 6, 0 }, 224, 12, 1 },
+    /*  3 */ { 0, 0x0802, { 0, 4, 0, 3 }, 154, 41, 0 },
+    /*  4 */ { 0, 0x0803, { 3, 5, 0, 4 }, 154, 53, 0 },
+    /*  5 */ { 0, 0x0804, { 4, 12, 0, 5 }, 154, 65, 0 },
+    /*  6 */ { 0, 0x0800, { 6, 8, 7, 2 }, 272, 16, 1 },
+    /*  7 */ { 0, 0x0807, { 7, 8, 7, 6 }, 268, 31, 0 },
+    /*  8 */ { &g_formation_selected_unit_identity.job_id, 0x6000, { 7, 11, 8, 11 }, 268, 46, 0 },
+    /*  9 */ { 0, 0x0808, { 11, 17, 10, 11 }, 272, 63, 0 },
+    /* 10 */ { 0, 0x0809, { 8, 17, 10, 9 }, 312, 63, 0 },
+    /* 11 */ { &g_formation_selected_unit_identity.zodiac, 0x081b, { 8, 9, 9, 2 }, 256, 59, 0 },
+    /* 12 */ { 0, 0x080b, { 5, 13, 16, 12 }, 134, 85, 0 },
+    /* 13 */ { 0, 0x080c, { 12, 14, 16, 13 }, 134, 97, 0 },
+    /* 14 */ { 0, 0x0810, { 13, 18, 16, 14 }, 130, 109, 0 },
+    /* 15 */ { 0, 0x0812, { 5, 16, 17, 13 }, 186, 97, 0 },
+    /* 16 */ { 0, 0x0812, { 5, 14, 17, 12 }, 184, 85, 0 },
+    /* 17 */ { 0, 0x0811, { 9, 23, 28, 16 }, 260, 85, 0 },
+    /* 18 */ { &g_formation_selected_unit_stat_detail.state.equipment[0], 0x6800, { 14, 19, 23, 18 }, 128, 136, 0 },
+    /* 19 */ { &g_formation_selected_unit_stat_detail.state.equipment[1], 0x6800, { 18, 20, 24, 19 }, 128, 152, 0 },
+    /* 20 */ { &g_formation_selected_unit_stat_detail.state.equipment[2], 0x6800, { 19, 21, 25, 20 }, 128, 168, 0 },
+    /* 21 */ { &g_formation_selected_unit_stat_detail.state.equipment[3], 0x6800, { 20, 22, 26, 21 }, 128, 184, 0 },
+    /* 22 */ { &g_formation_selected_unit_stat_detail.state.equipment[4], 0x6800, { 21, 22, 27, 22 }, 128, 200, 0 },
+    /* 23 */ { &g_formation_selected_unit_stat_detail.state.ability_ids[0], (s16)0x9800, { 17, 24, 23, 18 }, 248, 136, 0 },
+    /* 24 */ { &g_formation_selected_unit_stat_detail.state.ability_ids[1], (s16)0x9800, { 23, 25, 24, 19 }, 248, 152, 0 },
+    /* 25 */ { &g_formation_selected_unit_stat_detail.state.ability_ids[2], 0x7800, { 24, 26, 25, 20 }, 248, 168, 0 },
+    /* 26 */ { &g_formation_selected_unit_stat_detail.state.ability_ids[3], 0x7800, { 25, 27, 26, 21 }, 248, 184, 0 },
+    /* 27 */ { &g_formation_selected_unit_stat_detail.state.ability_ids[4], 0x7800, { 26, 27, 27, 22 }, 248, 200, 0 },
+    /* 28 */ { 0, 0x0814, { 9, 23, 29, 17 }, 278, 85, 0 },
+    /* 29 */ { 0, 0x0815, { 9, 23, 30, 28 }, 304, 85, 0 },
+    /* 30 */ { 0, 0x0816, { 9, 23, 30, 29 }, 328, 85, 0 },
+};
+// clang-format on
 
 /* Init step: load WORLD's menu text and unit portraits, build the formation unit name strings,
  * then apply and clear any day advance pending in SCRIPT_VAR_DATE_ADVANCE. */
@@ -1516,7 +1553,7 @@ void unit_panel_open_help(void) {
 }
 
 /* Move the layout window's cursor onto row `layout` of
- * g_unit_panel_help_rows, switching the cursor's sequence when the
+ * s_unit_panel_help_rows, switching the cursor's sequence when the
  * row's kind differs from the last one.
  *
  * Routing both stores through one base variable (rather than
@@ -1528,9 +1565,9 @@ static void move_help_cursor(unit_panel_help_level_t* request) {
     s32 layout = request->layout;
     s32 kind;
 
-    xy[index].x = g_unit_panel_help_rows[layout].x + 14;
-    xy[index].y = g_unit_panel_help_rows[layout].y + 12;
-    kind = g_unit_panel_help_rows[layout].vertical_cursor;
+    xy[index].x = s_unit_panel_help_rows[layout].x + 14;
+    xy[index].y = s_unit_panel_help_rows[layout].y + 12;
+    kind = s_unit_panel_help_rows[layout].vertical_cursor;
     if (kind != request->cached_layout_kind) {
         request->cached_layout_kind = kind;
         g_display_object_animated_pool[index].sequence
@@ -1582,14 +1619,14 @@ static void update_panel_help(menu_stack_record_t* request) {
 
     if (g_world_map_input_new_button_presses & PSX_PAD_CIRCLE) {
         layout = request->layout_window.layout;
-        counter = g_unit_panel_help_rows[layout].value;
+        counter = s_unit_panel_help_rows[layout].value;
         if (counter != 0) {
             if (layout != 0xB && *counter >= -1 && *counter < 1) {
                 return;
             }
-            message = g_unit_panel_help_rows[layout].help_base + *counter;
+            message = s_unit_panel_help_rows[layout].help_base + *counter;
         } else {
-            message = g_unit_panel_help_rows[layout].help_base;
+            message = s_unit_panel_help_rows[layout].help_base;
         }
         menu_stack_open_message(message, 1);
         g_menu_input_lock_mode = 1;
@@ -1603,33 +1640,33 @@ static void update_panel_help(menu_stack_record_t* request) {
     }
 
     if (input_update_repeat(PSX_PAD_UP) != 0) {
-        if (g_unit_panel_help_rows[request->layout_window.layout].destination[0] != request->layout_window.layout) {
+        if (s_unit_panel_help_rows[request->layout_window.layout].destination[0] != request->layout_window.layout) {
             sound_play_effect(SOUND_SFX_CURSOR_MOVE);
-            request->layout_window.layout = g_unit_panel_help_rows[request->layout_window.layout].destination[0];
+            request->layout_window.layout = s_unit_panel_help_rows[request->layout_window.layout].destination[0];
             move_help_cursor(&request->layout_window);
             return;
         }
     }
     if (input_update_repeat(PSX_PAD_DOWN) != 0) {
-        if (g_unit_panel_help_rows[request->layout_window.layout].destination[1] != request->layout_window.layout) {
+        if (s_unit_panel_help_rows[request->layout_window.layout].destination[1] != request->layout_window.layout) {
             sound_play_effect(SOUND_SFX_CURSOR_MOVE);
-            request->layout_window.layout = g_unit_panel_help_rows[request->layout_window.layout].destination[1];
+            request->layout_window.layout = s_unit_panel_help_rows[request->layout_window.layout].destination[1];
             move_help_cursor(&request->layout_window);
             return;
         }
     }
     if (input_update_repeat(PSX_PAD_RIGHT) != 0) {
-        if (g_unit_panel_help_rows[request->layout_window.layout].destination[2] != request->layout_window.layout) {
+        if (s_unit_panel_help_rows[request->layout_window.layout].destination[2] != request->layout_window.layout) {
             sound_play_effect(SOUND_SFX_CURSOR_MOVE);
-            request->layout_window.layout = g_unit_panel_help_rows[request->layout_window.layout].destination[2];
+            request->layout_window.layout = s_unit_panel_help_rows[request->layout_window.layout].destination[2];
             move_help_cursor(&request->layout_window);
             return;
         }
     }
     if (input_update_repeat(PSX_PAD_LEFT) != 0) {
-        if (g_unit_panel_help_rows[request->layout_window.layout].destination[3] != request->layout_window.layout) {
+        if (s_unit_panel_help_rows[request->layout_window.layout].destination[3] != request->layout_window.layout) {
             sound_play_effect(SOUND_SFX_CURSOR_MOVE);
-            request->layout_window.layout = g_unit_panel_help_rows[request->layout_window.layout].destination[3];
+            request->layout_window.layout = s_unit_panel_help_rows[request->layout_window.layout].destination[3];
             move_help_cursor(&request->layout_window);
         }
     }

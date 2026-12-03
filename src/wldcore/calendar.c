@@ -11,8 +11,23 @@
 #include "fft/world/proposition.h"
 #include "psx/types.h"
 
-/* Twelve {month, day} pairs, Aries first. */
-extern calendar_date_t g_calendar_zodiac_start_dates[ZODIAC_SIGN_ORDINARY_COUNT];
+u8 g_calendar_month_lengths[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+
+/* The first day of each zodiac sign, Aries first. */
+static calendar_date_t s_calendar_zodiac_start_dates[ZODIAC_SIGN_ORDINARY_COUNT] = {
+    { 3, 21 },
+    { 4, 20 },
+    { 5, 21 },
+    { 6, 22 },
+    { 7, 23 },
+    { 8, 23 },
+    { 9, 23 },
+    { 10, 24 },
+    { 11, 23 },
+    { 12, 23 },
+    { 1, 20 },
+    { 2, 19 },
+};
 
 static void advance_birthday_ages(void);
 
@@ -66,17 +81,17 @@ void calendar_date_to_zodiac(s32* month_ptr, s32* day_ptr) {
         *month_ptr = 1;
         return;
     }
-    start_dates = g_calendar_zodiac_start_dates;
+    start_dates = s_calendar_zodiac_start_dates;
     while (start_dates[index].month != *month_ptr) {
         index = (index + 1) % 12;
     }
     /* Direct .day indexing folds the two original indexed addresses into one. */
-    start_days = &g_calendar_zodiac_start_dates[0].day;
+    start_days = &s_calendar_zodiac_start_dates[0].day;
     if (*day_ptr < start_days[index * sizeof(calendar_date_t)]) {
         index = (index + 11) % 12;
         *month_ptr = index + 1;
         /* Separate month-table local preserves the original register allocation. */
-        previous_dates = g_calendar_zodiac_start_dates;
+        previous_dates = s_calendar_zodiac_start_dates;
         previous_month = previous_dates[index].month;
         delta = start_days[index * sizeof(calendar_date_t)];
         delta = g_calendar_month_lengths[previous_month - 1] - delta + 1;
