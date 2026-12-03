@@ -28,15 +28,15 @@
 extern RECT g_menu_ability_list_clut_rect;
 
 /*
- * Scrolling three-column ability list thread, BATTLE's body (WORLD's is at 0x800edaa8).
+ * Scrolling three-column ability list thread, BATTLE's body (WORLD's is src/world/menu/ability_list.c).
  *
  * Beyond the WORLD version, it nests through g_menu_scrolling_list_depth: nested lists keep
- * their packet pages at the event overlay + 0x1000 (level 2 also places the
+ * their packet pages at the companion overlay buffer + 0x1000 (level 2 also places the
  * text buffer at + 0x2000), and the outermost list saves the CLUT at
  * g_menu_ability_list_clut_rect as the first of five CLUTs in a buffer, derives the other four from it
  * and blinks CLUTs 3/4 while it runs. Right or Left on a row whose text is not
- * 0x7000 starts at_list_ability_preview_thread in the previous
- * thread slot (with entry 52 of g_menu_thread_menu_data) and blinks CLUTs 1/2 until
+ * TEXT_ID_ABILITY_NAME_BASE (no ability) starts at_list_ability_preview_thread in the previous
+ * thread slot (with g_menu_thread_menu_data[COMMAND_MENU_ABILITY_PREVIEW_AT_LIST]) and blinks CLUTs 1/2 until
  * it finishes.
  *
  * Layout notes: the blink loop's exit block sits inside the loop as
@@ -87,11 +87,11 @@ void ability_list_scrolling_thread(void) {
     hold_time = 0;
 
     if (g_menu_scrolling_list_depth) {
-        /* Nested list: page pair in the event overlay area, 0x1000 bytes in. */
+        /* Nested list: page pair in the companion overlay buffer, 0x1000 bytes in. */
         page = (menu_list_page_t*)(g_heap_companion_overlay_load_address + 0x1000);
         base = page;
     } else {
-        /* Outermost list: page pair at +0x388 of the current subsystem workspace. */
+        /* Outermost list: the event work block's page pair. */
         page = g_event_work->list_pages;
         base = page;
     }
@@ -101,18 +101,18 @@ void ability_list_scrolling_thread(void) {
 
     entry = (menu_entry_t*)thread_current_get_parameter_1();
     layout = entry->context;
-    entry->window.h = layout->columns.row_count * 16 + 0x1C;
-    entry->inner_height = layout->columns.row_count * 16 + 0x1C;
-    entry->text_image.source.h = layout->columns.row_count * 16 + 0x1C;
+    entry->window.h = layout->columns.row_count * 16 + 28;
+    entry->inner_height = layout->columns.row_count * 16 + 28;
+    entry->text_image.source.h = layout->columns.row_count * 16 + 28;
 
-    window.source.x = 0x108 - entry->inner_width;
+    window.source.x = 264 - entry->inner_width;
     window.source.y = 254;
     window.x_screen_offset = 8;
-    window.y_screen_offset = 0xC;
+    window.y_screen_offset = 12;
     window.source.w = entry->inner_width - 8;
-    window.source.h = entry->window.h - 0x1A;
+    window.source.h = entry->window.h - 26;
     clear.x = window.source.x / 4 + entry->vram_origin.x;
-    clear.y = (entry->vram_origin.y & 0xFF00) + 0xFE;
+    clear.y = (entry->vram_origin.y & 0xFF00) + 254;
     clear.w = window.source.w / 4;
     clear.h = 2;
     ClearImage(&clear, 0, 0, 0);
@@ -129,29 +129,29 @@ void ability_list_scrolling_thread(void) {
         menu_build_window_sprites(&image_rect, entry, &base[i].icons);
     }
 
-    SetDrawMode(&page->icon_mode, 0, 0, GetTPage(0, 2, 0x3C0, 0x100), &g_gfx_texture_window);
+    SetDrawMode(&page->icon_mode, 0, 0, GetTPage(0, 2, 960, 256), &g_gfx_texture_window);
     SetDrawMode(&page->text_mode, 1, 0, GetTPage(0, 1, entry->vram_origin.x & 0xFFC0, entry->vram_origin.y & 0xFF00),
         &texture_window);
 
     for (i = 0, arrow_u = 0xD8; i < 2; i++) {
         menu_init_sprt(&page->arrows[i]);
-        page->arrows[i].clut = 0x7D7C;
+        page->arrows[i].clut = getClut(960, 501);
         page->arrows[i].w = 8;
         page->arrows[i].h = 16;
         page->arrows[i].u0 = arrow_u;
         page->arrows[i].v0 = 0;
-        page->arrows[i].x0 = entry->window.x + entry->window.w - 0xF;
-        arrow_y = i * (entry->window.h - 0x32) + 0x10;
+        page->arrows[i].x0 = entry->window.x + entry->window.w - 15;
+        arrow_y = i * (entry->window.h - 50) + 16;
         page->arrows[i].y0 = entry->window.y + arrow_y;
         arrow_u += 8;
     }
 
     menu_init_sprt(&page->thumb);
-    page->thumb.u0 = 0x10;
-    page->thumb.v0 = 0x10;
+    page->thumb.u0 = 16;
+    page->thumb.v0 = 16;
     page->thumb.w = 8;
     page->thumb.h = 8;
-    page->thumb.clut = 0x7D7C;
+    page->thumb.clut = getClut(960, 501);
 
     menu_init_sprt(&page->frame);
     gfx_set_image_primitive_layout(&page->frame, &entry->vram_origin, &entry->window, &window);
@@ -161,14 +161,14 @@ void ability_list_scrolling_thread(void) {
     page->arrow_marks[0].h = 12;
     page->arrow_marks[1].w = 4;
     page->arrow_marks[1].h = 4;
-    page->arrow_marks[0].u0 = 0xE8;
-    page->arrow_marks[1].u0 = 0xE8;
+    page->arrow_marks[0].u0 = 232;
+    page->arrow_marks[1].u0 = 232;
     page->arrow_marks[0].v0 = 0;
     page->arrow_marks[0].x0 = page->arrows[0].x0 - 1;
     page->arrow_marks[0].y0 = page->arrows[0].y0 + 3;
-    page->arrow_marks[1].v0 = 0xC;
+    page->arrow_marks[1].v0 = 12;
     page->arrow_marks[1].x0 = page->arrows[1].x0;
-    page->arrow_marks[1].y0 = page->arrows[1].y0 + 0xE;
+    page->arrow_marks[1].y0 = page->arrows[1].y0 + 14;
 
     menu_build_window_frame_image(
         entry->inner_width, entry->inner_height, &image_rect, MENU_WINDOW_FRAME_ALTERNATE_UPLOAD);
@@ -233,7 +233,7 @@ void ability_list_scrolling_thread(void) {
                 layout->columns.text_ids[2] = &toggle;
             } else if ((g_script_event_input & (PSX_PAD_RIGHT | PSX_PAD_LEFT)) && g_menu_scrolling_list_depth == 1
                 && layout->columns.mode[1] != MENU_TEXT_COLUMN_HIDDEN && i != 0
-                && layout->columns.text_ids[0][entry->selected_index] != 0x7000) {
+                && layout->columns.text_ids[0][entry->selected_index] != TEXT_ID_ABILITY_NAME_BASE) {
                 thread_yield();
                 sound_queue_cursor();
                 thread_start(g_thread_current_id - 1, at_list_ability_preview_thread);
@@ -296,7 +296,7 @@ void ability_list_scrolling_thread(void) {
                     image_rect.y = (((ring - 1) * 16) & 0x7F) + entry->vram_origin.y;
                 }
                 image_rect.h = 16;
-                image_rect.y += 0x80;
+                image_rect.y += 128;
                 row_buffer_live = 1;
                 buffer = menu_alloc_memory(window.source.w * 8);
                 mem_zero_words(buffer, window.source.w * 8);
@@ -309,8 +309,8 @@ void ability_list_scrolling_thread(void) {
                         g_menu_text_palette_offset = layout->columns.text_colors[column][index];
                     }
                     g_menu_window_text_pen.color = 0;
-                    if (g_menu_text_palette_offset == 4) {
-                        g_menu_window_text_pen.color = 0x44444444;
+                    if (g_menu_text_palette_offset == MENU_TEXT_PALETTE_DIMMED) {
+                        g_menu_window_text_pen.color = MENU_TEXT_DIMMED_PEN_COLOR;
                     }
                     if (layout->columns.mode[column] == MENU_TEXT_COLUMN_TEXT) {
                         text_render_entry_to_image(
@@ -411,9 +411,9 @@ void ability_list_scrolling_thread(void) {
         menu_select_icon_sprite_clut(page->icons.icons[1]);
         menu_select_icon_sprite_clut(page->icons.icons[2]);
         if (thread_is_previous_running() || g_menu_input_lock_mode == 1) {
-            frame->clut = 0x7F7D;
+            frame->clut = getClut(976, 509);
         } else {
-            frame->clut = 0x7FFC;
+            frame->clut = getClut(960, 511);
         }
         menu_update_icon_cursor_sprites(entry, &page->icons.base, i, cursor);
 
@@ -456,7 +456,7 @@ void ability_list_scrolling_thread(void) {
 
         /* A row scroll ends after 16 pixels; a held Up or Down repeats once the initial
          * repeat delay has passed. */
-        if (scroll_accum < -0xF || scroll_accum > 0xF) {
+        if (scroll_accum <= -16 || scroll_accum >= 16) {
             ring += scroll_delta;
             row_offset += scroll_delta;
             repeat = script_get_event_initial_repeat_counter();
@@ -491,7 +491,7 @@ void ability_list_scrolling_thread(void) {
         page->icons.base.sprites[1].y0 += 4;
         page->icons.base.sprites[2].y0 += 4;
 
-        if (entry->header_id >= 5) {
+        if (entry->header_id >= MENU_ICON_HEADER_ABILITY_TURN_REFLECT) {
             gfx_draw_or_append_gpu_primitive(page->icons.icons[0]);
             gfx_draw_or_append_gpu_primitive(page->icons.icons[1]);
             if (g_thread_contexts[g_thread_current_id].function_parameter_4) {

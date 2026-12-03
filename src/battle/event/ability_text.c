@@ -30,23 +30,21 @@ void ability_list_draw_text(menu_entry_t* entry, s32* row_offset, u8* buffer) {
             if (layout->mode[column] == MENU_TEXT_COLUMN_HIDDEN) {
                 continue;
             }
-            menu_text_set_origin(layout->x[column], row * 0x10);
+            menu_text_set_origin(layout->x[column], row * 16);
             /* Retail tests the hidden mode again here; the bytes keep the repeat. */
             if (layout->mode[column] != MENU_TEXT_COLUMN_HIDDEN) {
                 g_menu_text_palette_offset = layout->text_colors[column][index];
             }
-            /* A row drawn in palette 4 (the highlighted row) also gets a background of
-             * color index 4 in every pixel nibble. */
             g_menu_window_text_pen.color = 0;
-            if (g_menu_text_palette_offset == 4) {
-                g_menu_window_text_pen.color = 0x44444444;
+            if (g_menu_text_palette_offset == MENU_TEXT_PALETTE_DIMMED) {
+                g_menu_window_text_pen.color = MENU_TEXT_DIMMED_PEN_COLOR;
             }
             if (layout->mode[column] == MENU_TEXT_COLUMN_TEXT) {
                 text_render_entry_to_image(layout->text_ids[column][index], buffer, &g_menu_window_text_pen);
                 if (g_threads[g_thread_current_id].function_parameter_4 != 0
                     && (g_event_work->ability_list.flags[index] & MENU_ABILITY_FLAG_REFLECTABLE)) {
                     g_menu_text_palette_offset = layout->text_colors[column][index];
-                    menu_text_set_origin(layout->x[column] + 0x50, row * 0x10);
+                    menu_text_set_origin(layout->x[column] + 80, row * 16);
                     text_render_entry_to_image(TEXT_ID_ABILITY_REFLECTABLE_MARKER, buffer, &g_menu_window_text_pen);
                 }
             } else if (layout->mode[column] == MENU_TEXT_COLUMN_NUMBER) {
@@ -78,7 +76,7 @@ void ability_list_draw_text(menu_entry_t* entry, s32* row_offset, u8* buffer) {
 }
 
 /* Redraw a scrolled page, using the companion overlay buffer at nesting depth 2. */
-u8* ability_list_update_page_scroll(menu_entry_t* entry, s32* row_offset, s32* redraw, s32* unused, RECT* area) {
+u8* ability_list_update_page_scroll(menu_entry_t* entry, s32* row_offset, s32* ring_position, s32* cursor, RECT* area) {
     menu_text_layout_t* layout = entry->context;
     u32* pressed;
     u32* held;
@@ -124,7 +122,7 @@ u8* ability_list_update_page_scroll(menu_entry_t* entry, s32* row_offset, s32* r
             }
             mem_zero_words(buffer, entry->inner_width * entry->inner_height / 2);
             ability_list_draw_text(entry, row_offset, buffer);
-            *redraw = 0;
+            *ring_position = 0;
             LoadImage(&rect, buffer);
             /* Clear the two VRAM rows above the image, wrapping within its 256-row page. */
             mem_copy_bytes_nonempty(&clear, &rect, sizeof(clear));

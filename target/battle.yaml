@@ -2114,7 +2114,7 @@ data:
   - {addr: 0x800961b4, name: g_cursor_x}
   - {addr: 0x800961b8, name: g_cursor_layer}
   - {addr: 0x800961bc, name: g_cursor_y}
-  - {addr: 0x800961c0, name: s_cursor_repeat_counter}
+  - {addr: 0x800961c0, name: s_cursor_rest_frames}
   - {addr: 0x800961c4, name: g_fade_tint_target}
   - {addr: 0x800961c8, name: g_fade_tint}
   - {addr: 0x800961cc, name: g_fade_tint_backup}
@@ -2210,7 +2210,6 @@ data:
   - {addr: 0x800c7cb0, name: g_camera_rotation_saved}
   - {addr: 0x800c7cb8, name: g_camera_screen_offset_saved}
   - {addr: 0x800c7ce8, name: g_sprite_sheet_slots}
-  - {addr: 0x800c7ce9, name: g_sprite_sheet_ids_by_vram_slot}
   - {addr: 0x800e4670, name: g_sprite_fallback_seq_data}
   - {addr: 0x800e4e70, name: g_sprite_prim_pool}
   - {addr: 0x800e4e74, name: g_camera_real_coords}

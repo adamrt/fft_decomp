@@ -214,6 +214,15 @@ and mark code that a cleanup must not "fix". Details live in the named file.
   above 4; `select_reporter` returns `selected` for
   a speaker mode outside 1-4 when more than one unit went;
   `stop_weather_sfx` returns an unset `result` no caller reads.
+- The dialog openers of BATTLE and WORLD (`src/battle/event/dialog.c`,
+  `src/world/text/dialog.c`) store an automatically chosen position with
+  `(dialog_type & 0xFFF0) | position`, which also clears the options bits. An
+  auto-positioned alternate-tail portrait box keeps the 16 extra rows of
+  height but is drawn with the normal tail image.
+- `map_draw`'s timed particle transform loops over all 64 weather particles
+  and also reads the ground under particle `i + 32`, as the rain streaks do;
+  from `i = 32` on that reads past `g_weather_particles`, and the height is
+  discarded.
 - `save_read_file` sets `result` to -1 when the last read was
   short and then returns `total`; the test has no effect.
 - `helpmenu_after_battle_entrypoint`: the vertical-cursor branch reaches
@@ -1257,6 +1266,7 @@ bindings. Distinct entrypoints and genuinely different implementations remain.
   `cursor_show_right_unit_panel`,
   `battle_state_resume_attack_phase_update` and
   `battle_state_change_turn_update` call `map_unit_get_source`;
+  `show_next_post_effect_message` calls `map_unit_get_casting`;
   `battle_state_targeting_range_update` (twice),
   `map_unit_get_tile_center_height_by_battle_unit_id` and
   `aim_step_vector_at_cursor_tile` (the other level's tile),

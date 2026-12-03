@@ -79,7 +79,7 @@ void text_draw_small_number_glyphs(s32 value, s32 format, u8* pixels, glyph_blit
     pos->rect.x += ((format & SMALL_NUMBER_DIGIT_COUNT_MASK) - 1) * 5;
     cursor = pos->rect.x + 5;
     for (i = 0; i < (format & SMALL_NUMBER_DIGIT_COUNT_MASK); i++) {
-        src->rect.x = (value % 10) * 6 + 0x78;
+        src->rect.x = (value % 10) * 6 + 120;
         if (g_unit_panel_hide_numeric_values != 0) {
             src->rect.x = 208;
         }

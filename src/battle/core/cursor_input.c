@@ -21,8 +21,8 @@ typedef struct cursor_tile_position {
 } cursor_tile_position_t;
 typedef char cursor_tile_position_size_must_be_12[sizeof(cursor_tile_position_t) == 12 ? 1 : -1];
 
-/* Free-cursor repeat counter. */
-static u32 s_cursor_repeat_counter;
+/* Frames the free cursor has rested on its tile, counted toward the automatic hop to the other level. */
+static u32 s_cursor_rest_frames;
 
 static cursor_tile_position_t s_cursor_previous_tile = { 0 };
 
@@ -76,10 +76,10 @@ s32 cursor_get_input_direction(s32 source) {
     case CURSOR_INPUT_FREE_CURSOR:
         switch (source) {
         case CAMERA_INPUT_HELD:
-            input = g_input_previous_buttons | g_input_previous_copy_0;
+            input = g_input_previous_buttons | g_input_previous_history[0];
             break;
         case CAMERA_INPUT_PRESSED:
-            previous = g_input_previous_buttons | g_input_previous_copy_0;
+            previous = g_input_previous_buttons | g_input_previous_history[0];
             pressed = g_input_pressed_buttons;
             input = 0;
 
@@ -108,23 +108,23 @@ s32 cursor_get_input_direction(s32 source) {
                 } else if (previous & PSX_PAD_DOWN) {
                     input = PSX_PAD_RIGHT | PSX_PAD_DOWN;
                 }
-            } else if (g_input_pressed_copy_1 & PSX_PAD_UP) {
-                /* battle_update_input stores last frame's presses in both copy_0 and
-                 * copy_1, so these lone-direction tests never pass: a lone direction registers only
+            } else if (g_input_pressed_history[1] & PSX_PAD_UP) {
+                /* battle_update_input stores last frame's presses in every history
+                 * entry, so these lone-direction tests never pass: a lone direction registers only
                  * through the auto-repeat below. */
-                if (!((pressed | g_input_pressed_copy_0) & PSX_PAD_UP) && (previous & PSX_PAD_UP)) {
+                if (!((pressed | g_input_pressed_history[0]) & PSX_PAD_UP) && (previous & PSX_PAD_UP)) {
                     input = PSX_PAD_UP;
                 }
-            } else if (g_input_pressed_copy_1 & PSX_PAD_DOWN) {
-                if (!((pressed | g_input_pressed_copy_0) & PSX_PAD_DOWN) && (previous & PSX_PAD_DOWN)) {
+            } else if (g_input_pressed_history[1] & PSX_PAD_DOWN) {
+                if (!((pressed | g_input_pressed_history[0]) & PSX_PAD_DOWN) && (previous & PSX_PAD_DOWN)) {
                     input = PSX_PAD_DOWN;
                 }
-            } else if (g_input_pressed_copy_1 & PSX_PAD_LEFT) {
-                if (!((pressed | g_input_pressed_copy_0) & PSX_PAD_LEFT) && (previous & PSX_PAD_LEFT)) {
+            } else if (g_input_pressed_history[1] & PSX_PAD_LEFT) {
+                if (!((pressed | g_input_pressed_history[0]) & PSX_PAD_LEFT) && (previous & PSX_PAD_LEFT)) {
                     input = PSX_PAD_LEFT;
                 }
-            } else if (g_input_pressed_copy_1 & PSX_PAD_RIGHT) {
-                if (!((pressed | g_input_pressed_copy_0) & PSX_PAD_RIGHT) && (previous & PSX_PAD_RIGHT)) {
+            } else if (g_input_pressed_history[1] & PSX_PAD_RIGHT) {
+                if (!((pressed | g_input_pressed_history[0]) & PSX_PAD_RIGHT) && (previous & PSX_PAD_RIGHT)) {
                     input = PSX_PAD_RIGHT;
                 }
             }
@@ -145,7 +145,7 @@ s32 cursor_get_input_direction(s32 source) {
                 break;
             }
             if (threshold < g_input_stable_frames && g_input_stable_frames % divisor == 0) {
-                input = g_input_previous_buttons | g_input_previous_copy_0;
+                input = g_input_previous_buttons | g_input_previous_history[0];
             }
             break;
         case CAMERA_INPUT_RELEASED:
@@ -155,11 +155,12 @@ s32 cursor_get_input_direction(s32 source) {
         break;
     }
 
-    /* Rotate the buttons by the camera's yaw quadrant into a battle facing for the mode's layout. */
+    /* Rotate the buttons by the camera's yaw quadrant (the yaw's quarter-turn bits, 0x1000 to the
+     * turn) into a battle facing for the mode's layout. */
     switch (g_cursor_input_mode) {
     case CURSOR_INPUT_OPTION_A:
-        switch (g_camera_render_state.vy & 0xC00) {
-        case UNIT_FACING_SOUTH:
+        switch (g_camera_render_state.vy & 0xc00) {
+        case 0:
             if ((input & (PSX_PAD_UP | PSX_PAD_RIGHT)) == (PSX_PAD_UP | PSX_PAD_RIGHT)) {
                 direction = UNIT_FACING_NORTH_EAST;
             } else if ((input & (PSX_PAD_UP | PSX_PAD_LEFT)) == (PSX_PAD_UP | PSX_PAD_LEFT)) {
@@ -178,7 +179,7 @@ s32 cursor_get_input_direction(s32 source) {
                 direction = UNIT_FACING_EAST;
             }
             break;
-        case UNIT_FACING_WEST:
+        case 0x400:
             if ((input & (PSX_PAD_UP | PSX_PAD_RIGHT)) == (PSX_PAD_UP | PSX_PAD_RIGHT)) {
                 direction = UNIT_FACING_NORTH_WEST;
             } else if ((input & (PSX_PAD_UP | PSX_PAD_LEFT)) == (PSX_PAD_UP | PSX_PAD_LEFT)) {
@@ -197,7 +198,7 @@ s32 cursor_get_input_direction(s32 source) {
                 direction = UNIT_FACING_NORTH;
             }
             break;
-        case UNIT_FACING_NORTH:
+        case 0x800:
             if ((input & (PSX_PAD_UP | PSX_PAD_RIGHT)) == (PSX_PAD_UP | PSX_PAD_RIGHT)) {
                 direction = UNIT_FACING_SOUTH_WEST;
             } else if ((input & (PSX_PAD_UP | PSX_PAD_LEFT)) == (PSX_PAD_UP | PSX_PAD_LEFT)) {
@@ -216,7 +217,7 @@ s32 cursor_get_input_direction(s32 source) {
                 direction = UNIT_FACING_WEST;
             }
             break;
-        case UNIT_FACING_EAST:
+        case 0xc00:
             if ((input & (PSX_PAD_UP | PSX_PAD_RIGHT)) == (PSX_PAD_UP | PSX_PAD_RIGHT)) {
                 direction = UNIT_FACING_SOUTH_EAST;
             } else if ((input & (PSX_PAD_UP | PSX_PAD_LEFT)) == (PSX_PAD_UP | PSX_PAD_LEFT)) {
@@ -238,8 +239,8 @@ s32 cursor_get_input_direction(s32 source) {
         }
         break;
     case CURSOR_INPUT_OPTION_B:
-        switch (g_camera_render_state.vy & 0xC00) {
-        case UNIT_FACING_SOUTH:
+        switch (g_camera_render_state.vy & 0xc00) {
+        case 0:
             if ((input & (PSX_PAD_UP | PSX_PAD_RIGHT)) == (PSX_PAD_UP | PSX_PAD_RIGHT)) {
                 direction = UNIT_FACING_NORTH_WEST;
             } else if ((input & (PSX_PAD_UP | PSX_PAD_LEFT)) == (PSX_PAD_UP | PSX_PAD_LEFT)) {
@@ -258,7 +259,7 @@ s32 cursor_get_input_direction(s32 source) {
                 direction = UNIT_FACING_NORTH;
             }
             break;
-        case UNIT_FACING_WEST:
+        case 0x400:
             if ((input & (PSX_PAD_UP | PSX_PAD_RIGHT)) == (PSX_PAD_UP | PSX_PAD_RIGHT)) {
                 direction = UNIT_FACING_SOUTH_WEST;
             } else if ((input & (PSX_PAD_UP | PSX_PAD_LEFT)) == (PSX_PAD_UP | PSX_PAD_LEFT)) {
@@ -277,7 +278,7 @@ s32 cursor_get_input_direction(s32 source) {
                 direction = UNIT_FACING_WEST;
             }
             break;
-        case UNIT_FACING_NORTH:
+        case 0x800:
             if ((input & (PSX_PAD_UP | PSX_PAD_RIGHT)) == (PSX_PAD_UP | PSX_PAD_RIGHT)) {
                 direction = UNIT_FACING_SOUTH_EAST;
             } else if ((input & (PSX_PAD_UP | PSX_PAD_LEFT)) == (PSX_PAD_UP | PSX_PAD_LEFT)) {
@@ -296,7 +297,7 @@ s32 cursor_get_input_direction(s32 source) {
                 direction = UNIT_FACING_SOUTH;
             }
             break;
-        case UNIT_FACING_EAST:
+        case 0xc00:
             if ((input & (PSX_PAD_UP | PSX_PAD_RIGHT)) == (PSX_PAD_UP | PSX_PAD_RIGHT)) {
                 direction = UNIT_FACING_NORTH_EAST;
             } else if ((input & (PSX_PAD_UP | PSX_PAD_LEFT)) == (PSX_PAD_UP | PSX_PAD_LEFT)) {
@@ -318,8 +319,8 @@ s32 cursor_get_input_direction(s32 source) {
         }
         break;
     case CURSOR_INPUT_FREE_CURSOR:
-        switch (g_camera_render_state.vy & 0xC00) {
-        case UNIT_FACING_SOUTH:
+        switch (g_camera_render_state.vy & 0xc00) {
+        case 0:
             if ((input & (PSX_PAD_UP | PSX_PAD_RIGHT)) == (PSX_PAD_UP | PSX_PAD_RIGHT)) {
                 direction = UNIT_FACING_NORTH;
             } else if ((input & (PSX_PAD_UP | PSX_PAD_LEFT)) == (PSX_PAD_UP | PSX_PAD_LEFT)) {
@@ -338,7 +339,7 @@ s32 cursor_get_input_direction(s32 source) {
                 direction = UNIT_FACING_NORTH_EAST;
             }
             break;
-        case UNIT_FACING_WEST:
+        case 0x400:
             if ((input & (PSX_PAD_UP | PSX_PAD_RIGHT)) == (PSX_PAD_UP | PSX_PAD_RIGHT)) {
                 direction = UNIT_FACING_WEST;
             } else if ((input & (PSX_PAD_UP | PSX_PAD_LEFT)) == (PSX_PAD_UP | PSX_PAD_LEFT)) {
@@ -357,7 +358,7 @@ s32 cursor_get_input_direction(s32 source) {
                 direction = UNIT_FACING_NORTH_WEST;
             }
             break;
-        case UNIT_FACING_NORTH:
+        case 0x800:
             if ((input & (PSX_PAD_UP | PSX_PAD_RIGHT)) == (PSX_PAD_UP | PSX_PAD_RIGHT)) {
                 direction = UNIT_FACING_SOUTH;
             } else if ((input & (PSX_PAD_UP | PSX_PAD_LEFT)) == (PSX_PAD_UP | PSX_PAD_LEFT)) {
@@ -376,7 +377,7 @@ s32 cursor_get_input_direction(s32 source) {
                 direction = UNIT_FACING_SOUTH_WEST;
             }
             break;
-        case UNIT_FACING_EAST:
+        case 0xc00:
             if ((input & (PSX_PAD_UP | PSX_PAD_RIGHT)) == (PSX_PAD_UP | PSX_PAD_RIGHT)) {
                 direction = UNIT_FACING_EAST;
             } else if ((input & (PSX_PAD_UP | PSX_PAD_LEFT)) == (PSX_PAD_UP | PSX_PAD_LEFT)) {
@@ -418,9 +419,9 @@ void cursor_show_hovered_unit_panel(void) {
         unit_id = unit->battle_unit->battle_unit_id;
     } else {
         mode = UNIT_VIEW_MODE_TILE_INFO;
-        unit_id = 0xFF;
+        unit_id = UNIT_VIEW_UNIT_NONE;
     }
-    unit_view_request_mode(mode, unit_id, 0xFF);
+    unit_view_request_mode(mode, unit_id, UNIT_VIEW_UNIT_NONE);
 }
 
 /* Start the right-side stats panel for the unit on the cursor tile, or the tile
@@ -431,9 +432,9 @@ void cursor_show_right_unit_panel(void) {
     /* Retail looks up the source unit here and ignores it. */
     map_unit_get_source();
     if (unit != 0) {
-        unit_view_request_mode(UNIT_VIEW_MODE_RIGHT_UNIT, 0xFF, unit->battle_unit->battle_unit_id);
+        unit_view_request_mode(UNIT_VIEW_MODE_RIGHT_UNIT, UNIT_VIEW_UNIT_NONE, unit->battle_unit->battle_unit_id);
     } else {
-        unit_view_request_mode(UNIT_VIEW_MODE_TILE_INFO, 0xFF, 0xFF);
+        unit_view_request_mode(UNIT_VIEW_MODE_TILE_INFO, UNIT_VIEW_UNIT_NONE, UNIT_VIEW_UNIT_NONE);
     }
 }
 
@@ -448,7 +449,7 @@ void cursor_show_attack_preview_panel(void) {
         unit_view_request_mode(
             UNIT_VIEW_MODE_ATTACK_PREVIEW, source->battle_unit->battle_unit_id, target->battle_unit->battle_unit_id);
     } else {
-        unit_view_request_mode(UNIT_VIEW_MODE_HOVERED_UNIT, source->battle_unit->battle_unit_id, 0xFF);
+        unit_view_request_mode(UNIT_VIEW_MODE_HOVERED_UNIT, source->battle_unit->battle_unit_id, UNIT_VIEW_UNIT_NONE);
     }
 }
 
@@ -536,8 +537,8 @@ s32 cursor_move_by_input(void) {
                 g_cursor_layer ^= 1;
             }
         }
-    } else if (s_cursor_repeat_counter > delay) {
-        s_cursor_repeat_counter = 0;
+    } else if (s_cursor_rest_frames > delay) {
+        s_cursor_rest_frames = 0;
         other_level = map_get_tile(g_cursor_x, g_cursor_y, g_cursor_layer ^ 1);
         if (!other_level->flags.blocked) {
             direction = 1;
@@ -546,7 +547,7 @@ s32 cursor_move_by_input(void) {
     }
 
     if (direction == 0) {
-        s_cursor_repeat_counter++;
+        s_cursor_rest_frames++;
         s_cursor_previous_tile.x = g_cursor_x;
         s_cursor_previous_tile.layer = g_cursor_layer;
         s_cursor_previous_tile.y = g_cursor_y;
@@ -653,7 +654,7 @@ s32 cursor_move_by_input(void) {
     if ((g_cursor_x != s_cursor_previous_tile.x) | (g_cursor_layer != s_cursor_previous_tile.layer)
         | (g_cursor_y != s_cursor_previous_tile.y)) {
         sound_play_sfx(SOUND_SFX_CURSOR_MOVE);
-        s_cursor_repeat_counter = 0;
+        s_cursor_rest_frames = 0;
         switch (g_battle_state) {
         case BATTLE_STATE_FREE_CURSOR:
         case BATTLE_STATE_SELECT_MOVE_TILE:

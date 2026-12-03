@@ -78,9 +78,11 @@ enum { ACTION_POST_EFFECT_MSG_CAPACITY = 16 };
 typedef enum reward_report_phase {
     REWARD_REPORT_LEVEL_UP = 0,
     REWARD_REPORT_JOB_LEVEL_UP = 1,
-    REWARD_REPORT_LEARN_ON_HIT = 2
+    REWARD_REPORT_LEARN_ON_HIT = 2,
+    REWARD_REPORT_PHASE_COUNT = 3
 } reward_report_phase_e;
 
+/* Set while a help window is open; nothing reads it. */
 static s32 s_battle_help_active;
 extern s32 g_battle_wait_direction_facing;
 
@@ -88,7 +90,6 @@ extern move_found_item_t g_move_find_display_item;
 extern s32 g_ability_learn_on_hit_unit_id;
 extern s32 g_action_phase; /* action_phase_e */
 extern s32 g_cursor_input_mode_saved;
-extern s32 g_map_deep_dungeon_load_in_progress;
 extern s32 g_reward_report_phase; /* reward_report_phase_e */
 extern s32 g_turn_event_type;     /* turn_event_e */
 
@@ -113,9 +114,13 @@ enum {
     TEXT_ID_BATTLE_MESSAGE_LEVEL_UP = 0x183f
 };
 
-/* Hand the battle over to an event script: enter the event state at animation
- * speed 2, reset the jump graphics and the event state, disable the status menu
- * and clear the casting and source unit ids (0xff). */
+/* animation_ability_data_t.text_display values the message display tests: a
+ * successful Invite, and the message that calls the target a Morbol. */
+enum { BATTLE_MESSAGE_JOINED = 0x06, BATTLE_MESSAGE_MORBOL = 0x2b };
+
+/* Hand the battle over to an event script: enter the event state at vsync
+ * interval 2, reset the jump graphics and the event state, disable the status menu
+ * and clear the casting and source unit ids. */
 static void enter_event(void) {
     g_system_vsync_interval = 2;
     g_battle_state = BATTLE_STATE_EVENT;
@@ -123,15 +128,16 @@ static void enter_event(void) {
     script_reset_event_state();
     cursor_hide();
     g_menu_status_enabled = 0;
-    g_unit_casting_map_unit_id = 0xff;
-    g_unit_source_map_unit_id = 0xff;
+    g_unit_casting_map_unit_id = MAP_UNIT_ID_NONE;
+    g_unit_source_map_unit_id = MAP_UNIT_ID_NONE;
 }
 
-/* Enter the event state and run the scenario check with no unit (0xff), as the
+/* Enter the event state and run the scenario check with no acting unit, as the
  * deployment screen does when it finishes. */
 void battle_state_battle_start_event_enter(void) {
     enter_event();
-    command_dispatch_request(MENU_REQUEST_SCENARIO_CHECK, MENU_SCENARIO_CHECK_START, 0xff, 0, 1);
+    command_dispatch_request(
+        MENU_REQUEST_SCENARIO_CHECK, MENU_SCENARIO_CHECK_START, SCENARIO_CONDITION_BATTLE_UNIT_ID_NONE, 0, 1);
 }
 
 /* Run the scenario check for the unit's turn event. A unit-ready or empty event may start a
@@ -178,20 +184,20 @@ static s32 try_enter_event(map_unit_t* unit) {
  * dropping UNIT_TEAM_FLAG_PLAYER_CONTROLLED unless its auto-battle setting is
  * manual. A mounted unit's partner gets the same treatment. */
 static void store_team_flags(map_unit_t* unit) {
-    u8 entd_flags = unit->battle_unit->team_flags;
-    u8 mount_entd_flags;
+    u8 team_flags = unit->battle_unit->team_flags;
+    u8 mount_team_flags;
     map_unit_t* mount;
 
-    unit->team_flags = entd_flags;
+    unit->team_flags = team_flags;
     if (unit->battle_unit->auto_battle_setting != AI_AUTOBATTLE_MANUAL) {
-        unit->team_flags = entd_flags & ~UNIT_TEAM_FLAG_PLAYER_CONTROLLED;
+        unit->team_flags = team_flags & ~UNIT_TEAM_FLAG_PLAYER_CONTROLLED;
     }
     if (unit->mount_state != UNIT_MOUNT_STATE_NONE) {
         mount = map_unit_get(unit->mount_partner_map_unit_id);
-        mount_entd_flags = mount->battle_unit->team_flags;
-        mount->team_flags = mount_entd_flags;
+        mount_team_flags = mount->battle_unit->team_flags;
+        mount->team_flags = mount_team_flags;
         if (mount->battle_unit->auto_battle_setting != AI_AUTOBATTLE_MANUAL) {
-            mount->team_flags = mount_entd_flags & ~UNIT_TEAM_FLAG_PLAYER_CONTROLLED;
+            mount->team_flags = mount_team_flags & ~UNIT_TEAM_FLAG_PLAYER_CONTROLLED;
         }
     }
 }
@@ -216,7 +222,7 @@ static void enter_open_action_menus(void) {
 }
 
 /* Return to the free-cursor state at vsync interval 1: show the panel for the
- * cursor tile and refresh the source unit's control flags from its ENTD flags. */
+ * cursor tile and refresh the source unit's control flags from its battle unit's team flags. */
 static void enter_free_cursor(void) {
     map_unit_t* unit;
 
@@ -402,7 +408,7 @@ static void start_next_turn_event(void) {
             map_unit_update_display(unit->map_unit_id);
         }
         if (!try_enter_event(unit)) {
-            unit_view_request_mode(UNIT_VIEW_MODE_TILE_INFO, 0xff, 0xff);
+            unit_view_request_mode(UNIT_VIEW_MODE_TILE_INFO, UNIT_VIEW_UNIT_NONE, UNIT_VIEW_UNIT_NONE);
             g_battle_state = BATTLE_STATE_CHANGE_TURN;
             ai_reset_selected_action();
             g_menu_status_enabled = 1;
@@ -479,7 +485,9 @@ static void enter_highlight_units(void) {
 
 /* Open the source unit's own action menu: the unit becomes the casting unit, the
  * cursor returns to it, the idling-action-menus state begins with the unit
- * summary panel, and the menu for its remaining move and action is built. */
+ * summary panel, and the menu for its remaining move and action is built. The unit
+ * is read before its null test, and the menu lookup reads its battle unit outside
+ * the test's guard. */
 static void open_active_unit_menu(void) {
     map_unit_t* unit;
 
@@ -688,13 +696,12 @@ static void enter_illegal_move_menu(void) {
 }
 
 /* Enter the unit-moving-setup state for the chosen destination and start the source unit's move
- * feedback: confirm a pending mount or a step onto a crystal, otherwise close. A teleport (path count 0xfe or 0xff, the
- * u8 count + 2 < 2 test) asks for move confirmation instead when navigation messages are on. */
+ * feedback: confirm a pending mount or a step onto a crystal, otherwise close. A teleport asks for move
+ * confirmation instead when navigation messages are on. */
 static void enter_unit_moving_setup(void) {
     map_unit_t* source;
     map_unit_t* casting;
     map_unit_t* at_tile;
-    u8 path_count;
 
     camera_disable_pan();
     g_battle_state = BATTLE_STATE_UNIT_MOVING_SETUP;
@@ -706,8 +713,7 @@ static void enter_unit_moving_setup(void) {
             source->battle_unit->battle_unit_id, 0, source->team_flags & UNIT_TEAM_FLAG_PLAYER_CONTROLLED);
         return;
     }
-    path_count = casting->path.count + 2;
-    if (path_count < 2) {
+    if (casting->path.count == MOVE_PATH_TELEPORT || casting->path.count == MOVE_PATH_TELEPORT_FAILED) {
         if (g_game_options.fields.navigation_messages != GAME_OPTION_ON) {
             command_dispatch_request(MENU_REQUEST_MOVE_FEEDBACK, MENU_MOVE_FEEDBACK_CLOSE,
                 source->battle_unit->battle_unit_id, 0, source->team_flags & UNIT_TEAM_FLAG_PLAYER_CONTROLLED);
@@ -752,7 +758,7 @@ static void save_position_before_move(map_unit_t* unit) {
 
 /* Enter the unit-moving state: save the casting unit's tile, facing and mount
  * state for an undo (and its partner's when it is a mount) and start its path
- * from the first step at speed 0x2000. */
+ * from the first step at MAP_UNIT_MOVE_SPEED_NORMAL. */
 static void enter_unit_moving(void) {
     map_unit_t* unit;
 
@@ -767,7 +773,7 @@ static void enter_unit_moving(void) {
             save_position_before_move(mount);
         }
     }
-    unit->step_speed = 0x2000;
+    unit->step_speed = MAP_UNIT_MOVE_SPEED_NORMAL;
     unit->movement_path_offset = 0;
     g_battle_animation_wait_state = 0;
     cursor_hide();
@@ -904,7 +910,7 @@ static s32 report_job_level_up(map_unit_t* unit) {
     return 0;
 }
 
-/* Start the next post-movement step selected by the move_post_event_e flags in
+/* Start the next post-movement step selected by the move_post_event_flags_e flags in
  * g_move_post_events.
  *
  * Handles, in priority order, the crystal or treasure pickup, the movement
@@ -1162,7 +1168,8 @@ static void turn_to_cursor(map_unit_t* unit) {
         unit_y = unit->world_coords.vz - MAP_TILE_SIZE / 2;
         difference.vz = tile_y - unit_y;
         if (difference.vx != 0 || difference.vz != 0) {
-            unit->facing = (ratan2(-difference.vz, difference.vx) - 0x200) & 0xC00;
+            unit->facing
+                = (ratan2(-difference.vz, difference.vx) - UNIT_FACING_QUARTER_TURN / 2) & UNIT_FACING_QUADRANT_MASK;
         }
     }
 }
@@ -1222,7 +1229,7 @@ void map_unit_facing_turn_to_target(map_unit_t* unit, map_unit_t* target) {
         return;
     }
     save_facing_before_attack(unit);
-    unit->facing = (ratan2(-delta.vz, delta.vx) - 0x200) & 0xc00;
+    unit->facing = (ratan2(-delta.vz, delta.vx) - UNIT_FACING_QUARTER_TURN / 2) & UNIT_FACING_QUADRANT_MASK;
     battle_unit_set_tile_position(unit->battle_unit->battle_unit_id, unit->map_x, unit->map_y, unit->map_layer,
         unit->facing / UNIT_FACING_QUARTER_TURN);
     if (unit->mount_state != UNIT_MOUNT_STATE_NONE) {
@@ -1525,8 +1532,7 @@ static void queue_unit_post_effect_messages(map_unit_t* unit) {
                 index = s_post_effect_message_count;
                 s_post_effect_messages[index].value = action->item_lost;
                 if (action->special_effect & ACTION_SPECIAL_EFFECT_DRAW_OUT_KATANA_BROKEN) {
-                    /* Bit 15 marks a katana that broke drawing out its power. */
-                    s_post_effect_messages[index].value = action->item_lost | 0x8000;
+                    s_post_effect_messages[index].value = action->item_lost | MENU_POST_ACTION_RESULT_KATANA_BROKEN;
                 }
                 queued = 1;
             }
@@ -1595,8 +1601,8 @@ static void apply_attacker_result(map_unit_t* unit) {
  * opens the effect message window for one second. A poach or a train shows its
  * fixed message with the item-found tune. Otherwise, when some target was hit,
  * the message is the text_display entry of the ability's animation data, offset
- * by TEXT_ID_BATTLE_MESSAGE_BASE; message 6 also plays the item-found tune, and
- * messages 6 and 0x2b name the first hit target as well as the caster. Without a
+ * by TEXT_ID_BATTLE_MESSAGE_BASE; JOINED also plays the item-found tune, and
+ * JOINED and MORBOL name the first hit target as well as the caster. Without a
  * message the window closes (text id 0). */
 static void enter_battle_message_display(void) {
     map_unit_t* unit;
@@ -1638,14 +1644,14 @@ static void enter_battle_message_display(void) {
             if (message == 0) {
                 break;
             }
-            if (message == 6) {
+            if (message == BATTLE_MESSAGE_JOINED) {
                 music_play_tune(MUSIC_TUNE_ITEM_FOUND);
             }
             break;
         }
     }
 
-    if (message == 6 || message == 0x2b) {
+    if (message == BATTLE_MESSAGE_JOINED || message == BATTLE_MESSAGE_MORBOL) {
         command_dispatch_request(MENU_REQUEST_EFFECT_MESSAGE, message | TEXT_ID_BATTLE_MESSAGE_BASE,
             unit->battle_unit->battle_unit_id, target->battle_unit->battle_unit_id, 1);
     } else if (message != 0) {
@@ -1658,8 +1664,9 @@ static void enter_battle_message_display(void) {
 
 /* Enter the post-action report state for the source unit's current phase.
  *
- * Phase 0 reports a level up, phase 1 a job level up, and phase 2 looks for a
- * unit that learns the used ability on hit; without one the phase advances. */
+ * REWARD_REPORT_LEVEL_UP and REWARD_REPORT_JOB_LEVEL_UP report those, and
+ * REWARD_REPORT_LEARN_ON_HIT looks for a unit that learns the used ability on
+ * hit; without one the phase advances. */
 static void enter_post_action_reports(void) {
     map_unit_t* unit;
     map_unit_t* learner;
@@ -1731,8 +1738,9 @@ static void start_post_action_reports(void) {
  * as the effect's sprite palette, and stays 0 while the action has no attack
  * to animate. The failed-condition path is written as its own `packed = 0`
  * block: the target keeps that block, and a pre-initialized `packed` lets GCC
- * thread the failing tests straight to the call. Items 0x4a..0x4c (the
- * elemental guns) and ability 0x189 (Ninja Ball) are hard-coded exceptions. */
+ * thread the failing tests straight to the call. The elemental guns
+ * (ITEM_ID_BLAZE_GUN..ITEM_ID_BLAST_GUN) and ABILITY_ID_THROW_BALL are hard-coded
+ * exceptions. */
 static void start_action_effect(s32 ability_id, map_unit_t* unit) {
     effect_context_t context;
     map_unit_t* target;
@@ -1854,7 +1862,7 @@ static s32 announce_next_action(void) {
             break;
         case ACTION_PHASE_ACTING_UNIT:
             result = action_init_resolution(unit->battle_unit->battle_unit_id);
-            if (result == 0) {
+            if (result == ACTION_REJECTION_NONE) {
                 g_battle_state = BATTLE_STATE_ACTION_ANNOUNCEMENT;
                 g_unit_casting_map_unit_id = unit->map_unit_id;
                 announcement_select(&unit->battle_unit->action_command, unit->battle_unit->battle_unit_id, 1);
@@ -1866,7 +1874,7 @@ static s32 announce_next_action(void) {
             } else {
                 /* Nested: with && GCC folds the range test into one unsigned compare. */
                 if (result >= 0) {
-                    if (result < 4) {
+                    if (result <= ACTION_REJECTION_NOT_ENOUGH_MP) {
                         result_queue_charge_failure(unit, result);
                     }
                 }
@@ -1901,9 +1909,9 @@ static s32 announce_next_action(void) {
     return 0;
 }
 
-/* Blaze Gun, Glacier Gun and Blast Gun (item ids 0x4a..0x4c) play the weapon
+/* Blaze Gun, Glacier Gun and Blast Gun play the weapon
  * strike even when an ability is used. */
-#define IS_ELEMENTAL_GUN(id) ((id == ITEM_ID_BLAZE_GUN || id == ITEM_ID_GLACIER_GUN) || id == ITEM_ID_BLAST_GUN)
+#define IS_ELEMENTAL_GUN(id) (((id) == ITEM_ID_BLAZE_GUN || (id) == ITEM_ID_GLACIER_GUN) || (id) == ITEM_ID_BLAST_GUN)
 
 /* Enters BATTLE_STATE_ACTION_EXECUTE_START, finalizes the casting unit's action and picks its attack
  * animation.
@@ -2129,14 +2137,13 @@ void battle_state_ability_preview_help_enter(void) {
  * An action without targeting (TARGET_PANELS_NO_TARGETING) targets the unit's own
  * tile; otherwise a player-controlled unit targets the cursor tile and an AI unit
  * keeps the target it chose. target_set_area_for_action's result picks
- * the next step: 0 or 1 (affected tiles marked or not) enter the ability-preview
- * state with the free cursor, 2 (a menu type without targeting) goes straight to
- * the pre-attack animation, and -1 (an invalid action) returns to the idle action
- * menu.
+ * the next step: a marked area or none enters the ability-preview state with
+ * the free cursor, a menu type without targeting goes straight to the
+ * pre-attack animation, and an invalid action returns to the idle action menu.
  */
 static void enter_ability_preview(void) {
     map_unit_t* unit = map_unit_get_source();
-    s32 result;
+    target_area_e result;
     s32 saved_input_mode;
 
     unit->state_frame_counter = 0;
@@ -2152,8 +2159,8 @@ static void enter_ability_preview(void) {
     result = target_set_area_for_action(&unit->command_state.command.data.action);
     unit->target_select_result = result;
     switch (result) {
-    case 0:
-    case 1:
+    case TARGET_AREA_MARKED:
+    case TARGET_AREA_NONE:
         camera_enable_pan();
         saved_input_mode = g_cursor_input_mode;
         g_battle_state = BATTLE_STATE_ABILITY_PREVIEW_HANDLING;
@@ -2165,12 +2172,12 @@ static void enter_ability_preview(void) {
             sprite_palette_tint_all_by_team();
         }
         break;
-    case 2:
+    case TARGET_AREA_NO_TARGETING:
         camera_disable_pan();
         enter_pre_attack_animation();
         cursor_show_attack_preview_panel();
         break;
-    case -1:
+    case TARGET_AREA_INVALID:
         select_cursor_unit();
         break;
     }
@@ -2339,8 +2346,8 @@ static void enter_target_select(void) {
  * unit standing there and open the refusal variant of the target-confirm prompt
  * for the casting unit.
  *
- * Option 3 is used for an empty tile, 1 for a targeted auto-battle selection and
- * 2 for a recovery selection. Any other selection command over a unit opens no
+ * MENU_TARGET_CONFIRM_NO_UNIT is used for an empty tile, and the FIGHT_FOR_LIFE and
+ * PROTECT_ALLIES refusals for those auto-battle selections. Any other selection command over a unit opens no
  * prompt. */
 static void enter_target_select_denied(void) {
     map_unit_t* occupant;
@@ -2359,21 +2366,24 @@ static void enter_target_select_denied(void) {
     }
     caster = map_unit_get_casting();
     if (occupant == 0) {
-        command_dispatch_request(MENU_REQUEST_TARGET_CONFIRM, 3, caster->battle_unit->battle_unit_id, 0, 1);
+        command_dispatch_request(
+            MENU_REQUEST_TARGET_CONFIRM, MENU_TARGET_CONFIRM_NO_UNIT, caster->battle_unit->battle_unit_id, 0, 1);
         return;
     }
     command = caster->target_select_command;
     if (command == TURN_COMMAND_AUTOBATTLE_FIGHT_FOR_LIFE_SELECT) {
-        command_dispatch_request(MENU_REQUEST_TARGET_CONFIRM, 1, caster->battle_unit->battle_unit_id, 0, 1);
+        command_dispatch_request(MENU_REQUEST_TARGET_CONFIRM, MENU_TARGET_CONFIRM_FIGHT_FOR_LIFE_DENIED,
+            caster->battle_unit->battle_unit_id, 0, 1);
         return;
     }
     if (command == TURN_COMMAND_AUTOBATTLE_PROTECT_ALLIES_SELECT) {
-        command_dispatch_request(MENU_REQUEST_TARGET_CONFIRM, 2, caster->battle_unit->battle_unit_id, 0, 1);
+        command_dispatch_request(MENU_REQUEST_TARGET_CONFIRM, MENU_TARGET_CONFIRM_PROTECT_ALLIES_DENIED,
+            caster->battle_unit->battle_unit_id, 0, 1);
     }
 }
 
 /* Enter the target-select-confirm state: show the summary of the unit under the
- * cursor and open the target-confirm prompt (option 0) for the casting unit. */
+ * cursor and open the target-confirm prompt for the casting unit. */
 static void enter_target_select_confirm(void) {
     map_unit_t* unit;
     battle_unit_t* battle_unit;
@@ -2388,7 +2398,8 @@ static void enter_target_select_confirm(void) {
         }
     }
     battle_unit = map_unit_get_casting()->battle_unit;
-    command_dispatch_request(MENU_REQUEST_TARGET_CONFIRM, 0, battle_unit->battle_unit_id, 0, 1);
+    command_dispatch_request(
+        MENU_REQUEST_TARGET_CONFIRM, MENU_TARGET_CONFIRM_PROMPT, battle_unit->battle_unit_id, 0, 1);
 }
 
 /* Enter the target-display-start state: show the tile info panel and open the
@@ -2396,7 +2407,7 @@ static void enter_target_select_confirm(void) {
 static void enter_target_display_start(void) {
     camera_disable_pan();
     g_battle_state = BATTLE_STATE_TARGET_DISPLAY_START;
-    unit_view_request_mode(UNIT_VIEW_MODE_TILE_INFO, 0xFF, 0xFF);
+    unit_view_request_mode(UNIT_VIEW_MODE_TILE_INFO, UNIT_VIEW_UNIT_NONE, UNIT_VIEW_UNIT_NONE);
     command_dispatch_request(MENU_REQUEST_TARGETING_PROMPT, MENU_TARGETING_PROMPT_DEFAULT,
         map_unit_get_casting()->battle_unit->battle_unit_id, 0, 1);
     g_battle_window_closed = 0;
@@ -2405,7 +2416,8 @@ static void enter_target_display_start(void) {
 
 /* Enter the target-display state: move the cursor to the casting unit's
  * auto-battle target, turn the camera when its tile is hidden and show its
- * summary panel. */
+ * summary panel. camera_rotate_for_unit_visibility reads the target before the
+ * null test that guards the panel. */
 static void enter_target_display(void) {
     battle_unit_t* caster_stats;
     map_unit_t* target;
@@ -2539,7 +2551,7 @@ void battle_state_free_cursor_update(void) {
 /* FreeCursorHelp game-state handler: when the help window has gone, return to the
  * free cursor. */
 void battle_state_free_cursor_help_update(void) {
-    if (menu_thread_get_activity() != 2) {
+    if (menu_thread_get_activity() != MENU_ACTIVITY_BUILDING) {
         s_battle_help_active = 0;
         enter_free_cursor();
     }
@@ -2595,7 +2607,7 @@ void battle_state_idling_action_menus_update(void) {
     map_unit_t* unit;
     s32 result;
 
-    if (menu_thread_get_activity() == 0) {
+    if (menu_thread_get_activity() == MENU_ACTIVITY_IDLE) {
         enter_free_cursor();
     }
     if (g_input_pressed_buttons & PSX_PAD_SELECT) {
@@ -2638,6 +2650,7 @@ void battle_state_idling_action_menus_update(void) {
             ai_init_unit(unit->battle_unit->battle_unit_id);
             map_unit_update_display(unit->map_unit_id);
             turn_set_act_taken(unit->battle_unit->battle_unit_id);
+            /* fallthrough */
         case SKILLSET_ID_BLANK_04:
         case SKILLSET_ID_MIMIC:
             enter_after_command();
@@ -2817,7 +2830,7 @@ void battle_state_ai_command_update(void) {
 void battle_state_action_help_menu_update(void) {
     map_unit_t* unit;
 
-    if (menu_thread_get_activity() != 2) {
+    if (menu_thread_get_activity() != MENU_ACTIVITY_BUILDING) {
         s_battle_help_active = 0;
         unit = map_unit_get_casting();
         if (unit != 0) {
@@ -2849,19 +2862,19 @@ void battle_state_display_move_area_update(void) {
     menu_update_event_frame(gfx_get_battle_otag(), g_input_current_buttons);
 }
 
-/* MiniMenu game-state handler. Select opens the help window. A menu result of 0
- * (closed) restores the cursor movement option and returns to the free cursor; a
- * result of 0x64 or more shows the unit of AT-list entry result - 0x64. */
+/* MiniMenu game-state handler. Select opens the help window. A menu result of
+ * MENU_ACTIVITY_IDLE (closed) restores the cursor movement option and returns to the free cursor; a
+ * result of AT_LIST_SELECTION_ACTIVITY or more shows the unit of that AT-list entry. */
 void battle_state_mini_menu_update(void) {
     s32 menu_result = menu_thread_get_activity();
 
     if (g_input_pressed_buttons & PSX_PAD_SELECT) {
         enter_mini_menu_help();
-    } else if (menu_result == 0) {
+    } else if (menu_result == MENU_ACTIVITY_IDLE) {
         g_cursor_input_mode = g_game_options.fields.cursor_movement;
         enter_free_cursor();
-    } else if (menu_result >= 0x64) {
-        show_at_list_entry(menu_result - 0x64);
+    } else if (menu_result >= AT_LIST_SELECTION_ACTIVITY) {
+        show_at_list_entry(menu_result - AT_LIST_SELECTION_ACTIVITY);
     }
     update_scene();
     menu_update_event_frame(gfx_get_battle_otag(), g_input_current_buttons);
@@ -2870,7 +2883,7 @@ void battle_state_mini_menu_update(void) {
 /* MiniMenuHelp game-state handler: when the help window has gone, reopen the mini
  * menu. */
 void battle_state_mini_menu_help_update(void) {
-    if (menu_thread_get_activity() != 2) {
+    if (menu_thread_get_activity() != MENU_ACTIVITY_BUILDING) {
         s_battle_help_active = 0;
         enter_mini_menu();
     }
@@ -2917,8 +2930,8 @@ void battle_state_unit_move_update(void) {
  * illegal-move help when no path reaches it; cross clears the move range and
  * returns to the idle action menu; triangle recenters the cursor on the unit.
  * An AI-controlled unit waits 31 frames, then paths to the tile its AI command
- * chose, puts the cursor there and starts the move setup, or goes on to its next
- * scripted menu when no path reaches it. */
+ * chose, puts the cursor there and starts the move setup, or reopens the action
+ * menus when no path reaches it. */
 void battle_state_select_move_tile_update(void) {
     map_unit_t* source = map_unit_get_source();
     map_unit_t* casting = map_unit_get_casting();
@@ -2940,7 +2953,7 @@ void battle_state_select_move_tile_update(void) {
                 = move_path_build_to_tile(casting->battle_unit->battle_unit_id, g_cursor_x, g_cursor_y, g_cursor_layer);
             if (path != 0) {
                 casting->path = *path;
-                casting->walk_speed = 0x2000;
+                casting->walk_speed = MAP_UNIT_MOVE_SPEED_NORMAL;
                 map_set_tile_mark_colors(MAP_TILE_MARK_NONE, 1);
                 sound_play_sfx(SOUND_SFX_CONFIRM);
                 enter_unit_moving_setup();
@@ -2962,7 +2975,7 @@ void battle_state_select_move_tile_update(void) {
         return;
     }
     frame = source->state_frame_counter++;
-    if (frame < 0x1f) {
+    if (frame < 31) {
         return;
     }
     path = move_path_build_to_tile(casting->battle_unit->battle_unit_id, source->command_state.command.data.move.x,
@@ -2973,7 +2986,7 @@ void battle_state_select_move_tile_update(void) {
         g_cursor_layer = source->command_state.command.data.move.layer;
         g_cursor_y = source->command_state.command.data.move.y;
         casting->path = *path;
-        casting->walk_speed = 0x2000;
+        casting->walk_speed = MAP_UNIT_MOVE_SPEED_NORMAL;
         enter_unit_moving_setup();
         return;
     }
@@ -3104,8 +3117,8 @@ static void undo_move(map_unit_t* unit) {
 /*
  * Keep the move chosen at the confirm prompt: the moved unit re-registers its
  * tile and, when it carries a rider (mount state MOUNT), the rider takes its
- * tile, destination, and real and world position raised 10 units (0xa000 in
- * Q12). Then the acting unit's move is marked taken and the post-movement
+ * tile, destination, and real and world position raised MAP_UNIT_RIDER_HEIGHT.
+ * Then the acting unit's move is marked taken and the post-movement
  * steps start.
  */
 static void confirm_move(map_unit_t* unit, map_unit_t* moved) {
@@ -3122,8 +3135,8 @@ static void confirm_move(map_unit_t* unit, map_unit_t* moved) {
                 rider->map_layer = rider->movement.destination_layer = moved->map_layer;
                 rider->real = moved->real;
                 rider->world_coords = moved->world_coords;
-                rider->world_coords.vy -= 10;
-                rider->real.vy -= 0xa000;
+                rider->world_coords.vy -= MAP_UNIT_RIDER_HEIGHT;
+                rider->real.vy -= MAP_UNIT_RIDER_HEIGHT * ONE;
                 battle_unit_set_tile_position(rider->battle_unit->battle_unit_id, moved->map_x, moved->map_y,
                     moved->map_layer, moved->facing / UNIT_FACING_QUARTER_TURN);
             }
@@ -3188,6 +3201,7 @@ void battle_state_wait_menu_update(void) {
             enter_after_command();
             return;
         }
+        /* fallthrough */
     case TURN_COMMAND_PROMPT_YES:
         enter_wait_direction();
         return;
@@ -3222,7 +3236,7 @@ static void set_tile_position_with_partner(map_unit_t* unit) {
  * (a mount or rider turns with it); circle ends the turn and runs the
  * between-turn events, cross returns to the after-command state. An AI-controlled
  * unit takes its stored facing hint (0-3, in quarter turns) and ends the turn
- * once its state frame counter reaches 0x1f.
+ * once its state frame counter reaches 31.
  *
  * Ending the turn applies turn_end and re-registers the unit's tile
  * together with its mount partner. */
@@ -3281,7 +3295,7 @@ void battle_state_wait_direction_update(void) {
             }
         }
         frame = unit->state_frame_counter++;
-        if (frame >= 0x1f) {
+        if (frame >= 31) {
             if (unit->battle_unit != 0) {
                 turn_end(unit->battle_unit->battle_unit_id);
                 set_tile_position_with_partner(unit);
@@ -3296,7 +3310,7 @@ void battle_state_wait_direction_update(void) {
  * (0, LEARN_ABILITIES and TAKE_TREASURE pass their value to
  * crystal_pickup_apply_choice, RESTORE_HP_MP restores HP and MP and
  * finalizes the action, and the prompt answers only close). Then, once no effect is pending, the casting unit's
- * frame counter has reached 0x1f and no numeric display shows, work on the first
+ * frame counter has reached 31 and no numeric display shows, work on the first
  * pending post-movement event of g_move_post_events, clearing it once
  * done, and start the next post-movement step.
  */
@@ -3319,7 +3333,7 @@ void battle_state_post_move_events_update(void) {
         result_prepare_display(source);
         map_unit_update_display(source->map_unit_id);
         break;
-    case 0:
+    case CRYSTAL_PICKUP_CHOICE_NONE:
     case CRYSTAL_PICKUP_CHOICE_LEARN_ABILITIES:
     case CRYSTAL_PICKUP_CHOICE_TAKE_TREASURE:
         crystal_pickup_apply_choice(source->battle_unit, command->kind);
@@ -3339,7 +3353,7 @@ void battle_state_post_move_events_update(void) {
         return;
     }
     counter = casting->state_frame_counter++;
-    if (counter < 0x1f) {
+    if (counter < 31) {
         return;
     }
     if (source->numeric_display.active) {
@@ -3357,7 +3371,8 @@ void battle_state_post_move_events_update(void) {
         ai_reset_selected_action();
     } else if (g_move_post_events & MOVE_POST_EVENT_MOVEMENT_BENEFIT) {
         g_reward_report_phase++;
-        if (g_reward_report_phase >= 2) {
+        /* Done after the two post-movement reports. */
+        if (g_reward_report_phase >= REWARD_REPORT_LEARN_ON_HIT) {
             g_move_post_events &= ~MOVE_POST_EVENT_MOVEMENT_BENEFIT;
         }
     } else if (g_move_post_events & MOVE_POST_EVENT_ITEM_FOUND) {
@@ -3406,7 +3421,7 @@ void battle_state_targeting_prompt_update(void) {
  * player-controlled unit moves the cursor and camera; cross returns to the idle action menu,
  * circle selects the tile when it is in range and otherwise enters the illegal-range state. An AI
  * unit moves the cursor to its stored target tile or unit and selects it once its state frame
- * counter reaches 0x1f; a missing target unit reopens the action menus. */
+ * counter reaches 31; a missing target unit reopens the action menus. */
 void battle_state_targeting_range_update(void) {
     u16 frame;
     map_unit_t* unit = map_unit_get_source();
@@ -3436,7 +3451,7 @@ void battle_state_targeting_range_update(void) {
         case TARGET_TYPE_TILE:
             cursor_move_to_selection(unit, 0);
             frame = unit->state_frame_counter++;
-            if (frame >= 0x1f) {
+            if (frame >= 31) {
                 /* This lookup and the one below discard their result. */
                 map_get_tile(unit->command_state.cursor.target_panel.vx, unit->command_state.cursor.target_panel.vz,
                     unit->command_state.cursor.target_panel.vy);
@@ -3448,7 +3463,7 @@ void battle_state_targeting_range_update(void) {
             if (target != 0) {
                 cursor_move_to_selection(unit, target);
                 frame = unit->state_frame_counter++;
-                if (frame >= 0x1f) {
+                if (frame >= 31) {
                     map_get_tile(target->map_x, target->map_y, target->map_layer);
                     enter_ability_preview();
                 }
@@ -3475,10 +3490,10 @@ void battle_state_illegal_range_update(void) {
 }
 
 /* AbilityPreviewHelp game-state handler: when the help window has gone
- * (menu_thread_get_activity returns something other than 2), return to the
+ * (menu_thread_get_activity returns something other than MENU_ACTIVITY_BUILDING), return to the
  * ability preview with map panning. */
 void battle_state_ability_preview_help_update(void) {
-    if (menu_thread_get_activity() != 2) {
+    if (menu_thread_get_activity() != MENU_ACTIVITY_BUILDING) {
         s_battle_help_active = 0;
         camera_enable_pan();
         g_battle_state = BATTLE_STATE_ABILITY_PREVIEW_HANDLING;
@@ -3494,7 +3509,7 @@ void battle_state_ability_preview_help_update(void) {
  * the confirmation prompt (enter_confirm_action). Cross clears the target marks
  * and returns to the idle action menu when the ability has no target choice,
  * otherwise to the range display (start_target_tile_selection). An AI-controlled
- * unit confirms by itself once its state frame counter reaches 0x1f. */
+ * unit confirms by itself once its state frame counter reaches 31. */
 void battle_state_ability_preview_update(void) {
     u16 frame;
     map_unit_t* unit = map_unit_get_source();
@@ -3522,7 +3537,7 @@ void battle_state_ability_preview_update(void) {
         }
     } else {
         frame = unit->state_frame_counter++;
-        if (frame >= 0x1f) {
+        if (frame >= 31) {
             g_cursor_input_mode = g_cursor_input_mode_saved;
             sprite_palette_restore_all();
             enter_confirm_action();
@@ -3597,14 +3612,14 @@ void battle_state_confirm_action_update(void) {
 
 /* PreAttackAnimation game-state handler: execute the ability once the source
  * unit's animation has ended or looped, or its state frame counter has reached
- * 0x3d, and the camera has settled. */
+ * 61, and the camera has settled. */
 void battle_state_pre_attack_animation_update(void) {
     map_unit_t* unit;
 
     update_scene();
     menu_update_event_frame(gfx_get_battle_otag(), g_input_current_buttons);
     unit = map_unit_get_source();
-    if ((unit->animation.wait == 0 || unit->animation.restart_count != 0 || unit->state_frame_counter >= 0x3d)
+    if ((unit->animation.wait == 0 || unit->animation.restart_count != 0 || unit->state_frame_counter >= 61)
         && (g_camera_step_vector.vx | g_camera_step_vector.vy | g_camera_step_vector.vz) == 0
         && g_camera_rotation_action == CAMERA_ROTATION_NONE) {
         commit_action();
@@ -3903,11 +3918,11 @@ void battle_state_resume_attack_phase_update(void) {
         }
         sprite_evtchr_invalidate_sp2(unit);
         if (g_turn_event_type == TURN_EVENT_UNIT_READY && g_action_phase == ACTION_PHASE_ACTING_UNIT) {
-            /* Facing in quarter turns: a signed division by 0x400 spelled out, because retail
-             * finishes it with a logical shift. */
+            /* Facing in quarter turns: a signed division by UNIT_FACING_QUARTER_TURN spelled out,
+             * because retail finishes it with a logical shift. */
             facing = unit->facing;
             if (facing < 0) {
-                facing += 0x3ff;
+                facing += UNIT_FACING_QUARTER_TURN - 1;
             }
             facing = (u32)facing >> 10;
             battle_unit = unit->battle_unit;
@@ -3956,10 +3971,11 @@ void battle_state_post_action_reports_update(void) {
             target_unit = map_unit_get_by_battle_unit_id(g_ability_learn_on_hit_unit_id);
             ability_learn_used(target_unit->battle_unit);
         }
+        /* fallthrough */
     case TURN_COMMAND_PROMPT_NO:
     case TURN_COMMAND_UNRESOLVED_FF:
         g_reward_report_phase++;
-        if (g_reward_report_phase >= 3) {
+        if (g_reward_report_phase >= REWARD_REPORT_PHASE_COUNT) {
             g_battle_window_closed = 1;
         } else {
             enter_post_action_reports();
@@ -4173,8 +4189,8 @@ void battle_state_after_command_update(void) {
     }
 }
 
-/* ContinueTurn game-state handler: move on once the camera has settled (no cursor
- * vector, no rotation).
+/* ContinueTurn game-state handler: move on once the camera has settled (no camera
+ * step, no rotation).
  *
  * After a charged ability (turn event ABILITY_READY) a queued scenario event with
  * a nonzero finish operation starts; otherwise the between-turn events run. On a
@@ -4226,7 +4242,7 @@ void battle_state_continue_turn_update(void) {
 }
 
 /* ChangeTurn game-state handler. Once the menu layer reports an answer (the message closed) and the
- * camera has settled (no cursor vector, no rotation), the turn event type picks the next state: a
+ * camera has settled (no camera step, no rotation), the turn event type picks the next state: a
  * ready ability enters the action cast, an action result or a Mime action enters status execution,
  * and anything else opens the next action menus. */
 void battle_state_change_turn_update(void) {
@@ -4307,10 +4323,11 @@ void battle_state_effect_update(void) {
 
 /* Event game-state frame: animate the units, screen color, camera and unit paths
  * (unless the status screen owns the frame), run one frame of the event script and
- * act on its finish result, then draw the screen fade while one is set. Result 0
- * returns to the battle through the between-turn events; 9 leaves for the world
- * map, 10 goes on to the next event in battle, 11 resets the game and 19 runs the
- * ending, each through CloseBattle.
+ * act on its finish result, then draw the screen fade while one is set.
+ * SCRIPT_EVENT_FRAME_NO_FINISH returns to the battle through the between-turn
+ * events; TO_WORLD leaves for the world map, NEXT_EVENT goes on to the next event
+ * in battle, RESET resets the game and ENDING runs the ending, each through
+ * CloseBattle.
  *
  * Keeping the loaded intensity and the clamped display level as separate
  * values retains the target's two moves before its unsigned 0x100 comparison.
@@ -4461,7 +4478,7 @@ void battle_state_close_battle_update(void) {
 }
 
 /* MapInitialize game-state handler: run one step of the map init sequence behind
- * a black screen; at step 0xd start the fade-in (MapJumpingIn). */
+ * a black screen; when it is done start the fade-in (MapJumpingIn). */
 void battle_state_map_init_update(void) {
     char unused[24]; /* unreferenced; sizes the target's 0x30-byte frame */
 
@@ -4471,14 +4488,14 @@ void battle_state_map_init_update(void) {
     g_fade_battle_polygons[g_gfx_screen_polarity].b0 = 0xff;
     AddPrim(gfx_get_battle_otag(), &g_fade_battle_polygons[g_gfx_screen_polarity]);
     AddPrim(gfx_get_battle_otag(), &g_fade_battle_draw_modes[g_gfx_screen_polarity]);
-    if (g_map_init_step == 0xd) {
+    if (g_map_init_step == MAP_INIT_STEP_DONE) {
         g_battle_state = BATTLE_STATE_MAP_JUMPING_IN;
         g_fade_battle_level = 0xff;
     }
 }
 
 /* MapInitialize2 game-state handler, the map change an event asks for: run one
- * step of the map init sequence behind a black screen. At step 0xd the saved game
+ * step of the map init sequence behind a black screen. When it is done the saved game
  * state resumes with the screen still black; the event fades it in with
  * battle_state_change_map_jumping_in_start. */
 void battle_state_change_map_init_update(void) {
@@ -4491,7 +4508,7 @@ void battle_state_change_map_init_update(void) {
     g_fade_battle_polygons[g_gfx_screen_polarity].b0 = 0xff;
     AddPrim(gfx_get_battle_otag(), &g_fade_battle_polygons[g_gfx_screen_polarity]);
     AddPrim(gfx_get_battle_otag(), &g_fade_battle_draw_modes[g_gfx_screen_polarity]);
-    if (g_map_init_step == 0xd) {
+    if (g_map_init_step == MAP_INIT_STEP_DONE) {
         old_state = g_battle_state_previous;
         g_battle_state_previous = BATTLE_STATE_FREE_CURSOR;
         g_fade_battle_level = 0xff;

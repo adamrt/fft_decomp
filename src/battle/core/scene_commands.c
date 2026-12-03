@@ -11,6 +11,7 @@
 #include "fft/effect/effect_script.h"
 #include "fft/effect/effect_secondary.h"
 #include "fft/game/battle_unit.h"
+#include "fft/gfx/fade.h"
 #include "fft/map/map.h"
 #include "fft/map/map_unit.h"
 #include "fft/party/status_screen.h"
@@ -18,8 +19,6 @@
 #include "fft/sys/system.h"
 #include "psx/libgte.h"
 #include "psx/types.h"
-
-extern u16 g_fade_tint_fade_frames;
 
 /* Start an ability's effect cast by map unit 0 on map unit 1 with a normal hit. No retail
  * code calls it. */
@@ -65,8 +64,8 @@ void effect_start_request(s32 ability_id, s32 target_mode, effect_start_target_d
     effect_playback_request(0, ability_id, &effect_data);
 }
 
-/* effect_update_file_load as a 0 or 1 result: the event script's EffectStart
- * instruction calls it on the main stack each frame until it returns 0. */
+/* effect_update_file_load as a 0 or 1 result: SCRIPT_OPCODE_EFFECT_START calls it on the main stack each frame until it
+ * returns 0. */
 s32 effect_poll_request_load(void) {
     /* No argument is passed: for a load state outside 0..3, effect_update_file_load
      * returns whatever this caller left in $a0. */
@@ -114,7 +113,7 @@ void battle_state_noop_1(void) {
 }
 
 /* Stop the slow-down timer the game loop starts when a frame of the effect or
- * action-execute state takes more than 0x200 hsyncs. */
+ * action-execute state takes more than 512 hsyncs. */
 void system_reset_frame_pacing(void) {
     g_system_frame_pacing_timer = 0;
 }
@@ -195,8 +194,7 @@ s32 map_poll_load(void) {
     return map_update_load(g_map_id, MAP_LOAD_COMMAND_POLL);
 }
 
-/* Event Use3DObject: start a state row of the map mesh part (map data command
- * 0x80, with flag 1). Always returns 1. */
+/* SCRIPT_OPCODE_USE_3D_OBJECT: start a state row of the map mesh part (with flag 1). Always returns 1. */
 s32 map_set_object_state(s32 part_index, s32 state_row) {
     map_dispatch_data_command(MAP_DATA_COMMAND_SET_3D_OBJECT_STATE, part_index, state_row, 1);
     return 1;
@@ -207,7 +205,7 @@ s32 map_get_object_state(s32 part_index) {
     return map_dispatch_data_command(MAP_DATA_COMMAND_GET_3D_OBJECT_STATE, part_index, 1, 1);
 }
 
-/* Start a map texture animation from its first frame (map data command 0x83).
+/* Start a map texture animation from its first frame.
  * Forward object_state unchanged; the dispatcher does not read it for this command.
  * Always returns 1. */
 s32 map_start_texture_animation(s32 animation_index, s32 object_state) {
@@ -232,7 +230,7 @@ s32 camera_is_active(void) {
 }
 
 /* Move the cursor to the unit with this battle unit id. Returns 1 when the unit has
- * runtime data, otherwise 0 with the cursor unchanged. */
+ * a map unit record, otherwise 0 with the cursor unchanged. */
 s32 cursor_move_to_battle_unit(u32 battle_unit_id) {
     map_unit_t* unit = map_unit_get_by_battle_unit_id(battle_unit_id & 0xFFFF);
 
@@ -263,8 +261,8 @@ s32 projectile_direct_init_single_target(u32 attacker_id, u32 target_id) {
     return 0;
 }
 
-/* effect_secondary_start_teleport for a map unit id, for the event TeleportOut and TeleportIn
- * instructions. Returns 1, or 0 when the id has no unit. */
+/* effect_secondary_start_teleport for a map unit id, for SCRIPT_OPCODE_TELEPORT_OUT and
+ * SCRIPT_OPCODE_TELEPORT_IN. Returns 1, or 0 when the id has no unit. */
 s32 effect_secondary_map_unit_start_teleport(u32 map_unit_id) {
     map_unit_t* unit = map_unit_get(map_unit_id);
 

@@ -17,15 +17,8 @@
 #include "psx/pad.h"
 #include "psx/types.h"
 
-/* Input snapshots written by the controller poll; these copies have no identified reader. */
-extern u32 g_input_pressed_copy_2;
-extern u32 g_input_pressed_copy_3;
-extern u32 g_input_previous_copy_1;
-extern u32 g_input_previous_copy_2;
-extern u32 g_input_previous_copy_3;
-
 /* Read pad 1 for the battle loop: derive the pressed and released buttons and the stable-frame
- * count, keeping last frame's values in the input copies. Triangle requests the status menu on a
+ * count, keeping last frame's values in the input histories. Triangle requests the status menu on a
  * turn the player does not control; Start+Select+L1+R1 resets the game. Always returns 1. */
 s32 battle_update_input(void) {
     u32 pressed;
@@ -35,23 +28,23 @@ s32 battle_update_input(void) {
     map_unit_t* unit;
 
     g_input_current_buttons = PadRead(1);
-    if (script_variable_get(SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS)) {
+    if (script_variable_get(SCRIPT_VAR_EVENT_REPLAY)) {
         script_filter_controller_input(&g_input_current_buttons);
     }
 
     pressed = g_input_pressed_buttons;
     previous = g_input_previous_buttons;
     current = g_input_current_buttons;
-    g_input_pressed_copy_0 = pressed;
-    g_input_pressed_copy_1 = pressed;
-    g_input_pressed_copy_2 = pressed;
-    g_input_pressed_copy_3 = pressed;
+    g_input_pressed_history[0] = pressed;
+    g_input_pressed_history[1] = pressed;
+    g_input_pressed_history[2] = pressed;
+    g_input_pressed_history[3] = pressed;
     g_input_pressed_buttons = ~previous & current;
     released = ~current & previous;
-    g_input_previous_copy_0 = previous;
-    g_input_previous_copy_1 = previous;
-    g_input_previous_copy_2 = previous;
-    g_input_previous_copy_3 = previous;
+    g_input_previous_history[0] = previous;
+    g_input_previous_history[1] = previous;
+    g_input_previous_history[2] = previous;
+    g_input_previous_history[3] = previous;
     g_input_released_buttons = released;
 
     if (previous == current) {
@@ -99,7 +92,7 @@ s32 deploy_update_input(void) {
  * screen with the given projection distance and background color.
  *
  * The second buffer lies at y 240 unless the height is 480. The draw
- * environments start at x -0x80, so primitive x 0x80 is the left screen edge;
+ * environments start at x -128, so primitive x 128 is the left screen edge;
  * dithering is on and the automatic background clear is off. The fixed
  * 256 x 480 area is cleared to black and, when font printing is
  * enabled, gfx_load_debug_font loads the print font again.
@@ -155,7 +148,7 @@ s32 battle_submit_frame(u32* ordering_table) {
         DrawSync(0);
         if (g_battle_state == BATTLE_STATE_EFFECT || g_battle_state == BATTLE_STATE_ACTION_EXECUTE) {
             timer = g_system_frame_pacing_timer;
-            if (timer >= 0x10) {
+            if (timer >= 16) {
                 wait = 4;
                 g_system_frame_pacing_timer = timer - 1;
             } else if (timer) {

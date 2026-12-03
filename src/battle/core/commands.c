@@ -62,8 +62,8 @@ s32 map_unit_is_ready(s32 unused_map_unit_id) {
     return 1;
 }
 
-/* The unit's facing in quarter turns (0..3), or -1 when no record has the runtime
- * id. */
+/* The unit's facing in quarter turns (0..3), or -1 when no record has the map
+ * unit id. */
 s16 map_unit_get_facing_quadrant(u32 map_unit_id) {
     map_unit_t* unit = map_unit_get(map_unit_id);
 
@@ -83,7 +83,7 @@ s32 map_unit_set_facing_quadrant(u32 map_unit_id, s32 facing_quadrant) {
 
     if (unit != 0) {
         animation = unit->animation.sequence_id >> 1;
-        facing = facing_quadrant << 10;
+        facing = facing_quadrant * UNIT_FACING_QUARTER_TURN;
         unit->facing = facing;
         if (animation < ANIMATION_IDLE) {
             animation = ANIMATION_STAND;
@@ -94,8 +94,8 @@ s32 map_unit_set_facing_quadrant(u32 map_unit_id, s32 facing_quadrant) {
     return -1;
 }
 
-/* The unit's camera_facing_quadrant modulo 4, or -1 when no record has the runtime
- * id. No retail code calls it. */
+/* The unit's camera_facing_quadrant modulo 4, or -1 when no record has the map
+ * unit id. No retail code calls it. */
 s16 map_unit_get_camera_facing_quadrant(u32 map_unit_id) {
     map_unit_t* unit = map_unit_get(map_unit_id);
 
@@ -122,7 +122,7 @@ s32 map_unit_get_facing_sixteenth(u32 map_unit_id) {
     map_unit_t* unit = map_unit_get(map_unit_id);
 
     if (unit != 0) {
-        return (unit->facing / 0x100) % 0x10;
+        return (unit->facing / UNIT_FACING_SIXTEENTH_TURN) % 16;
     }
     return -1;
 }
@@ -130,14 +130,14 @@ s32 map_unit_get_facing_sixteenth(u32 map_unit_id) {
 /* Faces a unit in a direction given in sixteenths of a turn and restarts its
  * current animation with that facing; an animation below idle becomes standing.
  * Returns the map unit id, or -1 when no record has it. */
-s32 map_unit_set_facing_sixteenth(u32 map_unit_id, s32 facing_nibble) {
+s32 map_unit_set_facing_sixteenth(u32 map_unit_id, s32 facing_sixteenth) {
     map_unit_t* unit = map_unit_get(map_unit_id);
     s32 animation;
     s16 facing;
 
     if (unit != 0) {
         animation = unit->animation.sequence_id >> 1;
-        facing = facing_nibble << 8;
+        facing = facing_sixteenth * UNIT_FACING_SIXTEENTH_TURN;
         unit->facing = facing;
         if (animation < ANIMATION_IDLE) {
             animation = ANIMATION_STAND;
@@ -148,13 +148,13 @@ s32 map_unit_set_facing_sixteenth(u32 map_unit_id, s32 facing_nibble) {
     return -1;
 }
 
-/* The unit's camera_facing_sixteenth modulo 16, or -1 when no record has the runtime
- * id. No retail code calls it. */
+/* The unit's camera_facing_sixteenth modulo 16, or -1 when no record has the map
+ * unit id. No retail code calls it. */
 s16 map_unit_get_camera_facing_sixteenth(u32 map_unit_id) {
     map_unit_t* unit = map_unit_get(map_unit_id);
 
     if (unit != 0) {
-        return unit->camera_facing_sixteenth % 0x10;
+        return unit->camera_facing_sixteenth % 16;
     }
     return -1;
 }
@@ -181,7 +181,7 @@ void map_unit_facing_snap_to_quadrants(void) {
     }
 }
 
-/* Shows a unit's shadow (UnitShadow event instruction). Returns 0 when no unit has the map unit id. */
+/* Shows a unit's shadow (SCRIPT_OPCODE_UNIT_SHADOW). Returns 0 when no unit has the map unit id. */
 s32 sprite_map_unit_show_shadow(u32 map_unit_id) {
     map_unit_t* unit = map_unit_get(map_unit_id);
 
@@ -192,7 +192,7 @@ s32 sprite_map_unit_show_shadow(u32 map_unit_id) {
     return 0;
 }
 
-/* Hides a unit's shadow (UnitShadow event instruction). Returns 0 when no unit
+/* Hides a unit's shadow (SCRIPT_OPCODE_UNIT_SHADOW). Returns 0 when no unit
  * has the map unit id. */
 s32 sprite_map_unit_hide_shadow(u32 map_unit_id) {
     map_unit_t* unit = map_unit_get(map_unit_id);
@@ -330,7 +330,7 @@ s32 map_unit_get_map_coords(u32 map_unit_id, SVECTOR* coords) {
     return 0;
 }
 
-/* Path a unit from its tile to `destination` (the WalkTo event instruction) and start it walking.
+/* Path a unit from its tile to `destination` (SCRIPT_OPCODE_WALK_TO) and start it walking.
  * `flags` and `jump` go to the pathfinder; the unit's walk speed is twice `speed`. A riding unit
  * dismounts. Returns 1 when a path was found, 0 when none was; a missing unit raises
  * a pointer exception and returns 0. */
@@ -344,7 +344,7 @@ s32 move_start_walk_to(s32 map_unit_id, const map_tile_coordinates_t* destinatio
         if (path != 0) {
             unit->path = *path;
             unit->walk_speed = speed * 2;
-            unit->step_speed = 0x2000;
+            unit->step_speed = MAP_UNIT_MOVE_SPEED_NORMAL;
             unit->movement_path_offset = 0;
             map_unit_rider_dismount_and_update_display(unit);
             return 1;
@@ -356,15 +356,15 @@ s32 move_start_walk_to(s32 map_unit_id, const map_tile_coordinates_t* destinatio
 }
 
 /* Start a unit on a one-step path: a jump of jump_length extra tiles in `direction` on its own
- * layer, at full speed. The Jump event instruction uses it. A missing unit raises a pointer
+ * layer, at full speed. SCRIPT_OPCODE_JUMP uses it. A missing unit raises a pointer
  * exception and returns 0. */
 s32 move_start_jump(u32 map_unit_id, s32 direction, s32 jump_length) {
     map_unit_t* unit = map_unit_get(map_unit_id);
 
     if (unit != 0) {
         unit->path.count = 1;
-        unit->walk_speed = 0x2000;
-        unit->step_speed = 0x2000;
+        unit->walk_speed = MAP_UNIT_MOVE_SPEED_NORMAL;
+        unit->step_speed = MAP_UNIT_MOVE_SPEED_NORMAL;
         unit->path.pending_mount = 0;
         unit->movement_path_offset = 0;
         unit->path.height_offsets.source_height_offset = 0;
@@ -465,7 +465,7 @@ s32 map_unit_place_in_new_location(u32 map_unit_id, const map_tile_coordinates_t
         unit->map_x = unit->movement.destination_x = tile->x;
         unit->map_y = unit->movement.destination_y = tile->y;
         unit->map_layer = unit->movement.destination_layer = tile->layer;
-        unit->facing = facing << 10;
+        unit->facing = facing * UNIT_FACING_QUARTER_TURN;
         unit->world_coords.vx = tile->x * MAP_TILE_SIZE + (MAP_TILE_SIZE / 2);
         unit->world_coords.vz = tile->y * MAP_TILE_SIZE + (MAP_TILE_SIZE / 2);
         unit->world_coords.vy = map_calculate_surface_height(&unit->world_coords, unit->map_layer);
@@ -481,12 +481,12 @@ s32 map_unit_place_in_new_location(u32 map_unit_id, const map_tile_coordinates_t
     return 0;
 }
 
-/* Return 1 when a battle unit with this map unit id exists, else 0. */
+/* Return 1 when a map unit record has this id, else 0. */
 s32 map_unit_exists(u32 map_unit_id) {
     return map_unit_get(map_unit_id) != 0;
 }
 
-/* Sets UNIT_MOTION_FLAG_SUPPRESS_FACING_UPDATE on a unit and clears its 16-bit sprite
+/* Sets movement.suppress_facing_update on a unit and clears its 16-bit sprite
  * display flags. */
 void map_unit_set_facing_update_suppression(u32 map_unit_id) {
     map_unit_t* unit = map_unit_get(map_unit_id);
@@ -497,7 +497,7 @@ void map_unit_set_facing_update_suppression(u32 map_unit_id) {
     }
 }
 
-/* Clears UNIT_MOTION_FLAG_SUPPRESS_FACING_UPDATE on a unit; unlike the set function it leaves
+/* Clears movement.suppress_facing_update on a unit; unlike the set function it leaves
  * the sprite display flags alone. */
 void map_unit_clear_facing_update_suppression(u32 map_unit_id) {
     map_unit_t* unit = map_unit_get(map_unit_id);
@@ -507,7 +507,7 @@ void map_unit_clear_facing_update_suppression(u32 map_unit_id) {
     }
 }
 
-/* Mirror a unit's sprite (MirrorSprite event instruction, mode 1). */
+/* Mirror a unit's sprite (SCRIPT_OPCODE_MIRROR_SPRITE with flag 1). */
 void sprite_map_unit_set_horizontal_flip(u32 map_unit_id) {
     map_unit_t* unit = map_unit_get(map_unit_id);
 
@@ -516,7 +516,7 @@ void sprite_map_unit_set_horizontal_flip(u32 map_unit_id) {
     }
 }
 
-/* Undo MirrorSprite's mirroring of a unit's sprite. */
+/* Undo SCRIPT_OPCODE_MIRROR_SPRITE's mirroring of a unit's sprite. */
 void sprite_map_unit_clear_horizontal_flip(u32 map_unit_id) {
     map_unit_t* unit = map_unit_get(map_unit_id);
 
@@ -546,7 +546,7 @@ void map_unit_clear_palette_update_suppression(u32 map_unit_id) {
 }
 
 /* Reloads a unit's palette with its weather and time-of-day tint and no tile
- * effect level, for the ResetPalette event instruction. An absent unit is
+ * effect level, for SCRIPT_OPCODE_RESET_PALETTE. An absent unit is
  * skipped. */
 void sprite_map_unit_reset_palette(u32 map_unit_id) {
     map_unit_t* unit = map_unit_get(map_unit_id);
@@ -647,7 +647,7 @@ s32 move_map_unit_is_moving(u32 map_unit_id) {
     return unit->path.count != 0;
 }
 
-/* TempWeapon event instruction: sprite_set_weapon_graphic for a
+/* SCRIPT_OPCODE_TEMP_WEAPON: sprite_set_weapon_graphic for a
  * map unit id. An absent unit is skipped. */
 void sprite_map_unit_set_weapon_graphic(u32 item_id, u32 map_unit_id) {
     map_unit_t* unit = map_unit_get(map_unit_id);
@@ -658,7 +658,7 @@ void sprite_map_unit_set_weapon_graphic(u32 item_id, u32 map_unit_id) {
 }
 
 /* SCRIPT_OPCODE_ADD_GHOST_UNIT (0x47)
- * AddGhostUnit: when `map_unit_id` is free, restart the unit graphics load queue with one
+ * When `map_unit_id` is free, restart the unit graphics load queue with one
  * descriptor for a sprite with no unit stats at the given tile and facing, and return
  * 1; return 0 when the id is taken. */
 s32 script_opcode_add_ghost_unit(
@@ -682,7 +682,7 @@ s32 script_opcode_add_ghost_unit(
 /* Restarts the unit graphics loader with one descriptor, for a unit an event adds
  * during the battle: the unit is put on the field
  * (battle_unit_put_on_field) and queued at its map position
- * and facing with its sheet and palette, the caller's flags and map unit id 0xff,
+ * and facing with its sheet and palette, the caller's flags and MAP_UNIT_ID_NONE,
  * which takes the first free map unit slot. Always returns 1. */
 s32 sprite_start_unit_graphics_load(s32 battle_unit_id, s32 flags) {
     battle_unit_t* unit;
@@ -695,19 +695,19 @@ s32 sprite_start_unit_graphics_load(s32 battle_unit_id, s32 flags) {
     unit = battle_unit_get(battle_unit_id);
     battle_unit_put_on_field(battle_unit_id);
     sprite_queue_unit_graphics_load(unit->x, unit->position.y, unit->position.higher_elevation, unit->position.facing,
-        unit->spritesheet_id, unit->job_portrait_palette, 0xFF, unit, flags);
+        unit->spritesheet_id, unit->job_portrait_palette, MAP_UNIT_ID_NONE, unit, flags);
     return 1;
 }
 
 /* Advance the queued unit graphics load as far as it goes this frame: a step that ends on a step
- * boundary (2) continues at once, and the loop stops on 1 (a read in progress) or 0 (every
- * descriptor done), which it returns. */
-s32 sprite_poll_unit_graphics_load(void) {
+ * boundary continues at once, and the loop stops on SPRITE_LOAD_STATUS_PENDING or _DONE, which it
+ * returns. */
+sprite_load_status_e sprite_poll_unit_graphics_load(void) {
     s32 status;
 
     do {
         status = sprite_update_queued_load();
-    } while (status == 2);
+    } while (status == SPRITE_LOAD_STATUS_CONTINUE);
     return status;
 }
 
@@ -731,7 +731,7 @@ s32 map_unit_show(u32 map_unit_id) {
 }
 
 /* Hides a unit: disables its drawing and sprite trigger, undoing
- * map_unit_show (Erase event instruction). Returns 0 when no record
+ * map_unit_show (SCRIPT_OPCODE_ERASE). Returns 0 when no record
  * has the map unit id. */
 s32 map_unit_hide(u32 map_unit_id) {
     map_unit_t* unit = map_unit_get(map_unit_id);

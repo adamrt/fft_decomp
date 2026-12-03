@@ -22,9 +22,6 @@
 #include "psx/libgte.h"
 #include "psx/types.h"
 
-extern u8 g_weapon_projectile_animations[32];
-extern u32 g_status_mask_by_handler_index[STATUS_COUNT + 1];
-
 /* Fill an init record for a secondary effect that one unit both casts and
  * receives: the caster and the single target are the unit. Every other field of
  * the record is left as the caller's stack held it. */
@@ -122,7 +119,7 @@ void effect_secondary_start_projectile(map_unit_t* unit) {
     } else {
         animation_id = EFFECT_SECONDARY_ANIMATION_THROWN_ITEM;
         if (ability_id != ABILITY_ID_THROW_SHURIKEN
-            && (u32)(unit->used_ability_id - ABILITY_ID_ITEM_FIRST) >= ABILITY_ID_JUMP_FIRST - ABILITY_ID_ITEM_FIRST) {
+            && (u32)(unit->used_ability_id - ABILITY_ID_ITEM_FIRST) >= ABILITY_ITEM_COUNT + ABILITY_THROW_COUNT) {
             animation_id = g_weapon_projectile_animations[unit->equipped_weapon_type];
         }
     }
@@ -382,7 +379,7 @@ void sprite_battle_unit_set_weapon_graphic(s32 item_id, u16 battle_unit_id) {
 }
 
 /* Seat the rider on the mount: link both records, copy the mount's facing,
- * position and map coordinates to the rider and raise the rider 10 world units
+ * position and map coordinates to the rider and raise the rider MAP_UNIT_RIDER_HEIGHT
  * above it (negative y is up), then refresh both units' display. */
 void map_unit_rider_seat(map_unit_t* rider, map_unit_t* mount) {
     rider->mount_state = UNIT_MOUNT_STATE_RIDER;
@@ -393,10 +390,10 @@ void map_unit_rider_seat(map_unit_t* rider, map_unit_t* mount) {
     rider->camera_facing_quadrant = mount->camera_facing_quadrant;
     rider->camera_facing_sixteenth = mount->camera_facing_sixteenth;
     rider->world_coords = mount->world_coords;
-    rider->world_coords.vy -= 10;
+    rider->world_coords.vy -= MAP_UNIT_RIDER_HEIGHT;
     rider->real = mount->real;
     rider->standing_on_battle_unit_id_plus_one = 0;
-    rider->real.vy -= 10 * ONE; /* the same raise in 20.12 fixed point */
+    rider->real.vy -= MAP_UNIT_RIDER_HEIGHT * ONE;
     rider->map_x = mount->map_x;
     rider->map_y = mount->map_y;
     rider->map_layer = mount->map_layer;

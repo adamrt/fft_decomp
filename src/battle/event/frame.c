@@ -43,9 +43,6 @@ extern SVECTOR* g_camera_published_rotation_ptr;
 /* Reset to -1 at event entry. The request processor accepts a track ID here, but no named writer queues one. */
 extern s16 g_sound_music_set_track_request;
 
-/* The event frame compares slots 1..15 across its yield, including in WORLD. */
-extern u8 g_event_thread_status_snapshot[THREAD_ID_COUNT];
-
 /* Five rain and five snow commands; the dispatcher consumes each halfword's low byte.
  * WORLD retains this table even though it has no weather-request consumer. */
 static u16 s_event_weather_commands[10] = { WEATHER_COMMAND_CLEAR, WEATHER_COMMAND_CLEAR, WEATHER_COMMAND_LIGHT_RAIN,
@@ -126,7 +123,7 @@ s32 script_update_event_frame(u32* ot, u32 buttons) {
         rect.w = 256;
         rect.x = 0;
         rect.h = 240;
-        rect.y = (g_gfx_screen_polarity & 1) * 0xF0;
+        rect.y = (g_gfx_screen_polarity & 1) * 240;
         LoadImage(&rect, (u32*)g_heap_high_overlay_load_address);
     }
     g_gfx_current_otag_entry = ot;
@@ -143,9 +140,9 @@ s32 script_update_event_frame(u32* ot, u32 buttons) {
         if (i == VARIANT_THREAD_TABLE_SLOT_COUNT) {
             finish_op = scenario_get_finish_operation();
             if (finish_op != 0) {
-                if (script_variable_get(SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS)) {
+                if (script_variable_get(SCRIPT_VAR_EVENT_REPLAY)) {
                     g_script_threads_idle = 0;
-                    script_variable_set(SCRIPT_VAR_SUPPRESS_PROGRESS_EFFECTS, 0);
+                    script_variable_set(SCRIPT_VAR_EVENT_REPLAY, 0);
                     return SCRIPT_EVENT_FRAME_TO_WORLD;
                 }
             } else {
@@ -220,7 +217,7 @@ s32 script_update_event_frame(u32* ot, u32 buttons) {
         ordering_table = jobstts_entrypoint(g_unit_panel_selected_unit.battle_unit_id, 0);
         g_overlay_companion_overlay_primitives = (s32)ordering_table;
         if (ordering_table != 0) {
-            AddPrims(g_gfx_current_otag_entry, ordering_table, &ordering_table[0x3f]);
+            AddPrims(g_gfx_current_otag_entry, ordering_table, &ordering_table[63]);
         } else {
             g_overlay_companion_overlay_state = COMPANION_OVERLAY_STATE_IDLE;
         }
@@ -229,7 +226,8 @@ s32 script_update_event_frame(u32* ot, u32 buttons) {
         prims = equip_entrypoint(g_unit_panel_selected_unit.battle_unit_id, g_gfx_current_otag_entry + 1);
         g_overlay_companion_overlay_primitives = prims;
         if (prims >= 2) {
-            AddPrims(g_gfx_current_otag_entry, (void*)prims, (void*)(prims + 0xFC));
+            /* prims holds the address of a 64-entry ordering table; this is its last entry. */
+            AddPrims(g_gfx_current_otag_entry, (void*)prims, &((u32*)prims)[63]);
         } else {
             g_overlay_companion_overlay_state = COMPANION_OVERLAY_STATE_IDLE;
         }
@@ -352,11 +350,11 @@ static void process_pending_requests(void) {
 
     jump_out_map_id = g_event_pending_map_jump_out_id;
     if (jump_out_map_id != -1) {
-        battle_state_map_jumping_out_start(jump_out_map_id, 0x10);
+        battle_state_map_jumping_out_start(jump_out_map_id, 16);
     }
     jump_out_2_map_id = g_event_pending_map_jump_out_2_id;
     if (jump_out_2_map_id != -1) {
-        battle_state_change_map_jumping_out_start(jump_out_2_map_id, 0x10);
+        battle_state_change_map_jumping_out_start(jump_out_2_map_id, 16);
     }
     jump_in_duration = g_event_map_jump_in_request;
     if (jump_in_duration != 0) {
@@ -507,7 +505,7 @@ static void process_pending_requests(void) {
         /* Low half: target volume; high half: fade time, passed times four like the switch fade. */
         volume_transition = g_sound_music_volume_transition_request;
         if (volume_transition != -1U) {
-            music_set_target_volume(volume_transition & 0xFFFF, (volume_transition >> 0xE) & 0x3FFC);
+            music_set_target_volume(volume_transition & 0xFFFF, (volume_transition >> 14) & 0x3FFC);
         }
     }
 }

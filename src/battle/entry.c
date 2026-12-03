@@ -25,7 +25,6 @@
 #include "psx/types.h"
 
 /* Sprite loading and rendering state. */
-extern u8 g_sprite_sheet_ids_by_vram_slot[];
 extern palette_t g_status_bubble_palette;
 extern s32 g_system_battle_frame_hsync_count_max;
 extern palette_t g_cursor_map_selection_palette;
@@ -40,12 +39,12 @@ system_game_flow_e g_game_flow_state = SYSTEM_GAME_FLOW_BATTLE;
 static void load_fixed_cluts(void) {
     RECT rect; /* never used; retail reserves its 8 bytes */
 
-    map_palette_load_data(&g_cursor_tile_glow_palettes[0], MAP_CLUT_ROW_SPRITES, 1, 0);
-    map_palette_load_data(&g_cursor_tile_glow_palettes[1], MAP_CLUT_ROW_SPRITES, 2, 0);
-    map_palette_load_data(&g_unit_facing_wait_arrow_palette, MAP_CLUT_ROW_SPRITES, 3, 0);
-    map_palette_load_data(&g_cursor_map_selection_palette, MAP_CLUT_ROW_SPRITES, 4, 0);
-    map_palette_load_data(&g_sprite_shadow_palette, MAP_CLUT_ROW_SPRITES, 5, 0);
-    map_palette_load_data(&g_status_bubble_palette, MAP_CLUT_ROW_SPRITES, 7, 0);
+    map_palette_load_data(&g_cursor_tile_glow_palettes[0], MAP_CLUT_ROW_SPRITES, MAP_SPRITE_CLUT_TILE_GLOW, 0);
+    map_palette_load_data(&g_cursor_tile_glow_palettes[1], MAP_CLUT_ROW_SPRITES, MAP_SPRITE_CLUT_TILE_GLOW + 1, 0);
+    map_palette_load_data(&g_unit_facing_wait_arrow_palette, MAP_CLUT_ROW_SPRITES, MAP_SPRITE_CLUT_WAIT_ARROW, 0);
+    map_palette_load_data(&g_cursor_map_selection_palette, MAP_CLUT_ROW_SPRITES, MAP_SPRITE_CLUT_CURSOR, 0);
+    map_palette_load_data(&g_sprite_shadow_palette, MAP_CLUT_ROW_SPRITES, MAP_SPRITE_CLUT_SHADOW, 0);
+    map_palette_load_data(&g_status_bubble_palette, MAP_CLUT_ROW_SPRITES, MAP_SPRITE_CLUT_STATUS_BUBBLE, 0);
 }
 
 /* Empty. run_map_load calls it each frame while the map is still being set up. */
@@ -56,7 +55,7 @@ static void update_map_load(void) {
  *
  * A battle entered directly (g_system_go_straight_to_battle, unless a saved
  * game is being resumed) shows the deployment banner: it fades in from black,
- * stays over a black screen while map initialization steps run up to step 0xd
+ * stays over a black screen while map initialization steps run up to MAP_INIT_STEP_DONE
  * (done), then fades back out to black. Otherwise the NOW LOADING display is
  * drawn instead. The fade polygons subtract their gray level from the screen, so
  * 0xff is black and 0 leaves the picture as drawn. The battle starts from a black
@@ -64,7 +63,7 @@ static void update_map_load(void) {
  *
  * banner_p and the loop's fade = 0xff reproduce the target's preheader order and
  * register choice for the hoisted color. The dead fade = 0 before done keeps the
- * step-0xd exit inline ahead of the per-frame path, as in the target; with a
+ * MAP_INIT_STEP_DONE exit inline ahead of the per-frame path, as in the target; with a
  * plain break GCC moves that block to the loop tail. */
 static void run_map_load(void) {
     RECT window = { 0, 0, 0, 0 };
@@ -74,7 +73,7 @@ static void run_map_load(void) {
     s16 fade;
     POLY_FT4* banner_p;
 
-    battle_init_display(0x100, 0xf0, 0x200, 0, 0, 0);
+    battle_init_display(256, 240, 512, 0, 0, 0);
     show_banner = g_system_go_straight_to_battle;
     if (script_variable_get(SCRIPT_VAR_SAVE_IN_PROGRESS)) {
         show_banner = 0;
@@ -102,8 +101,8 @@ static void run_map_load(void) {
     setXY4(&banner[0], 128, 116, 383, 116, 128, 140, 383, 140);
     setUV4(&banner[0], 0, 0, 255, 0, 0, 24, 255, 24);
     SetSemiTrans(&banner[0], 0);
-    banner[0].tpage = GetTPage(0, 0, 0x380, 0x100);
-    banner[0].clut = GetClut(0x380, 0x11f);
+    banner[0].tpage = GetTPage(0, 0, 896, 256);
+    banner[0].clut = GetClut(896, 287);
     banner[1] = banner[0];
     SetDispMask(1);
 
@@ -121,7 +120,7 @@ static void run_map_load(void) {
             AddPrim(gfx_get_battle_otag(), &g_fade_battle_draw_modes[g_gfx_screen_polarity]);
             AddPrim(gfx_get_battle_otag(), &banner[g_gfx_screen_polarity]);
             g_gfx_screen_polarity = g_gfx_screen_polarity == 0;
-            g_system_battle_frame_hsync_count = deploy_submit_frame(gfx_get_battle_otag() + 0x17f);
+            g_system_battle_frame_hsync_count = deploy_submit_frame(gfx_get_battle_otag() + (RENDER_OTAG_LENGTH - 1));
             fade -= 8;
         } while (fade >= 0);
     }
@@ -137,7 +136,7 @@ static void run_map_load(void) {
         }
         g_map_init_step = map_update_deployment_init_sequence(
             map_id, g_map_init_step, deploy_update_event(gfx_get_battle_otag(), g_input_current_buttons));
-        if (g_map_init_step == 0xd) {
+        if (g_map_init_step == MAP_INIT_STEP_DONE) {
             load_fixed_cluts();
             battle_state_battle_start_event_enter();
             g_fade_battle_level = fade;
@@ -152,7 +151,7 @@ static void run_map_load(void) {
         AddPrim(gfx_get_battle_otag(), &g_fade_battle_polygons[g_gfx_screen_polarity]);
         AddPrim(gfx_get_battle_otag(), &g_fade_battle_draw_modes[g_gfx_screen_polarity]);
         g_gfx_screen_polarity = g_gfx_screen_polarity == 0;
-        g_system_battle_frame_hsync_count = deploy_submit_frame(gfx_get_battle_otag() + 0x17f);
+        g_system_battle_frame_hsync_count = deploy_submit_frame(gfx_get_battle_otag() + (RENDER_OTAG_LENGTH - 1));
         file_poll_load(&g_file_cd_state);
         system_frame_stub();
     }
@@ -173,7 +172,7 @@ done:
             AddPrim(gfx_get_battle_otag(), &g_fade_battle_draw_modes[g_gfx_screen_polarity]);
             AddPrim(gfx_get_battle_otag(), &banner[g_gfx_screen_polarity]);
             g_gfx_screen_polarity = g_gfx_screen_polarity == 0;
-            g_system_battle_frame_hsync_count = deploy_submit_frame(gfx_get_battle_otag() + 0x17f);
+            g_system_battle_frame_hsync_count = deploy_submit_frame(gfx_get_battle_otag() + (RENDER_OTAG_LENGTH - 1));
             fade += 8;
         } while (fade < 0x100);
     }
@@ -203,7 +202,7 @@ void battle_entrypoint(void) {
      * the original reset loop; typed pointer and reverse index walks change it. */
     init_offset = (SPRITE_SHEET_SLOT_COUNT - 1) * sizeof(sprite_sheet_slot_t);
     do {
-        g_sprite_sheet_ids_by_vram_slot[init_offset] = 0;
+        (&g_sprite_sheet_slots[0].spritesheet_id)[init_offset] = 0;
         init_offset -= sizeof(sprite_sheet_slot_t);
     } while (init_offset >= 0);
 
@@ -218,7 +217,7 @@ void battle_entrypoint(void) {
         for (;;) {
             battle_update_input();
             sprite_init_render_frame();
-            SetGeomScreen(0x200);
+            SetGeomScreen(512);
             gfx_swap_render_buffers();
             camera_update_focus();
 
@@ -439,7 +438,7 @@ void battle_entrypoint(void) {
             g_gfx_screen_polarity = !g_gfx_screen_polarity;
             g_frame_counter++;
             map_palette_upload_clut_rows();
-            frame_measurement = battle_submit_frame(gfx_get_battle_otag() + 0x17f);
+            frame_measurement = battle_submit_frame(gfx_get_battle_otag() + (RENDER_OTAG_LENGTH - 1));
             g_system_battle_frame_hsync_count = frame_measurement;
             i = 0;
             if (g_system_battle_frame_hsync_count_max < frame_measurement) {

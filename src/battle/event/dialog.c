@@ -42,7 +42,7 @@ extern s32 g_text_awaiting_input;
  * end of its text: the thread waits for a ChangeDialog resume carrying the
  * next text id in parameter 2, and 0xFFFF there closes the window.
  *
- * The 0xFE/0xFD waits compare against resume_task rather than the constant
+ * The TEXT_END_WAIT_FOR_CONFIRM and TEXT_WAIT_FOR_RESUME waits compare against resume_task rather than the constant
  * THREAD_TASK_RESUME (1): with a constant, loop.c pools every constant 1
  * of the main loop into one hoisted (and spilled) pseudo, where the target
  * keeps each wait's 1 in a saved register. The 0xE4/0xE6 dispatch shares the digit printer through a
@@ -103,10 +103,10 @@ void message_dialog_thread(void) {
 
     param = thread_current_get_parameter_1();
     rec.dialog_type = param;
-    /* Box type 0x70 is a portrait box above the speaker, or below it when the speaker
-     * faces away from the camera. */
-    if ((param & 0x70) == 0x70) {
-        rec.dialog_type = (param & 0x1C) | 0x10;
+    /* The mask keeps the portrait bit that is then set again; facing away (1) adds 1 to give
+     * DIALOG_POSITION_BOTTOM, else DIALOG_POSITION_TOP. */
+    if ((param & DIALOG_TYPE_BOX_TYPE_MASK) == DIALOG_BOX_TYPE_PORTRAIT_BY_FACING) {
+        rec.dialog_type = (param & (DIALOG_BOX_TYPE_PORTRAIT | DIALOG_TYPE_OPTIONS_MASK)) | DIALOG_BOX_TYPE_PORTRAIT;
         rec.dialog_type |= map_unit_is_facing_away_from_camera_by_event_unit_id(thread_current_get_parameter_3()) + 1;
     }
 
@@ -121,7 +121,7 @@ void message_dialog_thread(void) {
     rec.x_offset = thread->task_words[DIALOG_THREAD_WORD_X_OFFSET];
     rec.y_offset = thread->task_words[DIALOG_THREAD_WORD_Y_OFFSET];
     /* Both arms compute the same portrait index. */
-    if (rec.dialog_type & 0x10) {
+    if (rec.dialog_type & DIALOG_BOX_TYPE_PORTRAIT) {
         rec.portrait = thread->function_parameter_4 - 1;
     } else {
         rec.portrait = thread->function_parameter_4 - 1;
@@ -153,16 +153,16 @@ void message_dialog_thread(void) {
     }
 
     rec.height = rec.lines * 16 + 16;
-    rec.width = rec.mark + 0x18;
+    rec.width = rec.mark + 24;
     if (rec.box_type == DIALOG_BOX_TYPE_PORTRAIT) {
         if (rec.portrait < 8) {
-            rec.width = rec.mark + 0x40;
+            rec.width = rec.mark + 64;
         }
         if (rec.options == DIALOG_OPTIONS_TAIL) {
-            rec.height = rec.lines * 16 + 0x18;
+            rec.height = rec.lines * 16 + 24;
         }
         if (rec.options == DIALOG_OPTIONS_ALTERNATE_TAIL) {
-            rec.height += 0x10;
+            rec.height += 16;
         }
     }
 
@@ -188,51 +188,52 @@ void message_dialog_thread(void) {
             } else {
                 rec.position = DIALOG_POSITION_TOP;
             }
+            /* The mask also clears the options, so the box gets the normal tail image (QUIRKS.md). */
             rec.dialog_type = (rec.dialog_type & 0xFFF0) | rec.position;
         }
 
         if (rec.position == DIALOG_POSITION_TOP) {
-            rec.x += 0xC;
-            rec.y = g_unit_scratch_coords.vy - rec.height - 0x28;
+            rec.x += 12;
+            rec.y = g_unit_scratch_coords.vy - rec.height - 40;
         }
         if (rec.position == DIALOG_POSITION_BOTTOM) {
             rec.x -= 8;
             rec.y = g_unit_scratch_coords.vy;
         }
 
-        /* Clamp the box to x 0x88..0x180, before and after the script offsets; the tail
+        /* Clamp the box to x 136..384, before and after the script offsets; the tail
          * offset absorbs each shift so the tail still points at the speaker. */
-        if (rec.x < 0x88) {
-            rec.tail_offset = rec.x - 0x88;
+        if (rec.x < 136) {
+            rec.tail_offset = rec.x - 136;
             rec.x = 136;
-        } else if (rec.x + rec.width > 0x180) {
-            rec.tail_offset = rec.x + rec.width - 0x180;
-            rec.x = 0x180 - rec.width;
+        } else if (rec.x + rec.width > 384) {
+            rec.tail_offset = rec.x + rec.width - 384;
+            rec.x = 384 - rec.width;
         }
 
         rec.x += rec.x_offset;
         rec.y += rec.y_offset;
-        if (rec.x < 0x88) {
-            rec.tail_offset += rec.x - 0x88;
+        if (rec.x < 136) {
+            rec.tail_offset += rec.x - 136;
             rec.x = 136;
-        } else if (rec.x + rec.width > 0x180) {
-            rec.tail_offset += rec.x + rec.width - 0x180;
-            rec.x = 0x180 - rec.width;
+        } else if (rec.x + rec.width > 384) {
+            rec.tail_offset += rec.x + rec.width - 384;
+            rec.x = 384 - rec.width;
         }
 
         rec.tail_offset += rec.arrow_offset;
-        if (rec.y < 0x16) {
+        if (rec.y < 22) {
             rec.y = 22;
-        } else if (rec.y + rec.height > 0xE4) {
-            rec.y = 0xE4 - rec.height;
+        } else if (rec.y + rec.height > 228) {
+            rec.y = 228 - rec.height;
         }
 
-        /* Keep the tail at least 0x18 pixels inside either end of the box. */
-        if (rec.tail_offset > cursor_x - 0x18) {
-            rec.tail_offset = cursor_x - 0x18;
+        /* Keep the tail at least 24 pixels inside either end of the box. */
+        if (rec.tail_offset > cursor_x - 24) {
+            rec.tail_offset = cursor_x - 24;
         }
-        if (rec.tail_offset < -cursor_x + 0x18) {
-            rec.tail_offset = -cursor_x + 0x18;
+        if (rec.tail_offset < -cursor_x + 24) {
+            rec.tail_offset = -cursor_x + 24;
         }
 
         /* The window grows out of the tail's spot on the box edge. */
@@ -246,16 +247,16 @@ void message_dialog_thread(void) {
     } else {
         rec.tail_offset = 0;
         half_w = rec.width >> 1;
-        rec.x = (0x100 - half_w) & 0xFFFE;
+        rec.x = (256 - half_w) & 0xFFFE;
         half_h = rec.height >> 1;
         if (rec.position == DIALOG_POSITION_TOP) {
             rec.y = 22;
         }
         if (rec.position == DIALOG_POSITION_BOTTOM) {
-            rec.y = 0xE4 - rec.height;
+            rec.y = 228 - rec.height;
         }
         if (rec.position == DIALOG_POSITION_CENTER) {
-            rec.y = (0x78 - half_h) & 0xFFFE;
+            rec.y = (120 - half_h) & 0xFFFE;
         }
 
         rec.x += rec.x_offset;
@@ -284,8 +285,8 @@ void message_dialog_thread(void) {
         menu_upload_dialog_window_image(rec.width, rec.height, &rec.rect, rec.dialog_type, rec.tail_offset);
         win->portrait_battle_unit_id = value;
     } else if (rec.box_type == DIALOG_BOX_TYPE_CENTERED) {
-        win[0].quads[0].clut = 0x7CBC;
-        win[1].quads[0].clut = 0x7CBC;
+        win[0].quads[0].clut = getClut(960, 498);
+        win[1].quads[0].clut = getClut(960, 498);
         ClearImage(&rec.rect, 0, 0, 0);
     } else {
         rec.first_line = 0;
@@ -294,17 +295,17 @@ void message_dialog_thread(void) {
     }
 
     /* Clamp the opening point to the dialog area and collapse the window onto it. */
-    if (right < 0x88) {
-        right = 0x88;
+    if (right < 136) {
+        right = 136;
     }
-    if (right > 0x180) {
-        right = 0x180;
+    if (right > 384) {
+        right = 384;
     }
-    if (bottom < 0x16) {
-        bottom = 0x16;
+    if (bottom < 22) {
+        bottom = 22;
     }
-    if (bottom > 0xE4) {
-        bottom = 0xE4;
+    if (bottom > 228) {
+        bottom = 228;
     }
     setXY4(&win->quads[0], right, bottom, right, bottom, right, bottom, right, bottom);
 
@@ -312,8 +313,8 @@ void message_dialog_thread(void) {
     from.y = rec.y;
     from.w = rec.width;
     from.h = rec.height;
-    rec.arrow_x = rec.x + rec.width - 0x1E;
-    rec.arrow_y = rec.y + rec.height - 0x18;
+    rec.arrow_x = rec.x + rec.width - 30;
+    rec.arrow_y = rec.y + rec.height - 24;
 
     to.x = 0;
     if (rec.box_type == DIALOG_BOX_TYPE_PORTRAIT) {
@@ -321,16 +322,16 @@ void message_dialog_thread(void) {
         if (rec.tail_offset < 0) {
             to.x = rec.x + 8;
             if (rec.portrait < 8) {
-                rec.origin_x += 0x28;
+                rec.origin_x += 40;
             }
         } else {
-            to.x = rec.x + rec.width - 0x30;
-            rec.arrow_x -= 0x20;
+            to.x = rec.x + rec.width - 48;
+            rec.arrow_x -= 32;
         }
         to.y = rec.y + 7;
         if (rec.options != DIALOG_OPTIONS_NO_TAIL) {
             if (rec.position == DIALOG_POSITION_BOTTOM) {
-                to.y = rec.y + 0xF;
+                to.y = rec.y + 15;
                 rec.origin_y += 8;
             } else {
                 rec.arrow_y -= 8;
@@ -347,32 +348,32 @@ void message_dialog_thread(void) {
         }
         if (rec.portrait >= 8) {
             to.x = 0;
-            rec.arrow_x = rec.x + rec.width - 0x1E;
+            rec.arrow_x = rec.x + rec.width - 30;
         }
     }
 
     if (rec.box_type == DIALOG_BOX_TYPE_HELP) {
-        win->sprites[3].u0 = 0x50;
-        win->sprites[3].v0 = 0x20;
+        win->sprites[3].u0 = 80;
+        win->sprites[3].v0 = 32;
         win->sprites[3].x0 = from.x + 3;
         win->sprites[3].y0 = from.y - 2;
         win->sprites[3].w = 20;
         win->sprites[3].h = 9;
-        win->sprites[3].clut = 0x7CBC;
+        win->sprites[3].clut = getClut(960, 498);
     }
 
     if (rec.box_type == DIALOG_BOX_TYPE_CHECK) {
-        win->sprites[3].u0 = 0x40;
-        win->sprites[3].v0 = 0x78;
+        win->sprites[3].u0 = 64;
+        win->sprites[3].v0 = 120;
         win->sprites[3].x0 = from.x + 3;
         win->sprites[3].y0 = from.y - 2;
         win->sprites[3].w = 28;
         win->sprites[3].h = 8;
-        win->sprites[3].clut = 0x7CBC;
+        win->sprites[3].clut = getClut(960, 498);
     }
 
     /* Copy the finished window into its pair for the other packet buffer. */
-    mem_copy_bytes_nonempty(&win[1], win, 0x118);
+    mem_copy_bytes_nonempty(&win[1], win, sizeof(menu_window_buffer_t));
     win[0].active = 1;
     win[1].active = 1;
 
@@ -386,7 +387,7 @@ void message_dialog_thread(void) {
     rec.x = window_u + 8;
     rec.y = win->quads[0].v0 + 8;
     if (rec.box_type == DIALOG_BOX_TYPE_PORTRAIT && rec.tail_offset < 0 && rec.portrait < 8) {
-        rec.x = window_u + 0x30;
+        rec.x = window_u + 48;
     }
     if (rec.box_type == DIALOG_BOX_TYPE_PORTRAIT && rec.options != DIALOG_OPTIONS_NO_TAIL
         && rec.position == DIALOG_POSITION_BOTTOM) {
@@ -408,7 +409,7 @@ void message_dialog_thread(void) {
             && g_gfx_draw_primitives_immediately == 0) {
             cursor_x = rec.x;
         } else {
-            u32 line_width = g_text_line_widths[0] + 0x18;
+            u32 line_width = g_text_line_widths[0] + 24;
             cursor_x = rec.x + ((rec.width - line_width) >> 1);
         }
         /* Round the pen x to a multiple of 4: up from phase 2 or 3, down from phase 1. */
@@ -508,7 +509,7 @@ void message_dialog_thread(void) {
                             /* A full page shows the next-page arrow, cycling its frames with tick. */
                             if (character == TEXT_NEWLINE) {
                                 WINDOW_AT(g_menu_packet_buffer_index)->sprites[2].u0 = (tick & 0x30) - 0x58;
-                                WINDOW_AT(g_menu_packet_buffer_index)->sprites[2].v0 = 0x10;
+                                WINDOW_AT(g_menu_packet_buffer_index)->sprites[2].v0 = 16;
                                 arrow_window = WINDOW_AT(g_menu_packet_buffer_index);
                                 arrow_window->sprites[2].x0 = rec.arrow_x;
                                 arrow_window->sprites[2].y0 = rec.arrow_y;
@@ -649,7 +650,7 @@ void message_dialog_thread(void) {
                 }
 
                 /* Start one row up; the newline step below brings the pen to the top row. */
-                cursor_y = rec.y - 0x10;
+                cursor_y = rec.y - 16;
                 thread_yield();
             }
 
@@ -661,7 +662,7 @@ void message_dialog_thread(void) {
                 } else {
                     u32 line_width;
                     g_text_current_line++;
-                    line_width = g_text_line_widths[g_text_current_line] + 0x18;
+                    line_width = g_text_line_widths[g_text_current_line] + 24;
                     cursor_x = rec.x + ((rec.width - line_width) >> 1);
                 }
                 /* Unlike the first line's rounding, any phase rounds up here; the else arm never
@@ -676,15 +677,15 @@ void message_dialog_thread(void) {
                 cursor_x = rec.x;
             }
 
-            cursor_y += 0x10;
+            cursor_y += 16;
             no_wait = 0;
         } else if (character == TEXT_CHOICE_MARK) {
             rec.mark = column;
-            mark_x = cursor_x - rec.x - 0x10;
+            mark_x = cursor_x - rec.x - 16;
             NEXT();
         } else if (character == TEXT_CHOICE_SELECT) {
             if (rec.mark != -1) {
-                /* The options run from the line marked by 0xFB to the current line. */
+                /* The options run from the line marked by TEXT_CHOICE_MARK to the current line. */
                 selection = rec.mark;
                 for (i = 0;; i += g_script_event_speed) {
                     g_text_awaiting_input = 1;
@@ -739,7 +740,7 @@ void message_dialog_thread(void) {
             }
 
             /* With DIALOG_TYPE_KEEP_OPEN a resume also loads the next text from
-             * parameter 2, as at 0xFE. */
+             * parameter 2, as at TEXT_END_WAIT_FOR_CONFIRM. */
             if (rec.keep_open != 0) {
                 win->message_id = win[1].message_id = rec.text = thread_current_get_parameter_2();
                 if ((rec.text & no_value) == no_value) {
@@ -921,7 +922,7 @@ end:
         from.h = 0;
         from.x = right;
         from.y = bottom;
-        mem_copy_bytes_nonempty(&to, &from, 8);
+        mem_copy_bytes_nonempty(&to, &from, sizeof(RECT));
         menu_window_tween_quads(win, &from, &to, 4);
     }
 

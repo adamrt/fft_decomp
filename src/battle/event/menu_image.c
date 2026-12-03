@@ -22,7 +22,7 @@
  *
  * Reading each control operand through the byte local and the u8
  * variable_base keep the outer loop large enough that loop.c does not hoist
- * the 0xFFFF pending-width constant, as in the target. */
+ * the TEXT_NUMBER_WIDTH_NONE constant, as in the target. */
 void text_render_to_image(s32 text_id, u8* image, glyph_blit_t* origin, const u8* text) {
     text_reader_state_t* state;
     const u8* cursor;
@@ -51,7 +51,7 @@ void text_render_to_image(s32 text_id, u8* image, glyph_blit_t* origin, const u8
     variable_base = SCRIPT_VAR_SELECTED_DIALOG_OPTION;
     state->return_cursor = (const u8*)-1;
     state->value_cursor = g_text_substitution_values;
-    state->pending_width = 0xFFFF;
+    state->pending_width = TEXT_NUMBER_WIDTH_NONE;
     state->remaining_bytes = 0;
     state->column = 0;
     state->max_column = 0;
@@ -62,7 +62,7 @@ void text_render_to_image(s32 text_id, u8* image, glyph_blit_t* origin, const u8
     line = 0;
     g_text_glyph_first_row = 0;
     g_menu_text_pen.rect.y = origin->rect.y;
-    g_text_glyph_row_limit = 0x10;
+    g_text_glyph_row_limit = 16;
     g_menu_text_pen.stride = origin->stride;
 
     while (1) {
@@ -123,11 +123,11 @@ void text_render_to_image(s32 text_id, u8* image, glyph_blit_t* origin, const u8
                     }
 
                     width = state->pending_width;
-                    if (width == 0xFFFF) {
+                    if (width == TEXT_NUMBER_WIDTH_NONE) {
                         started = 0;
                         digit = text_count_decimal_digits(state->value) - 1;
                     } else {
-                        state->pending_width = 0xFFFF;
+                        state->pending_width = TEXT_NUMBER_WIDTH_NONE;
                         digit = width - 1;
                         started = 0;
                     }

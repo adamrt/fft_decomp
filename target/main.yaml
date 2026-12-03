@@ -1220,14 +1220,8 @@ data:
   - {addr: 0x80045948, name: g_input_previous_buttons}
   - {addr: 0x8004594c, name: g_input_pressed_buttons}
   - {addr: 0x80045950, name: g_input_released_buttons}
-  - {addr: 0x80045954, name: g_input_previous_copy_0}
-  - {addr: 0x80045958, name: g_input_previous_copy_1}
-  - {addr: 0x8004595c, name: g_input_previous_copy_2}
-  - {addr: 0x80045960, name: g_input_previous_copy_3}
-  - {addr: 0x80045964, name: g_input_pressed_copy_0}
-  - {addr: 0x80045968, name: g_input_pressed_copy_1}
-  - {addr: 0x8004596c, name: g_input_pressed_copy_2}
-  - {addr: 0x80045970, name: g_input_pressed_copy_3}
+  - {addr: 0x80045954, name: g_input_previous_history}
+  - {addr: 0x80045964, name: g_input_pressed_history}
   - {addr: 0x80045974, name: g_input_stable_frames}
   - {addr: 0x80045978, name: g_system_frontend_world_result}
   - {addr: 0x8004597c, name: g_gfx_screen_polarity}
