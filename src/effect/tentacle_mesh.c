@@ -20,19 +20,22 @@
 #include "psx/libgte.h"
 #include "psx/types.h"
 
-extern u32 g_effect_tentacle_mesh_brightness_table[6][9];
+/* Each tentacle is a strip of TENTACLE_SEGMENTS quads through TENTACLE_POINTS trail points. */
+enum { TENTACLE_COUNT = 8, TENTACLE_SEGMENTS = 8, TENTACLE_POINTS = TENTACLE_SEGMENTS + 1 };
+
+extern u32 g_effect_tentacle_mesh_brightness_table[6][TENTACLE_POINTS];
 
 /* The tentacle renderer draws textured strips; the related particle-trail
  * renderer tracks points without drawing the strips. Both use the same emitter view. */
 typedef struct tentacle {
-    SVECTOR tip;          /* 0x000 */
-    VECTOR velocity;      /* 0x008: 20.12 fixed */
-    VECTOR position;      /* 0x018: 20.12 fixed */
-    POLY_GT4 quads[4][8]; /* 0x028: sets buffer and buffer + 2 */
-    vec3s16_t points[9];  /* 0x6a8 */
-    s16 age;              /* 0x6de */
-    s16 travel_duration;  /* 0x6e0 */
-    s16 active;           /* 0x6e2 */
+    SVECTOR tip;                             /* 0x000 */
+    VECTOR velocity;                         /* 0x008: 20.12 fixed */
+    VECTOR position;                         /* 0x018: 20.12 fixed */
+    POLY_GT4 quads[2][2][TENTACLE_SEGMENTS]; /* 0x028: [offset copy][buffer][segment] */
+    vec3s16_t points[TENTACLE_POINTS];       /* 0x6a8 */
+    s16 age;                                 /* 0x6de */
+    s16 travel_duration;                     /* 0x6e0 */
+    s16 active;                              /* 0x6e2 */
     u8 _unused_6e4[0x02];
     s16 frame;             /* 0x6e6: texture animation frame */
     s16 frame_timer;       /* 0x6e8 */
@@ -41,12 +44,12 @@ typedef struct tentacle {
 typedef char tentacle_size_must_be_1772[sizeof(tentacle_t) == 1772 ? 1 : -1];
 
 typedef struct effect_tentacle_mesh_work {
-    s32 buffer;              /* 0x0000 */
-    s16 count;               /* 0x0004 */
-    u8 _padding_0006[0x02];  /* aligns tentacles */
-    tentacle_t tentacles[8]; /* 0x0008 */
-    MATRIX matrix;           /* 0x3768 */
-    s32 destroy_delay;       /* 0x3788 */
+    s32 buffer;                           /* 0x0000 */
+    s16 count;                            /* 0x0004 */
+    u8 _padding_0006[0x02];               /* aligns tentacles */
+    tentacle_t tentacles[TENTACLE_COUNT]; /* 0x0008 */
+    MATRIX matrix;                        /* 0x3768 */
+    s32 destroy_delay;                    /* 0x3788 */
 } effect_tentacle_mesh_work_t;
 typedef char effect_tentacle_mesh_work_size_must_be_14220[sizeof(effect_tentacle_mesh_work_t) == 14220 ? 1 : -1];
 
@@ -143,8 +146,8 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
 
     record = &g_effect_state_records[state_index];
     entry = &g_effect_geometry_table->entries[emitter_index];
-    placement = entry->tentacle_mesh.placement_flags;
-    flags = entry->tentacle_mesh.flags;
+    placement = entry->trail.placement_flags;
+    flags = entry->trail.flags;
     ot = gfx_get_battle_otag();
 
     switch (record->callback_phase[callback_slot]) {
@@ -158,7 +161,7 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
         work = record->work_slots[callback_slot]
             = effect_heap_alloc_block(sizeof(effect_tentacle_mesh_work_t), state_index);
 
-        texture_page_config = entry->tentacle_mesh.texture_page_config;
+        texture_page_config = entry->trail.texture_page_config;
         translucent = 1;
         if (texture_page_config.clear_abe) {
             translucent = 0;
@@ -166,17 +169,17 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
         tpage = (texture_page_config.blend_mode << EFFECT_RENDER_TEXTURE_PAGE_BLEND_SHIFT)
             | EFFECT_RENDER_TEXTURE_PAGE_BASE;
 
-        /* Quad sets 0-1 are the double-buffered strips, sets 2-3 their one-pixel offset copies. */
-        for (i = 0; i < 8; i++) {
-            for (scratch = 0; scratch < 8; scratch++) {
-                quad = &work->tentacles[i].quads[0][scratch];
+        /* quads[0] holds the double-buffered strips, quads[1] their one-pixel offset copies. */
+        for (i = 0; i < TENTACLE_COUNT; i++) {
+            for (scratch = 0; scratch < TENTACLE_SEGMENTS; scratch++) {
+                quad = &work->tentacles[i].quads[0][0][scratch];
                 SetPolyGT4(quad);
                 setSemiTrans(quad, translucent);
                 quad->tpage = tpage;
                 quad->clut = MAP_CLUT(MAP_CLUT_ROW_EFFECT, 0);
-                work->tentacles[i].quads[1][scratch] = *quad;
-                work->tentacles[i].quads[2][scratch] = *quad;
-                work->tentacles[i].quads[3][scratch] = *quad;
+                work->tentacles[i].quads[0][1][scratch] = *quad;
+                work->tentacles[i].quads[1][0][scratch] = *quad;
+                work->tentacles[i].quads[1][1][scratch] = *quad;
             }
             work->tentacles[i].active = 0;
         }
@@ -194,17 +197,14 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
         /* i keeps the unwrapped frame for the spawn interval; the curves wrap the frame. */
         i = frame - 1;
         work = record->work_slots[callback_slot];
-        tip_bindings = entry->tentacle_mesh.tip_curve_bindings;
+        tip_bindings = entry->trail.target_curve_bindings;
         target_index = record->timeline.target_index;
-        spawn_bindings = entry->tentacle_mesh.spawn_curve_bindings;
+        spawn_bindings = entry->trail.spawn_curve_bindings;
         frame %= EFFECT_ANIMATION_CURVE_FRAMES;
 
         /* Spawn a batch every spawn interval, starting at frame 1. */
         EFFECT_READ_CURVE(index, factor, (tip_bindings >> EFFECT_EMITTER_CURVE_SPAWN_INTERVAL_SHIFT) & 0xf, frame);
-        if (i
-                % effect_lerp_q8(
-                    entry->tentacle_mesh.spawn_interval_start, entry->tentacle_mesh.spawn_interval_end, factor)
-            == 0) {
+        if (i % effect_lerp_q8(entry->trail.spawn_interval_start, entry->trail.spawn_interval_end, factor) == 0) {
             /* work->matrix keeps a zero translation, so the spawn RotTrans calls only rotate. */
             SetTransMatrix(&work->matrix);
             orient = (flags & EFFECT_EMITTER_VELOCITY_MASK) == EFFECT_EMITTER_VELOCITY_CASTER_FACING;
@@ -225,8 +225,7 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
                 target_index, &g_effect_context, &target);
 
             EFFECT_READ_CURVE(index, factor, (tip_bindings >> EFFECT_EMITTER_CURVE_PARTICLE_COUNT_SHIFT) & 0xf, frame);
-            count = effect_lerp_q8(
-                entry->tentacle_mesh.particle_count_start, entry->tentacle_mesh.particle_count_end, factor);
+            count = effect_lerp_q8(entry->trail.particle_count_start, entry->trail.particle_count_end, factor);
 
             EFFECT_READ_CURVE(index, factor, (spawn_bindings >> EFFECT_SPAWN_CURVE_SPAWN_POSITION_SHIFT) & 0xf, frame);
             effect_emitter_interpolate_spawn_position(entry, factor, &origin);
@@ -272,13 +271,13 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
             index--;
             if (index != -1) {
                 factor = g_effect_animation_curve_data->curves[index][frame];
-                speed_min = effect_lerp_q8(
-                    entry->tentacle_mesh.radial_speed_start.min, entry->tentacle_mesh.radial_speed_end.min, factor);
-                speed_max = effect_lerp_q8(
-                    entry->tentacle_mesh.radial_speed_start.max, entry->tentacle_mesh.radial_speed_end.max, factor);
+                speed_min
+                    = effect_lerp_q8(entry->trail.radial_speed_start.min, entry->trail.radial_speed_end.min, factor);
+                speed_max
+                    = effect_lerp_q8(entry->trail.radial_speed_start.max, entry->trail.radial_speed_end.max, factor);
             } else {
-                speed_min = entry->tentacle_mesh.radial_speed_start.min;
-                speed_max = entry->tentacle_mesh.radial_speed_start.max;
+                speed_min = entry->trail.radial_speed_start.min;
+                speed_max = entry->trail.radial_speed_start.max;
             }
 
             EFFECT_READ_CURVE(
@@ -288,13 +287,10 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
                 index, factor, (spawn_bindings >> EFFECT_SPAWN_CURVE_VELOCITY_BASE_ANGLE_SHIFT) & 0xf, frame);
             effect_emitter_interpolate_velocity_angles(entry, factor, &base_angles);
 
-            EFFECT_READ_CURVE(index, factor, (tip_bindings >> EFFECT_TENTACLE_CURVE_TIP_OFFSET_SHIFT) & 0xf, frame);
-            tip.vx = effect_lerp_q8(
-                entry->tentacle_mesh.target_offset_start.x, entry->tentacle_mesh.target_offset_end.x, factor);
-            tip.vy = effect_lerp_q8(
-                entry->tentacle_mesh.target_offset_start.y, entry->tentacle_mesh.target_offset_end.y, factor);
-            tip.vz = effect_lerp_q8(
-                entry->tentacle_mesh.target_offset_start.z, entry->tentacle_mesh.target_offset_end.z, factor);
+            EFFECT_READ_CURVE(index, factor, (tip_bindings >> EFFECT_EMITTER_CURVE_TARGET_OFFSET_SHIFT) & 0xf, frame);
+            tip.vx = effect_lerp_q8(entry->trail.target_offset_start.x, entry->trail.target_offset_end.x, factor);
+            tip.vy = effect_lerp_q8(entry->trail.target_offset_start.y, entry->trail.target_offset_end.y, factor);
+            tip.vz = effect_lerp_q8(entry->trail.target_offset_start.z, entry->trail.target_offset_end.z, factor);
             switch (placement & EFFECT_EMITTER_HOMING_MASK) {
             case EFFECT_EMITTER_HOMING_OFFSET:
             case EFFECT_EMITTER_HOMING_OFFSET_ALT:
@@ -323,28 +319,27 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
                 break;
             }
 
-            EFFECT_READ_CURVE(index, factor, (tip_bindings >> EFFECT_TENTACLE_CURVE_TIP_SPREAD_SHIFT) & 0xf, frame);
-            tip_spread.vx = effect_lerp_q8(
-                entry->tentacle_mesh.tip_spread_start_x, entry->tentacle_mesh.tip_spread_end_x, factor);
-            tip_spread.vy = effect_lerp_q8(
-                entry->tentacle_mesh.tip_spread_start_y, entry->tentacle_mesh.tip_spread_end_y, factor);
-            tip_spread.vz = effect_lerp_q8(
-                entry->tentacle_mesh.tip_spread_start_z, entry->tentacle_mesh.tip_spread_end_z, factor);
+            EFFECT_READ_CURVE(index, factor, (tip_bindings >> EFFECT_TRAIL_CURVE_TARGET_SPREAD_SHIFT) & 0xf, frame);
+            tip_spread.vx
+                = effect_lerp_q8(entry->trail.target_spread_start_x, entry->trail.target_spread_end_x, factor);
+            tip_spread.vy
+                = effect_lerp_q8(entry->trail.target_spread_start_y, entry->trail.target_spread_end_y, factor);
+            tip_spread.vz
+                = effect_lerp_q8(entry->trail.target_spread_start_z, entry->trail.target_spread_end_z, factor);
 
-            EFFECT_READ_CURVE(
-                index, factor, (tip_bindings >> EFFECT_TENTACLE_CURVE_TRAVEL_DURATION_SHIFT) & 0xf, frame);
-            travel_duration_min = effect_lerp_q8(
-                entry->tentacle_mesh.travel_duration_start.min, entry->tentacle_mesh.travel_duration_end.min, factor);
-            travel_duration_max = effect_lerp_q8(
-                entry->tentacle_mesh.travel_duration_start.max, entry->tentacle_mesh.travel_duration_end.max, factor);
+            EFFECT_READ_CURVE(index, factor, (tip_bindings >> EFFECT_EMITTER_CURVE_LIFETIME_SHIFT) & 0xf, frame);
+            travel_duration_min
+                = effect_lerp_q8(entry->trail.lifetime_start.min, entry->trail.lifetime_end.min, factor);
+            travel_duration_max
+                = effect_lerp_q8(entry->trail.lifetime_start.max, entry->trail.lifetime_end.max, factor);
 
             /* Start up to count tentacles while free slots remain. */
             for (i = 0; i < count; i++) {
-                if (work->count >= 8) {
+                if (work->count >= TENTACLE_COUNT) {
                     break;
                 }
                 work->count++;
-                for (j = 0; j < 8; j++) {
+                for (j = 0; j < TENTACLE_COUNT; j++) {
                     if (work->tentacles[j].active == 0) {
                         tentacle = &work->tentacles[j];
                         break;
@@ -449,13 +444,13 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
                 tentacle->age = 0;
                 tentacle->active = 1;
                 tentacle->frame = 0;
-                tentacle->frame_timer = entry->tentacle_mesh.frame_delay;
+                tentacle->frame_timer = entry->trail.frame_delay;
 
                 /* Every trail point starts on the spawn position. */
                 vector.vx = tentacle->position.vx >> 12;
                 vector.vy = tentacle->position.vy >> 12;
                 vector.vz = tentacle->position.vz >> 12;
-                for (index = 0; index < 9; index++) {
+                for (index = 0; index < TENTACLE_POINTS; index++) {
                     tentacle->points[index].x = vector.vx;
                     tentacle->points[index].y = vector.vy;
                     tentacle->points[index].z = vector.vz;
@@ -464,25 +459,25 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
         }
 
         /* Advance and draw every active tentacle. */
-        width = entry->tentacle_mesh.texture_width;
-        height = entry->tentacle_mesh.texture_height;
-        depth_bias = entry->tentacle_mesh.ot_depth;
-        brightness_row = entry->tentacle_mesh.brightness_row;
-        for (j = 0; j < 8; j++) {
+        width = entry->trail.texture_width;
+        height = entry->trail.texture_height;
+        depth_bias = entry->trail.ot_depth;
+        brightness_row = entry->trail.brightness_row;
+        for (j = 0; j < TENTACLE_COUNT; j++) {
             if (work->tentacles[j].active == 0) {
                 continue;
             }
             tentacle = &work->tentacles[j];
             if (--tentacle->frame_timer == 0) {
-                if (++tentacle->frame > entry->tentacle_mesh.frame_count - 1) {
+                if (++tentacle->frame > entry->trail.frame_count - 1) {
                     tentacle->frame = 0;
                 }
-                tentacle->frame_timer = entry->tentacle_mesh.frame_delay;
+                tentacle->frame_timer = entry->trail.frame_delay;
             }
 
             /* The color curves are read at the tentacle's age, not the effect frame. */
-            if (entry->tentacle_mesh.flags & EFFECT_EMITTER_FLAG_COLOR_CURVES) {
-                factor = entry->tentacle_mesh.color_curves & 0xfff;
+            if (entry->trail.flags & EFFECT_EMITTER_FLAG_COLOR_CURVES) {
+                factor = entry->trail.color_curves & 0xfff;
                 red = g_effect_animation_curve_data
                           ->curves[(factor >> EFFECT_COLOR_CURVE_RED_SHIFT) & 0xf][tentacle->age];
                 green = g_effect_animation_curve_data
@@ -493,13 +488,13 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
                 red = green = blue = EFFECT_COLOR_NEUTRAL;
             }
 
-            /* While travelling, the newest point eases from the particle's path towards the tip. After
+            /* While traveling, the newest point eases from the particle's path towards the tip. After
              * arrival the strip's head stays on the arrival point and its tail catches up a point a frame. */
             parent.motion.position.x = x = tentacle->position.vx += tentacle->velocity.vx;
             parent.motion.position.y = y = tentacle->position.vy += tentacle->velocity.vy;
             parent.motion.position.z = z = tentacle->position.vz += tentacle->velocity.vz;
             index = ++tentacle->age;
-            point_index = index % 9;
+            point_index = index % TENTACLE_POINTS;
             px = x >> 12;
             py = y >> 12;
             pz = z >> 12;
@@ -511,29 +506,29 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
                 tentacle->points[point_index].z
                     = effect_s32_interpolate_cos(pz, tentacle->tip.vz, tentacle->travel_duration, index);
                 /* Assigned after the calls; the scheduler hoists both stores above them. */
-                shade_index = 8;
-                link_count = 8;
-                if (index < 8) {
+                shade_index = TENTACLE_SEGMENTS;
+                link_count = TENTACLE_SEGMENTS;
+                if (index < TENTACLE_SEGMENTS) {
                     link_count = index;
                 }
-                u = entry->tentacle_mesh.texture_u;
+                u = entry->trail.texture_u;
             } else {
                 tentacle->points[point_index].x = tentacle->tip.vx;
                 tentacle->points[point_index].y = tentacle->tip.vy;
                 tentacle->points[point_index].z = tentacle->tip.vz;
-                tail_step = index - 8;
+                tail_step = index - TENTACLE_SEGMENTS;
                 shade_index = tentacle->travel_duration - tail_step;
                 if (shade_index < 0) {
                     shade_index = 0;
                 }
                 link_count = shade_index;
-                wrap = point_index - 8;
+                wrap = point_index - TENTACLE_SEGMENTS;
                 point_index = wrap + shade_index;
                 if (point_index < 0) {
-                    point_index += 9;
+                    point_index += TENTACLE_POINTS;
                 }
                 /* Drop texture columns from the head end as the strip shortens. */
-                u = entry->tentacle_mesh.texture_u + (8 - shade_index) * (width / 8);
+                u = entry->trail.texture_u + (TENTACLE_SEGMENTS - shade_index) * (width / TENTACLE_SEGMENTS);
             }
 
             /* Children spawn from the strip's head point. */
@@ -542,14 +537,14 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
             parent.motion.position.z = tentacle->points[point_index].z * ONE;
             if (flags & EFFECT_EMITTER_FLAG_CHILD_MID_LIFE_MASK) {
                 effect_emitter_spawn_particles(
-                    record->record_index, tentacle->age, entry->tentacle_mesh.child_emitter_mid_life, &parent);
+                    record->record_index, tentacle->age, entry->trail.child_emitter_mid_life, &parent);
             }
 
             /* Head: the first quad's leading edge, perpendicular to the first segment (angle + 0x400).
-             * Each quad has a copy in set buffer + 2, one pixel right and down. */
-            v = entry->tentacle_mesh.texture_v + tentacle->frame * height;
-            quad = &tentacle->quads[work->buffer][0];
-            offset_quad = &tentacle->quads[work->buffer + 2][0];
+             * Each quad has a copy in quads[1], one pixel right and down. */
+            v = entry->trail.texture_v + tentacle->frame * height;
+            quad = &tentacle->quads[0][work->buffer][0];
+            offset_quad = &tentacle->quads[1][work->buffer][0];
             SetRotMatrix(&g_camera_matrix);
             SetTransMatrix(&g_camera_matrix);
             vector.vx = tentacle->points[point_index].x;
@@ -558,7 +553,7 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
             RotTrans(&vector, &screen0, &screen0.pad);
             point_index--;
             if (point_index < 0) {
-                point_index = 8;
+                point_index = TENTACLE_POINTS - 1;
             }
             vector.vx = tentacle->points[point_index].x;
             vector.vy = tentacle->points[point_index].y;
@@ -591,11 +586,11 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
                 point_index--;
                 prev = quad;
                 prev_offset_quad = offset_quad;
-                quad = &tentacle->quads[work->buffer][index];
-                offset_quad = &tentacle->quads[work->buffer + 2][index];
+                quad = &tentacle->quads[0][work->buffer][index];
+                offset_quad = &tentacle->quads[1][work->buffer][index];
                 screen0 = screen1;
                 if (point_index < 0) {
-                    point_index = 8;
+                    point_index = TENTACLE_POINTS - 1;
                 }
                 vector.vx = tentacle->points[point_index].x;
                 vector.vy = tentacle->points[point_index].y;
@@ -614,7 +609,7 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
                 prev_offset_quad->x3 = offset_quad->x2 = (prev->x3 = quad->x2 = screen0.vx + scratch) + 1;
                 prev_offset_quad->y3 = offset_quad->y2 = (prev->y3 = quad->y2 = screen0.vy + dy) + 1;
                 prev_offset_quad->u1 = prev_offset_quad->u3 = offset_quad->u0 = offset_quad->u2 = prev->u1 = prev->u3
-                    = quad->u0 = quad->u2 = u + index * (width / 8);
+                    = quad->u0 = quad->u2 = u + index * (width / TENTACLE_SEGMENTS);
                 prev_offset_quad->v1 = offset_quad->v0 = prev->v1 = quad->v0 = v;
                 prev_offset_quad->v3 = offset_quad->v2 = prev->v3 = quad->v2 = v + height;
                 scratch = g_effect_tentacle_mesh_brightness_table[brightness_row][shade_index];
@@ -653,7 +648,7 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
             offset_quad->x3 = quad->x3 + 1;
             quad->y3 = screen1.vy + dy;
             offset_quad->y3 = quad->y3 + 1;
-            offset_quad->u1 = offset_quad->u3 = quad->u1 = quad->u3 = u + (width / 8) * link_count;
+            offset_quad->u1 = offset_quad->u3 = quad->u1 = quad->u3 = u + (width / TENTACLE_SEGMENTS) * link_count;
             offset_quad->v1 = quad->v1 = v;
             offset_quad->v3 = quad->v3 = v + height;
             scratch = g_effect_tentacle_mesh_brightness_table[brightness_row][shade_index];
@@ -671,10 +666,10 @@ s32 effect_tentacle_mesh_update(s32 record_index, s32 callback_slot, s32 emitter
             AddPrim(&ot[depth], quad);
 
             /* Done once the tail reaches the tip: the travel time plus a frame per trailing segment. */
-            if (tentacle->travel_duration + 8 == tentacle->age) {
+            if (tentacle->travel_duration + TENTACLE_SEGMENTS == tentacle->age) {
                 if (flags & EFFECT_EMITTER_FLAG_CHILD_ON_DEATH_MASK) {
                     effect_emitter_spawn_particles(
-                        record->record_index, tentacle->age, entry->tentacle_mesh.child_emitter_on_death, &parent);
+                        record->record_index, tentacle->age, entry->trail.child_emitter_on_death, &parent);
                 }
                 tentacle->active = 0;
                 work->count--;

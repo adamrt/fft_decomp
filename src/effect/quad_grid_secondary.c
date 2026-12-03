@@ -31,21 +31,21 @@ typedef struct effect_textured_quad_grid_4x4_work {
     s32 scroll_u; /* 0x6cc: 20.12 texture scroll, wrapped to texture_width / 2 */
     s32 scroll_v; /* 0x6d0: 20.12 texture scroll, wrapped to texture_height / 2 */
     u8 _unused_6d4[4];
-    u16 texture_u;       /* 0x6d8: from the emitter record; read back as u8 */
-    u16 texture_v;       /* 0x6da */
-    s32 frame;           /* 0x6dc: column of the animation curves */
-    s32 destroy_latched; /* 0x6e0: phase 3 frees the block on its second call */
+    u16 texture_u;     /* 0x6d8: from the emitter record; read back as u8 */
+    u16 texture_v;     /* 0x6da */
+    s32 frame;         /* 0x6dc: column of the animation curves */
+    s32 destroy_delay; /* 0x6e0: DESTROY frees the block on its second call */
 } effect_textured_quad_grid_4x4_work_t;
 typedef char
-    assert_effect_textured_quad_grid_4x4_work_size[sizeof(effect_textured_quad_grid_4x4_work_t) == 1764 ? 1 : -1];
+    effect_textured_quad_grid_4x4_work_size_must_be_1764[sizeof(effect_textured_quad_grid_4x4_work_t) == 1764 ? 1 : -1];
 
 /*
  * Phase handler for a scrolling textured quad grid.
  *
- * Phase 1 builds both POLY_GT4 buffers of a 256x256 grid; phase 2 scrolls the
+ * INIT builds both POLY_GT4 buffers of a 256x256 grid; UPDATE scrolls the
  * texture window along the emitter record's speed and angle curves, tints each
  * quad from the color curves and the overlay-local vertex brightness rows, and
- * links the current buffer into the ordering table; phase 3 frees the work
+ * links the current buffer into the ordering table; DESTROY frees the work
  * block one call after it is first reached.
  *
  * row and column are also the update phase's curve scratch values. GCC 2.6.3
@@ -123,7 +123,7 @@ s32 effect_textured_quad_grid_4x4_update(s32 record_index, s32 callback_slot, s3
         work->scroll_u = 0;
         work->frame = 0;
         work->buffer = 0;
-        work->destroy_latched = 0;
+        work->destroy_delay = 0;
         work->texture_u = geometry->texture_u;
         work->texture_v = geometry->texture_v;
         record->callback_phase[callback_slot] = EFFECT_CALLBACK_PHASE_UPDATE;
@@ -207,8 +207,8 @@ s32 effect_textured_quad_grid_4x4_update(s32 record_index, s32 callback_slot, s3
         work = record->work_slots[callback_slot];
         /* Free one call late, as the last update's quads may still be drawing. The null
          * check below comes after this read through work (retail order). */
-        if (work->destroy_latched == 0) {
-            work->destroy_latched = 1;
+        if (work->destroy_delay == 0) {
+            work->destroy_delay = 1;
         } else {
             if (work != 0) {
                 effect_heap_free_block(work);

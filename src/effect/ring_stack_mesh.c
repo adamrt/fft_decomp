@@ -204,7 +204,7 @@ s32 effect_ring_stack_mesh_update(s32 record_index, s32 callback_slot, s32 emitt
         EFFECT_READ_CURVE(i, j, entry->radial_mesh.motion_curves.spin, frame);
         work->spin
             = (work->spin + effect_lerp_q8(entry->radial_mesh.spin_speed_start, entry->radial_mesh.spin_speed_end, j))
-            & (ONE - 1);
+            & 0xfff;
         sin0 = rsin(work->spin);
         sin1 = rsin(work->spin + (ONE / RING_STACK_SEGMENT_COUNT));
         cos0 = rcos(work->spin);

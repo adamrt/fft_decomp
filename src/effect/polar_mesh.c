@@ -54,7 +54,7 @@ typedef struct effect_polar_mesh_scratch {
     s32 angle;             /* 0xe4 */
     s32 angle_step;        /* 0xe8 */
     s32 angle_step_delta;  /* 0xec */
-    s32 ot_depth;          /* 0xf0: clamped to 4..0x17f */
+    s32 ot_depth;          /* 0xf0: clamped to EFFECT_OT_DEPTH_MIN..EFFECT_OT_DEPTH_MAX */
     point16_t points[EFFECT_POLAR_MESH_RING_COUNT + 1][EFFECT_POLAR_MESH_SEGMENTS_PER_QUADRANT + 1]; /* 0xf4 */
 } effect_polar_mesh_scratch_t;
 

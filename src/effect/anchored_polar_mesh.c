@@ -59,7 +59,7 @@ typedef struct effect_anchored_polar_mesh_scratch {
     s32 angle;                        /* 0xf4 */
     s32 angle_step;                   /* 0xf8 */
     s32 angle_step_delta;             /* 0xfc */
-    s32 ot_depth;                     /* 0x100 */
+    s32 ot_depth;                     /* 0x100: clamped to EFFECT_OT_DEPTH_MIN..EFFECT_OT_DEPTH_MAX */
     SVECTOR position;                 /* 0x104 */
     const SVECTOR* unit_event_offset; /* 0x10c */
     VECTOR screen;                    /* 0x110; RotTrans stores flags in the unused fourth 32-bit value */

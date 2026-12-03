@@ -1,4 +1,6 @@
-/* Homing particles drawn as textured quad ribbons along their last 9 positions, up to 8 per spawn. */
+/* Homing particles drawn as textured quad ribbons along their recent positions. Each effect overlay that links the
+ * renderer builds this source with its trail length: VARIANT_PARTICLE_RIBBON_POINTS points, 17 with up to 4 ribbons
+ * per spawn or 9 with up to 8. */
 
 #include "fft/battle/camera.h"
 #include "fft/effect/effect.h"
@@ -12,68 +14,83 @@
 #include "fft/map/map.h"
 #include "fft/map/map_palette.h"
 #include "fft/map/map_unit.h"
+#include "fft/sys/math.h"
 #include "psx/gte_inline.h"
 #include "psx/libc.h"
 #include "psx/libgpu.h"
 #include "psx/libgte.h"
 #include "psx/types.h"
 
-/* The short ribbon variant: 9-point trails, up to 8 per spawn. */
-enum { EFFECT_PARTICLE_RIBBON_SHORT_SLOTS = 8, EFFECT_PARTICLE_RIBBON_SHORT_POINTS = 9 };
+/* A ribbon has one quad per pair of adjacent trail points. The 17-point builds run up to 4 ribbons, the 9-point
+ * builds up to 8. */
+enum {
+    PARTICLE_RIBBON_POINTS = VARIANT_PARTICLE_RIBBON_POINTS,
+    PARTICLE_RIBBON_SEGMENTS = PARTICLE_RIBBON_POINTS - 1,
+    PARTICLE_RIBBON_SLOTS = PARTICLE_RIBBON_POINTS == 17 ? 4 : 8
+};
 
-extern u32 g_effect_particle_ribbon_short_brightness_table[6][EFFECT_PARTICLE_RIBBON_SHORT_POINTS];
+/* The overlay's brightness rows (12-bit fixed), a column per trail point: 7 rows in the 17-point builds, 6 in the
+ * 9-point ones. */
+extern u32 g_effect_particle_ribbon_brightness_table[][PARTICLE_RIBBON_POINTS];
 
-/* One short ribbon: a particle and the double-buffered quad strip drawn along
- * its recent path, one quad per pair of adjacent trail points. */
-typedef struct effect_particle_ribbon_short {
-    SVECTOR target;                                             /* 0x000: homing destination */
-    VECTOR velocity;                                            /* 0x008: 20.12 fixed */
-    VECTOR position;                                            /* 0x018: 20.12 fixed */
-    POLY_GT4 quads[2][EFFECT_PARTICLE_RIBBON_SHORT_POINTS - 1]; /* 0x028 */
-    vec3s16_t trail[EFFECT_PARTICLE_RIBBON_SHORT_POINTS];       /* 0x368: ring buffer indexed by age */
-    s16 age;                                                    /* 0x39e */
-    s16 lifetime;                                               /* 0x3a0 */
-    s16 active;                                                 /* 0x3a2 */
+/* One ribbon: a particle and the double-buffered quad strip drawn along its recent path. From trail on, the
+ * offsets are the 17-point build's, then the 9-point build's. */
+typedef struct effect_particle_ribbon {
+    SVECTOR target;                              /* 0x000; homing destination */
+    VECTOR velocity;                             /* 0x008; 20.12 fixed */
+    VECTOR position;                             /* 0x018; 20.12 fixed */
+    POLY_GT4 quads[2][PARTICLE_RIBBON_SEGMENTS]; /* 0x028; one quad per pair of adjacent trail points */
+    vec3s16_t trail[PARTICLE_RIBBON_POINTS];     /* 0x6a8, 0x368; ring buffer indexed by age */
+    s16 age;                                     /* 0x70e, 0x39e */
+    s16 lifetime;                                /* 0x710, 0x3a0 */
+    s16 active;                                  /* 0x712, 0x3a2 */
+#if VARIANT_PARTICLE_RIBBON_POINTS == 17
+    u8 _unused_714[0x02];
+#else
     u8 _unused_3a4[0x02];
-    s16 frame;             /* 0x3a6: texture animation frame */
-    s16 frame_timer;       /* 0x3a8 */
+#endif
+    s16 frame;       /* 0x716, 0x3a6; texture animation frame */
+    s16 frame_timer; /* 0x718, 0x3a8 */
+#if VARIANT_PARTICLE_RIBBON_POINTS == 17
+    u8 _padding_71a[0x02]; /* tail padding to 4-byte alignment */
+#else
     u8 _padding_3aa[0x02]; /* tail padding to 4-byte alignment */
-} effect_particle_ribbon_short_t;
-typedef char effect_particle_ribbon_short_size_must_be_940[sizeof(effect_particle_ribbon_short_t) == 940 ? 1 : -1];
+#endif
+} effect_particle_ribbon_t;
+typedef char effect_particle_ribbon_size_must_match_variant
+    [sizeof(effect_particle_ribbon_t) == (PARTICLE_RIBBON_POINTS == 17 ? 1820 : 940) ? 1 : -1];
 
-/* Work block allocated by the short variant. */
-typedef struct effect_particle_ribbon_short_work {
-    s32 buffer;                                                                 /* 0x0000 */
-    s16 count;                                                                  /* 0x0004: active ribbons */
-    u8 _padding_0006[0x02];                                                     /* aligns ribbons */
-    effect_particle_ribbon_short_t ribbons[EFFECT_PARTICLE_RIBBON_SHORT_SLOTS]; /* 0x0008 */
-    MATRIX matrix;                                                              /* 0x1d68 */
-    s32 destroy_delay;                                                          /* 0x1d88 */
-} effect_particle_ribbon_short_work_t;
-typedef char
-    effect_particle_ribbon_short_work_size_must_be_7564[sizeof(effect_particle_ribbon_short_work_t) == 7564 ? 1 : -1];
+/* The renderer's work block, allocated in INIT. From matrix on, the offsets are the 17-point build's, then the
+ * 9-point build's. */
+typedef struct effect_particle_ribbon_work {
+    s32 buffer;                                              /* 0x0000 */
+    s16 count;                                               /* 0x0004; active ribbons */
+    u8 _padding_06[0x02];                                    /* 0x0006; aligns ribbons */
+    effect_particle_ribbon_t ribbons[PARTICLE_RIBBON_SLOTS]; /* 0x0008 */
+    MATRIX matrix;                                           /* 0x1c78, 0x1d68 */
+    s32 destroy_delay;                                       /* 0x1c98, 0x1d88 */
+} effect_particle_ribbon_work_t;
+typedef char effect_particle_ribbon_work_size_must_match_variant
+    [sizeof(effect_particle_ribbon_work_t) == (PARTICLE_RIBBON_POINTS == 17 ? 7324 : 7564) ? 1 : -1];
 
 /* A random value in [-|x|, |x|). */
 #define RAND_SPREAD(x) ((x) == -(x) ? (x) : (-(x) < (x) ? rand() % ((x) * 2) - (x) : rand() % (-(x) - (x)) + (x)))
 
-/* A random value between `a` and `b`, in either order. */
-#define RAND_BETWEEN(a, b) ((a) == (b) ? (a) : ((b) < (a) ? (b) + rand() % ((a) - (b)) : (a) + rand() % ((b) - (a))))
-
 /* Spawns homing particles and draws each one's recent path as a ribbon of
  * textured quads.
  *
- * Every spawn interval up to 8 ribbons start from the emitter's
+ * Every spawn interval up to PARTICLE_RIBBON_SLOTS ribbons start from the emitter's
  * spawn volume with a randomized heading and speed (optionally turned to the
  * caster's facing) and ease towards a spread target over their lifetime. Each
- * update appends the particle's position to a 9-point ring buffer and
+ * update appends the particle's position to a PARTICLE_RIBBON_POINTS ring buffer and
  * rebuilds the double-buffered quad strip along it, mitered at each joint.
  *
  * Matching notes: `quadrant` is assigned twice so the scheduler keeps the
  * RotMatrix arguments after the angle arithmetic; `point` and `index` are spelled
- * so fold keeps the target's (j - 8) and (index - 8) subexpressions; the
+ * so fold keeps the target's (j - SEGMENTS) and (index - SEGMENTS) subexpressions; the
  * head point is re-read through the same `slot->trail[index]` address before
  * `index` steps back to the tail. */
-s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32 emitter_index, s32 frame) {
+s32 effect_particle_ribbon_update(s32 record_index, s32 callback_slot, s32 emitter_index, s32 frame) {
     s16 state_index = record_index;
     SVECTOR target_base;
     SVECTOR target_spread;
@@ -92,7 +109,7 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
     effect_work_record_t parent;
     SVECTOR map_origin;
     effect_record_t* record;
-    effect_particle_ribbon_short_work_t* work;
+    effect_particle_ribbon_work_t* work;
     const effect_geometry_record_t* entry;
     s16 speed_min;
     s16 speed_max;
@@ -139,7 +156,7 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
     s32 depth;
     s16 mid;
     s32 bisector;
-    effect_particle_ribbon_short_t* slot;
+    effect_particle_ribbon_t* slot;
     POLY_GT4* quad;
     POLY_GT4* prev;
     map_tile_t* tile;
@@ -147,8 +164,8 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
 
     record = &g_effect_state_records[state_index];
     entry = &g_effect_geometry_table->entries[emitter_index];
-    placement = entry->particle_ribbon.placement_flags;
-    flags = entry->particle_ribbon.flags;
+    placement = entry->trail.placement_flags;
+    flags = entry->trail.flags;
     ot = gfx_get_battle_otag();
 
     switch (record->callback_phase[callback_slot]) {
@@ -159,18 +176,18 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
         if (record->work_slots[callback_slot] != 0) {
             effect_heap_free_block(record->work_slots[callback_slot]);
         }
-        work = effect_heap_alloc_block(sizeof(effect_particle_ribbon_short_work_t), state_index);
+        work = effect_heap_alloc_block(sizeof(effect_particle_ribbon_work_t), state_index);
         record->work_slots[callback_slot] = work;
 
-        configuration = entry->particle_ribbon.texture_page_config;
+        configuration = entry->trail.texture_page_config;
         translucent = 1;
         if (configuration.clear_abe) {
             translucent = 0;
         }
         tpage = (configuration.blend_mode << EFFECT_RENDER_TEXTURE_PAGE_BLEND_SHIFT) | EFFECT_RENDER_TEXTURE_PAGE_BASE;
 
-        for (k = 0; k < EFFECT_PARTICLE_RIBBON_SHORT_SLOTS; k++) {
-            for (i = 0; i < (EFFECT_PARTICLE_RIBBON_SHORT_POINTS - 1); i++) {
+        for (k = 0; k < PARTICLE_RIBBON_SLOTS; k++) {
+            for (i = 0; i < PARTICLE_RIBBON_SEGMENTS; i++) {
                 quad = &work->ribbons[k].quads[0][i];
                 SetPolyGT4(quad);
                 setSemiTrans(quad, translucent);
@@ -199,16 +216,13 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
         i = frame - 1;
         frame %= EFFECT_ANIMATION_CURVE_FRAMES;
         work = record->work_slots[callback_slot];
-        target_bindings = entry->particle_ribbon.target_curve_bindings;
+        target_bindings = entry->trail.target_curve_bindings;
         target_index = record->timeline.target_index;
-        spawn_bindings = entry->particle_ribbon.spawn_curve_bindings;
+        spawn_bindings = entry->trail.spawn_curve_bindings;
 
         /* Spawn a batch every spawn interval, starting at frame 1. */
         EFFECT_READ_CURVE(j, factor, (target_bindings >> EFFECT_EMITTER_CURVE_SPAWN_INTERVAL_SHIFT) & 0xf, frame);
-        if (i
-                % effect_lerp_q8(
-                    entry->particle_ribbon.spawn_interval_start, entry->particle_ribbon.spawn_interval_end, factor)
-            == 0) {
+        if (i % effect_lerp_q8(entry->trail.spawn_interval_start, entry->trail.spawn_interval_end, factor) == 0) {
             /* work->matrix keeps a zero translation, so the spawn RotTrans calls only rotate. */
             SetTransMatrix(&work->matrix);
             rotate = (flags & EFFECT_EMITTER_VELOCITY_MASK) == EFFECT_EMITTER_VELOCITY_CASTER_FACING;
@@ -231,8 +245,7 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
                 target_index, &g_effect_context, &target);
 
             EFFECT_READ_CURVE(j, factor, (target_bindings >> EFFECT_EMITTER_CURVE_PARTICLE_COUNT_SHIFT) & 0xf, frame);
-            count = effect_lerp_q8(
-                entry->particle_ribbon.particle_count_start, entry->particle_ribbon.particle_count_end, factor);
+            count = effect_lerp_q8(entry->trail.particle_count_start, entry->trail.particle_count_end, factor);
 
             EFFECT_READ_CURVE(j, factor, (spawn_bindings >> EFFECT_SPAWN_CURVE_SPAWN_POSITION_SHIFT) & 0xf, frame);
             effect_emitter_interpolate_spawn_position(entry, factor, &origin);
@@ -279,13 +292,13 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
             j--;
             if (j != -1) {
                 factor = g_effect_animation_curve_data->curves[j][frame];
-                speed_min = effect_lerp_q8(
-                    entry->particle_ribbon.radial_speed_start.min, entry->particle_ribbon.radial_speed_end.min, factor);
-                speed_max = effect_lerp_q8(
-                    entry->particle_ribbon.radial_speed_start.max, entry->particle_ribbon.radial_speed_end.max, factor);
+                speed_min
+                    = effect_lerp_q8(entry->trail.radial_speed_start.min, entry->trail.radial_speed_end.min, factor);
+                speed_max
+                    = effect_lerp_q8(entry->trail.radial_speed_start.max, entry->trail.radial_speed_end.max, factor);
             } else {
-                speed_min = entry->particle_ribbon.radial_speed_start.min;
-                speed_max = entry->particle_ribbon.radial_speed_start.max;
+                speed_min = entry->trail.radial_speed_start.min;
+                speed_max = entry->trail.radial_speed_start.max;
             }
 
             EFFECT_READ_CURVE(
@@ -295,12 +308,12 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
             effect_emitter_interpolate_velocity_angles(entry, factor, &angle_base);
 
             EFFECT_READ_CURVE(j, factor, (target_bindings >> EFFECT_EMITTER_CURVE_TARGET_OFFSET_SHIFT) & 0xf, frame);
-            target_base.vx = effect_lerp_q8(
-                entry->particle_ribbon.target_offset_start.x, entry->particle_ribbon.target_offset_end.x, factor);
-            target_base.vy = effect_lerp_q8(
-                entry->particle_ribbon.target_offset_start.y, entry->particle_ribbon.target_offset_end.y, factor);
-            target_base.vz = effect_lerp_q8(
-                entry->particle_ribbon.target_offset_start.z, entry->particle_ribbon.target_offset_end.z, factor);
+            target_base.vx
+                = effect_lerp_q8(entry->trail.target_offset_start.x, entry->trail.target_offset_end.x, factor);
+            target_base.vy
+                = effect_lerp_q8(entry->trail.target_offset_start.y, entry->trail.target_offset_end.y, factor);
+            target_base.vz
+                = effect_lerp_q8(entry->trail.target_offset_start.z, entry->trail.target_offset_end.z, factor);
             switch (placement & EFFECT_EMITTER_HOMING_MASK) {
             case EFFECT_EMITTER_HOMING_OFFSET:
                 break;
@@ -330,28 +343,25 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
                 break;
             }
 
-            EFFECT_READ_CURVE(
-                j, factor, (target_bindings >> EFFECT_PARTICLE_RIBBON_CURVE_TARGET_SPREAD_SHIFT) & 0xf, frame);
-            target_spread.vx = effect_lerp_q8(
-                entry->particle_ribbon.target_spread_start_x, entry->particle_ribbon.target_spread_end_x, factor);
-            target_spread.vy = effect_lerp_q8(
-                entry->particle_ribbon.target_spread_start_y, entry->particle_ribbon.target_spread_end_y, factor);
-            target_spread.vz = effect_lerp_q8(
-                entry->particle_ribbon.target_spread_start_z, entry->particle_ribbon.target_spread_end_z, factor);
+            EFFECT_READ_CURVE(j, factor, (target_bindings >> EFFECT_TRAIL_CURVE_TARGET_SPREAD_SHIFT) & 0xf, frame);
+            target_spread.vx
+                = effect_lerp_q8(entry->trail.target_spread_start_x, entry->trail.target_spread_end_x, factor);
+            target_spread.vy
+                = effect_lerp_q8(entry->trail.target_spread_start_y, entry->trail.target_spread_end_y, factor);
+            target_spread.vz
+                = effect_lerp_q8(entry->trail.target_spread_start_z, entry->trail.target_spread_end_z, factor);
 
             EFFECT_READ_CURVE(j, factor, (target_bindings >> EFFECT_EMITTER_CURVE_LIFETIME_SHIFT) & 0xf, frame);
-            lifetime_min = effect_lerp_q8(
-                entry->particle_ribbon.lifetime_start.min, entry->particle_ribbon.lifetime_end.min, factor);
-            lifetime_max = effect_lerp_q8(
-                entry->particle_ribbon.lifetime_start.max, entry->particle_ribbon.lifetime_end.max, factor);
+            lifetime_min = effect_lerp_q8(entry->trail.lifetime_start.min, entry->trail.lifetime_end.min, factor);
+            lifetime_max = effect_lerp_q8(entry->trail.lifetime_start.max, entry->trail.lifetime_end.max, factor);
 
             /* Start up to count ribbons while free slots remain. */
             for (i = 0; i < count; i++) {
-                if (work->count >= EFFECT_PARTICLE_RIBBON_SHORT_SLOTS) {
+                if (work->count >= PARTICLE_RIBBON_SLOTS) {
                     break;
                 }
                 work->count++;
-                for (k = 0; k < EFFECT_PARTICLE_RIBBON_SHORT_SLOTS; k++) {
+                for (k = 0; k < PARTICLE_RIBBON_SLOTS; k++) {
                     if (work->ribbons[k].active == 0) {
                         slot = &work->ribbons[k];
                         break;
@@ -408,7 +418,7 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
                     SetRotMatrix(&work->matrix);
                     vector.vz = 0;
                     vector.vx = 0;
-                    vector.vy = RAND_BETWEEN(speed_min, speed_max);
+                    vector.vy = RANDOM_BETWEEN(speed_min, speed_max);
                     RotTrans(&vector, &result, &result.pad);
                     slot->velocity.vx = result.vx << 3;
                     slot->velocity.vy = result.vy << 3;
@@ -422,7 +432,7 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
                     SetRotMatrix(&work->matrix);
                     vector.vz = 0;
                     vector.vx = 0;
-                    vector.vy = RAND_BETWEEN(speed_min, speed_max);
+                    vector.vy = RANDOM_BETWEEN(speed_min, speed_max);
                     RotTrans(&vector, &result, &result.pad);
                     SetRotMatrix(&facing);
                     vector.vx = result.vx;
@@ -437,13 +447,7 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
                     result.vx = origin.vx - (slot->position.vx >> 12);
                     result.vy = origin.vy - (slot->position.vy >> 12);
                     result.vz = origin.vz - (slot->position.vz >> 12);
-                    if (speed_min == speed_max) {
-                        speed = speed_min;
-                    } else if (speed_max < speed_min) {
-                        speed = rand() % (speed_min - speed_max) + speed_max;
-                    } else {
-                        speed = rand() % (speed_max - speed_min) + speed_min;
-                    }
+                    speed = RANDOM_BETWEEN(speed_min, speed_max);
                     /* A particle spawned on the origin has no direction to it and moves along +y. */
                     if (result.vx != 0 || result.vy != 0 || result.vz != 0) {
                         VectorNormal(&result, &result);
@@ -458,13 +462,14 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
                     break;
                 }
 
-                slot->lifetime = RAND_BETWEEN(lifetime_min, lifetime_max);
+                slot->lifetime = RANDOM_BETWEEN(lifetime_min, lifetime_max);
                 slot->age = 0;
                 slot->active = 1;
                 slot->frame = 0;
-                slot->frame_timer = entry->particle_ribbon.frame_delay;
+                slot->frame_timer = entry->trail.frame_delay;
 
-                /* Both builds seed 9 trail points on the spawn position: all of a short trail, 0-8 of a long one. */
+                /* Every build seeds 9 trail points on the spawn position: all of a 9-point trail, 0-8 of a 17-point
+                 * one. */
                 vector.vx = slot->position.vx >> 12;
                 vector.vy = slot->position.vy >> 12;
                 vector.vz = slot->position.vz >> 12;
@@ -477,25 +482,25 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
         }
 
         /* Advance and draw every active ribbon. */
-        width = entry->particle_ribbon.texture_width;
-        height = entry->particle_ribbon.texture_height;
-        depth_base = entry->particle_ribbon.ot_depth;
-        row = entry->particle_ribbon.brightness_row;
-        for (k = 0; k < EFFECT_PARTICLE_RIBBON_SHORT_SLOTS; k++) {
+        width = entry->trail.texture_width;
+        height = entry->trail.texture_height;
+        depth_base = entry->trail.ot_depth;
+        row = entry->trail.brightness_row;
+        for (k = 0; k < PARTICLE_RIBBON_SLOTS; k++) {
             if (work->ribbons[k].active == 0) {
                 continue;
             }
             slot = &work->ribbons[k];
             if (--slot->frame_timer == 0) {
-                if (++slot->frame > entry->particle_ribbon.frame_count - 1) {
+                if (++slot->frame > entry->trail.frame_count - 1) {
                     slot->frame = 0;
                 }
-                slot->frame_timer = entry->particle_ribbon.frame_delay;
+                slot->frame_timer = entry->trail.frame_delay;
             }
 
             /* The color curves are read at the ribbon's age, not the effect frame. */
-            if (entry->particle_ribbon.flags & EFFECT_EMITTER_FLAG_COLOR_CURVES) {
-                factor = (entry->particle_ribbon.color_curves & 0xfff);
+            if (entry->trail.flags & EFFECT_EMITTER_FLAG_COLOR_CURVES) {
+                factor = entry->trail.color_curves & 0xfff;
                 red = g_effect_animation_curve_data->curves[(factor >> EFFECT_COLOR_CURVE_RED_SHIFT) & 0xf][slot->age];
                 green = g_effect_animation_curve_data
                             ->curves[(factor >> EFFECT_COLOR_CURVE_GREEN_SHIFT) & 0xf][slot->age];
@@ -513,34 +518,32 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
             y = (parent.motion.position.y = slot->position.vy += slot->velocity.vy) >> 12;
             z = (parent.motion.position.z = slot->position.vz += slot->velocity.vz) >> 12;
             j = ++slot->age;
-            index = j % EFFECT_PARTICLE_RIBBON_SHORT_POINTS;
+            index = j % PARTICLE_RIBBON_POINTS;
             if (j <= slot->lifetime) {
                 slot->trail[index].x = effect_s32_interpolate_cos(x, slot->target.vx, slot->lifetime, j);
                 slot->trail[index].y = effect_s32_interpolate_cos(y, slot->target.vy, slot->lifetime, j);
                 slot->trail[index].z = effect_s32_interpolate_cos(z, slot->target.vz, slot->lifetime, j);
-                point = (EFFECT_PARTICLE_RIBBON_SHORT_POINTS - 1);
-                segments = (EFFECT_PARTICLE_RIBBON_SHORT_POINTS - 1);
-                if (j < (EFFECT_PARTICLE_RIBBON_SHORT_POINTS - 1)) {
+                point = PARTICLE_RIBBON_SEGMENTS;
+                segments = PARTICLE_RIBBON_SEGMENTS;
+                if (j < PARTICLE_RIBBON_SEGMENTS) {
                     segments = j;
                 }
-                u = entry->particle_ribbon.texture_u;
+                u = entry->trail.texture_u;
             } else {
                 slot->trail[index].x = slot->target.vx;
                 slot->trail[index].y = slot->target.vy;
                 slot->trail[index].z = slot->target.vz;
-                point = slot->lifetime + (EFFECT_PARTICLE_RIBBON_SHORT_POINTS - 1) - j;
+                point = slot->lifetime + PARTICLE_RIBBON_SEGMENTS - j;
                 if (point < 0) {
                     point = 0;
                 }
-                index += point - (EFFECT_PARTICLE_RIBBON_SHORT_POINTS - 1);
+                index += point - PARTICLE_RIBBON_SEGMENTS;
                 segments = point;
                 if (index < 0) {
-                    index += EFFECT_PARTICLE_RIBBON_SHORT_POINTS;
+                    index += PARTICLE_RIBBON_POINTS;
                 }
                 /* Drop texture columns from the head end as the strip shortens. */
-                u = entry->particle_ribbon.texture_u
-                    + ((EFFECT_PARTICLE_RIBBON_SHORT_POINTS - 1) - point)
-                        * (width / (EFFECT_PARTICLE_RIBBON_SHORT_POINTS - 1));
+                u = entry->trail.texture_u + (PARTICLE_RIBBON_SEGMENTS - point) * (width / PARTICLE_RIBBON_SEGMENTS);
             }
 
             /* Children spawn from the strip's head point. */
@@ -549,11 +552,11 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
             parent.motion.position.z = slot->trail[index].z * ONE;
             if (flags & EFFECT_EMITTER_FLAG_CHILD_MID_LIFE_MASK) {
                 effect_emitter_spawn_particles(
-                    record->record_index, slot->age, entry->particle_ribbon.child_emitter_mid_life, &parent);
+                    record->record_index, slot->age, entry->trail.child_emitter_mid_life, &parent);
             }
 
             /* Head: the first quad's leading edge, perpendicular to the first segment (angle + 0x400). */
-            v = entry->particle_ribbon.texture_v + slot->frame * height;
+            v = entry->trail.texture_v + slot->frame * height;
             quad = &slot->quads[work->buffer][0];
             SetRotMatrix(&g_camera_matrix);
             SetTransMatrix(&g_camera_matrix);
@@ -563,7 +566,7 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
             RotTrans(&vector, &head, &head.pad);
             index--;
             if (index < 0) {
-                index = (EFFECT_PARTICLE_RIBBON_SHORT_POINTS - 1);
+                index = PARTICLE_RIBBON_SEGMENTS;
             }
             vector.vx = slot->trail[index].x;
             vector.vy = slot->trail[index].y;
@@ -580,7 +583,7 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
             quad->u0 = quad->u2 = u;
             quad->v0 = v;
             quad->v2 = v + height;
-            factor = g_effect_particle_ribbon_short_brightness_table[row][point];
+            factor = g_effect_particle_ribbon_brightness_table[row][point];
             setRGB0(
                 quad, quad->r2 = factor * red / ONE, quad->g2 = factor * green / ONE, quad->b2 = factor * blue / ONE);
             point--;
@@ -593,7 +596,7 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
                 quad = &slot->quads[work->buffer][j];
                 head = tail;
                 if (index < 0) {
-                    index = (EFFECT_PARTICLE_RIBBON_SHORT_POINTS - 1);
+                    index = PARTICLE_RIBBON_SEGMENTS;
                 }
                 vector.vx = slot->trail[index].x;
                 vector.vy = slot->trail[index].y;
@@ -611,11 +614,11 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
                 prev->y1 = quad->y0 = head.vy - offset_y;
                 prev->x3 = quad->x2 = head.vx + offset_x;
                 prev->y3 = quad->y2 = head.vy + offset_y;
-                column_width = width / (EFFECT_PARTICLE_RIBBON_SHORT_POINTS - 1);
+                column_width = width / PARTICLE_RIBBON_SEGMENTS;
                 prev->u1 = prev->u3 = quad->u0 = quad->u2 = u + j * column_width;
                 prev->v1 = quad->v0 = v;
                 prev->v3 = quad->v2 = v + height;
-                factor = g_effect_particle_ribbon_short_brightness_table[row][point];
+                factor = g_effect_particle_ribbon_brightness_table[row][point];
                 setRGB1(prev, prev->r3 = quad->r0 = quad->r2 = factor * red / ONE,
                     prev->g3 = quad->g0 = quad->g2 = factor * green / ONE,
                     prev->b3 = quad->b0 = quad->b2 = factor * blue / ONE);
@@ -640,10 +643,10 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
             quad->y1 = tail.vy - offset_y;
             quad->x3 = tail.vx + offset_x;
             quad->y3 = tail.vy + offset_y;
-            quad->u1 = quad->u3 = u + width / (EFFECT_PARTICLE_RIBBON_SHORT_POINTS - 1) * segments;
+            quad->u1 = quad->u3 = u + width / PARTICLE_RIBBON_SEGMENTS * segments;
             quad->v1 = v;
             quad->v3 = v + height;
-            factor = g_effect_particle_ribbon_short_brightness_table[row][point];
+            factor = g_effect_particle_ribbon_brightness_table[row][point];
             setRGB1(
                 quad, quad->r3 = factor * red / ONE, quad->g3 = factor * green / ONE, quad->b3 = factor * blue / ONE);
 
@@ -656,10 +659,10 @@ s32 effect_particle_ribbon_short_update(s32 record_index, s32 callback_slot, s32
             AddPrim(ot + depth, quad);
 
             /* Done once the tail reaches the target: the lifetime plus a frame per trailing segment. */
-            if (slot->lifetime + (EFFECT_PARTICLE_RIBBON_SHORT_POINTS - 1) == slot->age) {
+            if (slot->lifetime + PARTICLE_RIBBON_SEGMENTS == slot->age) {
                 if (flags & EFFECT_EMITTER_FLAG_CHILD_ON_DEATH_MASK) {
                     effect_emitter_spawn_particles(
-                        record->record_index, slot->age, entry->particle_ribbon.child_emitter_on_death, &parent);
+                        record->record_index, slot->age, entry->trail.child_emitter_on_death, &parent);
                 }
                 slot->active = 0;
                 work->count--;

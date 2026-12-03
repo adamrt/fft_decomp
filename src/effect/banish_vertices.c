@@ -24,9 +24,9 @@ static effect_map_vertex_location_t s_effect_banish_vertex_locations[12] = {
     { 1, 4 },
 };
 
-/* Banish particle handler: phase 1 allocates the 32-vertex cache and sets map
- * 3D objects 1-6 to state 1, phase 2 spawns each live emitter's particles at
- * its cached vertices, phase 3 frees the cache.
+/* Banish particle handler: INIT allocates the 32-vertex cache and sets map
+ * 3D objects 1-6 to state 1, UPDATE spawns each live emitter's particles at
+ * its cached vertices, DESTROY frees the cache.
  *
  * The cache holds four vertices of each of map mesh parts 1-8, which the map
  * renderer keeps current while g_effect_map_vertices is set. The

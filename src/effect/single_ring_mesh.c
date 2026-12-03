@@ -204,7 +204,7 @@ s32 effect_single_ring_mesh_update(s32 record_index, s32 callback_slot, s32 emit
         EFFECT_READ_CURVE(i, j, entry->radial_mesh.motion_curves.spin, frame);
         work->spin
             = (work->spin + effect_lerp_q8(entry->radial_mesh.spin_speed_start, entry->radial_mesh.spin_speed_end, j))
-            & (ONE - 1);
+            & 0xfff;
 
         /* Each lattice row rises by growth.vy and widens by growth.vz; both steps grow by growth_step per row. */
         n = 0;

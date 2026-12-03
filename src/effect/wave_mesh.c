@@ -14,17 +14,20 @@
 #include "psx/libgte.h"
 #include "psx/types.h"
 
-/* Overlay-local vertex brightness rows (12-bit fixed): brightness_row selects
- * the row, the quad row (0-8) the column. */
-extern u32 g_effect_wave_mesh_brightness_table[7][9];
+/* The mesh is WAVE_MESH_SIZE quads square, on a lattice one point wider. */
+enum { WAVE_MESH_SIZE = 8, WAVE_MESH_POINTS = WAVE_MESH_SIZE + 1 };
 
-/* Work block of the 8x8 wave mesh, allocated in phase 1. The four wave phases
+/* Overlay-local vertex brightness rows (12-bit fixed): brightness_row selects
+ * the row, the lattice row the column. */
+extern u32 g_effect_wave_mesh_brightness_table[7][WAVE_MESH_POINTS];
+
+/* Work block of the 8x8 wave mesh, allocated in INIT. The four wave phases
  * are 4096-per-turn angles; the emitter record's spawn spread (x, y) and
  * wave_phase_speed curves advance them once per update. */
 typedef struct effect_wave_mesh_work {
-    s32 buffer;            /* 0x0000: quads[buffer] is drawn this frame */
-    POLY_GT4 quads[2][64]; /* 0x0004: row-major 8x8 grid, double buffered */
-    s32 wave_y_phase;      /* 0x1a04: sine phase of the vertical wave at point (0, 0) */
+    s32 buffer;                                         /* 0x0000: quads[buffer] is drawn this frame */
+    POLY_GT4 quads[2][WAVE_MESH_SIZE * WAVE_MESH_SIZE]; /* 0x0004: row-major grid, double buffered */
+    s32 wave_y_phase;                                   /* 0x1a04: sine phase of the vertical wave at point (0, 0) */
     u8 _unused_1a08[0x0c];
     s32 wave_y_amplitude_phase; /* 0x1a14: cosine phase scaling row 0's vertical amplitude */
     u8 _unused_1a18[0x0c];
@@ -35,16 +38,16 @@ typedef struct effect_wave_mesh_work {
     s32 scroll_u; /* 0x1a44 */
     s32 scroll_v; /* 0x1a48 */
     u8 _unused_1a4c[4];
-    u16 texture_u;       /* 0x1a50 */
-    u16 texture_v;       /* 0x1a52 */
-    s32 frame;           /* 0x1a54 */
-    s32 destroy_latched; /* 0x1a58 */
+    u16 texture_u;     /* 0x1a50 */
+    u16 texture_v;     /* 0x1a52 */
+    s32 frame;         /* 0x1a54 */
+    s32 destroy_delay; /* 0x1a58 */
 } effect_wave_mesh_work_t;
 typedef char effect_wave_mesh_work_size_must_be_6748[sizeof(effect_wave_mesh_work_t) == 6748 ? 1 : -1];
 
 /* Scratchpad (0x1f800000) layout while the mesh is rebuilt. */
 typedef struct effect_wave_mesh_scratch {
-    point16_t points[9][9]; /* 0x000: wave-displaced lattice */
+    point16_t points[WAVE_MESH_POINTS][WAVE_MESH_POINTS]; /* 0x000: wave-displaced lattice */
 } effect_wave_mesh_scratch_t;
 
 /* Distorts an 8x8 textured quad grid with horizontal and vertical sine waves
@@ -116,14 +119,14 @@ s32 effect_wave_mesh_update(s32 record_index, s32 callback_slot, s32 emitter_ind
         }
         texture_page
             = (configuration.blend_mode << EFFECT_RENDER_TEXTURE_PAGE_BLEND_SHIFT) | EFFECT_RENDER_TEXTURE_PAGE_BASE;
-        for (row = 0; row < 8; row++) {
-            for (column = 0; column < 8; column++) {
-                quad = &work->quads[0][row * 8 + column];
+        for (row = 0; row < WAVE_MESH_SIZE; row++) {
+            for (column = 0; column < WAVE_MESH_SIZE; column++) {
+                quad = &work->quads[0][row * WAVE_MESH_SIZE + column];
                 SetPolyGT4(quad);
                 setSemiTrans(quad, translucent);
                 quad->tpage = texture_page;
                 quad->clut = MAP_CLUT(MAP_CLUT_ROW_EFFECT, 0);
-                work->quads[1][row * 8 + column] = *quad;
+                work->quads[1][row * WAVE_MESH_SIZE + column] = *quad;
             }
         }
 
@@ -131,7 +134,7 @@ s32 effect_wave_mesh_update(s32 record_index, s32 callback_slot, s32 emitter_ind
         work->scroll_u = 0;
         work->frame = 0;
         work->buffer = 0;
-        work->destroy_latched = 0;
+        work->destroy_delay = 0;
         work->texture_u = geometry->textured_quad.texture_u;
         work->texture_v = geometry->textured_quad.texture_v;
         work->wave_x_amplitude_phase = 0;
@@ -199,10 +202,10 @@ s32 effect_wave_mesh_update(s32 record_index, s32 callback_slot, s32 emitter_ind
             geometry->textured_quad.wave_y_start.amplitude, geometry->textured_quad.wave_y_end.amplitude, column);
         phase_step = effect_lerp_q8(
             geometry->textured_quad.wave_y_start.phase_step, geometry->textured_quad.wave_y_end.phase_step, column);
-        for (quad_row = 0; quad_row < 9; quad_row++) {
+        for (quad_row = 0; quad_row < WAVE_MESH_POINTS; quad_row++) {
             scaled = (amplitude * rcos(amplitude_phase)) >> 4;
             wave = phase;
-            for (quad_column = 0; quad_column < 9; quad_column++) {
+            for (quad_column = 0; quad_column < WAVE_MESH_POINTS; quad_column++) {
                 scratch->points[quad_row][quad_column].y = ((rsin(wave) * scaled) >> 20) + (quad_row * 3 - 4) * 16;
                 wave += step;
             }
@@ -223,10 +226,10 @@ s32 effect_wave_mesh_update(s32 record_index, s32 callback_slot, s32 emitter_ind
             geometry->textured_quad.wave_x_start.amplitude, geometry->textured_quad.wave_x_end.amplitude, column);
         phase_step = effect_lerp_q8(
             geometry->textured_quad.wave_x_start.phase_step, geometry->textured_quad.wave_x_end.phase_step, column);
-        for (quad_column = 0; quad_column < 9; quad_column++) {
+        for (quad_column = 0; quad_column < WAVE_MESH_POINTS; quad_column++) {
             scaled = (amplitude * rcos(amplitude_phase)) >> 4;
             wave = phase;
-            for (quad_row = 0; quad_row < 9; quad_row++) {
+            for (quad_row = 0; quad_row < WAVE_MESH_POINTS; quad_row++) {
                 scratch->points[quad_row][quad_column].x = ((rsin(wave) * scaled) >> 20) + (quad_column * 6 + 7) * 8;
                 wave += step;
             }
@@ -243,10 +246,10 @@ s32 effect_wave_mesh_update(s32 record_index, s32 callback_slot, s32 emitter_ind
 
         phase_selector = geometry->textured_quad.scroll_curves.wave_x_phase_speed;
         EFFECT_READ_CURVE(row, column, phase_selector, frame);
-        work->wave_x_phase += effect_lerp_q8(
-            geometry->textured_quad.wave_phase_speed_start[0], geometry->textured_quad.wave_phase_speed_end[0], column);
-        work->wave_x_amplitude_phase += effect_lerp_q8(
-            geometry->textured_quad.wave_phase_speed_start[1], geometry->textured_quad.wave_phase_speed_end[1], column);
+        work->wave_x_phase += effect_lerp_q8(geometry->textured_quad.wave_x_phase_speed_start[0],
+            geometry->textured_quad.wave_x_phase_speed_end[0], column);
+        work->wave_x_amplitude_phase += effect_lerp_q8(geometry->textured_quad.wave_x_phase_speed_start[1],
+            geometry->textured_quad.wave_x_phase_speed_end[1], column);
 
         /* The whole grid sits at one ordering-table depth. */
         depth = geometry->textured_quad.ot_depth;
@@ -259,9 +262,9 @@ s32 effect_wave_mesh_update(s32 record_index, s32 callback_slot, s32 emitter_ind
         }
 
         /* Lattice row r shades corners 0/1 of quad row r and corners 2/3 of quad row r - 1. */
-        for (quad_row = 0; quad_row < 8; quad_row++) {
-            for (quad_column = 0; quad_column < 8; quad_column++) {
-                quad = &work->quads[work->buffer][quad_row * 8 + quad_column];
+        for (quad_row = 0; quad_row < WAVE_MESH_SIZE; quad_row++) {
+            for (quad_column = 0; quad_column < WAVE_MESH_SIZE; quad_column++) {
+                quad = &work->quads[work->buffer][quad_row * WAVE_MESH_SIZE + quad_column];
                 setXY4(quad, scratch->points[quad_row][quad_column].x, scratch->points[quad_row][quad_column].y,
                     scratch->points[quad_row][quad_column + 1].x, scratch->points[quad_row][quad_column + 1].y,
                     scratch->points[quad_row + 1][quad_column].x, scratch->points[quad_row + 1][quad_column].y,
@@ -291,8 +294,8 @@ s32 effect_wave_mesh_update(s32 record_index, s32 callback_slot, s32 emitter_ind
         work = record->work_slots[callback_slot];
         /* Free one call late, as the last update's quads may still be drawing. The null
          * check below comes after this read through work (retail order). */
-        if (work->destroy_latched == 0) {
-            work->destroy_latched = 1;
+        if (work->destroy_delay == 0) {
+            work->destroy_delay = 1;
         } else {
             if (work != 0) {
                 effect_heap_free_block(work);

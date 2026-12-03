@@ -7,13 +7,14 @@ load: 0x801c2500
 source_dir: src/effect
 profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
+defines: {VARIANT_PARTICLE_RIBBON_POINTS: 9}
 
 functions:
-  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_short_update, hash: 402de41ad3570cb5, source: src/effect/particle_ribbon_short.c}
+  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_update, hash: 402de41ad3570cb5, source: src/effect/particle_ribbon.c}
   - {addr: 0x801c44a0, size: 8, name: effect_noop, hash: 6d64edf91449c1b1, source: src/effect/noop.c}
 
 data:
-  - {addr: 0x801c44a8, name: g_effect_particle_ribbon_short_brightness_table}
+  - {addr: 0x801c44a8, name: g_effect_particle_ribbon_brightness_table}
 ---
 module: effect-e004
 file: EFFECT/E004.BIN
@@ -253,15 +254,15 @@ load: 0x801c2500
 source_dir: src/effect
 profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
-defines: {VARIANT_QUAD_GRID_SIZE: 4}
+defines: {VARIANT_PARTICLE_RIBBON_POINTS: 17, VARIANT_QUAD_GRID_SIZE: 4}
 
 functions:
-  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_long_update, hash: 3b550609f912378d, source: src/effect/particle_ribbon_long.c}
+  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_update, hash: 3b550609f912378d, source: src/effect/particle_ribbon.c}
   - {addr: 0x801c44a0, size: 6012, name: effect_polar_mesh_update, hash: bce6de9538a6310f, source: src/effect/polar_mesh.c}
   - {addr: 0x801c5c1c, size: 1908, name: effect_textured_quad_grid_update, hash: d5823b091e7f313b, source: src/effect/quad_grid.c}
 
 data:
-  - {addr: 0x801c6390, name: g_effect_particle_ribbon_long_brightness_table}
+  - {addr: 0x801c6390, name: g_effect_particle_ribbon_brightness_table}
   - {addr: 0x801c656c, name: g_effect_polar_mesh_brightness_table}
   - {addr: 0x801c6614, name: g_effect_textured_quad_grid_brightness_table}
 ---
@@ -800,16 +801,16 @@ load: 0x801c2500
 source_dir: src/effect
 profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
-defines: {VARIANT_QUAD_GRID_SIZE: 4}
+defines: {VARIANT_PARTICLE_RIBBON_POINTS: 9, VARIANT_QUAD_GRID_SIZE: 4}
 
 functions:
-  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_short_update, hash: d046d63d43b93a53, source: src/effect/particle_ribbon_short.c}
+  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_update, hash: d046d63d43b93a53, source: src/effect/particle_ribbon.c}
   - {addr: 0x801c44a0, size: 1908, name: effect_textured_quad_grid_update, hash: c777c397051e1f29, source: src/effect/quad_grid.c}
   - {addr: 0x801c4c14, size: 5368, name: effect_ring_stack_mesh_update, hash: 2e736b118fb83e8f, source: src/effect/ring_stack_mesh.c}
   - {addr: 0x801c610c, size: 6012, name: effect_polar_mesh_update, hash: fbc351f627ec2957, source: src/effect/polar_mesh.c}
 
 data:
-  - {addr: 0x801c7888, name: g_effect_particle_ribbon_short_brightness_table}
+  - {addr: 0x801c7888, name: g_effect_particle_ribbon_brightness_table}
   - {addr: 0x801c7960, name: g_effect_textured_quad_grid_brightness_table}
   - {addr: 0x801c79ec, name: g_effect_ring_stack_mesh_brightness_table}
   - {addr: 0x801c7ac4, name: g_effect_polar_mesh_brightness_table}
@@ -1027,13 +1028,14 @@ load: 0x801c2500
 source_dir: src/effect
 profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
+defines: {VARIANT_PARTICLE_RIBBON_POINTS: 9}
 
 functions:
-  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_short_update, hash: ce6b5c91a6580576, source: src/effect/particle_ribbon_short.c}
+  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_update, hash: ce6b5c91a6580576, source: src/effect/particle_ribbon.c}
   - {addr: 0x801c44a0, size: 5904, name: effect_sphere_mesh_update, hash: 85bbd16de21ca07c, source: src/effect/sphere_mesh.c}
 
 data:
-  - {addr: 0x801c5bb0, name: g_effect_particle_ribbon_short_brightness_table}
+  - {addr: 0x801c5bb0, name: g_effect_particle_ribbon_brightness_table}
   - {addr: 0x801c5c88, name: g_effect_sphere_mesh_brightness_table}
   - {addr: 0x801c5d60, name: g_effect_sphere_mesh_ring_scales}
 ---
@@ -1046,12 +1048,13 @@ load: 0x801c2500
 source_dir: src/effect
 profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
+defines: {VARIANT_PARTICLE_RIBBON_POINTS: 9}
 
 functions:
-  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_short_update, hash: e96c9c666a3de7cc, source: src/effect/particle_ribbon_short.c}
+  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_update, hash: e96c9c666a3de7cc, source: src/effect/particle_ribbon.c}
 
 data:
-  - {addr: 0x801c44a0, name: g_effect_particle_ribbon_short_brightness_table}
+  - {addr: 0x801c44a0, name: g_effect_particle_ribbon_brightness_table}
 ---
 module: effect-e338
 file: EFFECT/E338.BIN
@@ -1099,12 +1102,13 @@ load: 0x801c2500
 source_dir: src/effect
 profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
+defines: {VARIANT_PARTICLE_RIBBON_POINTS: 9}
 
 functions:
-  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_short_update, hash: e96c9c666a3de7cc, source: src/effect/particle_ribbon_short.c}
+  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_update, hash: e96c9c666a3de7cc, source: src/effect/particle_ribbon.c}
 
 data:
-  - {addr: 0x801c44a0, name: g_effect_particle_ribbon_short_brightness_table}
+  - {addr: 0x801c44a0, name: g_effect_particle_ribbon_brightness_table}
 ---
 module: effect-e371
 file: EFFECT/E371.BIN
@@ -1115,14 +1119,15 @@ load: 0x801c2500
 source_dir: src/effect
 profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
+defines: {VARIANT_PARTICLE_RIBBON_POINTS: 9}
 
 functions:
   - {addr: 0x801c2500, size: 5584, name: effect_ring_mesh_update, hash: 1886d32e4ca36886, source: src/effect/ring_mesh.c}
-  - {addr: 0x801c3ad0, size: 8096, name: effect_particle_ribbon_short_update, hash: b5dd4c6b10a1df86, source: src/effect/particle_ribbon_short.c}
+  - {addr: 0x801c3ad0, size: 8096, name: effect_particle_ribbon_update, hash: b5dd4c6b10a1df86, source: src/effect/particle_ribbon.c}
 
 data:
   - {addr: 0x801c5a70, name: g_effect_ring_mesh_brightness_table}
-  - {addr: 0x801c5ab8, name: g_effect_particle_ribbon_short_brightness_table}
+  - {addr: 0x801c5ab8, name: g_effect_particle_ribbon_brightness_table}
 ---
 module: effect-e373
 file: EFFECT/E373.BIN
@@ -1294,12 +1299,13 @@ load: 0x801c2500
 source_dir: src/effect
 profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
+defines: {VARIANT_PARTICLE_RIBBON_POINTS: 9}
 
 functions:
-  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_short_update, hash: e96c9c666a3de7cc, source: src/effect/particle_ribbon_short.c}
+  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_update, hash: e96c9c666a3de7cc, source: src/effect/particle_ribbon.c}
 
 data:
-  - {addr: 0x801c44a0, name: g_effect_particle_ribbon_short_brightness_table}
+  - {addr: 0x801c44a0, name: g_effect_particle_ribbon_brightness_table}
 ---
 module: effect-e403
 file: EFFECT/E403.BIN
@@ -1310,12 +1316,13 @@ load: 0x801c2500
 source_dir: src/effect
 profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
+defines: {VARIANT_PARTICLE_RIBBON_POINTS: 17}
 
 functions:
-  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_long_update, hash: e71f8dbda015a493, source: src/effect/particle_ribbon_long.c}
+  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_update, hash: e71f8dbda015a493, source: src/effect/particle_ribbon.c}
 
 data:
-  - {addr: 0x801c44a0, name: g_effect_particle_ribbon_long_brightness_table}
+  - {addr: 0x801c44a0, name: g_effect_particle_ribbon_brightness_table}
 ---
 module: effect-e408
 file: EFFECT/E408.BIN
@@ -1345,14 +1352,15 @@ load: 0x801c2500
 source_dir: src/effect
 profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
+defines: {VARIANT_PARTICLE_RIBBON_POINTS: 9}
 
 functions:
   - {addr: 0x801c2500, size: 6012, name: effect_polar_mesh_update, hash: 172069418efd8190, source: src/effect/polar_mesh.c}
-  - {addr: 0x801c3c7c, size: 8096, name: effect_particle_ribbon_short_update, hash: f84c9cda7c2681ca, source: src/effect/particle_ribbon_short.c}
+  - {addr: 0x801c3c7c, size: 8096, name: effect_particle_ribbon_update, hash: f84c9cda7c2681ca, source: src/effect/particle_ribbon.c}
 
 data:
   - {addr: 0x801c5c1c, name: g_effect_polar_mesh_brightness_table}
-  - {addr: 0x801c5cc4, name: g_effect_particle_ribbon_short_brightness_table}
+  - {addr: 0x801c5cc4, name: g_effect_particle_ribbon_brightness_table}
 ---
 module: effect-e411
 file: EFFECT/E411.BIN
@@ -1379,14 +1387,14 @@ load: 0x801c2500
 source_dir: src/effect
 profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
-defines: {VARIANT_QUAD_GRID_SIZE: 4}
+defines: {VARIANT_PARTICLE_RIBBON_POINTS: 17, VARIANT_QUAD_GRID_SIZE: 4}
 
 functions:
-  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_long_update, hash: 8a53dcbf41941ee1, source: src/effect/particle_ribbon_long.c}
+  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_update, hash: 8a53dcbf41941ee1, source: src/effect/particle_ribbon.c}
   - {addr: 0x801c44a0, size: 1908, name: effect_textured_quad_grid_update, hash: 0e4b4346f21dc805, source: src/effect/quad_grid.c}
 
 data:
-  - {addr: 0x801c4c14, name: g_effect_particle_ribbon_long_brightness_table}
+  - {addr: 0x801c4c14, name: g_effect_particle_ribbon_brightness_table}
   - {addr: 0x801c4df0, name: g_effect_textured_quad_grid_brightness_table}
 ---
 module: effect-e450
@@ -1577,14 +1585,15 @@ load: 0x801c2500
 source_dir: src/effect
 profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
+defines: {VARIANT_PARTICLE_RIBBON_POINTS: 17}
 
 functions:
-  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_long_update, hash: 36b0eda885db4647, source: src/effect/particle_ribbon_long.c}
+  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_update, hash: 36b0eda885db4647, source: src/effect/particle_ribbon.c}
   - {addr: 0x801c44a0, size: 6012, name: effect_polar_mesh_update, hash: b2b1eaa8dc28890a, source: src/effect/polar_mesh.c}
   - {addr: 0x801c5c1c, size: 5584, name: effect_ring_mesh_update, hash: 3dc73b969a7f2fcf, source: src/effect/ring_mesh.c}
 
 data:
-  - {addr: 0x801c71ec, name: g_effect_particle_ribbon_long_brightness_table}
+  - {addr: 0x801c71ec, name: g_effect_particle_ribbon_brightness_table}
   - {addr: 0x801c73c8, name: g_effect_polar_mesh_brightness_table}
   - {addr: 0x801c7470, name: g_effect_ring_mesh_brightness_table}
 ---
@@ -1597,14 +1606,15 @@ load: 0x801c2500
 source_dir: src/effect
 profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
+defines: {VARIANT_PARTICLE_RIBBON_POINTS: 17}
 
 functions:
-  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_long_update, hash: 36b0eda885db4647, source: src/effect/particle_ribbon_long.c}
+  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_update, hash: 36b0eda885db4647, source: src/effect/particle_ribbon.c}
   - {addr: 0x801c44a0, size: 6012, name: effect_polar_mesh_update, hash: b2b1eaa8dc28890a, source: src/effect/polar_mesh.c}
   - {addr: 0x801c5c1c, size: 5584, name: effect_ring_mesh_update, hash: 3dc73b969a7f2fcf, source: src/effect/ring_mesh.c}
 
 data:
-  - {addr: 0x801c71ec, name: g_effect_particle_ribbon_long_brightness_table}
+  - {addr: 0x801c71ec, name: g_effect_particle_ribbon_brightness_table}
   - {addr: 0x801c73c8, name: g_effect_polar_mesh_brightness_table}
   - {addr: 0x801c7470, name: g_effect_ring_mesh_brightness_table}
 ---
@@ -1617,14 +1627,15 @@ load: 0x801c2500
 source_dir: src/effect
 profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
+defines: {VARIANT_PARTICLE_RIBBON_POINTS: 17}
 
 functions:
-  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_long_update, hash: 36b0eda885db4647, source: src/effect/particle_ribbon_long.c}
+  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_update, hash: 36b0eda885db4647, source: src/effect/particle_ribbon.c}
   - {addr: 0x801c44a0, size: 6012, name: effect_polar_mesh_update, hash: b2b1eaa8dc28890a, source: src/effect/polar_mesh.c}
   - {addr: 0x801c5c1c, size: 5584, name: effect_ring_mesh_update, hash: 3dc73b969a7f2fcf, source: src/effect/ring_mesh.c}
 
 data:
-  - {addr: 0x801c71ec, name: g_effect_particle_ribbon_long_brightness_table}
+  - {addr: 0x801c71ec, name: g_effect_particle_ribbon_brightness_table}
   - {addr: 0x801c73c8, name: g_effect_polar_mesh_brightness_table}
   - {addr: 0x801c7470, name: g_effect_ring_mesh_brightness_table}
 ---
@@ -1662,14 +1673,15 @@ load: 0x801c2500
 source_dir: src/effect
 profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
+defines: {VARIANT_PARTICLE_RIBBON_POINTS: 17}
 
 functions:
-  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_long_update, hash: 36b0eda885db4647, source: src/effect/particle_ribbon_long.c}
+  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_update, hash: 36b0eda885db4647, source: src/effect/particle_ribbon.c}
   - {addr: 0x801c44a0, size: 6012, name: effect_polar_mesh_update, hash: b2b1eaa8dc28890a, source: src/effect/polar_mesh.c}
   - {addr: 0x801c5c1c, size: 5584, name: effect_ring_mesh_update, hash: 3dc73b969a7f2fcf, source: src/effect/ring_mesh.c}
 
 data:
-  - {addr: 0x801c71ec, name: g_effect_particle_ribbon_long_brightness_table}
+  - {addr: 0x801c71ec, name: g_effect_particle_ribbon_brightness_table}
   - {addr: 0x801c73c8, name: g_effect_polar_mesh_brightness_table}
   - {addr: 0x801c7470, name: g_effect_ring_mesh_brightness_table}
 ---
@@ -1682,14 +1694,15 @@ load: 0x801c2500
 source_dir: src/effect
 profile: gcc-2.6.3_O2_aspsx-2.34
 links: [battle]
+defines: {VARIANT_PARTICLE_RIBBON_POINTS: 17}
 
 functions:
-  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_long_update, hash: 36b0eda885db4647, source: src/effect/particle_ribbon_long.c}
+  - {addr: 0x801c2500, size: 8096, name: effect_particle_ribbon_update, hash: 36b0eda885db4647, source: src/effect/particle_ribbon.c}
   - {addr: 0x801c44a0, size: 6012, name: effect_polar_mesh_update, hash: b2b1eaa8dc28890a, source: src/effect/polar_mesh.c}
   - {addr: 0x801c5c1c, size: 5584, name: effect_ring_mesh_update, hash: 3dc73b969a7f2fcf, source: src/effect/ring_mesh.c}
 
 data:
-  - {addr: 0x801c71ec, name: g_effect_particle_ribbon_long_brightness_table}
+  - {addr: 0x801c71ec, name: g_effect_particle_ribbon_brightness_table}
   - {addr: 0x801c73c8, name: g_effect_polar_mesh_brightness_table}
   - {addr: 0x801c7470, name: g_effect_ring_mesh_brightness_table}
 ---

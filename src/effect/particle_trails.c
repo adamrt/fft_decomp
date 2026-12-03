@@ -15,26 +15,29 @@
 #include "psx/libgte.h"
 #include "psx/types.h"
 
-/* A 17-point particle trail; spawning seeds only points 0-8 (the target's loop bound is 9). */
+/* Each trail has PARTICLE_TRAIL_SEGMENTS steps through PARTICLE_TRAIL_POINTS points. */
+enum { PARTICLE_TRAIL_COUNT = 4, PARTICLE_TRAIL_SEGMENTS = 16, PARTICLE_TRAIL_POINTS = PARTICLE_TRAIL_SEGMENTS + 1 };
+
+/* A particle trail; spawning seeds only points 0-8 (the target's loop bound is 9). */
 typedef struct particle_trail {
-    SVECTOR tip;          /* 0x00 */
-    VECTOR velocity;      /* 0x08: 20.12 fixed */
-    VECTOR position;      /* 0x18: 20.12 fixed */
-    vec3s16_t points[17]; /* 0x28 */
-    s16 age;              /* 0x8e */
-    s16 travel_duration;  /* 0x90 */
-    s16 active;           /* 0x92 */
+    SVECTOR tip;                             /* 0x00 */
+    VECTOR velocity;                         /* 0x08: 20.12 fixed */
+    VECTOR position;                         /* 0x18: 20.12 fixed */
+    vec3s16_t points[PARTICLE_TRAIL_POINTS]; /* 0x28 */
+    s16 age;                                 /* 0x8e */
+    s16 travel_duration;                     /* 0x90 */
+    s16 active;                              /* 0x92 */
     u8 _unused_94[0x04];
 } particle_trail_t;
 typedef char particle_trail_size_must_be_152[sizeof(particle_trail_t) == 152 ? 1 : -1];
 
 typedef struct effect_trail_work {
-    s32 buffer;                 /* 0x000 */
-    s16 count;                  /* 0x004 */
-    u8 _padding_006[0x02];      /* aligns trails */
-    particle_trail_t trails[4]; /* 0x008 */
-    MATRIX matrix;              /* 0x268 */
-    s32 destroy_delay;          /* 0x288 */
+    s32 buffer;                                    /* 0x000 */
+    s16 count;                                     /* 0x004 */
+    u8 _padding_006[0x02];                         /* aligns trails */
+    particle_trail_t trails[PARTICLE_TRAIL_COUNT]; /* 0x008 */
+    MATRIX matrix;                                 /* 0x268 */
+    s32 destroy_delay;                             /* 0x288 */
 } effect_trail_work_t;
 typedef char effect_trail_work_size_must_be_652[sizeof(effect_trail_work_t) == 652 ? 1 : -1];
 
@@ -73,8 +76,8 @@ s32 effect_particle_trail_spawner_update(s32 record_index, s32 callback_slot, s3
     particle_trail_t* trail;
     map_tile_t* tile;
     s32 orient;
-    u16 placement = entry->tentacle_mesh.placement_flags;
-    u16 flags = entry->tentacle_mesh.flags;
+    u16 placement = entry->trail.placement_flags;
+    u16 flags = entry->trail.flags;
     s32 target_index;
     s32 spawn_bindings;
     s32 tip_bindings;
@@ -104,7 +107,7 @@ s32 effect_particle_trail_spawner_update(s32 record_index, s32 callback_slot, s3
         }
         work = record->work_slots[callback_slot] = effect_heap_alloc_block(sizeof(effect_trail_work_t), state_index);
 
-        for (index = 3; index >= 0; index--) {
+        for (index = PARTICLE_TRAIL_COUNT - 1; index >= 0; index--) {
             work->trails[index].active = 0;
         }
 
@@ -121,17 +124,14 @@ s32 effect_particle_trail_spawner_update(s32 record_index, s32 callback_slot, s3
         /* i keeps the unwrapped frame for the spawn interval; the curves wrap the frame. */
         i = frame - 1;
         work = record->work_slots[callback_slot];
-        tip_bindings = entry->tentacle_mesh.tip_curve_bindings;
+        tip_bindings = entry->trail.target_curve_bindings;
         target_index = record->timeline.target_index;
-        spawn_bindings = entry->tentacle_mesh.spawn_curve_bindings;
+        spawn_bindings = entry->trail.spawn_curve_bindings;
         frame %= EFFECT_ANIMATION_CURVE_FRAMES;
 
         /* Spawn a batch every spawn interval, starting at frame 1. */
         EFFECT_READ_CURVE(index, factor, (tip_bindings >> EFFECT_EMITTER_CURVE_SPAWN_INTERVAL_SHIFT) & 0xf, frame);
-        if (i
-                % effect_lerp_q8(
-                    entry->tentacle_mesh.spawn_interval_start, entry->tentacle_mesh.spawn_interval_end, factor)
-            == 0) {
+        if (i % effect_lerp_q8(entry->trail.spawn_interval_start, entry->trail.spawn_interval_end, factor) == 0) {
             /* work->matrix keeps a zero translation, so the spawn RotTrans calls only rotate. */
             SetTransMatrix(&work->matrix);
             orient = (flags & EFFECT_EMITTER_VELOCITY_MASK) == EFFECT_EMITTER_VELOCITY_CASTER_FACING;
@@ -152,8 +152,7 @@ s32 effect_particle_trail_spawner_update(s32 record_index, s32 callback_slot, s3
                 target_index, &g_effect_context, &target);
 
             EFFECT_READ_CURVE(index, factor, (tip_bindings >> EFFECT_EMITTER_CURVE_PARTICLE_COUNT_SHIFT) & 0xf, frame);
-            count = effect_lerp_q8(
-                entry->tentacle_mesh.particle_count_start, entry->tentacle_mesh.particle_count_end, factor);
+            count = effect_lerp_q8(entry->trail.particle_count_start, entry->trail.particle_count_end, factor);
 
             EFFECT_READ_CURVE(index, factor, (spawn_bindings >> EFFECT_SPAWN_CURVE_SPAWN_POSITION_SHIFT) & 0xf, frame);
             effect_emitter_interpolate_spawn_position(entry, factor, &origin);
@@ -199,13 +198,13 @@ s32 effect_particle_trail_spawner_update(s32 record_index, s32 callback_slot, s3
             index--;
             if (index != -1) {
                 factor = g_effect_animation_curve_data->curves[index][frame];
-                speed_min = effect_lerp_q8(
-                    entry->tentacle_mesh.radial_speed_start.min, entry->tentacle_mesh.radial_speed_end.min, factor);
-                speed_max = effect_lerp_q8(
-                    entry->tentacle_mesh.radial_speed_start.max, entry->tentacle_mesh.radial_speed_end.max, factor);
+                speed_min
+                    = effect_lerp_q8(entry->trail.radial_speed_start.min, entry->trail.radial_speed_end.min, factor);
+                speed_max
+                    = effect_lerp_q8(entry->trail.radial_speed_start.max, entry->trail.radial_speed_end.max, factor);
             } else {
-                speed_min = entry->tentacle_mesh.radial_speed_start.min;
-                speed_max = entry->tentacle_mesh.radial_speed_start.max;
+                speed_min = entry->trail.radial_speed_start.min;
+                speed_max = entry->trail.radial_speed_start.max;
             }
 
             EFFECT_READ_CURVE(
@@ -215,13 +214,10 @@ s32 effect_particle_trail_spawner_update(s32 record_index, s32 callback_slot, s3
                 index, factor, (spawn_bindings >> EFFECT_SPAWN_CURVE_VELOCITY_BASE_ANGLE_SHIFT) & 0xf, frame);
             effect_emitter_interpolate_velocity_angles(entry, factor, &base_angles);
 
-            EFFECT_READ_CURVE(index, factor, (tip_bindings >> EFFECT_TENTACLE_CURVE_TIP_OFFSET_SHIFT) & 0xf, frame);
-            tip.vx = effect_lerp_q8(
-                entry->tentacle_mesh.target_offset_start.x, entry->tentacle_mesh.target_offset_end.x, factor);
-            tip.vy = effect_lerp_q8(
-                entry->tentacle_mesh.target_offset_start.y, entry->tentacle_mesh.target_offset_end.y, factor);
-            tip.vz = effect_lerp_q8(
-                entry->tentacle_mesh.target_offset_start.z, entry->tentacle_mesh.target_offset_end.z, factor);
+            EFFECT_READ_CURVE(index, factor, (tip_bindings >> EFFECT_EMITTER_CURVE_TARGET_OFFSET_SHIFT) & 0xf, frame);
+            tip.vx = effect_lerp_q8(entry->trail.target_offset_start.x, entry->trail.target_offset_end.x, factor);
+            tip.vy = effect_lerp_q8(entry->trail.target_offset_start.y, entry->trail.target_offset_end.y, factor);
+            tip.vz = effect_lerp_q8(entry->trail.target_offset_start.z, entry->trail.target_offset_end.z, factor);
             switch (placement & EFFECT_EMITTER_HOMING_MASK) {
             case EFFECT_EMITTER_HOMING_OFFSET:
             case EFFECT_EMITTER_HOMING_OFFSET_ALT:
@@ -250,28 +246,27 @@ s32 effect_particle_trail_spawner_update(s32 record_index, s32 callback_slot, s3
                 break;
             }
 
-            EFFECT_READ_CURVE(index, factor, (tip_bindings >> EFFECT_TENTACLE_CURVE_TIP_SPREAD_SHIFT) & 0xf, frame);
-            tip_spread.vx = effect_lerp_q8(
-                entry->tentacle_mesh.tip_spread_start_x, entry->tentacle_mesh.tip_spread_end_x, factor);
-            tip_spread.vy = effect_lerp_q8(
-                entry->tentacle_mesh.tip_spread_start_y, entry->tentacle_mesh.tip_spread_end_y, factor);
-            tip_spread.vz = effect_lerp_q8(
-                entry->tentacle_mesh.tip_spread_start_z, entry->tentacle_mesh.tip_spread_end_z, factor);
+            EFFECT_READ_CURVE(index, factor, (tip_bindings >> EFFECT_TRAIL_CURVE_TARGET_SPREAD_SHIFT) & 0xf, frame);
+            tip_spread.vx
+                = effect_lerp_q8(entry->trail.target_spread_start_x, entry->trail.target_spread_end_x, factor);
+            tip_spread.vy
+                = effect_lerp_q8(entry->trail.target_spread_start_y, entry->trail.target_spread_end_y, factor);
+            tip_spread.vz
+                = effect_lerp_q8(entry->trail.target_spread_start_z, entry->trail.target_spread_end_z, factor);
 
-            EFFECT_READ_CURVE(
-                index, factor, (tip_bindings >> EFFECT_TENTACLE_CURVE_TRAVEL_DURATION_SHIFT) & 0xf, frame);
-            travel_duration_min = effect_lerp_q8(
-                entry->tentacle_mesh.travel_duration_start.min, entry->tentacle_mesh.travel_duration_end.min, factor);
-            travel_duration_max = effect_lerp_q8(
-                entry->tentacle_mesh.travel_duration_start.max, entry->tentacle_mesh.travel_duration_end.max, factor);
+            EFFECT_READ_CURVE(index, factor, (tip_bindings >> EFFECT_EMITTER_CURVE_LIFETIME_SHIFT) & 0xf, frame);
+            travel_duration_min
+                = effect_lerp_q8(entry->trail.lifetime_start.min, entry->trail.lifetime_end.min, factor);
+            travel_duration_max
+                = effect_lerp_q8(entry->trail.lifetime_start.max, entry->trail.lifetime_end.max, factor);
 
             /* Start up to count particles while free slots remain. */
             for (i = 0; i < count; i++) {
-                if (work->count >= 4) {
+                if (work->count >= PARTICLE_TRAIL_COUNT) {
                     break;
                 }
                 work->count++;
-                for (j = 0; j < 4; j++) {
+                for (j = 0; j < PARTICLE_TRAIL_COUNT; j++) {
                     if (work->trails[j].active == 0) {
                         trail = &work->trails[j];
                         break;
@@ -389,7 +384,7 @@ s32 effect_particle_trail_spawner_update(s32 record_index, s32 callback_slot, s3
         }
 
         /* Advance every active particle; nothing is drawn. */
-        for (j = 0; j < 4; j++) {
+        for (j = 0; j < PARTICLE_TRAIL_COUNT; j++) {
             if (work->trails[j].active == 0) {
                 continue;
             }
@@ -401,7 +396,7 @@ s32 effect_particle_trail_spawner_update(s32 record_index, s32 callback_slot, s3
             parent.motion.position.y = y = trail->position.vy += trail->velocity.vy;
             parent.motion.position.z = z = trail->position.vz += trail->velocity.vz;
             index = ++trail->age;
-            point = index % 17;
+            point = index % PARTICLE_TRAIL_POINTS;
             px = x >> 12;
             py = y >> 12;
             pz = z >> 12;
@@ -413,15 +408,15 @@ s32 effect_particle_trail_spawner_update(s32 record_index, s32 callback_slot, s3
                 trail->points[point].x = trail->tip.vx;
                 trail->points[point].y = trail->tip.vy;
                 trail->points[point].z = trail->tip.vz;
-                tail_step = index - 16;
+                tail_step = index - PARTICLE_TRAIL_SEGMENTS;
                 remaining_trail_steps = trail->travel_duration - tail_step;
                 if (remaining_trail_steps < 0) {
                     remaining_trail_steps = 0;
                 }
-                wrap = point - 16;
+                wrap = point - PARTICLE_TRAIL_SEGMENTS;
                 point = wrap + remaining_trail_steps;
                 if (point < 0) {
-                    point += 17;
+                    point += PARTICLE_TRAIL_POINTS;
                 }
             }
 
@@ -431,14 +426,14 @@ s32 effect_particle_trail_spawner_update(s32 record_index, s32 callback_slot, s3
             parent.motion.position.z = trail->points[point].z * ONE;
             if (flags & EFFECT_EMITTER_FLAG_CHILD_MID_LIFE_MASK) {
                 effect_emitter_spawn_particles(
-                    record->record_index, trail->age, entry->tentacle_mesh.child_emitter_mid_life, &parent);
+                    record->record_index, trail->age, entry->trail.child_emitter_mid_life, &parent);
             }
 
             /* Done once the trail has run out: the travel time plus a frame per trailing segment. */
-            if (trail->travel_duration + 16 == trail->age) {
+            if (trail->travel_duration + PARTICLE_TRAIL_SEGMENTS == trail->age) {
                 if (flags & EFFECT_EMITTER_FLAG_CHILD_ON_DEATH_MASK) {
                     effect_emitter_spawn_particles(
-                        record->record_index, trail->age, entry->tentacle_mesh.child_emitter_on_death, &parent);
+                        record->record_index, trail->age, entry->trail.child_emitter_on_death, &parent);
                 }
                 trail->active = 0;
                 work->count--;

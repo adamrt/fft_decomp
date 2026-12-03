@@ -6,8 +6,8 @@
 #include "fft/effect/effect_timeline.h"
 #include "psx/types.h"
 
-/* Callback handler: when its keyframe starts, run map weather mode 0x96 (the
- * timed particle transform) for the frames left in the child timeline. */
+/* Callback handler: when its keyframe starts, run the timed particle transform
+ * for the frames left in the child timeline. */
 s32 effect_set_map_timed_transform_duration(
     s32 record_index, s32 callback_slot, s32 unused_emitter_index, s32 unused_frame) {
     s16 state_index = record_index;

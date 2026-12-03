@@ -1,4 +1,5 @@
-/* Spinning dome mesh vertex load and update shared by twelve effect overlays. */
+/* A spinning hemisphere of textured quads, 8 rows of 16 over the emitter origin, with scrolling texture and
+ * brightness by row. */
 
 #include "fft/battle/camera.h"
 #include "fft/effect/effect.h"
@@ -46,8 +47,8 @@ typedef char effect_dome_mesh_work_size_must_be_13340[sizeof(effect_dome_mesh_wo
 /* Read lattice point `point` of dome row `group` from the scratchpad and add `offset`
  * to give a vertex ready for projection. */
 static void load_dome_vertex(s32 group, s32 point, const VECTOR* offset, SVECTOR* output) {
-    int point_element = point * DOME_MESH_LATTICE_COMPONENTS;
-    int element = group * ((DOME_MESH_SEGMENTS + 1) * DOME_MESH_LATTICE_COMPONENTS) + point_element;
+    s32 point_element = point * DOME_MESH_LATTICE_COMPONENTS;
+    s32 element = group * ((DOME_MESH_SEGMENTS + 1) * DOME_MESH_LATTICE_COMPONENTS) + point_element;
     /* Typed point indexing caches the scratchpad base and changes the bytes. */
     u16* scratchpad = (u16*)getScratchAddr(0);
 
@@ -216,7 +217,7 @@ s32 effect_dome_mesh_update(s32 record_index, s32 callback_slot, s32 emitter_ind
         growth_step.vy = effect_lerp_q8(entry->height_step_start, entry->height_step_end, i);
 
         EFFECT_READ_CURVE(j, i, entry->motion_curves.spin, frame);
-        work->spin = (work->spin + effect_lerp_q8(entry->spin_speed_start, entry->spin_speed_end, i)) & (ONE - 1);
+        work->spin = (work->spin + effect_lerp_q8(entry->spin_speed_start, entry->spin_speed_end, i)) & 0xfff;
 
         /* Rows climb from the rim (row 0) to the pole (row 8) in equal latitude steps, each row's
          * height scaled by growth.vy. The base stays in a variable: the target adds it to the row
