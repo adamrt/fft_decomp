@@ -6246,10 +6246,7 @@ void cursor_project_tile(VECTOR* projected, SVECTOR* position, SVECTOR* raised) 
 void cursor_draw(void) {
     SVECTOR position;
     SVECTOR raised;
-    SVECTOR corner0;
-    SVECTOR corner1;
-    SVECTOR corner2;
-    SVECTOR corner3;
+    SVECTOR corners[4];
     VECTOR projected;
     s32 depth;
     s32 shape;
@@ -6260,10 +6257,10 @@ void cursor_draw(void) {
     depth = projected.vz / 4;
     draw_map_selection_cursor(&position, gfx_get_battle_otag());
     /* The polygon routine reads the same three 16-bit values in renderer x, z, y order. */
-    shape = cursor_calculate_tile_polygon(&position, g_cursor_layer, &corner0);
+    shape = cursor_calculate_tile_polygon(&position, g_cursor_layer, corners);
     tile = map_get_tile(position.vx / MAP_TILE_SIZE, position.vz / MAP_TILE_SIZE, g_cursor_layer);
-    build_tile_glow(
-        tile->flags.untargetable, shape, &corner0, &corner1, &corner2, &corner3, gfx_get_battle_otag() + depth);
+    build_tile_glow(tile->flags.untargetable, shape, &corners[0], &corners[1], &corners[2], &corners[3],
+        gfx_get_battle_otag() + depth);
 }
 
 /*
