@@ -165,7 +165,7 @@ func TestAssemblyDefines(t *testing.T) {
 }
 
 func TestValidateAssemblyUnitSource(t *testing.T) {
-	source := []byte("\t.globl\tfirst\nfirst:\n.Llocal:\n\tjr\t$ra\nsecond:\n")
+	source := []byte("\t.globl\tfirst\nfirst:\n.Llocal:\n\tjr\t$ra\n\t.globl\tsecond\nsecond:\ns_data:\n\t.word\t0\n")
 	if err := validateAssemblyUnitSource("x.s", source, []string{"first", "second"}); err != nil {
 		t.Fatalf("members in order: %v", err)
 	}

@@ -790,7 +790,17 @@ func (p project) compileHistoricalResult(sourcePath, linkPath, buildDir string, 
 	if profile.expandDiv {
 		maspsx = append(maspsx, "--expand-div")
 	}
-	if err := transformFile(p.root, assembly, translated, maspsx...); err != nil {
+	if language == "asm" {
+		// Hand-written sources spell out every instruction and delay slot;
+		// maspsx's ASPSX emulation is for compiler output.
+		data, err := os.ReadFile(assembly)
+		if err != nil {
+			return nil, err
+		}
+		if err := os.WriteFile(translated, data, 0o644); err != nil {
+			return nil, err
+		}
+	} else if err := transformFile(p.root, assembly, translated, maspsx...); err != nil {
 		return nil, err
 	}
 	if profile.smallDataLimit != 0 {
@@ -927,7 +937,7 @@ func toolchainDigest() (string, error) {
 func compilationCacheKey(preprocessed, linkPath string, profile compilerProfile, language string) (string, error) {
 	hash := sha256.New()
 	if language == "asm" {
-		hash.Write([]byte("standalone-asm-v1\x00"))
+		hash.Write([]byte("standalone-asm-v2\x00"))
 	}
 	// v4 retains real allocation metadata and affirmative absence of COMMON.
 	hash.Write([]byte("tools-historical-pipeline-v4\x00" + profile.name + "\x00" + profile.optimization + "\x00" + profile.aspsxVersion + "\x00"))

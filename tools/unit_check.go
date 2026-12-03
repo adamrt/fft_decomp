@@ -656,11 +656,18 @@ func validateUnitSourceFor(root string, m *moduleSpec, source string, symbols []
 }
 
 // validateAssemblyUnitSource checks that an assembly unit's global labels are
-// exactly its members, in address order.
+// exactly its members, in address order; local labels may name its own data.
 func validateAssemblyUnitSource(source string, data []byte, symbols []string) error {
+	lines := strings.Split(string(data), "\n")
+	global := map[string]bool{}
+	for _, line := range lines {
+		if fields := strings.Fields(line); len(fields) == 2 && fields[0] == ".globl" {
+			global[fields[1]] = true
+		}
+	}
 	var labels []string
-	for _, line := range strings.Split(string(data), "\n") {
-		if match := assemblyLabelPattern.FindStringSubmatch(line); match != nil && !strings.HasPrefix(match[1], ".") {
+	for _, line := range lines {
+		if match := assemblyLabelPattern.FindStringSubmatch(line); match != nil && global[match[1]] {
 			labels = append(labels, match[1])
 		}
 	}
