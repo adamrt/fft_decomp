@@ -9,16 +9,16 @@
 #include "psx/types.h"
 
 extern file_extent_t g_sprite_sp2_files[SPRITE_SHEET_ID_COUNT];
-extern file_extent_t g_sprite_worker8_sp2_files[4];
+extern file_extent_t g_sprite_steel_giant_sp2_files[SPRITE_STEEL_GIANT_SP2_FILE_COUNT];
 
+/* Cursor state for the compressed attack-image tail of a unit SPR file. */
 static s32 s_sprite_compressed_nibble_phase;
 static s32 s_sprite_compressed_offset;
-/* Cursor state for the compressed attack-image tail of a unit SPR file. */
 static const u8* s_sprite_compressed_data;
 
 /* Start reading the SP2 file that holds the attack animation of the unit's SP2 ability into
- * destination. Worker 8 uses its own file table, indexed from animation 0x73. Returns -1 when the
- * animation is in the SP1 range or has no file, else whether the read was queued. */
+ * destination. The Steel Giant uses its own file table, indexed from SPRITE_STEEL_GIANT_SP2_FIRST_ANIMATION. Returns
+ * -1 when the animation is in the SP1 range or has no file, else whether the read was queued. */
 s32 sprite_request_sp2_read(map_unit_t* unit, u32* destination) {
     s32 spritesheet_id;
     u8 animation_id;
@@ -29,14 +29,14 @@ s32 sprite_request_sp2_read(map_unit_t* unit, u32* destination) {
     spritesheet_id = g_sprite_sheet_slots[unit->spritesheet_vram_slot].spritesheet_id;
     animation_id = g_ability_animation_data[unit->sp2_ability_id].attack_animation;
     if (spritesheet_id == SPRITE_SHEET_ID_STEEL_GIANT) {
-        /* Nothing checks for an animation below 0x73, which would read before the table. */
-        index = animation_id - 0x73;
-        lba = g_sprite_worker8_sp2_files[index].sector;
+        /* Nothing checks for an earlier animation, which would read before the table. */
+        index = animation_id - SPRITE_STEEL_GIANT_SP2_FIRST_ANIMATION;
+        lba = g_sprite_steel_giant_sp2_files[index].sector;
         if (lba == 0) {
             return -1;
         }
         if (animation_id >= unit->animation.seq->first_sp2_sequence >> 1) {
-            byte_length = g_sprite_worker8_sp2_files[index].size;
+            byte_length = g_sprite_steel_giant_sp2_files[index].size;
             return file_request_read_bytes(lba, byte_length, destination) != 0;
         }
     } else {
@@ -55,12 +55,11 @@ s32 sprite_request_sp2_read(map_unit_t* unit, u32* destination) {
 /* Free the EVTCHR slots whose page holds the unit's SP2 image. */
 void sprite_evtchr_invalidate_sp2(map_unit_t* unit) {
     s32 i;
-    u32 descriptor;
+    u32 owner;
 
     for (i = 0; i < SPRITE_EVTCHR_SLOT_COUNT; i++) {
-        descriptor = g_sprite_evtchr_slots[i].owner;
-        if ((descriptor & SPRITE_EVTCHR_SLOT_OWNER_ID_MASK) == unit->map_unit_id
-            && (descriptor & SPRITE_EVTCHR_SLOT_OWNER_SP2)) {
+        owner = g_sprite_evtchr_slots[i].owner;
+        if ((owner & SPRITE_EVTCHR_SLOT_OWNER_ID_MASK) == unit->map_unit_id && (owner & SPRITE_EVTCHR_SLOT_OWNER_SP2)) {
             g_sprite_evtchr_slots[i].owner = SPRITE_EVTCHR_SLOT_OWNER_NONE;
         }
     }
@@ -83,7 +82,7 @@ static u32 read_compressed_nibble(void) {
     return nibble;
 }
 
-/* Expands a nibble-RLE attack spritesheet into 0x6400 bytes of 4bpp pixels.
+/* Expands a nibble-RLE attack spritesheet into 25600 bytes (256x200) of 4bpp pixels.
  *
  * A non-zero nibble is one pixel. A zero nibble starts a run of transparent
  * (index 0) pixels; the next nibble is the run length itself, except that 0
@@ -95,7 +94,7 @@ void sprite_decompress_attack_image(const u8* source, u8* destination) {
     s32 count = 0;
     s32 value;
     s32 i;
-    s32 size = 0x6400;
+    s32 size = 25600;
     u8* out = destination;
 
     s_sprite_compressed_data = source;

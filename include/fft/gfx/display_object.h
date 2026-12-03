@@ -35,6 +35,10 @@ typedef struct display_object_cel_header {
 } display_object_cel_header_t;
 typedef char display_object_cel_header_size_must_be_12[sizeof(display_object_cel_header_t) == 12 ? 1 : -1];
 
+/* The program's animation catalog: its sequences and cels, as asset directories in the image. */
+extern display_object_sequence_header_t* g_display_object_sequence_table[];
+extern display_object_cel_header_t* g_display_object_cel_table[];
+
 /* One serialized cel part. Offsets are biased by 0x80; texture_flags
  * selects vertical/horizontal UV flips and eight-bit texture depth. */
 typedef struct display_object_part {

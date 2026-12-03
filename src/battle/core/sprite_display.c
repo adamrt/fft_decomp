@@ -115,7 +115,7 @@ sprite_display_t* sprite_display_init_numeric(s32 map_unit_id, s32 display_secti
     return display;
 }
 
-/* Resets a unit's status bubble display to one 14 x 12 part at (0, 0xb0) of the
+/* Resets a unit's status bubble display to one 14 x 12 part at (0, 176) of the
  * FRAME.BIN page with CLUT 7 of the sprite row, neutral color and scale ONE. */
 sprite_display_t* sprite_display_init_status_bubble(s32 map_unit_id) {
     sprite_display_t* display = (sprite_display_t*)((u8*)&g_map_unit_slots[map_unit_id]
@@ -128,7 +128,7 @@ sprite_display_t* sprite_display_init_status_bubble(s32 map_unit_id) {
     display->scale_y = ONE;
     display->scale_x = ONE;
     display->tpage = SPRITE_TPAGE_FRAME;
-    display->clut = MAP_CLUT(MAP_CLUT_ROW_SPRITES, 7);
+    display->clut = MAP_CLUT(MAP_CLUT_ROW_SPRITES, MAP_SPRITE_CLUT_STATUS_BUBBLE);
     display->rotation = 0;
     display->part_count = 1;
     for (i = 0; i < 1; i++) {
@@ -137,7 +137,7 @@ sprite_display_t* sprite_display_init_status_bubble(s32 map_unit_id) {
         display->parts[i].width = 14;
         display->parts[i].height = 12;
         display->parts[i].u = 0;
-        display->parts[i].v = 0xb0;
+        display->parts[i].v = 176;
         display->parts[i].flags = 0;
     }
     return display;
@@ -156,7 +156,7 @@ sprite_display_t* sprite_display_init_item(s32 map_unit_id) {
     display->scale_y = ONE;
     display->scale_x = ONE;
     display->tpage = SPRITE_TPAGE_ITEM;
-    display->clut = MAP_CLUT(MAP_CLUT_ROW_SPRITES, 7);
+    display->clut = MAP_CLUT(MAP_CLUT_ROW_SPRITES, MAP_SPRITE_CLUT_STATUS_BUBBLE);
     display->rotation = 0;
     display->part_count = 1;
     for (i = 0; i < 1; i++) {
@@ -185,7 +185,7 @@ void sprite_init_render_frame(void) {
 /* Takes the next of the 256 primitives of g_sprite_prim_pool, used as
  * a ring, and returns its index. */
 s16 sprite_take_primitive(void) {
-    g_sprite_prim_index = (g_sprite_prim_index + 1) % 0x100;
+    g_sprite_prim_index = (g_sprite_prim_index + 1) % 256;
     return g_sprite_prim_index;
 }
 
@@ -276,7 +276,8 @@ void sprite_display_draw_parts(
         prim->v2 = prim->v3 = prim->v0 + part->height;
         if (flags & SPRITE_DISPLAY_NEARER) {
             if ((g_camera_render_state.vx & 0xfff) < 0x400) {
-                addPrim(ot - ((g_camera_render_state.vx & 0xfff) - 0x12e) * g_camera_zoom.vz / 368640 - 1, prim);
+                addPrim(
+                    ot - ((g_camera_render_state.vx & 0xfff) - CAMERA_PITCH_LOW) * g_camera_zoom.vz / 368640 - 1, prim);
             } else {
                 addPrim(ot, prim);
             }

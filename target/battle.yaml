@@ -542,14 +542,14 @@ functions:
   - {addr: 0x80089ba0, size: 512, name: step_to_own_tile, hash: cbd0f0942b8018fc, unit: unit_sprites}
   - {addr: 0x80089da0, size: 32, name: distortion_move_to_target, hash: 58c357527617a47e, unit: unit_sprites}
   - {addr: 0x80089dc0, size: 32, name: distortion_move_to_own_tile, hash: d0f791170877f59f, unit: unit_sprites}
-  - {addr: 0x80089de0, size: 32, name: distortion_move_level_to_target, hash: e1f9cb0c47b316a9, unit: unit_sprites}
-  - {addr: 0x80089e00, size: 32, name: distortion_move_level_to_own_tile, hash: dafb0cf92c1de137, unit: unit_sprites}
+  - {addr: 0x80089de0, size: 32, name: distortion_move_to_target_level, hash: e1f9cb0c47b316a9, unit: unit_sprites}
+  - {addr: 0x80089e00, size: 32, name: distortion_move_to_own_tile_level, hash: dafb0cf92c1de137, unit: unit_sprites}
   - {addr: 0x80089e20, size: 260, name: calculate_jump_arc_velocity, hash: 9ef479171b689d58, unit: unit_sprites}
   - {addr: 0x80089f24, size: 500, name: distortion_jump_to_target, hash: 99794f4e4bfb31fb, unit: unit_sprites}
   - {addr: 0x8008a118, size: 564, name: distortion_jump_to_own_tile, hash: 03f876b1c0aa8039, unit: unit_sprites}
   - {addr: 0x8008a34c, size: 8, name: distortion_clear, hash: def93663c6264fbb, unit: unit_sprites}
   - {addr: 0x8008a354, size: 8, name: distortion_clear_2, hash: def93663c6264fbb, unit: unit_sprites}
-  - {addr: 0x8008a35c, size: 336, name: distortion_jump_takeoff, hash: bb62a5f295ca10b1, unit: unit_sprites}
+  - {addr: 0x8008a35c, size: 336, name: distortion_jump_start, hash: bb62a5f295ca10b1, unit: unit_sprites}
   - {addr: 0x8008a4ac, size: 556, name: distortion_fall_to_target, hash: 9e8b3a7ac6400491, unit: unit_sprites}
   - {addr: 0x8008a6d8, size: 40, name: init_teleport_effect_data, hash: b09dc6968bac0a52, unit: unit_sprites}
   - {addr: 0x8008a700, size: 128, name: start_teleport_departure, hash: 8ed9b6b54379371d, unit: unit_sprites}
@@ -2074,7 +2074,7 @@ data:
   - {addr: 0x80094cc4, name: s_effect_shp_files}
   - {addr: 0x80094cd4, name: s_sheet_files}
   - {addr: 0x800951cc, name: g_sprite_sp2_files}
-  - {addr: 0x800956c4, name: g_sprite_worker8_sp2_files}
+  - {addr: 0x800956c4, name: g_sprite_steel_giant_sp2_files}
   - {addr: 0x800956e4, name: s_palette_blend_steps_32}
   - {addr: 0x80095ec4, name: s_palette_blend_steps_8}
   - {addr: 0x800960c0, name: g_cursor_input_mode}

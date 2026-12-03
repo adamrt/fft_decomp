@@ -190,6 +190,9 @@ enum {
     SPRITE_SHEET_ID_COUNT = 159
 };
 
+/* The Steel Giant's SP2 files, one per attack animation from the first. */
+enum { SPRITE_STEEL_GIANT_SP2_FIRST_ANIMATION = 0x73, SPRITE_STEEL_GIANT_SP2_FILE_COUNT = 4 };
+
 /* Four-byte lookup record for the 0x9f ordinary unit spritesheets. */
 typedef struct sprite_sheet_data {
     u8 shp_id;         /* sprite_shp_type_e */
@@ -246,8 +249,7 @@ enum {
     SPRITE_TPAGE_FRAME = 0x1f /* FRAME.BIN */
 };
 
-/* The nine spritesheet VRAM slots (g_sprite_sheet_slots), 0x32d6 bytes each;
- * g_sprite_sheet_ids_by_vram_slot aliases the first record's byte 1. */
+/* The nine spritesheet VRAM slots (g_sprite_sheet_slots), 0x32d6 bytes each. */
 typedef struct sprite_sheet_slot {
     u8 in_use;                          /* 0x00; cleared when no live unit uses the slot */
     u8 spritesheet_id;                  /* 0x01 */
@@ -310,7 +312,7 @@ typedef struct sprite_evtchr_shp {
 typedef struct sprite_evtchr_slot {
     u32 owner;               /* 0x0000; map unit id with owner flags, or sprite_evtchr_slot_owner_marker_e marker */
     u32 image_buffer_state;  /* 0x0004; upload countdown or sprite_evtchr_slot_buffer_marker_e marker */
-    u32 evtchr_load_state;   /* 0x0008; set to 0 free, 1 a unit's attack image, 3 an EVTCHR block; never read */
+    u32 evtchr_load_state;   /* 0x0008; sprite_evtchr_load_state_e; never read */
     RECT image_rect;         /* 0x000c */
     sprite_evtchr_seq_t seq; /* 0x0014 */
     sprite_evtchr_shp_t shp; /* 0x051c */
@@ -331,6 +333,12 @@ typedef enum sprite_evtchr_slot_owner_flags {
 } sprite_evtchr_slot_owner_flags_e;
 
 enum { SPRITE_EVTCHR_SLOT_OWNER_ID_MASK = 0x1f };
+
+typedef enum sprite_evtchr_load_state {
+    SPRITE_EVTCHR_LOAD_STATE_FREE = 0,
+    SPRITE_EVTCHR_LOAD_STATE_ATTACK_IMAGE = 1,
+    SPRITE_EVTCHR_LOAD_STATE_EVTCHR = 3
+} sprite_evtchr_load_state_e;
 
 typedef enum sprite_evtchr_slot_buffer_marker {
     SPRITE_EVTCHR_SLOT_BUFFER_FREE = 0,
@@ -380,11 +388,19 @@ typedef enum sprite_load_shared_kind {
     SPRITE_LOAD_SHARED_EFFECT_SHP = 4,
     SPRITE_LOAD_SHARED_EFFECT_SEQ = 5,
     SPRITE_LOAD_SHARED_WEAPON_SPR = 6,
-    SPRITE_LOAD_SHARED_OTHER_SPR = 7
+    SPRITE_LOAD_SHARED_OTHER_SPR = 7,
+    SPRITE_LOAD_SHARED_KIND_COUNT = 8 /* sprite_update_shared_load is done */
 } sprite_load_shared_kind_e;
 
 /* Both load-kind lists start at zero. */
 enum { SPRITE_LOAD_KIND_FIRST = 0 };
+
+/* sprite_update_queued_load's result. */
+typedef enum sprite_load_status {
+    SPRITE_LOAD_STATUS_DONE = 0,    /* every descriptor is done */
+    SPRITE_LOAD_STATUS_PENDING = 1, /* inside a step: a read in progress or a retry */
+    SPRITE_LOAD_STATUS_CONTINUE = 2 /* a step boundary: the next step can run at once */
+} sprite_load_status_e;
 
 /* Shared by the resident-file and queued-unit loaders. The file kind selects
  * the buffer's format, and index selects a file or a queued descriptor. */
@@ -405,13 +421,12 @@ void sprite_queue_unit_graphics_load(s32 map_x, s32 map_y, s32 map_level, s16 fa
     s16 palette_id, s16 map_unit_id, struct battle_unit* unit, u32 flags);
 s32 sprite_start_unit_graphics_load(s32, s32);
 
-/* Drains the immediate loader steps (2); returns 0 when finished or 1 while work remains pending
- * (including an allocation retry). */
-s32 sprite_poll_unit_graphics_load(void);
+/* Drains the immediate loader steps (SPRITE_LOAD_STATUS_CONTINUE); returns SPRITE_LOAD_STATUS_DONE when
+ * finished or SPRITE_LOAD_STATUS_PENDING while work remains (including an allocation retry). */
+sprite_load_status_e sprite_poll_unit_graphics_load(void);
 s32 sprite_update_shared_load(void);
 
-/* 0 finished, 1 pending or deferred, 2 immediate progress. */
-s32 sprite_update_queued_load(void);
+sprite_load_status_e sprite_update_queued_load(void);
 s32 sprite_request_sp2_read(struct map_unit* unit, u32* destination);
 void sprite_decompress_attack_image(const u8* source, u8* destination);
 s32 sprite_evtchr_map_unit_load_attack_image(s32 map_unit_id, s32 slot);

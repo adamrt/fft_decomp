@@ -10,16 +10,22 @@
 
 /* Per-slot summary written by sprite_evtchr_get_slot_summary. */
 typedef struct sprite_evtchr_slot_summary {
-    u8 spritesheet_id; /* 0xff free, 0xfe saved, 0xfd no unit, else owner's sheet */
-    u8 evtchr_state;   /* 0xff none, 0xfe saved, 0xfd loaded */
+    u8 spritesheet_id; /* sprite_evtchr_slot_summary_marker_e, else the owner's sheet */
+    u8 evtchr_state;   /* sprite_evtchr_slot_summary_marker_e */
 } sprite_evtchr_slot_summary_t;
+
+typedef enum sprite_evtchr_slot_summary_marker {
+    SPRITE_EVTCHR_SUMMARY_OTHER = 0xfd,  /* a sheet: an SP2 owner; a buffer: an upload in progress */
+    SPRITE_EVTCHR_SUMMARY_EVTCHR = 0xfe, /* an EVTCHR image */
+    SPRITE_EVTCHR_SUMMARY_NONE = 0xff
+} sprite_evtchr_slot_summary_marker_e;
 
 /* Unpack a loaded block of EVTCHR.BIN into an EVTCHR slot whose image
  * buffer is free; returns 0 when it is not.
  *
- * The block is, in order: 0x40 sequence offsets and 0x400 bytes of
- * sequences, 0x28 frame offsets and 0x1e0 bytes of frames, sixteen CLUTs and
- * the 0x6400-byte image. The offsets become pointers into the slot's copies
+ * The block is, in order: 64 sequence offsets and 1024 bytes of
+ * sequences, 40 frame offsets and 480 bytes of frames, sixteen CLUTs and
+ * the 25600-byte image. The offsets become pointers into the slot's copies
  * (-1 maps to the start of the data), and the frames are stored twice, once
  * for each of the slot's frame tables.
  *
@@ -49,7 +55,7 @@ s32 sprite_evtchr_unpack_to_slot(s32 index, const evtchr_file_record_t* record) 
                 = (u8*)(offset + (s32)g_sprite_evtchr_slots[index].seq.sequence_data);
             pos += 4;
         }
-        for (i = 0; i < 0x400; i++) {
+        for (i = 0; i < (s32)sizeof(g_sprite_evtchr_slots[index].seq.sequence_data); i++) {
             g_sprite_evtchr_slots[index].seq.sequence_data[i] = file[pos++];
         }
         for (i = 0; i < 40; i++) {
@@ -64,26 +70,26 @@ s32 sprite_evtchr_unpack_to_slot(s32 index, const evtchr_file_record_t* record) 
                 = (sprite_frame_t*)(offset + (s32)g_sprite_evtchr_slots[index].shp.submerged_data);
             pos += 4;
         }
-        for (i = 0; i < 0x1e0; i++) {
+        for (i = 0; i < (s32)sizeof(g_sprite_evtchr_slots[index].shp.data); i++) {
             g_sprite_evtchr_slots[index].shp.data[i] = file[pos];
             g_sprite_evtchr_slots[index].shp.submerged_data[i] = file[pos];
             pos++;
         }
         dst = (u8*)g_sprite_evtchr_slots[index].clut;
-        for (i = 0; i < 0x200; i++) {
+        for (i = 0; i < (s32)sizeof(g_sprite_evtchr_slots[index].clut); i++) {
             dst[i] = file[pos++];
         }
-        for (i = 0; i < 0x6400; i++) {
+        for (i = 0; i < (s32)sizeof(g_sprite_evtchr_slots[index].image_data); i++) {
             g_sprite_evtchr_slots[index].image_data[i] = file[pos++];
         }
         g_sprite_evtchr_slots[index].image_buffer_state = SPRITE_EVTCHR_SLOT_BUFFER_EVTCHR;
-        g_sprite_evtchr_slots[index].evtchr_load_state = 3;
+        g_sprite_evtchr_slots[index].evtchr_load_state = SPRITE_EVTCHR_LOAD_STATE_EVTCHR;
         return 1;
     }
     return 0;
 }
 
-/* SaveEVTCHR: upload the slot's unpacked EVTCHR image to its page, if the
+/* SCRIPT_OPCODE_SAVE_EVTCHR: upload the slot's unpacked EVTCHR image to its page, if the
  * page is free. */
 s32 sprite_evtchr_save_slot(s32 slot_index) {
     if (g_sprite_evtchr_slots[slot_index].owner == SPRITE_EVTCHR_SLOT_OWNER_NONE) {
@@ -109,7 +115,7 @@ s32 sprite_evtchr_clear_saved_slot(s32 slot_index) {
 s32 sprite_evtchr_clear_loaded_slot(s32 slot_index) {
     if (g_sprite_evtchr_slots[slot_index].image_buffer_state == SPRITE_EVTCHR_SLOT_BUFFER_EVTCHR) {
         g_sprite_evtchr_slots[slot_index].image_buffer_state = SPRITE_EVTCHR_SLOT_BUFFER_FREE;
-        g_sprite_evtchr_slots[slot_index].evtchr_load_state = 0;
+        g_sprite_evtchr_slots[slot_index].evtchr_load_state = SPRITE_EVTCHR_LOAD_STATE_FREE;
         return 1;
     }
 
@@ -117,7 +123,7 @@ s32 sprite_evtchr_clear_loaded_slot(s32 slot_index) {
 }
 
 /* Put a unit's attack image on the page of a slot that holds an EVTCHR image,
- * for the event instruction that asks for it: decompress the image into a
+ * for SCRIPT_OPCODE_COPY_UNIT_GRAPHICS_TO_RESERVED_VRAM_SLOT: decompress the image into a
  * free buffer, upload it and give the slot to the unit. Returns 0 when the
  * slot is in another state or no buffer is free. The buffer marked as
  * uploading is the slot's own, whichever one was used. */
@@ -144,7 +150,7 @@ s32 sprite_evtchr_map_unit_load_attack_image(s32 map_unit_id, s32 slot) {
                     &rect, g_sprite_evtchr_slots[slot].image_rect.x, g_sprite_evtchr_slots[slot].image_rect.y + 200);
                 g_sprite_evtchr_slots[slot].owner = map_unit_id + SPRITE_EVTCHR_SLOT_OWNER_ATTACK_IMAGE;
                 g_sprite_evtchr_slots[slot].image_buffer_state = SPRITE_EVTCHR_SLOT_UPLOAD_FRAMES;
-                g_sprite_evtchr_slots[slot].evtchr_load_state = 1;
+                g_sprite_evtchr_slots[slot].evtchr_load_state = SPRITE_EVTCHR_LOAD_STATE_ATTACK_IMAGE;
                 return 1;
             }
         }
@@ -159,7 +165,7 @@ s32 sprite_evtchr_map_unit_load_attack_image(s32 map_unit_id, s32 slot) {
 s32 sprite_evtchr_clear_attack_image_slot(s32 slot_index) {
     if (g_sprite_evtchr_slots[slot_index].owner & SPRITE_EVTCHR_SLOT_OWNER_ATTACK_IMAGE) {
         g_sprite_evtchr_slots[slot_index].owner = SPRITE_EVTCHR_SLOT_OWNER_NONE;
-        g_sprite_evtchr_slots[slot_index].evtchr_load_state = 0;
+        g_sprite_evtchr_slots[slot_index].evtchr_load_state = SPRITE_EVTCHR_LOAD_STATE_FREE;
         return 1;
     }
 
@@ -173,7 +179,7 @@ s32 sprite_evtchr_init_slots(void) {
     for (slot_index = 0; slot_index < SPRITE_EVTCHR_SLOT_COUNT; slot_index++) {
         g_sprite_evtchr_slots[slot_index].owner = SPRITE_EVTCHR_SLOT_OWNER_NONE;
         g_sprite_evtchr_slots[slot_index].image_buffer_state = SPRITE_EVTCHR_SLOT_BUFFER_FREE;
-        g_sprite_evtchr_slots[slot_index].evtchr_load_state = 0;
+        g_sprite_evtchr_slots[slot_index].evtchr_load_state = SPRITE_EVTCHR_LOAD_STATE_FREE;
     }
 
     return 1;
@@ -181,7 +187,8 @@ s32 sprite_evtchr_init_slots(void) {
 
 /*
  * Describe both battle VRAM slots: the owning unit's spritesheet (or the
- * free/saved marker) and the EVTCHR load marker, collapsed to 0xfd..0xff.
+ * free/saved marker) and the EVTCHR load marker, collapsed to 0xfd..0xff. No
+ * retail code calls it.
  *
  * A struct index into g_sprite_sheet_slots keeps the table address out of the loop
  * invariants; the flat byte-array form hoists it into a saved register.
@@ -195,23 +202,23 @@ s32 sprite_evtchr_get_slot_summary(sprite_evtchr_slot_summary_t* summary) {
     for (i = 0; i < SPRITE_EVTCHR_SLOT_COUNT; i++) {
         owner = g_sprite_evtchr_slots[i].owner;
         if (owner == SPRITE_EVTCHR_SLOT_OWNER_NONE) {
-            summary[i].spritesheet_id = 0xff;
+            summary[i].spritesheet_id = SPRITE_EVTCHR_SUMMARY_NONE;
         } else if (owner == SPRITE_EVTCHR_SLOT_OWNER_EVTCHR) {
-            summary[i].spritesheet_id = 0xfe;
+            summary[i].spritesheet_id = SPRITE_EVTCHR_SUMMARY_EVTCHR;
         } else if (owner & SPRITE_EVTCHR_SLOT_OWNER_ATTACK_IMAGE) {
             /* Rereads owner, as retail does; the low seven bits are the map unit id. */
             unit = map_unit_get(g_sprite_evtchr_slots[i].owner & 0x7f);
             summary[i].spritesheet_id = g_sprite_sheet_slots[unit->spritesheet_vram_slot].spritesheet_id;
         } else {
-            summary[i].spritesheet_id = 0xfd;
+            summary[i].spritesheet_id = SPRITE_EVTCHR_SUMMARY_OTHER;
         }
         marker = g_sprite_evtchr_slots[i].image_buffer_state;
         if (marker != SPRITE_EVTCHR_SLOT_BUFFER_EVTCHR) {
             if (marker == SPRITE_EVTCHR_SLOT_BUFFER_FREE) {
-                summary[i].evtchr_state = 0xff;
+                summary[i].evtchr_state = SPRITE_EVTCHR_SUMMARY_NONE;
                 continue;
             }
-            marker = 0xfd;
+            marker = SPRITE_EVTCHR_SUMMARY_OTHER;
         }
         summary[i].evtchr_state = marker;
     }
@@ -227,7 +234,7 @@ void sprite_evtchr_map_unit_set_palette(s32 map_unit_id, s32 slot_index, s32 clu
 }
 
 /*
- * Give a unit's CLUT, texture page, graphic height and v offset, and return
+ * Store a unit's CLUT, texture page, graphic height and v offset in `out`, and return
  * the SHP frame it is showing: the submerged one for a rider. The crystal
  * and later status sheets share the OTHER texture page.
  */

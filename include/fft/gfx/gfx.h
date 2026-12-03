@@ -238,9 +238,9 @@ typedef struct scaled_draw_area_pair {
 typedef char scaled_draw_area_pair_size_must_be_40[sizeof(scaled_draw_area_pair_t) == 40 ? 1 : -1];
 
 /* resident display */
-/* BATTLE's draw areas begin 0x80 pixels left of the displayed area, so the left edge of the battle
+/* BATTLE's draw areas begin 128 pixels left of the displayed area, so the left edge of the battle
  * screen is draw x GFX_BATTLE_SCREEN_X. */
-enum { GFX_BATTLE_SCREEN_X = 0x80 };
+enum { GFX_BATTLE_SCREEN_X = 128 };
 
 extern DISPENV g_gfx_display_envs[2];
 extern DRAWENV g_gfx_draw_envs[2];
@@ -259,7 +259,8 @@ enum {
     RENDER_TEXTURED_QUAD_COUNT = 710,
     RENDER_UNTEXTURED_TRIANGLE_COUNT = 64,
     RENDER_UNTEXTURED_QUAD_COUNT = 256,
-    RENDER_WEATHER_SPRITE_COUNT = 64
+    RENDER_WEATHER_SPRITE_COUNT = 64,
+    RENDER_OTAG_LENGTH = 384 /* entries in each buffer's ordering table */
 };
 
 /* One of the two 60968-byte battle render buffers. The primitive pools are

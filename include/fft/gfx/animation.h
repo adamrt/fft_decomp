@@ -134,7 +134,7 @@ typedef char animation_state_size_must_be_48[sizeof(animation_state_t) == 48 ? 1
  * describe the sequences of the human sheets. */
 typedef enum animation {
     /* Plays sequences 1 to 5 instead: the standing pose for each direction the unit is seen from. */
-    ANIMATION_STAND = 2, /* stop, petrify, cursed; the default hit reaction */
+    ANIMATION_STAND = 2, /* stop, petrify, the unnamed status 0x0e; the default hit reaction */
     ANIMATION_IDLE = 3,
     ANIMATION_IDLE_HASTE = 4,
     ANIMATION_IDLE_SLOW = 5,
@@ -252,6 +252,10 @@ enum { ANIMATION_ATTACK_USE_WEAPON = 0, ANIMATION_ATTACK_USE_ITEM = 1 };
 
 extern animation_ability_data_t g_ability_animation_data[ANIMATION_ABILITY_COUNT];
 
+/* effect_secondary_animation_id_e of a weapon's projectile, by item_type_e: one entry for each
+ * of the 32 equipment types (0-31). */
+extern u8 g_weapon_projectile_animations[32];
+
 void animation_start_ability_charge(struct map_unit* unit);
 void animation_start_ability_charge_hold(struct map_unit* unit);
 void animation_select_ability_attack(struct map_unit* attacker, struct map_unit* target);
@@ -265,7 +269,7 @@ void animation_select_weapon_attack(struct map_unit* attacker, struct map_unit* 
 typedef enum animation_distortion {
     ANIMATION_DISTORTION_NONE = 0,
     ANIMATION_DISTORTION_SCALE_PULSE = 1,      /* squeezes the sprite thin and tall */
-    ANIMATION_DISTORTION_RISE = 2,             /* 0x24 up */
+    ANIMATION_DISTORTION_RISE = 2,             /* 36 up */
     ANIMATION_DISTORTION_SETTLE = 3,           /* back to the height of where the unit stands */
     ANIMATION_DISTORTION_MOVE_TO_TARGET = 4,   /* to the first target, or to the targeted panel */
     ANIMATION_DISTORTION_MOVE_TO_OWN_TILE = 5, /* to the center of the unit's own tile */
@@ -275,7 +279,7 @@ typedef enum animation_distortion {
     ANIMATION_DISTORTION_MOVE_TO_OWN_TILE_LEVEL = 9,
     ANIMATION_DISTORTION_CLEAR = 10, /* 10 and 11 clear the id at once */
     ANIMATION_DISTORTION_CLEAR_2 = 11,
-    ANIMATION_DISTORTION_JUMP_START = 12,             /* straight up to 0x120 above the ground, trailing copies */
+    ANIMATION_DISTORTION_JUMP_START = 12,             /* straight up to 288 above the ground, trailing copies */
     ANIMATION_DISTORTION_FALL_TO_TARGET = 13,         /* down onto the target's tile */
     ANIMATION_DISTORTION_TELEPORT = 14,               /* fade out, move to the step's destination, fade in */
     ANIMATION_DISTORTION_BACK_AWAY = 15,              /* part of a tile away from the target */

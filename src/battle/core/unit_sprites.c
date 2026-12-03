@@ -51,13 +51,13 @@ static s32 distortion_rise(map_unit_t* unit);
 static s32 distortion_settle(map_unit_t* unit);
 static s32 distortion_move_to_target(map_unit_t* unit);
 static s32 distortion_move_to_own_tile(map_unit_t* unit);
-static s32 distortion_move_level_to_target(map_unit_t* unit);
-static s32 distortion_move_level_to_own_tile(map_unit_t* unit);
+static s32 distortion_move_to_target_level(map_unit_t* unit);
+static s32 distortion_move_to_own_tile_level(map_unit_t* unit);
 static s32 distortion_jump_to_target(map_unit_t* unit);
 static s32 distortion_jump_to_own_tile(map_unit_t* unit);
 static s32 distortion_clear(map_unit_t* unit);
 static s32 distortion_clear_2(map_unit_t* unit);
-static s32 distortion_jump_takeoff(map_unit_t* unit);
+static s32 distortion_jump_start(map_unit_t* unit);
 static s32 distortion_fall_to_target(map_unit_t* unit);
 static s32 distortion_teleport(map_unit_t* unit);
 static s32 distortion_back_away(map_unit_t* unit);
@@ -91,29 +91,100 @@ static u32 s_unit_facing_wait_arrow_blink_timer = 0;
 /* Status flag shown by each status bubble before SOURCE_UNIT. DEAD and DEATH_SENTENCE hold 0 and are
  * tested separately by update_bubble_cycle; bubbles 8 and 11 hold 0 too,
  * so they never show. */
-static s32 s_status_bubble_status_masks[STATUS_BUBBLE_SOURCE_UNIT] = { 0, 0x00000040, 0x08000000, 0x02000000,
-    0x01000000, 0x00004000, 0x00008000, 0x00010000, 0, 0x00000200, 0x10000000, 0, 0x00000080, 0x00020000, 0x00040000,
-    0x00080000, 0x00100000, 0x00200000, 0x00400000, 0x00800000, 0 };
+static s32 s_status_bubble_status_masks[STATUS_BUBBLE_SOURCE_UNIT] = { 0, UNIT_STATUS_SLEEP, UNIT_STATUS_DARKNESS,
+    UNIT_STATUS_SILENCE, UNIT_STATUS_CHARM, UNIT_STATUS_BERSERK, UNIT_STATUS_FAITH, UNIT_STATUS_INNOCENT, 0,
+    UNIT_STATUS_CHARGING, UNIT_STATUS_RERAISE, 0, UNIT_STATUS_CONFUSION, UNIT_STATUS_BLOOD_SUCK, UNIT_STATUS_DONT_MOVE,
+    UNIT_STATUS_DONT_ACT, UNIT_STATUS_SHELL, UNIT_STATUS_PROTECT, UNIT_STATUS_POISON, UNIT_STATUS_OIL, 0 };
 
 /* Post-action numeric and status displays. */
 static u8 s_result_numeric_selectors[ACTION_DISPLAY_VALUE_COUNT]
     = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
 
-/* Eight per status_changes mask byte, indexed from the byte's high bit. */
-static u8 s_result_status_image_ids[STATUS_BYTE_COUNT][8] = { { 0, 0, 0, 0x01, 0, 0, 0, 0 },
-    { 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0, 0 }, { 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0, 0, 0 },
-    { 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13, 0 }, { 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b } };
+/* The action_display_image_id_e of each status, eight per status_changes mask byte, indexed from the
+ * byte's high bit; 0 shows nothing, so Dead never shows here. */
+static u8 s_result_status_image_ids[STATUS_BYTE_COUNT][8] = {
+    { 0, 0, 0, ACTION_DISPLAY_IMAGE_UNDEAD, 0, 0, 0, 0 },
+    { ACTION_DISPLAY_IMAGE_PETRIFY, ACTION_DISPLAY_IMAGE_INVITE, ACTION_DISPLAY_IMAGE_DARKNESS,
+        ACTION_DISPLAY_IMAGE_CONFUSION, ACTION_DISPLAY_IMAGE_SILENCE, ACTION_DISPLAY_IMAGE_BLOOD_SUCK, 0, 0 },
+    { ACTION_DISPLAY_IMAGE_OIL, ACTION_DISPLAY_IMAGE_FLOAT, ACTION_DISPLAY_IMAGE_RERAISE,
+        ACTION_DISPLAY_IMAGE_TRANSPARENT, ACTION_DISPLAY_IMAGE_BERSERK, 0, 0, 0 },
+    { ACTION_DISPLAY_IMAGE_POISON, ACTION_DISPLAY_IMAGE_REGEN, ACTION_DISPLAY_IMAGE_PROTECT, ACTION_DISPLAY_IMAGE_SHELL,
+        ACTION_DISPLAY_IMAGE_HASTE, ACTION_DISPLAY_IMAGE_SLOW, ACTION_DISPLAY_IMAGE_STOP, 0 },
+    { ACTION_DISPLAY_IMAGE_FAITH, ACTION_DISPLAY_IMAGE_INNOCENT, ACTION_DISPLAY_IMAGE_CHARM, ACTION_DISPLAY_IMAGE_SLEEP,
+        ACTION_DISPLAY_IMAGE_DONT_MOVE, ACTION_DISPLAY_IMAGE_DONT_ACT, ACTION_DISPLAY_IMAGE_REFLECT,
+        ACTION_DISPLAY_IMAGE_DEATH_SENTENCE },
+};
 
-/* sound_sfx_e by the weapon's item_type_e (0x20 entries each): the swing, the
- * hit, and the hit a shield or Golem stops (action_play_weapon_sfx). */
-static u8 s_action_weapon_swing_sfx_ids[ITEM_TYPE_SHURIKEN] = { 0x19, 0x19, 0x19, 0x1a, 0x1a, 0x1a, 0x1b, 0x1a, 0x1a,
-    0x1b, 0x5a, 0x56, 0x52, 0x19, 0x19, 0x1b, 0x1b, 0x19, 0x19, 0, 0, 0x1b, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+/* sound_sfx_e by the weapon's item_type_e, one entry for each of the 32 equipment types: the swing, the hit,
+ * and the hit a shield or Golem stops (action_play_weapon_sfx). */
+static u8 s_action_weapon_swing_sfx_ids[32] = {
+    [ITEM_TYPE_UNARMED] = SOUND_SFX_SWING_LIGHT,
+    [ITEM_TYPE_KNIFE] = SOUND_SFX_SWING_LIGHT,
+    [ITEM_TYPE_NINJA_SWORD] = SOUND_SFX_SWING_LIGHT,
+    [ITEM_TYPE_SWORD] = SOUND_SFX_SWING_MEDIUM,
+    [ITEM_TYPE_KNIGHT_SWORD] = SOUND_SFX_SWING_MEDIUM,
+    [ITEM_TYPE_KATANA] = SOUND_SFX_SWING_MEDIUM,
+    [ITEM_TYPE_AXE] = SOUND_SFX_SWING_HEAVY,
+    [ITEM_TYPE_ROD] = SOUND_SFX_SWING_MEDIUM,
+    [ITEM_TYPE_STAFF] = SOUND_SFX_SWING_MEDIUM,
+    [ITEM_TYPE_HAMMER] = SOUND_SFX_SWING_HEAVY,
+    [ITEM_TYPE_GUN] = SOUND_SFX_SWING_GUN,
+    [ITEM_TYPE_CROSSBOW] = SOUND_SFX_SWING_CROSSBOW,
+    [ITEM_TYPE_BOW] = SOUND_SFX_SWING_BOW,
+    [ITEM_TYPE_INSTRUMENT] = SOUND_SFX_SWING_LIGHT,
+    [ITEM_TYPE_DICTIONARY] = SOUND_SFX_SWING_LIGHT,
+    [ITEM_TYPE_SPEAR] = SOUND_SFX_SWING_HEAVY,
+    [ITEM_TYPE_STICK] = SOUND_SFX_SWING_HEAVY,
+    [ITEM_TYPE_BAG] = SOUND_SFX_SWING_LIGHT,
+    [ITEM_TYPE_CLOTH] = SOUND_SFX_SWING_LIGHT,
+    /* Never read: this reader indexes by item type, and 21 is a hat there. */
+    [MAP_UNIT_WEAPON_TYPE_THROWN] = SOUND_SFX_SWING_HEAVY,
+};
 
-static u8 s_action_weapon_hit_sfx_ids[ITEM_TYPE_SHURIKEN] = { 0x18, 0x13, 0x13, 0x13, 0x13, 0x13, 0x15, 0x38, 0x38,
-    0x15, 0x5b, 0x74, 0x74, 0x9c, 0x9c, 0x3e, 0x3e, 0x18, 0x18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+static u8 s_action_weapon_hit_sfx_ids[32] = {
+    [ITEM_TYPE_UNARMED] = SOUND_SFX_HIT_UNARMED,
+    [ITEM_TYPE_KNIFE] = SOUND_SFX_HIT_BLADE,
+    [ITEM_TYPE_NINJA_SWORD] = SOUND_SFX_HIT_BLADE,
+    [ITEM_TYPE_SWORD] = SOUND_SFX_HIT_BLADE,
+    [ITEM_TYPE_KNIGHT_SWORD] = SOUND_SFX_HIT_BLADE,
+    [ITEM_TYPE_KATANA] = SOUND_SFX_HIT_BLADE,
+    [ITEM_TYPE_AXE] = SOUND_SFX_HIT_HEAVY,
+    [ITEM_TYPE_ROD] = SOUND_SFX_HIT_ROD,
+    [ITEM_TYPE_STAFF] = SOUND_SFX_HIT_ROD,
+    [ITEM_TYPE_HAMMER] = SOUND_SFX_HIT_HEAVY,
+    [ITEM_TYPE_GUN] = SOUND_SFX_HIT_GUN,
+    [ITEM_TYPE_CROSSBOW] = SOUND_SFX_HIT_ARROW,
+    [ITEM_TYPE_BOW] = SOUND_SFX_HIT_ARROW,
+    [ITEM_TYPE_INSTRUMENT] = SOUND_SFX_HIT_BOOK,
+    [ITEM_TYPE_DICTIONARY] = SOUND_SFX_HIT_BOOK,
+    [ITEM_TYPE_SPEAR] = SOUND_SFX_HIT_POLE,
+    [ITEM_TYPE_STICK] = SOUND_SFX_HIT_POLE,
+    [ITEM_TYPE_BAG] = SOUND_SFX_HIT_UNARMED,
+    [ITEM_TYPE_CLOTH] = SOUND_SFX_HIT_UNARMED,
+};
 
-static u8 s_action_shield_deflect_sfx_ids[ITEM_TYPE_SHURIKEN] = { 0x15, 0x2e, 0x2e, 0x2e, 0x2e, 0x2e, 0x2f, 0x2e, 0x2e,
-    0x2f, 0x47, 0x49, 0x49, 0x30, 0x30, 0x2e, 0x2e, 0x15, 0x15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+/* Instruments and books deflect with the error sound. */
+static u8 s_action_shield_deflect_sfx_ids[32] = {
+    [ITEM_TYPE_UNARMED] = SOUND_SFX_HIT_HEAVY,
+    [ITEM_TYPE_KNIFE] = SOUND_SFX_SHIELD_DEFLECT_LIGHT,
+    [ITEM_TYPE_NINJA_SWORD] = SOUND_SFX_SHIELD_DEFLECT_LIGHT,
+    [ITEM_TYPE_SWORD] = SOUND_SFX_SHIELD_DEFLECT_LIGHT,
+    [ITEM_TYPE_KNIGHT_SWORD] = SOUND_SFX_SHIELD_DEFLECT_LIGHT,
+    [ITEM_TYPE_KATANA] = SOUND_SFX_SHIELD_DEFLECT_LIGHT,
+    [ITEM_TYPE_AXE] = SOUND_SFX_SHIELD_DEFLECT_HEAVY,
+    [ITEM_TYPE_ROD] = SOUND_SFX_SHIELD_DEFLECT_LIGHT,
+    [ITEM_TYPE_STAFF] = SOUND_SFX_SHIELD_DEFLECT_LIGHT,
+    [ITEM_TYPE_HAMMER] = SOUND_SFX_SHIELD_DEFLECT_HEAVY,
+    [ITEM_TYPE_GUN] = SOUND_SFX_SHIELD_DEFLECT_BULLET,
+    [ITEM_TYPE_CROSSBOW] = SOUND_SFX_SHIELD_DEFLECT_ARROW,
+    [ITEM_TYPE_BOW] = SOUND_SFX_SHIELD_DEFLECT_ARROW,
+    [ITEM_TYPE_INSTRUMENT] = SOUND_SFX_ERROR_MESSAGE,
+    [ITEM_TYPE_DICTIONARY] = SOUND_SFX_ERROR_MESSAGE,
+    [ITEM_TYPE_SPEAR] = SOUND_SFX_SHIELD_DEFLECT_LIGHT,
+    [ITEM_TYPE_STICK] = SOUND_SFX_SHIELD_DEFLECT_LIGHT,
+    [ITEM_TYPE_BAG] = SOUND_SFX_HIT_HEAVY,
+    [ITEM_TYPE_CLOTH] = SOUND_SFX_HIT_HEAVY,
+};
 
 /* One handler for each distortion id; id 0 is skipped by the dispatcher. */
 static animation_distortion_handler_t s_distortion_handlers[ANIMATION_DISTORTION_COUNT] = {
@@ -125,11 +196,11 @@ static animation_distortion_handler_t s_distortion_handlers[ANIMATION_DISTORTION
     distortion_move_to_own_tile,
     distortion_jump_to_target,
     distortion_jump_to_own_tile,
-    distortion_move_level_to_target,
-    distortion_move_level_to_own_tile,
+    distortion_move_to_target_level,
+    distortion_move_to_own_tile_level,
     distortion_clear,
     distortion_clear_2,
-    distortion_jump_takeoff,
+    distortion_jump_start,
     distortion_fall_to_target,
     distortion_teleport,
     distortion_back_away,
@@ -139,10 +210,28 @@ static animation_distortion_handler_t s_distortion_handlers[ANIMATION_DISTORTION
 
 /* Two animation_e for each set: the one that starts a charge and
  * the one held while the unit charges or performs; 0 for none. */
-static u8 s_animation_ability_charge_sets[ANIMATION_CHARGE_SET_COUNT][ANIMATION_CHARGE_VARIANT_COUNT]
-    = { { 0x2a, 0x22 }, { 0x2a, 0x2b }, { 0x2a, 0x2b }, { 0x2a, 0x2b }, { 0, 0x22 }, { 0x2a, 0x2b }, { 0x2a, 0x2b },
-          { 0, 0x22 }, { 0x2a, 0x22 }, { 0, 0x2b }, { 0x2a, 0x22 }, { 0x2a, 0x2b }, { 0x2a, 0x22 }, { 0, 0x28 },
-          { 0, 0x29 }, { 0, 0x75 }, { 0x2a, 0x2b }, { 0, 0x16 }, { 0, 0x22 }, { 0, 0 } };
+static u8 s_animation_ability_charge_sets[ANIMATION_CHARGE_SET_COUNT][ANIMATION_CHARGE_VARIANT_COUNT] = {
+    { ANIMATION_CAST_START, ANIMATION_CHARGE },
+    { ANIMATION_CAST_START, ANIMATION_CAST_CHARGE },
+    { ANIMATION_CAST_START, ANIMATION_CAST_CHARGE },
+    { ANIMATION_CAST_START, ANIMATION_CAST_CHARGE },
+    { 0, ANIMATION_CHARGE },
+    { ANIMATION_CAST_START, ANIMATION_CAST_CHARGE },
+    { ANIMATION_CAST_START, ANIMATION_CAST_CHARGE },
+    { 0, ANIMATION_CHARGE },
+    { ANIMATION_CAST_START, ANIMATION_CHARGE },
+    { 0, ANIMATION_CAST_CHARGE },
+    { ANIMATION_CAST_START, ANIMATION_CHARGE },
+    { ANIMATION_CAST_START, ANIMATION_CAST_CHARGE },
+    { ANIMATION_CAST_START, ANIMATION_CHARGE },
+    { 0, ANIMATION_SING },
+    { 0, ANIMATION_DANCE },
+    { 0, ANIMATION_JUMP_DEPART },
+    { ANIMATION_CAST_START, ANIMATION_CAST_CHARGE },
+    { 0, ANIMATION_KNEEL },
+    { 0, ANIMATION_CHARGE },
+    { 0, 0 },
+};
 
 animation_ability_data_t g_ability_animation_data[ANIMATION_ABILITY_COUNT] = { { 0, 0x2c, 0 }, { 0x01, 0x2c, 0 },
     { 0x01, 0x2c, 0 }, { 0x01, 0x2c, 0 }, { 0x01, 0x2c, 0 }, { 0x01, 0x2c, 0 }, { 0x01, 0x2c, 0 }, { 0x01, 0x2c, 0 },
@@ -221,18 +310,37 @@ animation_ability_data_t g_ability_animation_data[ANIMATION_ABILITY_COUNT] = { {
     { 0x10, 0x69, 0 }, { 0x10, 0x69, 0 }, { 0x10, 0x69, 0 }, { 0x10, 0x69, 0 }, { 0x10, 0x69, 0 }, { 0x10, 0x69, 0 },
     { 0x10, 0x69, 0 } };
 
-/* Three animation_e variants per item_type_e; animation_select_weapon_attack chooses the column. */
-static u8 s_animation_weapon_attacks[ITEM_TYPE_SHURIKEN][3] = { { 0x3d, 0x3e, 0x3f }, { 0x40, 0x41, 0x42 },
-    { 0x40, 0x41, 0x42 }, { 0x40, 0x41, 0x42 }, { 0x40, 0x41, 0x42 }, { 0x40, 0x41, 0x42 }, { 0x40, 0x41, 0x42 },
-    { 0x40, 0x41, 0x42 }, { 0x40, 0x41, 0x42 }, { 0x40, 0x41, 0x42 }, { 0x50, 0x51, 0x52 }, { 0x53, 0x54, 0x55 },
-    { 0x53, 0x54, 0x55 }, { 0x57, 0x57, 0x57 }, { 0x56, 0x56, 0x56 }, { 0x4d, 0x4e, 0x4f }, { 0x4d, 0x4e, 0x4f },
-    { 0x77, 0x78, 0x79 }, { 0x77, 0x78, 0x79 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 },
-    { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } };
+/* Three animation_e variants for each of the 32 equipment item_type_e values; animation_select_weapon_attack
+ * chooses the column. */
+static u8 s_animation_weapon_attacks[32][3] = {
+    [ITEM_TYPE_UNARMED]
+    = { ANIMATION_UNARMED_ATTACK_HIGH, ANIMATION_UNARMED_ATTACK_LEVEL, ANIMATION_UNARMED_ATTACK_LOW },
+    [ITEM_TYPE_KNIFE] = { ANIMATION_SWING_HIGH, ANIMATION_SWING_LEVEL, ANIMATION_SWING_LOW },
+    [ITEM_TYPE_NINJA_SWORD] = { ANIMATION_SWING_HIGH, ANIMATION_SWING_LEVEL, ANIMATION_SWING_LOW },
+    [ITEM_TYPE_SWORD] = { ANIMATION_SWING_HIGH, ANIMATION_SWING_LEVEL, ANIMATION_SWING_LOW },
+    [ITEM_TYPE_KNIGHT_SWORD] = { ANIMATION_SWING_HIGH, ANIMATION_SWING_LEVEL, ANIMATION_SWING_LOW },
+    [ITEM_TYPE_KATANA] = { ANIMATION_SWING_HIGH, ANIMATION_SWING_LEVEL, ANIMATION_SWING_LOW },
+    [ITEM_TYPE_AXE] = { ANIMATION_SWING_HIGH, ANIMATION_SWING_LEVEL, ANIMATION_SWING_LOW },
+    [ITEM_TYPE_ROD] = { ANIMATION_SWING_HIGH, ANIMATION_SWING_LEVEL, ANIMATION_SWING_LOW },
+    [ITEM_TYPE_STAFF] = { ANIMATION_SWING_HIGH, ANIMATION_SWING_LEVEL, ANIMATION_SWING_LOW },
+    [ITEM_TYPE_HAMMER] = { ANIMATION_SWING_HIGH, ANIMATION_SWING_LEVEL, ANIMATION_SWING_LOW },
+    [ITEM_TYPE_GUN] = { ANIMATION_GUN_HIGH, ANIMATION_GUN_LEVEL, ANIMATION_GUN_LOW },
+    [ITEM_TYPE_CROSSBOW] = { ANIMATION_BOW_HIGH, ANIMATION_BOW_LEVEL, ANIMATION_BOW_LOW },
+    [ITEM_TYPE_BOW] = { ANIMATION_BOW_HIGH, ANIMATION_BOW_LEVEL, ANIMATION_BOW_LOW },
+    [ITEM_TYPE_INSTRUMENT] = { ANIMATION_INSTRUMENT, ANIMATION_INSTRUMENT, ANIMATION_INSTRUMENT },
+    [ITEM_TYPE_DICTIONARY] = { ANIMATION_BOOK, ANIMATION_BOOK, ANIMATION_BOOK },
+    [ITEM_TYPE_SPEAR] = { ANIMATION_THRUST_HIGH, ANIMATION_THRUST_LEVEL, ANIMATION_THRUST_LOW },
+    [ITEM_TYPE_STICK] = { ANIMATION_THRUST_HIGH, ANIMATION_THRUST_LEVEL, ANIMATION_THRUST_LOW },
+    [ITEM_TYPE_BAG] = { ANIMATION_CLOTH_HIGH, ANIMATION_CLOTH_LEVEL, ANIMATION_CLOTH_LOW },
+    [ITEM_TYPE_CLOTH] = { ANIMATION_CLOTH_HIGH, ANIMATION_CLOTH_LEVEL, ANIMATION_CLOTH_LOW },
+};
 
-/* Projectile secondary animation of each weapon item type: BOW_ARROW for bows, CROSSBOW_BOLT for
- * crossbows, NONE for the rest. */
-u8 g_weapon_projectile_animations[32]
-    = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+/* Projectile secondary animation of each weapon item type, one entry for each of the 32
+ * equipment types. */
+u8 g_weapon_projectile_animations[32] = {
+    [ITEM_TYPE_CROSSBOW] = EFFECT_SECONDARY_ANIMATION_CROSSBOW_BOLT,
+    [ITEM_TYPE_BOW] = EFFECT_SECONDARY_ANIMATION_BOW_ARROW,
+};
 
 static sprite_item_graphic_t s_sprite_item_graphic_data[146] = { { 0, 0 }, { 224, 0 }, { 240, 2 }, { 224, 4 },
     { 48, 6 }, { 208, 0 }, { 48, 2 }, { 81, 4 }, { 64, 6 }, { 64, 2 }, { 130, 4 }, { 224, 8 }, { 224, 10 }, { 240, 8 },
@@ -295,14 +403,13 @@ sprite_sheet_data_t g_sprite_sheet_data[SPRITE_SHEET_ID_COUNT] = { { 0, 0, 0, 0 
     { 3, 3, 0, 36 }, { 3, 3, 0, 36 }, { 3, 3, 1, 36 }, { 3, 3, 0, 36 }, { 3, 5, 0, 36 }, { 3, 3, 0, 36 },
     { 3, 3, 0, 36 }, { 3, 3, 0, 36 }, { 4, 4, 0, 36 }, { 4, 4, 1, 36 }, { 4, 4, 0, 36 }, { 4, 4, 0, 36 } };
 
-static u8 s_animation_targeted_frame_front[9] = { 11, 11, 2, 2, 1, 2, 1, 1, 0 };
-
 /* By sprite_shp_type_e: the frame a unit is left on when its sequence ends or its attack image is taken away, seen
- * from behind and from the front. */
+ * from the front and from behind. */
+static u8 s_animation_targeted_frame_front[9] = { 11, 11, 2, 2, 1, 2, 1, 1, 0 };
 static u8 s_animation_targeted_frame_back[9] = { 16, 16, 4, 4, 6, 4, 10, 10, 0 };
 
 /* Texture coordinates for the status bubble graphics, indexed by status bubble
- * id (0x800949dc/0x800949f4) and by a counter digit (0x80094a0c/0x80094a24).
+ * id (s_status_bubble_u/_v) and by a counter digit (s_status_bubble_digit_u/_v).
  * Each table holds 24 bytes; the pairs are read together as one u/v. */
 static u8 s_status_bubble_u[24]
     = { 0, 16, 30, 44, 58, 72, 86, 100, 114, 128, 142, 0, 16, 30, 44, 58, 72, 86, 100, 86, 0, 0, 0, 0 };
@@ -316,15 +423,49 @@ static u8 s_status_bubble_digit_u[24]
 static u8 s_status_bubble_digit_v[24]
     = { 200, 200, 200, 200, 200, 188, 188, 176, 176, 176, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 
-/* The four random-battle music tracks (0x04, 0x05, 0x0e, 0x0f); map initialization plays the
- * one at rand() / 0x2000. */
-u8 g_map_random_battle_music_tracks[4] = { 4, 5, 0xe, 0xf };
+/* The four random-battle music tracks; map initialization plays the one at rand() / 0x2000. */
+u8 g_map_random_battle_music_tracks[4] = { 4, 5, 14, 15 };
 
-u32 g_status_mask_by_handler_index[STATUS_COUNT + 1] = { 0, 0, 0x00000001, 0x00000004, 0x40000000, 0x00000200,
-    0x00000040, 0x00000400, 0x00000100, 0x00000020, 0, 0x08000000, 0x00000080, 0x02000000, 0x00020000, 0x00002000,
-    0x00000008, 0x00800000, 0x00000020, 0x10000000, 0x00000010, 0x00004000, 0x00000002, 0x00000004, 0x00000008,
-    0x00400000, 0x20000000, 0x00200000, 0x00100000, 0x00001000, 0x00000800, 0x00000010, 0, 0x00008000, 0x00010000,
-    0x01000000, 0x00000040, 0x00040000, 0x00080000, 0, 0x04000000 };
+/* The map unit status flag of each status, by STATUS_HANDLER_INDEX: in unit_status_flags_5_6_e for
+ * Crystal, Jump, Treasure, Float, Transparent, Chicken and Frog, else in unit_status_flags_1_4_e. */
+u32 g_status_mask_by_handler_index[STATUS_COUNT + 1] = {
+    [STATUS_HANDLER_INDEX(STATUS_ID_CRYSTAL)] = UNIT_STATUS_CRYSTAL,
+    [STATUS_HANDLER_INDEX(STATUS_ID_DEAD)] = UNIT_STATUS_DEAD,
+    [STATUS_HANDLER_INDEX(STATUS_ID_UNDEAD)] = UNIT_STATUS_UNDEAD,
+    [STATUS_HANDLER_INDEX(STATUS_ID_CHARGING)] = UNIT_STATUS_CHARGING,
+    [STATUS_HANDLER_INDEX(STATUS_ID_JUMP)] = UNIT_STATUS_JUMP,
+    [STATUS_HANDLER_INDEX(STATUS_ID_DEFENDING)] = UNIT_STATUS_DEFENDING,
+    [STATUS_HANDLER_INDEX(STATUS_ID_PERFORMING)] = UNIT_STATUS_PERFORMING,
+    [STATUS_HANDLER_INDEX(STATUS_ID_PETRIFY)] = UNIT_STATUS_PETRIFY,
+    [STATUS_HANDLER_INDEX(STATUS_ID_DARKNESS)] = UNIT_STATUS_DARKNESS,
+    [STATUS_HANDLER_INDEX(STATUS_ID_CONFUSION)] = UNIT_STATUS_CONFUSION,
+    [STATUS_HANDLER_INDEX(STATUS_ID_SILENCE)] = UNIT_STATUS_SILENCE,
+    [STATUS_HANDLER_INDEX(STATUS_ID_BLOOD_SUCK)] = UNIT_STATUS_BLOOD_SUCK,
+    [STATUS_HANDLER_INDEX(STATUS_ID_UNNAMED_0E)] = UNIT_STATUS_UNNAMED_0E,
+    [STATUS_HANDLER_INDEX(STATUS_ID_TREASURE)] = UNIT_STATUS_TREASURE,
+    [STATUS_HANDLER_INDEX(STATUS_ID_OIL)] = UNIT_STATUS_OIL,
+    [STATUS_HANDLER_INDEX(STATUS_ID_FLOAT)] = UNIT_STATUS_FLOAT,
+    [STATUS_HANDLER_INDEX(STATUS_ID_RERAISE)] = UNIT_STATUS_RERAISE,
+    [STATUS_HANDLER_INDEX(STATUS_ID_TRANSPARENT)] = UNIT_STATUS_TRANSPARENT,
+    [STATUS_HANDLER_INDEX(STATUS_ID_BERSERK)] = UNIT_STATUS_BERSERK,
+    [STATUS_HANDLER_INDEX(STATUS_ID_CHICKEN)] = UNIT_STATUS_CHICKEN,
+    [STATUS_HANDLER_INDEX(STATUS_ID_FROG)] = UNIT_STATUS_FROG,
+    [STATUS_HANDLER_INDEX(STATUS_ID_CRITICAL)] = UNIT_STATUS_CRITICAL,
+    [STATUS_HANDLER_INDEX(STATUS_ID_POISON)] = UNIT_STATUS_POISON,
+    [STATUS_HANDLER_INDEX(STATUS_ID_REGEN)] = UNIT_STATUS_REGEN,
+    [STATUS_HANDLER_INDEX(STATUS_ID_PROTECT)] = UNIT_STATUS_PROTECT,
+    [STATUS_HANDLER_INDEX(STATUS_ID_SHELL)] = UNIT_STATUS_SHELL,
+    [STATUS_HANDLER_INDEX(STATUS_ID_HASTE)] = UNIT_STATUS_HASTE,
+    [STATUS_HANDLER_INDEX(STATUS_ID_SLOW)] = UNIT_STATUS_SLOW,
+    [STATUS_HANDLER_INDEX(STATUS_ID_STOP)] = UNIT_STATUS_STOP,
+    [STATUS_HANDLER_INDEX(STATUS_ID_FAITH)] = UNIT_STATUS_FAITH,
+    [STATUS_HANDLER_INDEX(STATUS_ID_INNOCENT)] = UNIT_STATUS_INNOCENT,
+    [STATUS_HANDLER_INDEX(STATUS_ID_CHARM)] = UNIT_STATUS_CHARM,
+    [STATUS_HANDLER_INDEX(STATUS_ID_SLEEP)] = UNIT_STATUS_SLEEP,
+    [STATUS_HANDLER_INDEX(STATUS_ID_DONT_MOVE)] = UNIT_STATUS_DONT_MOVE,
+    [STATUS_HANDLER_INDEX(STATUS_ID_DONT_ACT)] = UNIT_STATUS_DONT_ACT,
+    [STATUS_HANDLER_INDEX(STATUS_ID_DEATH_SENTENCE)] = UNIT_STATUS_DEATH_SENTENCE,
+};
 
 /* The tile glow palettes the cursor cycles; nothing loads the third. */
 palette_t g_cursor_tile_glow_palettes[3]
@@ -376,33 +517,33 @@ static file_extent_t s_effect_seq_files[2] = { { 57080, 2048 }, { 0, 0 } };
 
 static file_extent_t s_effect_shp_files[2] = { { 57076, 4096 }, { 0, 0 } };
 
-static file_extent_t s_sheet_files[159] = { { 0, 0 }, { 59021, 45056 }, { 59043, 45056 }, { 59065, 45056 },
-    { 57586, 45056 }, { 57608, 45056 }, { 57630, 45056 }, { 57229, 45056 }, { 59772, 45056 }, { 57519, 45056 },
-    { 58998, 47104 }, { 57913, 45056 }, { 58247, 45056 }, { 58954, 45056 }, { 57805, 45056 }, { 59087, 45056 },
-    { 59839, 47104 }, { 57363, 45056 }, { 57827, 43008 }, { 59308, 47104 }, { 57935, 45056 }, { 58932, 45056 },
-    { 57848, 45056 }, { 57957, 45056 }, { 57652, 45056 }, { 58976, 45056 }, { 58600, 43008 }, { 57720, 45056 },
-    { 57742, 38912 }, { 57319, 45056 }, { 58356, 45056 }, { 57408, 45056 }, { 59685, 45056 }, { 57341, 45056 },
-    { 58800, 45056 }, { 59132, 45056 }, { 59619, 45056 }, { 57979, 45056 }, { 58001, 45056 }, { 58023, 45056 },
-    { 58045, 45056 }, { 58067, 45056 }, { 58089, 45056 }, { 58111, 45056 }, { 58133, 45056 }, { 58155, 45056 },
-    { 57251, 45056 }, { 58177, 45056 }, { 57273, 45056 }, { 57186, 45056 }, { 57473, 43008 }, { 59794, 45056 },
-    { 57164, 45056 }, { 58334, 45056 }, { 59353, 49152 }, { 58509, 47104 }, { 58888, 45056 }, { 58621, 45056 },
-    { 59286, 45056 }, { 58578, 45056 }, { 59596, 47104 }, { 58465, 45056 }, { 59816, 47104 }, { 59707, 45056 },
-    { 58199, 49152 }, { 57295, 49152 }, { 58509, 47104 }, { 58554, 49152 }, { 59532, 45056 }, { 57141, 47104 },
-    { 58888, 45056 }, { 59421, 45056 }, { 59109, 47104 }, { 58378, 49152 }, { 59862, 38912 }, { 59881, 38912 },
-    { 59900, 38912 }, { 59919, 38912 }, { 59938, 38912 }, { 59957, 38912 }, { 59976, 38912 }, { 59995, 38912 },
-    { 60014, 38912 }, { 60033, 38912 }, { 60052, 38912 }, { 60071, 38912 }, { 60090, 47104 }, { 58621, 45056 },
-    { 58621, 45056 }, { 58621, 45056 }, { 58621, 45056 }, { 58621, 45056 }, { 58621, 45056 }, { 57541, 45056 },
-    { 58402, 40960 }, { 58422, 40960 }, { 58621, 45056 }, { 58643, 45056 }, { 58312, 45056 }, { 58334, 45056 },
-    { 58465, 45056 }, { 58487, 45056 }, { 59707, 45056 }, { 59729, 45056 }, { 58712, 45056 }, { 58734, 45056 },
-    { 59331, 45056 }, { 59353, 49152 }, { 58509, 47104 }, { 58532, 45056 }, { 59510, 45056 }, { 59532, 45056 },
-    { 59398, 47104 }, { 59421, 45056 }, { 59466, 45056 }, { 59488, 45056 }, { 59641, 45056 }, { 59663, 45056 },
-    { 58888, 45056 }, { 58910, 45056 }, { 57761, 45056 }, { 57783, 45056 }, { 59154, 45056 }, { 59176, 45056 },
-    { 59198, 45056 }, { 59220, 45056 }, { 58822, 45056 }, { 58844, 45056 }, { 59242, 45056 }, { 59264, 45056 },
-    { 57870, 45056 }, { 58866, 45056 }, { 58756, 45056 }, { 58778, 45056 }, { 57494, 51200 }, { 57892, 43008 },
-    { 57452, 43008 }, { 58269, 45056 }, { 58291, 43008 }, { 59377, 43008 }, { 59751, 43008 }, { 57208, 43008 },
-    { 59554, 45056 }, { 59576, 40960 }, { 58442, 47104 }, { 58665, 49152 }, { 58689, 47104 }, { 57385, 47104 },
-    { 57674, 47104 }, { 57697, 47104 }, { 57430, 45056 }, { 58223, 49152 }, { 57674, 47104 }, { 57563, 47104 },
-    { 59443, 47104 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 } };
+static file_extent_t s_sheet_files[SPRITE_SHEET_ID_COUNT] = { { 0, 0 }, { 59021, 45056 }, { 59043, 45056 },
+    { 59065, 45056 }, { 57586, 45056 }, { 57608, 45056 }, { 57630, 45056 }, { 57229, 45056 }, { 59772, 45056 },
+    { 57519, 45056 }, { 58998, 47104 }, { 57913, 45056 }, { 58247, 45056 }, { 58954, 45056 }, { 57805, 45056 },
+    { 59087, 45056 }, { 59839, 47104 }, { 57363, 45056 }, { 57827, 43008 }, { 59308, 47104 }, { 57935, 45056 },
+    { 58932, 45056 }, { 57848, 45056 }, { 57957, 45056 }, { 57652, 45056 }, { 58976, 45056 }, { 58600, 43008 },
+    { 57720, 45056 }, { 57742, 38912 }, { 57319, 45056 }, { 58356, 45056 }, { 57408, 45056 }, { 59685, 45056 },
+    { 57341, 45056 }, { 58800, 45056 }, { 59132, 45056 }, { 59619, 45056 }, { 57979, 45056 }, { 58001, 45056 },
+    { 58023, 45056 }, { 58045, 45056 }, { 58067, 45056 }, { 58089, 45056 }, { 58111, 45056 }, { 58133, 45056 },
+    { 58155, 45056 }, { 57251, 45056 }, { 58177, 45056 }, { 57273, 45056 }, { 57186, 45056 }, { 57473, 43008 },
+    { 59794, 45056 }, { 57164, 45056 }, { 58334, 45056 }, { 59353, 49152 }, { 58509, 47104 }, { 58888, 45056 },
+    { 58621, 45056 }, { 59286, 45056 }, { 58578, 45056 }, { 59596, 47104 }, { 58465, 45056 }, { 59816, 47104 },
+    { 59707, 45056 }, { 58199, 49152 }, { 57295, 49152 }, { 58509, 47104 }, { 58554, 49152 }, { 59532, 45056 },
+    { 57141, 47104 }, { 58888, 45056 }, { 59421, 45056 }, { 59109, 47104 }, { 58378, 49152 }, { 59862, 38912 },
+    { 59881, 38912 }, { 59900, 38912 }, { 59919, 38912 }, { 59938, 38912 }, { 59957, 38912 }, { 59976, 38912 },
+    { 59995, 38912 }, { 60014, 38912 }, { 60033, 38912 }, { 60052, 38912 }, { 60071, 38912 }, { 60090, 47104 },
+    { 58621, 45056 }, { 58621, 45056 }, { 58621, 45056 }, { 58621, 45056 }, { 58621, 45056 }, { 58621, 45056 },
+    { 57541, 45056 }, { 58402, 40960 }, { 58422, 40960 }, { 58621, 45056 }, { 58643, 45056 }, { 58312, 45056 },
+    { 58334, 45056 }, { 58465, 45056 }, { 58487, 45056 }, { 59707, 45056 }, { 59729, 45056 }, { 58712, 45056 },
+    { 58734, 45056 }, { 59331, 45056 }, { 59353, 49152 }, { 58509, 47104 }, { 58532, 45056 }, { 59510, 45056 },
+    { 59532, 45056 }, { 59398, 47104 }, { 59421, 45056 }, { 59466, 45056 }, { 59488, 45056 }, { 59641, 45056 },
+    { 59663, 45056 }, { 58888, 45056 }, { 58910, 45056 }, { 57761, 45056 }, { 57783, 45056 }, { 59154, 45056 },
+    { 59176, 45056 }, { 59198, 45056 }, { 59220, 45056 }, { 58822, 45056 }, { 58844, 45056 }, { 59242, 45056 },
+    { 59264, 45056 }, { 57870, 45056 }, { 58866, 45056 }, { 58756, 45056 }, { 58778, 45056 }, { 57494, 51200 },
+    { 57892, 43008 }, { 57452, 43008 }, { 58269, 45056 }, { 58291, 43008 }, { 59377, 43008 }, { 59751, 43008 },
+    { 57208, 43008 }, { 59554, 45056 }, { 59576, 40960 }, { 58442, 47104 }, { 58665, 49152 }, { 58689, 47104 },
+    { 57385, 47104 }, { 57674, 47104 }, { 57697, 47104 }, { 57430, 45056 }, { 58223, 49152 }, { 57674, 47104 },
+    { 57563, 47104 }, { 59443, 47104 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 } };
 
 file_extent_t g_sprite_sp2_files[SPRITE_SHEET_ID_COUNT] = { { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 },
     { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 },
@@ -421,7 +562,7 @@ file_extent_t g_sprite_sp2_files[SPRITE_SHEET_ID_COUNT] = { { 0, 0 }, { 0, 0 }, 
     { 60289, 32768 }, { 60305, 32768 }, { 60129, 32768 }, { 0, 0 }, { 60193, 32768 }, { 60145, 32768 }, { 0, 0 },
     { 0, 0 }, { 60177, 32768 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 } };
 
-file_extent_t g_sprite_worker8_sp2_files[4]
+file_extent_t g_sprite_steel_giant_sp2_files[SPRITE_STEEL_GIANT_SP2_FILE_COUNT]
     = { { 60273, 32768 }, { 60257, 32768 }, { 60225, 32768 }, { 60241, 32768 } };
 
 /* First 21 OTHER.SPR palettes, copied together and selected by status sheet. */
@@ -445,11 +586,12 @@ extern sprite_wep_eff_graphics_t g_sprite_effect_graphics[1];
 
 /* indicators */
 
-extern s32 g_cursor_selection_bob_timer;
 /* Frame counter and frame index of the selection cursor's bob animation. */
+extern s32 g_cursor_selection_bob_timer;
 extern s32 g_cursor_selection_bob_frame;
 
 extern u16 g_result_display_values[ACTION_DISPLAY_VALUE_COUNT];
+
 /* Queue a unit's ground shadow quad.
  *
  * The four shadow_quad corners are projected into a semi-transparent POLY_FT4.
@@ -512,38 +654,38 @@ void sprite_draw_shadow(map_unit_t* unit, u32* ot) {
         prim->r0 = prim->g0 = prim->b0 = 0x80;
         switch (frame & 0x30) {
         case 0:
-            prim->u0 = prim->u2 = 0xa8;
-            prim->u1 = prim->u3 = 0xbb;
-            prim->v0 = prim->v1 = 0x40;
-            prim->v2 = prim->v3 = 0x53;
+            prim->u0 = prim->u2 = 168;
+            prim->u1 = prim->u3 = 187;
+            prim->v0 = prim->v1 = 64;
+            prim->v2 = prim->v3 = 83;
             break;
         case 0x10:
-            prim->u2 = prim->u3 = 0xa8;
-            prim->u0 = prim->u1 = 0xbb;
-            prim->v0 = prim->v2 = 0x40;
-            prim->v1 = prim->v3 = 0x53;
+            prim->u2 = prim->u3 = 168;
+            prim->u0 = prim->u1 = 187;
+            prim->v0 = prim->v2 = 64;
+            prim->v1 = prim->v3 = 83;
             break;
         case 0x20:
-            prim->u1 = prim->u3 = 0xa8;
-            prim->u0 = prim->u2 = 0xbb;
-            prim->v2 = prim->v3 = 0x40;
-            prim->v0 = prim->v1 = 0x53;
+            prim->u1 = prim->u3 = 168;
+            prim->u0 = prim->u2 = 187;
+            prim->v2 = prim->v3 = 64;
+            prim->v0 = prim->v1 = 83;
             break;
         case 0x30:
-            prim->u0 = prim->u1 = 0xa8;
-            prim->u2 = prim->u3 = 0xbb;
-            prim->v1 = prim->v3 = 0x40;
-            prim->v0 = prim->v2 = 0x53;
+            prim->u0 = prim->u1 = 168;
+            prim->u2 = prim->u3 = 187;
+            prim->v1 = prim->v3 = 64;
+            prim->v0 = prim->v2 = 83;
             break;
         }
     } else {
         prim->tpage = SPRITE_TPAGE_FRAME | PSYQ_GPU_TPAGE_ABR_SUBTRACT;
         prim->clut = unit->clut + 0x40; /* the unit's CLUT of MAP_CLUT_ROW_UNIT_SHADOWS */
         prim->r0 = prim->g0 = prim->b0 = 0x80;
-        prim->u0 = prim->u2 = 0x90;
-        prim->u1 = prim->u3 = 0xa3;
-        prim->v0 = prim->v1 = 0x40;
-        prim->v2 = prim->v3 = 0x53;
+        prim->u0 = prim->u2 = 144;
+        prim->u1 = prim->u3 = 163;
+        prim->v0 = prim->v1 = 64;
+        prim->v2 = prim->v3 = 83;
     }
     vector_set_short(&position, unit->world_coords.vx + unit->event_offset.vx + unit->seq_offset.vx, 0,
         unit->world_coords.vz + unit->event_offset.vz + unit->seq_offset.vz);
@@ -617,27 +759,29 @@ static void build_tile_glow(s32 palette, s32 shape, SVECTOR* v0, SVECTOR* v1, SV
         quad->y3 = screen.vy;
         setSemiTrans(quad, 1);
         quad->tpage = SPRITE_TPAGE_FRAME | PSYQ_GPU_TPAGE_ABR_ADD;
-        quad->clut = GetClut(palette * 16 + 16, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
+        quad->clut = GetClut(palette * MAP_CLUT_COLOR_COUNT + MAP_SPRITE_CLUT_TILE_GLOW * MAP_CLUT_COLOR_COUNT,
+            MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
         quad->r0 = quad->g0 = quad->b0 = 0x80;
         quad->u2 = 0;
         quad->u0 = 0;
-        quad->u3 = 0xd;
-        quad->u1 = 0xd;
-        quad->v1 = 0xa0;
-        quad->v0 = 0xa0;
-        quad->v3 = 0xad;
-        quad->v2 = 0xad;
+        quad->u3 = 13;
+        quad->u1 = 13;
+        quad->v1 = 160;
+        quad->v0 = 160;
+        quad->v3 = 173;
+        quad->v2 = 173;
         *quad_glow = *quad;
         quad_glow->tpage = SPRITE_TPAGE_FRAME | PSYQ_GPU_TPAGE_ABR_AVERAGE;
-        quad_glow->clut = GetClut(0x50, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
-        quad_glow->u2 = 0xc;
-        quad_glow->u0 = 0xc;
-        quad_glow->u3 = 0xc;
-        quad_glow->u1 = 0xc;
-        quad_glow->v1 = 0xa0;
-        quad_glow->v0 = 0xa0;
-        quad_glow->v3 = 0xa0;
-        quad_glow->v2 = 0xa0;
+        quad_glow->clut
+            = GetClut(MAP_SPRITE_CLUT_SHADOW * MAP_CLUT_COLOR_COUNT, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
+        quad_glow->u2 = 12;
+        quad_glow->u0 = 12;
+        quad_glow->u3 = 12;
+        quad_glow->u1 = 12;
+        quad_glow->v1 = 160;
+        quad_glow->v0 = 160;
+        quad_glow->v3 = 160;
+        quad_glow->v2 = 160;
         if (NormalClip((quad->y0 << 16) + quad->x0, (quad->y1 << 16) + quad->x1, (quad->y2 << 16) + quad->x2) >= 0) {
             AddPrim(ot, quad);
             AddPrim(ot, quad_glow);
@@ -665,37 +809,40 @@ static void build_tile_glow(s32 palette, s32 shape, SVECTOR* v0, SVECTOR* v1, SV
         setSemiTrans(tri_a, 1);
         setSemiTrans(tri_b, 1);
         tri_a->tpage = tri_b->tpage = SPRITE_TPAGE_FRAME | PSYQ_GPU_TPAGE_ABR_ADD;
-        tri_a->clut = tri_b->clut = GetClut(palette * 16 + 16, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
+        tri_a->clut = tri_b->clut
+            = GetClut(palette * MAP_CLUT_COLOR_COUNT + MAP_SPRITE_CLUT_TILE_GLOW * MAP_CLUT_COLOR_COUNT,
+                MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
         tri_b->r0 = tri_b->g0 = tri_b->b0 = 0x80;
         tri_a->r0 = tri_a->g0 = tri_a->b0 = 0x80;
         tri_b->u2 = 0;
         tri_a->u2 = 0;
         tri_a->u0 = 0;
-        tri_b->u1 = 0xd;
-        tri_b->u0 = 0xd;
-        tri_a->u1 = 0xd;
-        tri_b->v0 = 0xa0;
-        tri_a->v1 = 0xa0;
-        tri_a->v0 = 0xa0;
-        tri_b->v2 = 0xad;
-        tri_b->v1 = 0xad;
-        tri_a->v2 = 0xad;
+        tri_b->u1 = 13;
+        tri_b->u0 = 13;
+        tri_a->u1 = 13;
+        tri_b->v0 = 160;
+        tri_a->v1 = 160;
+        tri_a->v0 = 160;
+        tri_b->v2 = 173;
+        tri_b->v1 = 173;
+        tri_a->v2 = 173;
         *tri_a_glow = *tri_a;
         *tri_b_glow = *tri_b;
         tri_a_glow->tpage = tri_b_glow->tpage = SPRITE_TPAGE_FRAME | PSYQ_GPU_TPAGE_ABR_AVERAGE;
-        tri_a_glow->clut = tri_b_glow->clut = GetClut(0x50, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
-        tri_b_glow->u2 = 0xc;
-        tri_a_glow->u2 = 0xc;
-        tri_a_glow->u0 = 0xc;
-        tri_b_glow->u1 = 0xc;
-        tri_b_glow->u0 = 0xc;
-        tri_a_glow->u1 = 0xc;
-        tri_b_glow->v0 = 0xa0;
-        tri_a_glow->v1 = 0xa0;
-        tri_a_glow->v0 = 0xa0;
-        tri_b_glow->v2 = 0xa0;
-        tri_b_glow->v1 = 0xa0;
-        tri_a_glow->v2 = 0xa0;
+        tri_a_glow->clut = tri_b_glow->clut
+            = GetClut(MAP_SPRITE_CLUT_SHADOW * MAP_CLUT_COLOR_COUNT, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
+        tri_b_glow->u2 = 12;
+        tri_a_glow->u2 = 12;
+        tri_a_glow->u0 = 12;
+        tri_b_glow->u1 = 12;
+        tri_b_glow->u0 = 12;
+        tri_a_glow->u1 = 12;
+        tri_b_glow->v0 = 160;
+        tri_a_glow->v1 = 160;
+        tri_a_glow->v0 = 160;
+        tri_b_glow->v2 = 160;
+        tri_b_glow->v1 = 160;
+        tri_a_glow->v2 = 160;
         if (NormalClip((tri_a->y0 << 16) + tri_a->x0, (tri_a->y1 << 16) + tri_a->x1, (tri_a->y2 << 16) + tri_a->x2)
             >= 0) {
             AddPrim(ot, tri_a);
@@ -729,37 +876,40 @@ static void build_tile_glow(s32 palette, s32 shape, SVECTOR* v0, SVECTOR* v1, SV
         setSemiTrans(tri_a, 1);
         setSemiTrans(tri_b, 1);
         tri_a->tpage = tri_b->tpage = SPRITE_TPAGE_FRAME | PSYQ_GPU_TPAGE_ABR_ADD;
-        tri_a->clut = tri_b->clut = GetClut(palette * 16 + 16, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
+        tri_a->clut = tri_b->clut
+            = GetClut(palette * MAP_CLUT_COLOR_COUNT + MAP_SPRITE_CLUT_TILE_GLOW * MAP_CLUT_COLOR_COUNT,
+                MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
         tri_b->r0 = tri_b->g0 = tri_b->b0 = 0x80;
         tri_a->r0 = tri_a->g0 = tri_a->b0 = 0x80;
         tri_b->u2 = 0;
         tri_b->u0 = 0;
         tri_a->u0 = 0;
-        tri_b->u1 = 0xd;
-        tri_a->u2 = 0xd;
-        tri_a->u1 = 0xd;
-        tri_b->v0 = 0xa0;
-        tri_a->v1 = 0xa0;
-        tri_a->v0 = 0xa0;
-        tri_b->v2 = 0xad;
-        tri_b->v1 = 0xad;
-        tri_a->v2 = 0xad;
+        tri_b->u1 = 13;
+        tri_a->u2 = 13;
+        tri_a->u1 = 13;
+        tri_b->v0 = 160;
+        tri_a->v1 = 160;
+        tri_a->v0 = 160;
+        tri_b->v2 = 173;
+        tri_b->v1 = 173;
+        tri_a->v2 = 173;
         *tri_a_glow = *tri_a;
         *tri_b_glow = *tri_b;
         tri_a_glow->tpage = tri_b_glow->tpage = SPRITE_TPAGE_FRAME | PSYQ_GPU_TPAGE_ABR_AVERAGE;
-        tri_a_glow->clut = tri_b_glow->clut = GetClut(0x50, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
-        tri_b_glow->u2 = 0xc;
-        tri_a_glow->u2 = 0xc;
-        tri_a_glow->u0 = 0xc;
-        tri_b_glow->u1 = 0xc;
-        tri_b_glow->u0 = 0xc;
-        tri_a_glow->u1 = 0xc;
-        tri_b_glow->v0 = 0xa0;
-        tri_a_glow->v1 = 0xa0;
-        tri_a_glow->v0 = 0xa0;
-        tri_b_glow->v2 = 0xa0;
-        tri_b_glow->v1 = 0xa0;
-        tri_a_glow->v2 = 0xa0;
+        tri_a_glow->clut = tri_b_glow->clut
+            = GetClut(MAP_SPRITE_CLUT_SHADOW * MAP_CLUT_COLOR_COUNT, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
+        tri_b_glow->u2 = 12;
+        tri_a_glow->u2 = 12;
+        tri_a_glow->u0 = 12;
+        tri_b_glow->u1 = 12;
+        tri_b_glow->u0 = 12;
+        tri_a_glow->u1 = 12;
+        tri_b_glow->v0 = 160;
+        tri_a_glow->v1 = 160;
+        tri_a_glow->v0 = 160;
+        tri_b_glow->v2 = 160;
+        tri_b_glow->v1 = 160;
+        tri_a_glow->v2 = 160;
         if (NormalClip((tri_a->y0 << 16) + tri_a->x0, (tri_a->y1 << 16) + tri_a->x1, (tri_a->y2 << 16) + tri_a->x2)
             >= 0) {
             AddPrim(ot, tri_a);
@@ -778,7 +928,7 @@ static void build_tile_glow(s32 palette, s32 shape, SVECTOR* v0, SVECTOR* v1, SV
  * Queue the map selection cursor over the cursor tile, whose surface point the
  * caller passes in `base` with the camera matrices loaded.
  *
- * The cursor floats 0x3c units above the tile, or 0x18 above the sprite height
+ * The cursor floats 60 units above the tile, or 24 above the sprite height
  * of the unit the cursor selects there, scaled by the camera zoom. It bobs
  * down through an eight-frame pattern, advanced by the frame interval unless
  * the status screen is open. Its quad is the 16 x 24 cursor image scaled by
@@ -812,9 +962,9 @@ static void draw_map_selection_cursor(SVECTOR* base, u32* ot) {
     }
     unit = map_unit_find_selectable_at_tile(g_cursor_x, g_cursor_y, g_cursor_layer);
     if (unit != 0) {
-        height = g_sprite_sheet_data[unit->spritesheet_id].graphic_height * g_camera_zoom.vy / ONE + 0x18;
+        height = g_sprite_sheet_data[unit->spritesheet_id].graphic_height * g_camera_zoom.vy / ONE + 24;
     } else {
-        height = 0x3c;
+        height = 60;
     }
     base->vy -= height - bob[g_cursor_selection_bob_frame];
     RotTrans(base, &transformed, &flag);
@@ -834,16 +984,16 @@ static void draw_map_selection_cursor(SVECTOR* base, u32* ot) {
         prim->y3 = screen_y + half_height;
     }
     setSemiTrans(prim, 1);
-    prim->clut = GetClut(0x40, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
+    prim->clut = GetClut(MAP_SPRITE_CLUT_CURSOR * MAP_CLUT_COLOR_COUNT, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
     prim->r0 = prim->g0 = prim->b0 = 0x80;
-    prim->u2 = 0x40;
-    prim->u0 = 0x40;
-    prim->u3 = 0x50;
-    prim->u1 = 0x50;
-    prim->v1 = 0x80;
-    prim->v0 = 0x80;
-    prim->v3 = 0x98;
-    prim->v2 = 0x98;
+    prim->u2 = 64;
+    prim->u0 = 64;
+    prim->u3 = 80;
+    prim->u1 = 80;
+    prim->v1 = 128;
+    prim->v0 = 128;
+    prim->v3 = 152;
+    prim->v2 = 152;
     camera_get_unbiased_tile_depth_point(base, &screen);
     RotTrans(&screen, &transformed, &flag);
     AddPrim(ot + transformed.vz / 4, prim);
@@ -859,7 +1009,7 @@ static void draw_map_selection_cursor(SVECTOR* base, u32* ot) {
  * The two initialized locals occupy 32 bytes of .rodata at 0x800677d8; the
  * arrow offsets are the four unit steps of length 14 around the tile.
  *
- * Each arm repeats the four V stores because the target hoists 0x9a and 0xa8
+ * Each arm repeats the four V stores because the target hoists 154 and 168
  * into saved registers, which only happens with more than one use apiece;
  * cross-jumping merges the repeats back into one tail.
  */
@@ -881,7 +1031,7 @@ static void draw_wait_arrows(SVECTOR* base, u32* ot) {
     for (i = 0; i < 4; i++) {
         prim = g_sprite_prim_pool + sprite_take_primitive();
         setlen(prim, 9);
-        prim->code = 0x2e;
+        prim->code = PSYQ_GPU_CODE_POLY_FT4 | PSYQ_GPU_CODE_SEMI_TRANSPARENT;
         prim->tpage = SPRITE_TPAGE_FRAME | PSYQ_GPU_TPAGE_ABR_ADD;
         vector_set_short(&position, base->vx + dx[i], base->vy - 48, base->vz + dz[i]);
         RotTrans(&position, &transformed, &flag);
@@ -889,32 +1039,32 @@ static void draw_wait_arrows(SVECTOR* base, u32* ot) {
         prim->x1 = prim->x3 = transformed.vx + 7;
         prim->y0 = prim->y1 = transformed.vy - 7;
         prim->y2 = prim->y3 = transformed.vy + 7;
-        prim->clut = GetClut(0x30, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
+        prim->clut = GetClut(MAP_SPRITE_CLUT_WAIT_ARROW * MAP_CLUT_COLOR_COUNT, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_SPRITES);
         prim->r0 = prim->g0 = prim->b0 = 0x80;
-        facing_bits = unit->facing & 0xc00;
-        if (i == facing_bits / 0x400) {
+        facing_bits = unit->facing & UNIT_FACING_QUADRANT_MASK;
+        if (i == facing_bits / UNIT_FACING_QUARTER_TURN) {
             if (s_unit_facing_wait_arrow_blink_timer & 0x20) {
-                prim->u0 = prim->u2 = 0xbc;
-                prim->u1 = prim->u3 = 0xca;
-                prim->v1 = 0x9a;
-                prim->v0 = 0x9a;
-                prim->v3 = 0xa8;
-                prim->v2 = 0xa8;
+                prim->u0 = prim->u2 = 188;
+                prim->u1 = prim->u3 = 202;
+                prim->v1 = 154;
+                prim->v0 = 154;
+                prim->v3 = 168;
+                prim->v2 = 168;
             } else {
-                prim->u0 = prim->u2 = 0xd6;
-                prim->u1 = prim->u3 = 0xe4;
-                prim->v1 = 0x9a;
-                prim->v0 = 0x9a;
-                prim->v3 = 0xa8;
-                prim->v2 = 0xa8;
+                prim->u0 = prim->u2 = 214;
+                prim->u1 = prim->u3 = 228;
+                prim->v1 = 154;
+                prim->v0 = 154;
+                prim->v3 = 168;
+                prim->v2 = 168;
             }
         } else {
-            prim->u0 = prim->u2 = 0xca;
-            prim->u1 = prim->u3 = 0xd8;
-            prim->v1 = 0x9a;
-            prim->v0 = 0x9a;
-            prim->v3 = 0xa8;
-            prim->v2 = 0xa8;
+            prim->u0 = prim->u2 = 202;
+            prim->u1 = prim->u3 = 216;
+            prim->v1 = 154;
+            prim->v0 = 154;
+            prim->v3 = 168;
+            prim->v2 = 168;
         }
         AddPrim(ot, prim);
     }
@@ -930,7 +1080,7 @@ typedef s16 (*unit_height_s16_fn_t)(map_unit_t* unit);
 /* Raise a floating unit's height offset, or lower it back to the ground.
  *
  * A floating unit rises by the frame interval each update up to 12, then bobs through
- * g_float_bob_offsets (24 entries, two frames each) unless it is
+ * s_float_bob_offsets (24 entries, two frames each) unless it is
  * a mount's rider. Otherwise the offset decays to 0, except during the
  * post-move event state. The unit's world and real y are then raised to the
  * recalculated ground height when they lie below it. Jumping units whose
@@ -1045,20 +1195,20 @@ static void update_bubble_cycle(map_unit_t* unit) {
             switch (g_sprite_sheet_data[unit->spritesheet_id].shp_id) {
             case SPRITE_SHP_ARUTE:
                 unit->status_bubble_x = 0;
-                unit->status_bubble_y = -0x46;
+                unit->status_bubble_y = -70;
                 break;
             case SPRITE_SHP_KANZEN:
                 unit->status_bubble_x = 0;
-                unit->status_bubble_y = -0x78;
+                unit->status_bubble_y = -120;
                 break;
             case SPRITE_SHP_OTHER:
                 animation = unit->animation.sequence_id >> 1;
                 if (animation == ANIMATION_DEAD || animation == ANIMATION_DEATH) {
                     unit->status_bubble_x = -5;
-                    unit->status_bubble_y = -0x19;
+                    unit->status_bubble_y = -25;
                 } else {
                     unit->status_bubble_x = 0;
-                    unit->status_bubble_y = -0x19;
+                    unit->status_bubble_y = -25;
                 }
                 break;
             case SPRITE_SHP_TYPE1:
@@ -1068,15 +1218,15 @@ static void update_bubble_cycle(map_unit_t* unit) {
                     case ANIMATION_DEAD:
                     case ANIMATION_DEATH:
                         unit->status_bubble_x = -5;
-                        unit->status_bubble_y = -0x23;
+                        unit->status_bubble_y = -35;
                         break;
                     case ANIMATION_SLEEP:
                         unit->status_bubble_x = 0;
-                        unit->status_bubble_y = -0x1E;
+                        unit->status_bubble_y = -30;
                         break;
                     default:
                         unit->status_bubble_x = 0;
-                        unit->status_bubble_y = -0x28;
+                        unit->status_bubble_y = -40;
                         break;
                     }
                 } else {
@@ -1084,15 +1234,15 @@ static void update_bubble_cycle(map_unit_t* unit) {
                     case ANIMATION_DEAD:
                     case ANIMATION_DEATH:
                         unit->status_bubble_x = -5;
-                        unit->status_bubble_y = -0x19;
+                        unit->status_bubble_y = -25;
                         break;
                     case ANIMATION_SLEEP:
                         unit->status_bubble_x = 0;
-                        unit->status_bubble_y = -0x1E;
+                        unit->status_bubble_y = -30;
                         break;
                     default:
                         unit->status_bubble_x = 0;
-                        unit->status_bubble_y = -0x28;
+                        unit->status_bubble_y = -40;
                         break;
                     }
                 }
@@ -1101,10 +1251,10 @@ static void update_bubble_cycle(map_unit_t* unit) {
                 animation = unit->animation.sequence_id >> 1;
                 if (animation == ANIMATION_DEAD || animation == ANIMATION_DEATH) {
                     unit->status_bubble_x = -5;
-                    unit->status_bubble_y = -0x1E;
+                    unit->status_bubble_y = -30;
                 } else {
                     unit->status_bubble_x = 0;
-                    unit->status_bubble_y = -0x32;
+                    unit->status_bubble_y = -50;
                 }
                 break;
             }
@@ -1127,14 +1277,15 @@ static const SVECTOR s_identity_scale = { ONE, ONE, ONE, 0 };
  * status_bubble_alternate_row. The bubble is drawn at status_bubble_y (negative
  * is up) from the unit's feet and status_bubble_x across, one pixel higher
  * while bit 4 of the timer is set, and sorted at the depth of a point 12 units
- * below its base.
+ * below its base. The caller passes its culling coordinates, but this routine
+ * projects the bubble itself and never reads them.
  */
 static void draw_status_bubble_sprite(map_unit_t* unit, const DVECTOR* unused_screen_coords) {
     SVECTOR position;
     SVECTOR zoom = s_identity_scale;
     VECTOR transformed;
     SVECTOR base;
-    SVECTOR raised;
+    SVECTOR sort_point;
     s32 flag;
     sprite_display_t* display;
     s32 bubble_id;
@@ -1147,10 +1298,6 @@ static void draw_status_bubble_sprite(map_unit_t* unit, const DVECTOR* unused_sc
     s32 depth;
     s16 y;
     u32* otag;
-
-    /* The caller supplies its culling coordinates in a1, but this routine
-     * independently projects the bubble and never reads them. */
-    (void)unused_screen_coords;
 
     bubble_id = unit->status_bubble_id;
     display = unit->status_bubble_display;
@@ -1169,7 +1316,7 @@ static void draw_status_bubble_sprite(map_unit_t* unit, const DVECTOR* unused_sc
             if (unit->status_bubble_alternate_row) {
                 display->parts[0].v = flag_row + 12;
             }
-        } else if (table_index != 0xFF) {
+        } else if (table_index != UNIT_DEATH_COUNTER_NEVER) {
             display->parts[0].u = s_status_bubble_digit_u[table_index];
             display->parts[0].v = s_status_bubble_digit_v[table_index];
         } else {
@@ -1207,9 +1354,9 @@ static void draw_status_bubble_sprite(map_unit_t* unit, const DVECTOR* unused_sc
     if (unit->status_bubble_timer & 0x10) {
         position.vy = y - 1;
     }
-    camera_get_unbiased_tile_depth_point(&base, &raised);
-    raised.vy += 12;
-    RotTrans(&raised, &transformed, &flag);
+    camera_get_unbiased_tile_depth_point(&base, &sort_point);
+    sort_point.vy += 12;
+    RotTrans(&sort_point, &transformed, &flag);
     display = unit->status_bubble_display;
     otag = gfx_get_battle_otag();
     depth = transformed.vz / 4;
@@ -1232,7 +1379,7 @@ static void update_float_height_and_status_bubble(map_unit_t* unit) {
 }
 
 /* Start the unit's afterimage trail: enable position_copies and seed all six at its world
- * position. Jump launches and SEQ opcode 0xbf start it. */
+ * position. Jump launches and ANIMATION_SEQ_OPCODE_START_POSITION_COPIES start it. */
 static void init_afterimage(map_unit_t* unit) {
     s32 i;
 
@@ -1526,14 +1673,14 @@ static s32 build_next_result_display(map_unit_t* unit) {
         sprite_display_set_part(display_1, 0, -14, y_shift, 0, 0, 0, 0, 0);
         sprite_display_set_part(display_2, 0, -21, y_shift, 0, 0, 0, 0, 0);
         if ((digits[2] | digits[1]) == 0) {
-            sprite_display_set_part(display_0, 0, -21, y_shift, 0xa8 + digits[0] * 8, 0x30, 8, 16, 0);
+            sprite_display_set_part(display_0, 0, -21, y_shift, 168 + digits[0] * 8, 48, 8, 16, 0);
         } else if (digits[2] == 0) {
-            sprite_display_set_part(display_0, 0, -14, y_shift, 0xa8 + digits[0] * 8, 0x30, 8, 16, 0);
-            sprite_display_set_part(display_1, 0, -21, y_shift, 0xa8 + digits[1] * 8, 0x30, 8, 16, 0);
+            sprite_display_set_part(display_0, 0, -14, y_shift, 168 + digits[0] * 8, 48, 8, 16, 0);
+            sprite_display_set_part(display_1, 0, -21, y_shift, 168 + digits[1] * 8, 48, 8, 16, 0);
         } else {
-            sprite_display_set_part(display_0, 0, -7, y_shift, 0xa8 + digits[0] * 8, 0x30, 8, 16, 0);
-            sprite_display_set_part(display_1, 0, -14, y_shift, 0xa8 + digits[1] * 8, 0x30, 8, 16, 0);
-            sprite_display_set_part(display_2, 0, -21, y_shift, 0xa8 + digits[2] * 8, 0x30, 8, 16, 0);
+            sprite_display_set_part(display_0, 0, -7, y_shift, 168 + digits[0] * 8, 48, 8, 16, 0);
+            sprite_display_set_part(display_1, 0, -14, y_shift, 168 + digits[1] * 8, 48, 8, 16, 0);
+            sprite_display_set_part(display_2, 0, -21, y_shift, 168 + digits[2] * 8, 48, 8, 16, 0);
         }
         break;
 
@@ -1554,43 +1701,43 @@ static s32 build_next_result_display(map_unit_t* unit) {
             y_shift = 16;
         }
         if (digits[1] == 0) {
-            sprite_display_set_part(display_0, 0, -14, y_shift, 0xa8 + digits[0] * 8, 0x30, 8, 16, 0);
+            sprite_display_set_part(display_0, 0, -14, y_shift, 168 + digits[0] * 8, 48, 8, 16, 0);
         } else {
-            sprite_display_set_part(display_0, 0, -14, y_shift, 0xa8 + digits[0] * 8, 0x30, 8, 16, 0);
-            sprite_display_set_part(display_1, 0, -21, y_shift, 0xa8 + digits[1] * 8, 0x30, 8, 16, 0);
+            sprite_display_set_part(display_0, 0, -14, y_shift, 168 + digits[0] * 8, 48, 8, 16, 0);
+            sprite_display_set_part(display_1, 0, -21, y_shift, 168 + digits[1] * 8, 48, 8, 16, 0);
         }
 
         /* Masking bit 0 lets each damage case also label the matching gain. */
         switch (display->selector & 0x0e) {
         case RESULT_DISPLAY_SPEED_DAMAGE:
-            sprite_display_set_part(display_2, 0, -7, y_shift, 0x9c, 0xc2, 0x18, 0x0a, 0);
+            sprite_display_set_part(display_2, 0, -7, y_shift, 156, 194, 24, 10, 0);
             break;
         case RESULT_DISPLAY_CT_DAMAGE:
-            sprite_display_set_part(display_2, 0, -7, y_shift, 0xc2, 0xc2, 0x0e, 0x0a, 0);
+            sprite_display_set_part(display_2, 0, -7, y_shift, 194, 194, 14, 10, 0);
             break;
         case RESULT_DISPLAY_BRAVE_DAMAGE:
-            sprite_display_set_part(display_2, 0, -7, y_shift, 0xa8, 0xb8, 0x0b, 0x0a, 0);
+            sprite_display_set_part(display_2, 0, -7, y_shift, 168, 184, 11, 10, 0);
             break;
         case RESULT_DISPLAY_FAITH_DAMAGE:
-            sprite_display_set_part(display_2, 0, -7, y_shift, 0x9c, 0xb8, 0x0c, 0x0a, 0);
+            sprite_display_set_part(display_2, 0, -7, y_shift, 156, 184, 12, 10, 0);
             break;
         case RESULT_DISPLAY_PA_DAMAGE:
-            sprite_display_set_part(display_2, 0, -7, y_shift, 0x40, 0, 0x0c, 0x0d, 0);
+            sprite_display_set_part(display_2, 0, -7, y_shift, 64, 0, 12, 13, 0);
             break;
         case RESULT_DISPLAY_MA_DAMAGE:
-            sprite_display_set_part(display_2, 0, -7, y_shift, 0x40, 0x0d, 0x0b, 0x0a, 0);
+            sprite_display_set_part(display_2, 0, -7, y_shift, 64, 13, 11, 10, 0);
             break;
         }
         break;
 
     case RESULT_DISPLAY_MISSED:
-        sprite_display_set_part(display_2, 0, -21, -32, 0xbe, 0x48, 0x1b, 8, 0);
+        sprite_display_set_part(display_2, 0, -21, -32, 190, 72, 27, 8, 0);
         break;
     case RESULT_DISPLAY_GUARDED:
-        sprite_display_set_part(display_2, 0, -21, -32, 0xb8, 0x60, 0x1e, 8, 0);
+        sprite_display_set_part(display_2, 0, -21, -32, 184, 96, 30, 8, 0);
         break;
     case RESULT_DISPLAY_CAUGHT:
-        sprite_display_set_part(display_2, 0, -21, -32, 0x30, 0xe6, 0x1a, 0x0a, 0);
+        sprite_display_set_part(display_2, 0, -21, -32, 48, 230, 26, 10, 0);
         break;
     case RESULT_DISPLAY_STATUS_INFLICTED:
     case RESULT_DISPLAY_STATUS_REMOVED:
@@ -1601,12 +1748,12 @@ static s32 build_next_result_display(map_unit_t* unit) {
         break;
     case RESULT_DISPLAY_LEVEL_DOWN:
         /* The fall-through overwrites both sprites, so level down places them like level up. */
-        sprite_display_set_part(display_1, 0, -7, 16, 0xb0, 0x30, 8, 16, 0);
-        sprite_display_set_part(display_2, 0, 0, 16, 0xb4, 0xc1, 0x0e, 0x0a, 0);
+        sprite_display_set_part(display_1, 0, -7, 16, 176, 48, 8, 16, 0);
+        sprite_display_set_part(display_2, 0, 0, 16, 180, 193, 14, 10, 0);
         /* fall through */
     case RESULT_DISPLAY_LEVEL_UP:
-        sprite_display_set_part(display_1, 0, -7, -32, 0xb0, 0x30, 8, 16, 0);
-        sprite_display_set_part(display_2, 0, 0, -32, 0xb4, 0xc1, 0x0e, 0x0a, 0);
+        sprite_display_set_part(display_1, 0, -7, -32, 176, 48, 8, 16, 0);
+        sprite_display_set_part(display_2, 0, 0, -32, 180, 193, 14, 10, 0);
         break;
     case RESULT_DISPLAY_STOLEN:
         image = &g_result_image_rects[ACTION_DISPLAY_IMAGE_STOLEN];
@@ -1622,8 +1769,8 @@ static s32 build_next_result_display(map_unit_t* unit) {
         break;
     case RESULT_DISPLAY_CT_ZERO:
         /* y_shift is never set on this path; its stale value picks the row (QUIRKS.md). */
-        sprite_display_set_part(display_1, 0, -16, y_shift, 0xc2, 0xc2, 0x0e, 8, 0);
-        sprite_display_set_part(display_2, 0, 0, y_shift, 0xa8, 0x34, 8, 8, 0);
+        sprite_display_set_part(display_1, 0, -16, y_shift, 194, 194, 14, 8, 0);
+        sprite_display_set_part(display_2, 0, 0, y_shift, 168, 52, 8, 8, 0);
         break;
     }
 
@@ -1785,7 +1932,7 @@ void result_prepare_display(map_unit_t* unit) {
  * its last two digits (a value over 999 shows 99).
  *
  * The companion of build_next_result_display for flags
- * 0x02000000 and above. Returns 0 when no flag is pending. Reading the
+ * from ACTION_DISPLAY_FLAG_GAINED_EXP up. Returns 0 when no flag is pending. Reading the
  * flags into a block-local before clearing keeps the target's and operand
  * order. */
 static s32 build_next_exp_jp_or_failure_display(map_unit_t* unit) {
@@ -1866,35 +2013,35 @@ static s32 build_next_exp_jp_or_failure_display(map_unit_t* unit) {
     switch (display->selector & RESULT_DISPLAY_SELECTOR_MASK) {
     case RESULT_DISPLAY_GAINED_EXP:
         if (digits[1] == 0) {
-            sprite_display_set_part(display_0, 0, -7, -24, 0xc0, 0xb8, 0x12, 9, 0);
-            sprite_display_set_part(display_1, 0, -14, -32, 0xa8 + digits[0] * 8, 0x30, 8, 16, 0);
+            sprite_display_set_part(display_0, 0, -7, -24, 192, 184, 18, 9, 0);
+            sprite_display_set_part(display_1, 0, -14, -32, 168 + digits[0] * 8, 48, 8, 16, 0);
         } else {
-            sprite_display_set_part(display_0, 0, -7, -24, 0xc0, 0xb8, 0x12, 9, 0);
-            sprite_display_set_part(display_1, 0, -14, -32, 0xa8 + digits[0] * 8, 0x30, 8, 16, 0);
-            sprite_display_set_part(display_2, 0, -21, -32, 0xa8 + digits[1] * 8, 0x30, 8, 16, 0);
+            sprite_display_set_part(display_0, 0, -7, -24, 192, 184, 18, 9, 0);
+            sprite_display_set_part(display_1, 0, -14, -32, 168 + digits[0] * 8, 48, 8, 16, 0);
+            sprite_display_set_part(display_2, 0, -21, -32, 168 + digits[1] * 8, 48, 8, 16, 0);
         }
         break;
     case RESULT_DISPLAY_GAINED_JP:
         if (digits[1] == 0) {
-            sprite_display_set_part(display_0, 0, -7, -24, 0xb4, 0xb8, 0x0c, 9, 0);
-            sprite_display_set_part(display_1, 0, -14, -32, 0xa8 + digits[0] * 8, 0x30, 8, 16, 0);
+            sprite_display_set_part(display_0, 0, -7, -24, 180, 184, 12, 9, 0);
+            sprite_display_set_part(display_1, 0, -14, -32, 168 + digits[0] * 8, 48, 8, 16, 0);
         } else {
-            sprite_display_set_part(display_0, 0, -7, -24, 0xb4, 0xb8, 0x0c, 9, 0);
-            sprite_display_set_part(display_1, 0, -14, -32, 0xa8 + digits[0] * 8, 0x30, 8, 16, 0);
-            sprite_display_set_part(display_2, 0, -21, -32, 0xa8 + digits[1] * 8, 0x30, 8, 16, 0);
+            sprite_display_set_part(display_0, 0, -7, -24, 180, 184, 12, 9, 0);
+            sprite_display_set_part(display_1, 0, -14, -32, 168 + digits[0] * 8, 48, 8, 16, 0);
+            sprite_display_set_part(display_2, 0, -21, -32, 168 + digits[1] * 8, 48, 8, 16, 0);
         }
         break;
     case RESULT_DISPLAY_NO_TARGET:
         display->displays[0]->color.r = display->displays[0]->color.g = display->displays[0]->color.b = 128;
-        sprite_display_set_part(display_0, 0, -14, -24, 0x1a, 0xdb, 0x25, 10, 0);
+        sprite_display_set_part(display_0, 0, -14, -24, 26, 219, 37, 10, 0);
         break;
     case RESULT_DISPLAY_SILENCED:
         display->displays[0]->color.r = display->displays[0]->color.g = display->displays[0]->color.b = 128;
-        sprite_display_set_part(display_0, 0, -14, -24, 0xd8, 0xe9, 0x1e, 8, 0);
+        sprite_display_set_part(display_0, 0, -14, -24, 216, 233, 30, 8, 0);
         break;
     case RESULT_DISPLAY_NO_MP:
         display->displays[0]->color.r = display->displays[0]->color.g = display->displays[0]->color.b = 128;
-        sprite_display_set_part(display_0, 0, -14, -24, 0x64, 0x20, 0x1a, 9, 0);
+        sprite_display_set_part(display_0, 0, -14, -24, 100, 32, 26, 9, 0);
         break;
     }
 
@@ -1968,8 +2115,8 @@ void result_queue_charge_failure(map_unit_t* unit, s32 reason) {
  * JP) scale all three parts by the middle digit's curve. At frame 50 the next
  * queued result starts, or else the display begins fading: its palette darkens
  * and its parts turn semi-transparent. After frame 61 it retires unless another
- * result follows. Damage draws 0x30 pixels above the unit's screen position,
- * healing and gains 0x10, the words 8. */
+ * result follows. Damage draws 48 pixels above the unit's screen position,
+ * healing and gains 16, the words 8. */
 static void animate_result_text(map_unit_t* unit, const SVECTOR* screen_coords) {
     SVECTOR position;
     SVECTOR zoom_0 = s_identity_scale;
@@ -2044,7 +2191,7 @@ static void animate_result_text(map_unit_t* unit, const SVECTOR* screen_coords) 
         }
         unit->numeric_display.active = 0;
     }
-    position.vx = screen_coords->vx + 0x15;
+    position.vx = screen_coords->vx + 21;
     position.vy = screen_coords->vy - 8;
     switch (display->selector & RESULT_DISPLAY_SELECTOR_MASK) {
     case RESULT_DISPLAY_HP_DAMAGE:
@@ -2055,7 +2202,7 @@ static void animate_result_text(map_unit_t* unit, const SVECTOR* screen_coords) 
     case RESULT_DISPLAY_FAITH_DAMAGE:
     case RESULT_DISPLAY_PA_DAMAGE:
     case RESULT_DISPLAY_MA_DAMAGE:
-        position.vy = screen_coords->vy - 0x30;
+        position.vy = screen_coords->vy - 48;
         break;
     case RESULT_DISPLAY_HP_HEALING:
     case RESULT_DISPLAY_MP_HEALING:
@@ -2065,7 +2212,7 @@ static void animate_result_text(map_unit_t* unit, const SVECTOR* screen_coords) 
     case RESULT_DISPLAY_FAITH_GAIN:
     case RESULT_DISPLAY_PA_GAIN:
     case RESULT_DISPLAY_MA_GAIN:
-        position.vy = screen_coords->vy - 0x10;
+        position.vy = screen_coords->vy - 16;
         break;
     case RESULT_DISPLAY_MISSED:
     case RESULT_DISPLAY_GUARDED:
@@ -2104,7 +2251,7 @@ void animation_request_forced(s32 animation, s32 facing, map_unit_t* unit) {
 static sprite_unit_shp_frame_tables_t* get_unit_shp(u32 spritesheet_id) {
     s32 value = g_sprite_sheet_data[spritesheet_id & 0xffff].shp_id;
 
-    if (value < 5) {
+    if (value <= SPRITE_SHP_OTHER) {
         return &g_sprite_unit_shp_frame_tables[value];
     }
     return &g_sprite_boss_shp_frame_tables;
@@ -2230,15 +2377,15 @@ static s32 claim_sheet_slot(s16 spritesheet_id) {
  * The second CLUT row is installed first from the slot's upper eight
  * palettes. The RGB offset starts at -4, -8 or -12 for the three tile shading
  * levels. Unless the map ignores weather, rain and storms cool it (less red,
- * more blue), night cools it further, and a unit more than 0x30 above the
+ * more blue), night cools it further, and a unit more than 48 above the
  * ground at its position (in the air, as during Jump) stays untinted. Crystal,
  * chicken, frog and treasure sheets tint fixed RAM palettes instead of the
  * slot's.
  *
  * Each branch makes its own palette call, as the original evidently did:
  * cross-jumping merges them only after register allocation, so the extra
- * references still rank clut_index above unit in global allocation. The two snow
- * (weather bit 0) branches are identical. */
+ * references still rank clut_index above unit in global allocation. The
+ * WEATHER_FLAG_SNOW branches match the plain ones in both the day and night arms. */
 void sprite_palette_tint_unit(map_unit_t* unit, s32 level, s32 update_current_colors) {
     s32 clut_index;
     s32 stored_palette;
@@ -2277,9 +2424,9 @@ void sprite_palette_tint_unit(map_unit_t* unit, s32 level, s32 update_current_co
         red = -8;
         break;
     case MAP_TILE_SHADING_DARKEST:
-        blue = -0xc;
-        green = -0xc;
-        red = -0xc;
+        blue = -12;
+        green = -12;
+        red = -12;
         break;
     }
 
@@ -2289,7 +2436,7 @@ void sprite_palette_tint_unit(map_unit_t* unit, s32 level, s32 update_current_co
         if (!(*weather_flags & WEATHER_FLAG_IGNORE_WEATHER)) {
             weather = script_variable_get(SCRIPT_VAR_WEATHER);
             /* Weather cools the tint (less red, more blue); at night the shift is stronger and
-             * applies in clear weather too. The snow branches match the plain ones. */
+             * applies in clear weather too. */
             if (script_variable_get(SCRIPT_VAR_TIME_OF_DAY) == TIME_OF_DAY_DAY) {
                 if (*weather_flags & WEATHER_FLAG_SNOW) {
                     switch (weather) {
@@ -2374,9 +2521,9 @@ void sprite_palette_tint_unit(map_unit_t* unit, s32 level, s32 update_current_co
         }
     }
 
-    /* y grows downward: a unit more than 0x30 above the ground at its position stays untinted. */
+    /* y grows downward: a unit more than 48 above the ground at its position stays untinted. */
     standing_world_y = map_unit_calculate_height_from_world_coords(unit);
-    if (!(g_weather_flags & WEATHER_FLAG_IGNORE_WEATHER) && standing_world_y - 0x30 > unit->world_coords.vy) {
+    if (!(g_weather_flags & WEATHER_FLAG_IGNORE_WEATHER) && standing_world_y - 48 > unit->world_coords.vy) {
         blue = 0;
         green = 0;
         red = 0;
@@ -2557,7 +2704,7 @@ extern clut_t g_sprite_weapon_clut;
 /* Play the weapon swing sound (`hit` 0) or the sound of each strike target's
  * outcome (`hit` 1).
  *
- * The sound tables cover the 0x20 weapon item types, so shuriken and the later
+ * The sound tables cover the item types below ITEM_TYPE_SHURIKEN, so shuriken and the later
  * item types use the knife's sounds. A target's miss type picks its sound: a
  * hand or Golem guard plays the weapon's deflect sound; an accessory or class
  * evasion, a forced failure, Blade Grasp or a catch the error sound; a
@@ -2895,7 +3042,7 @@ void animation_set_walk(map_unit_t* unit) {
  * animation. Any other unit takes the animation of the first of: dead,
  * riding, critical (the kneel of sleep; not for a mount), stop, sleep,
  * petrify, confusion, performing or charging (the hold animation of the
- * ability's charge set), defending, slow, haste and cursed; with none of
+ * ability's charge set), defending, slow, haste and the unnamed status 0x0e; with none of
  * them it idles. The RUKA, ARUTE and KANZEN sequences have no
  * riding or critical animation, and a sheet with the flying flag idles with
  * the three flying animations. In deeper water the choice is the dead, the
@@ -3172,7 +3319,7 @@ void sprite_sheet_apply_status_change(map_unit_t* unit, s32 tile_effect_level) {
     if (flags & UNIT_STATUS_TRANSFORMATION_MASK) {
         if (flags & UNIT_STATUS_CRYSTAL) {
             spritesheet_id = SPRITE_SHEET_ID_CRYSTAL;
-            unit->special_graphic_y_offset = 0x60;
+            unit->special_graphic_y_offset = 96;
             unit->status_flags_5_6 = UNIT_STATUS_CRYSTAL;
             unit->status_flags_1_4 = 0;
             animation_request(ANIMATION_SUBMERGED_IDLE, unit->facing, unit);
@@ -3187,7 +3334,7 @@ void sprite_sheet_apply_status_change(map_unit_t* unit, s32 tile_effect_level) {
             unit->special_graphic_y_offset = 0;
         } else if (flags & UNIT_STATUS_FROG) {
             spritesheet_id = SPRITE_SHEET_ID_FROG;
-            unit->special_graphic_y_offset = 0x30;
+            unit->special_graphic_y_offset = 48;
         }
         if (unit->spritesheet_id != spritesheet_id) {
             if (unit->spritesheet_id < SPRITE_SHEET_ID_CRYSTAL) {
@@ -3218,7 +3365,7 @@ void sprite_sheet_apply_status_change(map_unit_t* unit, s32 tile_effect_level) {
  * The item's two palettes of s_sprite_item_graphic_data go to the unit's
  * CLUTs of the ITEM_A and ITEM_B rows, and its type selects the frame set of
  * the weapon SHP; a thrown weapon, any Throw ability and Throw Stone use
- * set 0x15. */
+ * MAP_UNIT_WEAPON_TYPE_THROWN. */
 void sprite_set_weapon_graphic(s32 item_id, map_unit_t* unit) {
     const item_data_t* item;
     u32 weapon_type;
@@ -3231,9 +3378,9 @@ void sprite_set_weapon_graphic(s32 item_id, map_unit_t* unit) {
     item = item_get_data(item_id);
     weapon_type = item->type;
     if ((weapon_type >= ITEM_TYPE_SHURIKEN)
-        || ((u32)(unit->used_ability_id - ABILITY_ID_THROW_FIRST) < ABILITY_ID_JUMP_FIRST - ABILITY_ID_THROW_FIRST)
+        || ((u32)(unit->used_ability_id - ABILITY_ID_THROW_FIRST) < ABILITY_THROW_COUNT)
         || (ability_id = unit->used_ability_id) == ABILITY_ID_BASIC_SKILL_THROW_STONE) {
-        weapon_type = 0x15;
+        weapon_type = MAP_UNIT_WEAPON_TYPE_THROWN;
     }
     clut_index = unit->map_unit_id;
     map_palette_load_data(
@@ -3525,9 +3672,9 @@ extern u8 g_sprite_fallback_seq_data[];
 /* The SHP/SEQ loaders advance these allocation cursors by byte counts. */
 extern u8* g_sprite_shp_frame_data_cursor;
 extern u8* g_sprite_seq_data_cursor;
-extern s32 g_status_bubble_delay;
 
-extern clut_t g_sprite_weapon_clut;
+/* Vertical blanks left before status bubbles show again after the camera stops. */
+extern s32 g_status_bubble_delay;
 
 /* Trail CLUT copied from WEP.SPR at offset 0x8200. */
 extern clut_t g_sprite_trail_clut;
@@ -3660,28 +3807,29 @@ static void select_unit_shp_frame(map_unit_t* unit, animation_state_t* state, u1
                     selected = table->frames[frame];
                 } else if (unit->spritesheet_id == SPRITE_SHEET_ID_CHICKEN
                     || unit->spritesheet_id == SPRITE_SHEET_ID_FROG) {
-                    if ((tile->height + tile->depth_half_height.depth) * 12 >= -unit->world_coords.vy + 4) {
+                    if ((tile->height + tile->depth_half_height.depth) * MAP_HEIGHT_STEP
+                        >= -unit->world_coords.vy + 4) {
                         selected = table->submerged_frames[frame];
                     } else {
                         selected = table->frames[frame];
                     }
                 } else {
-                    water_height = (tile->height + tile->depth_half_height.depth) * 12;
+                    water_height = (tile->height + tile->depth_half_height.depth) * MAP_HEIGHT_STEP;
                     unit_height = -unit->world_coords.vy;
-                    if (water_height >= unit_height + 0x24) {
+                    if (water_height >= unit_height + 36) {
                         selected = table->submerged_frames[0];
-                    } else if (water_height >= unit_height + 0xc) {
+                    } else if (water_height >= unit_height + 12) {
                         selected = table->submerged_frames[frame];
                     } else {
                         selected = table->frames[frame];
                     }
                 }
             } else {
-                water_height = (tile->height + tile->depth_half_height.depth) * 12;
+                water_height = (tile->height + tile->depth_half_height.depth) * MAP_HEIGHT_STEP;
                 unit_height = -unit->world_coords.vy;
-                if (water_height >= unit_height + 0x24) {
+                if (water_height >= unit_height + 36) {
                     selected = table->submerged_frames[0];
-                } else if (water_height >= unit_height + 0xc) {
+                } else if (water_height >= unit_height + 12) {
                     selected = table->submerged_frames[frame];
                 } else {
                     selected = table->frames[frame];
@@ -3804,8 +3952,8 @@ void sprite_load_unit_frame(map_unit_t* unit, animation_state_t* state, u16 fram
                         part_flags = (flags & (SPRITE_DISPLAY_SEMI_TRANSPARENT | SPRITE_DISPLAY_BLEND_MASK))
                             | ((attr & SPRITE_SHP_PART_FLIP_MASK) >> 13);
                         sprite_display_set_part(
-                            display, i, part->x_shift, part->y_shift + 0x18, u, row * 8 + 0x18, 0x30, 0x18, part_flags);
-                        sprite_display_set_part(display, i + 1, part->x_shift, part->y_shift, u, row * 8, 0x30, 0x18,
+                            display, i, part->x_shift, part->y_shift + 24, u, row * 8 + 24, 48, 24, part_flags);
+                        sprite_display_set_part(display, i + 1, part->x_shift, part->y_shift, u, row * 8, 48, 24,
                             part_flags | SPRITE_DISPLAY_NEARER);
                         display->part_count++;
                         return;
@@ -3843,9 +3991,9 @@ void sprite_load_unit_frame(map_unit_t* unit, animation_state_t* state, u16 fram
 
 /* SEQ script step: moves the sprite offset by delta across the unit's facing: +x
  * facing north, -x facing south, +z facing west, -z facing east. A diagonal
- * facing matches no case. */
+ * facing counts as the quarter turn before it (south-west as south). */
 static void shift_seq_lateral(map_unit_t* unit, s8 delta) {
-    switch (unit->facing & (UNIT_FACING_EAST | UNIT_FACING_NORTH)) {
+    switch (unit->facing & UNIT_FACING_QUADRANT_MASK) {
     case UNIT_FACING_NORTH:
         unit->seq_offset.vx += delta;
         return;
@@ -3868,9 +4016,9 @@ static void shift_seq_height(map_unit_t* unit, s8 delta) {
 }
 
 /* SEQ script step: moves the sprite offset by delta along the unit's facing
- * (north is +z, east is +x). A diagonal facing matches no case. */
+ * (north is +z, east is +x). A diagonal facing counts as the quarter turn before it. */
 static void shift_seq_forward(map_unit_t* unit, s8 delta) {
-    switch (unit->facing & (UNIT_FACING_EAST | UNIT_FACING_NORTH)) {
+    switch (unit->facing & UNIT_FACING_QUADRANT_MASK) {
     case UNIT_FACING_NORTH:
         unit->seq_offset.vz += delta;
         break;
@@ -4450,6 +4598,7 @@ static void run_block_seq(map_unit_t* unit, sprite_block_t* sprite, s32 index, s
             } else {
                 pos++;
             }
+            /* Retail reads the frame entry before its bound test. */
             src = shp->frames[frame];
             if (frame > 0x200) {
                 system_handle_error(SYSTEM_ERROR_SHP_FRAME);
@@ -4470,7 +4619,7 @@ static void run_block_seq(map_unit_t* unit, sprite_block_t* sprite, s32 index, s
             switch (sprite->graphic_type) {
             case SPRITE_GRAPHIC_WEAPON:
                 display->tpage = (flags & SPRITE_DISPLAY_BLEND_MASK) | SPRITE_TPAGE_WEAPON;
-                display->clut = unit->clut + index * 64 + 0x80; /* MAP_CLUT_ROW_ITEM_A or _B */
+                display->clut = unit->clut + index * 0x40 + 0x80; /* MAP_CLUT_ROW_ITEM_A or _B */
                 for (i = 0; i < parts; i++) {
                     u32 size;
                     u32 tile;
@@ -4496,7 +4645,7 @@ static void run_block_seq(map_unit_t* unit, sprite_block_t* sprite, s32 index, s
                 break;
             case SPRITE_GRAPHIC_EFFECT:
                 display->tpage = (flags & SPRITE_DISPLAY_BLEND_MASK) | SPRITE_TPAGE_EFFECT;
-                display->clut = unit->clut + index * 64 + 0x80; /* MAP_CLUT_ROW_ITEM_A or _B */
+                display->clut = unit->clut + index * 0x40 + 0x80; /* MAP_CLUT_ROW_ITEM_A or _B */
                 for (i = 0; i < parts; i++) {
                     u32 size;
                     u32 tile;
@@ -4552,7 +4701,7 @@ static void load_attack_image(map_unit_t* unit, s32 slot, s32 image_slot) {
     g_sprite_evtchr_slots[slot].owner = unit->map_unit_id | SPRITE_EVTCHR_SLOT_OWNER_ATTACK_IMAGE;
     g_system_frame_pacing_suppressed = 1;
     g_sprite_evtchr_slots[image_slot].image_buffer_state = SPRITE_EVTCHR_SLOT_UPLOAD_FRAMES;
-    g_sprite_evtchr_slots[slot].evtchr_load_state = 1;
+    g_sprite_evtchr_slots[slot].evtchr_load_state = SPRITE_EVTCHR_LOAD_STATE_ATTACK_IMAGE;
 }
 
 /* Free the EVTCHR slots whose page holds the unit's attack image. One that
@@ -4567,7 +4716,7 @@ static void release_attack_image(map_unit_t* unit) {
             && (slot_id & SPRITE_EVTCHR_SLOT_OWNER_ID_MASK) == unit->map_unit_id
             && (slot_id & SPRITE_EVTCHR_SLOT_OWNER_SP2) == 0) {
             g_sprite_evtchr_slots[i].owner = SPRITE_EVTCHR_SLOT_OWNER_NONE;
-            g_sprite_evtchr_slots[i].evtchr_load_state = 0;
+            g_sprite_evtchr_slots[i].evtchr_load_state = SPRITE_EVTCHR_LOAD_STATE_FREE;
         }
     }
 }
@@ -4594,9 +4743,11 @@ static void update_animation(map_unit_t* unit_data) {
     map_unit_t* unit = unit_data;
     s16 unused_10[4]; /* Unread; occupies sp+0x10 like the target. */
     /* The flip tables hold SPRITE_DISPLAY_HORIZONTAL_FLIP for the views drawn mirrored. */
-    s16 flip_by_quadrant[4] = { 0, 0, 2, 2 };
+    s16 flip_by_quadrant[4] = { 0, 0, SPRITE_DISPLAY_HORIZONTAL_FLIP, SPRITE_DISPLAY_HORIZONTAL_FLIP };
     s16 back_by_quadrant[4] = { 0, 1, 1, 0 };
-    s16 flip_by_direction[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0 };
+    s16 flip_by_direction[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, SPRITE_DISPLAY_HORIZONTAL_FLIP,
+        SPRITE_DISPLAY_HORIZONTAL_FLIP, SPRITE_DISPLAY_HORIZONTAL_FLIP, SPRITE_DISPLAY_HORIZONTAL_FLIP,
+        SPRITE_DISPLAY_HORIZONTAL_FLIP, SPRITE_DISPLAY_HORIZONTAL_FLIP, 0 };
     s16 stand_by_direction[16] = { 1, 2, 2, 3, 3, 4, 4, 5, 5, 4, 4, 3, 3, 2, 2, 1 };
     map_unit_t* other;
     sprite_unit_seq_table_t* seq;
@@ -4618,9 +4769,9 @@ static void update_animation(map_unit_t* unit_data) {
         shift_and_fill_afterimage(unit);
     }
 
-    direction = (g_camera_render_state.vy + unit->facing) & 0xfff;
-    quadrant = direction / 1024;
-    sixteenth = direction / 256;
+    direction = (g_camera_render_state.vy + unit->facing) & UNIT_FACING_MASK;
+    quadrant = direction / UNIT_FACING_QUARTER_TURN;
+    sixteenth = direction / UNIT_FACING_SIXTEENTH_TURN;
 
     /* requested_animation holds the animation plus one; 0 means no request. */
     if (unit->requested_animation != 0) {
@@ -4849,8 +5000,8 @@ static void update_animation(map_unit_t* unit_data) {
 
 /* Draws the unit's status bubble when the unit is on screen and has one.
  *
- * Nothing is drawn unless the camera-relative position lies within x 0x61..0x19f
- * and y -0x1f..0x10f, the ordering-table depth within 1..0x17f,
+ * Nothing is drawn unless the camera-relative position lies within x 97..415
+ * and y -31..271, the ordering-table depth within 1..383,
  * animation.trigger is set, the unit is not a mount carrying its rider and
  * status_bubble_active is set. */
 static void draw_status_bubble(map_unit_t* unit) {
@@ -4859,13 +5010,13 @@ static void draw_status_bubble(map_unit_t* unit) {
     /* The camera-relative position is read unsigned (lhu) here. */
     screen_coords.vx = unit->camera_relative_x;
     screen_coords.vy = unit->camera_relative_y;
-    if (screen_coords.vx < 0x61 || screen_coords.vx > 0x19f) {
+    if (screen_coords.vx < 97 || screen_coords.vx > 415) {
         return;
     }
-    if (screen_coords.vy < -0x1f || screen_coords.vy > 0x10f) {
+    if (screen_coords.vy < -31 || screen_coords.vy > 271) {
         return;
     }
-    if ((unit->otag_depth_index - 1) >= 0x17f) {
+    if ((unit->otag_depth_index - 1) >= RENDER_OTAG_LENGTH - 1) {
         return;
     }
     if (unit->animation.trigger == 0) {
@@ -4884,8 +5035,8 @@ static void draw_status_bubble(map_unit_t* unit) {
  *
  * s_animation_layer_priorities[layer_priority] lists four layers in draw order: 0 is the unit's own
  * sprite display, n > 0 is weapon/effect sprite block n - 1 (skipped while
- * its trigger is clear). A rider (mount state 1) is skipped here; a mount
- * (state 2) draws its first three body parts, then its rider's layers, then
+ * its trigger is clear). A rider is skipped here; a mount
+ * draws its first three body parts, then its rider's layers, then
  * the rest of its body. Unmounted units mirror their body sprite by the
  * animation state's flags. The shadow and the position copies follow.
  *
@@ -4914,13 +5065,13 @@ static void draw_layers(map_unit_t* unit) {
     SetGeomScreen(0x200);
     SetGeomOffset(0, 0);
     angle = 0;
-    if (unit->otag_depth_index - 1 >= 0x17f) {
+    if (unit->otag_depth_index - 1 >= RENDER_OTAG_LENGTH - 1) {
         return;
     }
     if (unit->numeric_display.active) {
         animate_result_text(unit, &position);
     }
-    if (!((position.vx >= 0x61 && position.vx <= 0x19f) && (position.vy >= -0x1f && position.vy <= 0x10f))
+    if (!((position.vx >= 97 && position.vx <= 415) && (position.vy >= -31 && position.vy <= 271))
         && unit->spritesheet_id != SPRITE_SHEET_ID_ALTIMA_SECOND_FORM) {
         return;
     }
@@ -5061,11 +5212,11 @@ void sprite_project_units(void) {
             movement_flags = move_get_effective_flags(unit->battle_unit);
             if (movement_flags & MOVE_EFFECTIVE_IN_WATER) {
                 if (tile->depth_half_height.depth != 0) {
-                    adjusted.vy -= 12;
+                    adjusted.vy -= MAP_HEIGHT_STEP;
                 }
             } else if (!(movement_flags & MOVE_EFFECTIVE_FLOAT)) {
                 if (!(movement_flags & MOVE_EFFECTIVE_ON_WATER)) {
-                    adjusted.vy -= tile->depth_half_height.depth * 12;
+                    adjusted.vy -= tile->depth_half_height.depth * MAP_HEIGHT_STEP;
                 }
             }
         }
@@ -5080,7 +5231,7 @@ void sprite_project_units(void) {
  * Per-frame status-bubble and unit-graphics update.
  *
  * In the cursor, menu, move and targeting states listed below, status bubbles
- * stay hidden while the camera zooms, tilts, rotates or pans and for 0x3c
+ * stay hidden while the camera zooms, tilts, rotates or pans and for 60
  * vertical blanks (one second) after it stops; then every unit record updates
  * its bubble. Every state then reloads the casting unit's frame parts and
  * draws every unit record's sprite layers.
@@ -5115,7 +5266,7 @@ void sprite_draw_units(void) {
                 }
             }
         } else {
-            g_status_bubble_delay = 0x3c;
+            g_status_bubble_delay = 60;
         }
         break;
     }
@@ -5180,7 +5331,7 @@ static s32 update_fade_out_removal(map_unit_t* unit) {
     switch (phase) {
     case UNIT_FADE_OUT_FLASH:
         unit->fade_out_phase = UNIT_FADE_OUT_DARKEN;
-        sprite_palette_apply_modulation_to_units(MAP_COLOR_MODE_BASE, 4, unit->map_unit_id, -0x1f, -0x1f, -0x1f);
+        sprite_palette_apply_modulation_to_units(MAP_COLOR_MODE_BASE, 4, unit->map_unit_id, -31, -31, -31);
         return 0;
     case UNIT_FADE_OUT_DARKEN:
         if (unit->map_unit_id != g_unit_source_map_unit_id) {
@@ -5404,7 +5555,7 @@ static void unpack_weapon_shp_data(sprite_weapon_shp_t* dst, const weapon_shp_fi
  *
  * The file's 16 palettes go to the slot's CLUT copy with the STP bit set on
  * colors 1..15 (color 0 stays transparent). The 256x256 4-bit sprite image
- * goes to VRAM x 0x100 + 64 * index, y 0x100, and the 256x32 portrait and
+ * goes to VRAM x 256 + 64 * index, y 256, and the 256x32 portrait and
  * body strip to the SPRITE_SHEET_STRIP_VRAM_X/Y area (column
  * index / 8, row index % 8). The
  * compressed attack image is copied into the slot for
@@ -5431,7 +5582,7 @@ static void load_vram_sheet(
     clut_bytes = (u8*)g_sprite_sheet_slots[unit->spritesheet_vram_slot].clut[0];
     compressed_attack_image = g_sprite_sheet_slots[unit->spritesheet_vram_slot].compressed_attack_image;
     if (data != 0) {
-        for (byte_index = 0; byte_index < 0x200; byte_index++) {
+        for (byte_index = 0; byte_index < (s32)sizeof(source->clut); byte_index++) {
             if (byte_index % 2 != 0 && byte_index % 32 != 1) {
                 clut_bytes[byte_index] = data[byte_index] | 0x80;
             } else {
@@ -5439,13 +5590,13 @@ static void load_vram_sheet(
             }
         }
         data += sizeof(source->clut);
-        rect.x = column * 64 + 0x100;
+        rect.x = column * 64 + 256;
         rect.y = 256;
-        LoadTPage((u32*)data, 0, 0, rect.x, 0x100, 0x100, 0x100);
+        LoadTPage((u32*)data, 0, 0, rect.x, 256, 256, 256);
         rect.x = (column / 8) * SPRITE_SHEET_STRIP_WIDTH + SPRITE_SHEET_STRIP_VRAM_X;
         rect.y = (column % 8) * SPRITE_SHEET_STRIP_HEIGHT + SPRITE_SHEET_STRIP_VRAM_Y;
-        LoadTPage((u32*)(data + sizeof(source->pixels)), 0, 0, rect.x, rect.y, 0x100, 0x20);
-        for (byte_index = 0; byte_index < 0x30d4; byte_index++) {
+        LoadTPage((u32*)(data + sizeof(source->pixels)), 0, 0, rect.x, rect.y, 256, 32);
+        for (byte_index = 0; byte_index < (s32)sizeof(g_sprite_sheet_slots[0].compressed_attack_image); byte_index++) {
             compressed_attack_image[byte_index]
                 = data[byte_index + sizeof(source->pixels) + sizeof(source->portrait_and_body_pixels)];
         }
@@ -5461,13 +5612,13 @@ static void load_wep_spr_data(weapon_spr_file_t* archive) {
     for (i = 0; i < (s32)sizeof(archive->weapon_clut); i++) {
         ((u8*)g_sprite_weapon_clut)[i] = *cursor++;
     }
-    LoadTPage((u32*)archive->weapon_pixels, 0, 0, 0x240, 0, 0x100, 0x100);
+    LoadTPage((u32*)archive->weapon_pixels, 0, 0, 576, 0, 256, 256);
     for (i = 0, cursor = (u8*)archive->trail_clut; i < (s32)sizeof(archive->trail_clut); i++) {
         ((u8*)g_sprite_trail_clut)[i] = *cursor++;
     }
-    LoadTPage((u32*)archive->trail_pixels, 0, 0, 0x200, 0, 0x100, 0x100);
+    LoadTPage((u32*)archive->trail_pixels, 0, 0, 512, 0, 256, 256);
     map_palette_load_data(archive->particle_clut, MAP_CLUT_ROW_WEAPONS, 0, 1);
-    LoadTPage((u32*)archive->particle_pixels, 0, 0, 0x200, 0x70, 0x100, 0x90);
+    LoadTPage((u32*)archive->particle_pixels, 0, 0, 512, 112, 256, 144);
 }
 
 /* Copy the first 21 OTHER.SPR palettes, setting STP on all but color zero. */
@@ -5546,7 +5697,7 @@ static map_unit_t* init_map_unit(s32 map_x, s32 map_y, s32 map_level, s16 facing
     /* The tint runs before mount_state is reset below (QUIRKS.md). */
     sprite_palette_update(unit, tile->flags.shading, 1);
     map_palette_load_data(&g_sprite_shadow_palette, MAP_CLUT_ROW_UNIT_SHADOWS, map_unit_id, 0);
-    unit->clut = GetClut(map_unit_id << 4, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_UNITS);
+    unit->clut = GetClut(map_unit_id * MAP_CLUT_COLOR_COUNT, MAP_CLUT_ROWS_Y + MAP_CLUT_ROW_UNITS);
     unit->tpage = slot + SPRITE_TPAGE_SPRITESHEET_SLOT_0;
 
     if (flags == 0) {
@@ -5596,7 +5747,7 @@ static map_unit_t* init_map_unit(s32 map_x, s32 map_y, s32 map_level, s16 facing
     unit->velocity.vz = 0;
     unit->velocity.vy = 0;
     unit->velocity.vx = 0;
-    unit->walk_speed = 0x2000;
+    unit->walk_speed = MAP_UNIT_MOVE_SPEED_NORMAL;
     unit->seq_offset.vz = 0;
     unit->seq_offset.vy = 0;
     unit->seq_offset.vx = 0;
@@ -5703,7 +5854,7 @@ static map_unit_t* init_map_unit(s32 map_x, s32 map_y, s32 map_level, s16 facing
 
 /* Reset the unit graphics for a new battle: empty the unit list, free the
  * map unit slots, the nine spritesheet slots and both EVTCHR slots (whose
- * image rectangles are 64x200 at 0x100,0 and 0x140,0), rewind the SEQ and SHP
+ * image rectangles are 64x200 at 256,0 and 320,0), rewind the SEQ and SHP
  * data cursors and restart the shared-file loader.
  *
  * The two clearing loops walk their arrays by byte offset. A struct-subscript
@@ -5725,7 +5876,7 @@ void sprite_reset_unit_graphics(void) {
     for (i = 0; i < SPRITE_EVTCHR_SLOT_COUNT; i++) {
         g_sprite_evtchr_slots[i].owner = SPRITE_EVTCHR_SLOT_OWNER_NONE;
         g_sprite_evtchr_slots[i].image_buffer_state = SPRITE_EVTCHR_SLOT_BUFFER_FREE;
-        g_sprite_evtchr_slots[i].evtchr_load_state = 0;
+        g_sprite_evtchr_slots[i].evtchr_load_state = SPRITE_EVTCHR_LOAD_STATE_FREE;
     }
     setRECT(&g_sprite_evtchr_slots[0].image_rect, 256, 0, 64, 200);
     setRECT(&g_sprite_evtchr_slots[1].image_rect, 320, 0, 64, 200);
@@ -5745,7 +5896,7 @@ void sprite_reset_unit_graphics(void) {
  * file index within the kind.
  *
  * The target keeps several of these globals' addresses in registers; only a
- * single-assignment pointer local reproduces that (a plain `g++` folds %lo into
+ * single-assignment pointer local reproduces that (a plain increment of the global folds %lo into
  * each access), and a block-scoped one per case also lets the scheduler hoist
  * the g_sprite_load_state.file_kind load above the counter store, as the target does. */
 s32 sprite_update_shared_load(void) {
@@ -6018,10 +6169,9 @@ void deploy_init_placed_units(void) {
  * g_sprite_load_state holds the file kind (0 SHP, 1 SEQ, 2 SPR), the
  * phase (0 read, 1 wait, 2 install, 3 finish), the descriptor index and the
  * heap buffer. Shared SHP/SEQ ids or the last requested id skip the read, as
- * does an already loaded spritesheet. Returns 0 once every
- * descriptor is done, otherwise 1 inside a step and 2 after a step boundary. */
-s32 sprite_update_queued_load(void) {
-    s32 result = 1;
+ * does an already loaded spritesheet. Returns a sprite_load_status_e. */
+sprite_load_status_e sprite_update_queued_load(void) {
+    s32 result = SPRITE_LOAD_STATUS_PENDING;
     s32 id;
 
     switch (g_sprite_load_state.phase) {
@@ -6032,12 +6182,13 @@ s32 sprite_update_queued_load(void) {
                      .shp_id;
             /* SHP ids up to OTHER are the shared files the startup loader keeps resident. */
             if (id <= SPRITE_SHP_OTHER || id == s_sprite_last_requested_shp_id) {
-                result = 2;
+                result = SPRITE_LOAD_STATUS_CONTINUE;
                 g_sprite_load_state.buffer = 0;
                 g_sprite_load_state.phase = SPRITE_LOAD_PHASE_FINISH;
                 break;
             }
 
+            /* Recorded before the allocation, so a failed load is never retried (QUIRKS.md). */
             s_sprite_last_requested_shp_id = id;
             g_sprite_load_state.buffer = heap_alloc(s_shp_files[id].size);
             if (g_sprite_load_state.buffer == 0) {
@@ -6055,12 +6206,13 @@ s32 sprite_update_queued_load(void) {
                      .seq_id;
             /* SEQ ids up to OTHER are likewise resident. */
             if (id < SPRITE_SEQ_RUKA || id == s_sprite_last_requested_seq_id) {
-                result = 2;
+                result = SPRITE_LOAD_STATUS_CONTINUE;
                 g_sprite_load_state.buffer = 0;
                 g_sprite_load_state.phase = SPRITE_LOAD_PHASE_FINISH;
                 break;
             }
 
+            /* Recorded before the allocation, so a failed load is never retried (QUIRKS.md). */
             s_sprite_last_requested_seq_id = id;
             g_sprite_load_state.buffer = heap_alloc(s_seq_files[id].size);
             if (g_sprite_load_state.buffer == 0) {
@@ -6086,7 +6238,7 @@ s32 sprite_update_queued_load(void) {
                 != 0) {
                 g_sprite_load_state.buffer = 0;
                 g_sprite_load_state.phase = SPRITE_LOAD_PHASE_INSTALL;
-                result = 2;
+                result = SPRITE_LOAD_STATUS_CONTINUE;
                 break;
             }
 
@@ -6155,11 +6307,11 @@ s32 sprite_update_queued_load(void) {
             g_sprite_load_state.index++;
             break;
         }
-        result = 2;
+        result = SPRITE_LOAD_STATUS_CONTINUE;
         break;
     }
 
-    return (g_sprite_load_state.index < g_unit_graphics_load_queue.count) ? result : 0;
+    return (g_sprite_load_state.index < g_unit_graphics_load_queue.count) ? result : SPRITE_LOAD_STATUS_DONE;
 }
 
 /* cursor */
@@ -6210,8 +6362,8 @@ static void update_tile_glow_palettes(void) {
         } else {
             palettes = g_cursor_tile_glow_palettes;
         }
-        map_palette_load_data(palettes, MAP_CLUT_ROW_SPRITES, 1, 0);
-        map_palette_load_data(palettes + 1, MAP_CLUT_ROW_SPRITES, 2, 0);
+        map_palette_load_data(palettes, MAP_CLUT_ROW_SPRITES, MAP_SPRITE_CLUT_TILE_GLOW, 0);
+        map_palette_load_data(palettes + 1, MAP_CLUT_ROW_SPRITES, MAP_SPRITE_CLUT_TILE_GLOW + 1, 0);
     }
 }
 
@@ -6229,7 +6381,7 @@ void cursor_project_tile(VECTOR* projected, SVECTOR* position, SVECTOR* raised) 
         g_cursor_y * MAP_TILE_SIZE + (MAP_TILE_SIZE / 2));
     position->vy = map_calculate_surface_height(position, (u8)g_cursor_layer);
     tile = map_get_tile(position->vx / MAP_TILE_SIZE, position->vz / MAP_TILE_SIZE, g_cursor_layer);
-    position->vy -= tile->depth_half_height.depth * 12;
+    position->vy -= tile->depth_half_height.depth * MAP_HEIGHT_STEP;
     if (tile->surface.depth_bias) {
         camera_get_biased_tile_depth_point(position, raised);
     } else {
@@ -6265,7 +6417,7 @@ void cursor_draw(void) {
 
 /*
  * Queue the acting unit's wait-direction indicator into the ordering table at
- * the depth of a point 48 screen units above its feet.
+ * the depth of a point 48 world units above its feet.
  */
 void map_unit_facing_draw_wait_direction(void) {
     SVECTOR base;
@@ -6327,9 +6479,9 @@ void map_unit_start_fade_out(s32 map_unit_id, s32 fade_step, s16 red, s16 green,
 }
 
 /* Start a unit's fade-out removal with a red flash: fade step 4 and a red offset
- * of 0x1f. */
+ * of 31. */
 void map_unit_start_red_fade_out(s32 map_unit_id) {
-    map_unit_start_fade_out(map_unit_id, 4, 0x1F, 0, 0);
+    map_unit_start_fade_out(map_unit_id, 4, 31, 0, 0);
 }
 
 /* Sets the 20.12 fixed-point position from the integer world position. */
@@ -6365,7 +6517,7 @@ static void set_real_coords_from_map_coords(map_unit_t* unit) {
 static s32 distortion_none(map_unit_t* unused_unit) {
 }
 
-/* Distortion animation 1 (ANIMATION_DISTORTION_SCALE_PULSE). Over 40 frames the sprite's width follows sin(timer) as
+/* ANIMATION_DISTORTION_SCALE_PULSE. Over 40 frames the sprite's width follows sin(timer) as
  * the timer runs from 0x300 to 0x800, shrinking it to nothing, while its height swells to 2.5 times and back (1 + 1.5
  * sin(angle) for an angle stepping 51 per frame); then both scales return to 1.
  *
@@ -6400,7 +6552,7 @@ static s32 distortion_scale_pulse_update(map_unit_t* unit) {
     }
 }
 
-/* Distortion animation 0x02: raise the unit by 0x24000 (36 world units) in equal
+/* ANIMATION_DISTORTION_RISE: raise the unit by 36 world units in equal
  * steps over distortion_timer frames.
  *
  * Phase 0 replaces the frame count in distortion_timer with the per-frame step
@@ -6412,8 +6564,8 @@ static s32 distortion_rise(map_unit_t* unit) {
 
     switch (unit->distortion_phase) {
     case 0:
-        step = -0x24000 / step;
-        target = unit->real.vy - 0x24000;
+        step = -36 * ONE / step;
+        target = unit->real.vy - 36 * ONE;
         unit->distortion_phase = 1;
     case 1:
         if (target < unit->real.vy) {
@@ -6429,7 +6581,7 @@ static s32 distortion_rise(map_unit_t* unit) {
     unit->distortion_target = target;
 }
 
-/* Distortion animation 0x03: lower the unit to the ground height under it in
+/* ANIMATION_DISTORTION_SETTLE: lower the unit to the ground height under it in
  * equal steps over distortion_timer frames.
  *
  * Phase 0 stores the ground height (Q12) in distortion_target and replaces the
@@ -6570,27 +6722,27 @@ static void step_to_own_tile(map_unit_t* unit, s32 allow_height_change) {
     unit->distortion_target = saved_target;
 }
 
-/* Distortion animation 0x04: move toward the action target in equal steps,
+/* ANIMATION_DISTORTION_MOVE_TO_TARGET: move toward the action target in equal steps,
  * height included (step_toward_target). */
 static s32 distortion_move_to_target(map_unit_t* unit) {
     step_toward_target(unit, 1);
 }
 
-/* Distortion animation 0x05: move to the center of the unit's map tile in equal
+/* ANIMATION_DISTORTION_MOVE_TO_OWN_TILE: move to the center of the unit's map tile in equal
  * steps, height included (step_to_own_tile). */
 static s32 distortion_move_to_own_tile(map_unit_t* unit) {
     step_to_own_tile(unit, 1);
 }
 
-/* Distortion animation 0x08: move toward the action target in equal steps without
+/* ANIMATION_DISTORTION_MOVE_TO_TARGET_LEVEL: move toward the action target in equal steps without
  * changing height (step_toward_target). */
-static s32 distortion_move_level_to_target(map_unit_t* unit) {
+static s32 distortion_move_to_target_level(map_unit_t* unit) {
     step_toward_target(unit, 0);
 }
 
-/* Distortion animation 0x09: move to the center of the unit's map tile without
+/* ANIMATION_DISTORTION_MOVE_TO_OWN_TILE_LEVEL: move to the center of the unit's map tile without
  * changing height. */
-static s32 distortion_move_level_to_own_tile(map_unit_t* unit) {
+static s32 distortion_move_to_own_tile_level(map_unit_t* unit) {
     step_to_own_tile(unit, 0);
 }
 
@@ -6621,7 +6773,7 @@ static s32 calculate_jump_arc_velocity(const SVECTOR* from, const SVECTOR* to, V
     return frames;
 }
 
-/* Distortion animation 0x06: jump along an arc toward the first target's sprite
+/* ANIMATION_DISTORTION_JUMP_TO_TARGET: jump along an arc toward the first target's sprite
  * center (its world position raised by half its spritesheet height), or to the
  * action target tile when the unit has no targets.
  *
@@ -6677,7 +6829,7 @@ static s32 distortion_jump_to_target(map_unit_t* unit) {
     unit->distortion_timer = timer;
 }
 
-/* Distortion animation 0x07: jump along an arc to the center of the unit's own
+/* ANIMATION_DISTORTION_JUMP_TO_OWN_TILE: jump along an arc to the center of the unit's own
  * map tile.
  *
  * Phase 0 asks calculate_jump_arc_velocity for the velocity and frame
@@ -6688,7 +6840,7 @@ static s32 distortion_jump_to_target(map_unit_t* unit) {
  * tile and ends the animation. */
 static s32 distortion_jump_to_own_tile(map_unit_t* unit) {
     /* Unreferenced 8-byte frame slot below the target point, like the one in
-     * distortion_jump_takeoff; it puts `target` at sp+0x18. */
+     * distortion_jump_start; it puts `target` at sp+0x18. */
     SVECTOR unused_10;
     SVECTOR target;
     VECTOR velocity;
@@ -6734,30 +6886,30 @@ static s32 distortion_jump_to_own_tile(map_unit_t* unit) {
     unit->distortion_timer = timer;
 }
 
-/* Distortion animation 10 of s_distortion_handlers: ends at once. Animation 11
+/* ANIMATION_DISTORTION_CLEAR: ends at once. ANIMATION_DISTORTION_CLEAR_2
  * is a second copy of this routine. */
 static s32 distortion_clear(map_unit_t* unit) {
     unit->distortion_animation_id = ANIMATION_DISTORTION_NONE;
 }
 
-/* Distortion animation 11: ends at once. The same routine as animation 10, compiled twice. */
+/* ANIMATION_DISTORTION_CLEAR_2: ends at once. The same routine as ANIMATION_DISTORTION_CLEAR, compiled twice. */
 static s32 distortion_clear_2(map_unit_t* unit) {
     unit->distortion_animation_id = ANIMATION_DISTORTION_NONE;
 }
 
 /*
- * Distortion animation 0x0c: launch a unit straight up at the start of a jump.
+ * ANIMATION_DISTORTION_JUMP_START: launch a unit straight up at the start of a jump.
  *
- * Phase 0 picks an initial rise speed of sqrt(2 * gravity * (0x120 - ground y))
+ * Phase 0 picks an initial rise speed of sqrt(2 * gravity * (288 - ground y))
  * and the matching frame count, and starts the trailing position copies; phase 1
  * then applies the velocity to the height each frame, decelerating by
  * g_move_jump_gravity, and ends the animation when the count runs out.
- * World y grows downward, so 0x120 - ground y is the altitude 0x120 above the
+ * World y grows downward, so 288 - ground y is the altitude 288 above the
  * ground under the unit, and the rise covers that distance from wherever the
  * unit starts. `unused_10` reproduces an unreferenced 16-byte frame slot below
  * the velocity copy.
  */
-static s32 distortion_jump_takeoff(map_unit_t* unit) {
+static s32 distortion_jump_start(map_unit_t* unit) {
     VECTOR unused_10;
     VECTOR velocity;
     s32 timer = unit->distortion_timer;
@@ -6766,7 +6918,7 @@ static s32 distortion_jump_takeoff(map_unit_t* unit) {
     velocity = unit->velocity;
     switch (unit->distortion_phase) {
     case 0:
-        speed = SquareRoot12((-map_unit_calculate_height_from_world_coords(unit) + 0x120) * g_move_jump_gravity * 2);
+        speed = SquareRoot12((-map_unit_calculate_height_from_world_coords(unit) + 288) * g_move_jump_gravity * 2);
         timer = speed / g_move_jump_gravity;
         velocity.vy = -speed;
         init_afterimage(unit);
@@ -6795,7 +6947,7 @@ static s32 distortion_jump_takeoff(map_unit_t* unit) {
 #define world_height_from_world_coords_passing_coords                                                                  \
     ((s32 (*)(map_unit_t*, const SVECTOR*))map_unit_calculate_height_from_world_coords)
 
-/* Distortion animation 0x0d: drop the unit straight down until it reaches the
+/* ANIMATION_DISTORTION_FALL_TO_TARGET: drop the unit straight down until it reaches the
  * ground.
  *
  * Phase 0 sets the fall speed to g_move_jump_gravity, starts the six
@@ -6937,7 +7089,7 @@ static void start_teleport_white_flash(map_unit_t* unit) {
     }
     unit->sprite_display_flags = (unit->sprite_display_flags & ~SPRITE_DISPLAY_BLEND_MASK)
         | (SPRITE_DISPLAY_BLEND_ADD | SPRITE_DISPLAY_SEMI_TRANSPARENT);
-    sprite_palette_apply_modulation_to_units(MAP_COLOR_MODE_BASE, 2, unit->map_unit_id, 0x1f, 0x1f, 0x1f);
+    sprite_palette_apply_modulation_to_units(MAP_COLOR_MODE_BASE, 2, unit->map_unit_id, 31, 31, 31);
     unit->distortion_phase++;
     unit->distortion_timer = 0;
 }
@@ -6961,7 +7113,7 @@ static void start_teleport_arrival_dark(map_unit_t* unit) {
     unit->distortion_timer = 0;
 }
 
-/* Distortion animation 14 (TELEPORT), for every unit: advance one frame of the eight-step
+/* ANIMATION_DISTORTION_TELEPORT, for every unit: advance one frame of the eight-step
  * warp-out / warp-in sequence.
  *
  * Jump table: .rodata 0x80068208, 8 32-bit addresses.
@@ -6984,7 +7136,7 @@ static s32 distortion_teleport(map_unit_t* unit) {
         }
         break;
     case ANIMATION_TELEPORT_PHASE_HOLD_DEPARTURE_FLASH:
-        if (unit->distortion_timer >= 0x11) {
+        if (unit->distortion_timer >= 17) {
             sprite_palette_apply_modulation_to_units(MAP_COLOR_MODE_BASE, 4, unit->map_unit_id, -31, -31, -31);
             unit->distortion_timer = 0;
             unit->distortion_phase++;
@@ -7009,13 +7161,13 @@ static s32 distortion_teleport(map_unit_t* unit) {
         }
         break;
     case ANIMATION_TELEPORT_PHASE_HOLD_ARRIVAL_DARK:
-        if (unit->distortion_timer >= 0x11) {
+        if (unit->distortion_timer >= 17) {
             sprite_palette_apply_modulation_to_units(MAP_COLOR_MODE_BASE, 4, unit->map_unit_id, 31, 31, 31);
             unit->distortion_phase++;
         }
         break;
     case ANIMATION_TELEPORT_PHASE_WAIT_ARRIVAL_FADE:
-        if (unit->distortion_timer >= 0x21) {
+        if (unit->distortion_timer >= 33) {
             sprite_palette_apply_modulation_to_units(MAP_COLOR_MODE_RESTORE, 2, unit->map_unit_id, 0, 0, 0);
             unit->distortion_timer = 0;
             unit->distortion_phase++;
@@ -7030,16 +7182,14 @@ static s32 distortion_teleport(map_unit_t* unit) {
     }
 }
 
-/* Distortion animation 0x0f: slide a unit away from its target over
+/* ANIMATION_DISTORTION_BACK_AWAY: slide a unit away from its target over
  * distortion_timer frames (Rush winds up with it).
  *
  * Phase 0 takes the horizontal offset from the first unit in the target list,
  * or from the center of the action target tile, to the unit, reduces it by an
- * eighth, keeps the remainder of it modulo 0xe000 (half a tile, 14 world units,
- * in Q12), and divides that into per-frame velocity. Phase 1 applies that
- * velocity until the timer runs out. Clearing
- * velocity.vy in each branch keeps its division, which GCC folds away when the
- * zero is stored once after the branches. `unused_10` reproduces an
+ * eighth, keeps the remainder of it modulo half a tile (14 world units, in Q12), and divides that into per-frame
+ * velocity. Phase 1 applies that velocity until the timer runs out. Clearing velocity.vy in each branch keeps its
+ * division, which GCC folds away when the zero is stored once after the branches. `unused_10` reproduces an
  * unreferenced 8-byte frame slot below the velocity copy. */
 static s32 distortion_back_away(map_unit_t* unit) {
     s32 unused_10[2];
@@ -7055,21 +7205,21 @@ static s32 distortion_back_away(map_unit_t* unit) {
             if (unit->strike.target_count != 0) {
                 target = map_unit_get_by_battle_unit_id(unit->strike.target_list[0]);
                 velocity.vx = unit->real.vx - target->real.vx;
-                velocity.vx = (velocity.vx - velocity.vx / 8) % 0xe000;
+                velocity.vx = (velocity.vx - velocity.vx / 8) % ((MAP_TILE_SIZE / 2) * ONE);
                 velocity.vz = unit->real.vz - target->real.vz;
-                velocity.vz = (velocity.vz - velocity.vz / 8) % 0xe000;
+                velocity.vz = (velocity.vz - velocity.vz / 8) % ((MAP_TILE_SIZE / 2) * ONE);
                 velocity.vy = 0;
             } else {
                 velocity.vx = (unit->world_coords.vx
                                   - (unit->battle_unit->action_command.target_position.vx * MAP_TILE_SIZE
                                       + (MAP_TILE_SIZE / 2)))
                     * ONE;
-                velocity.vx = (velocity.vx - velocity.vx / 8) % 0xe000;
+                velocity.vx = (velocity.vx - velocity.vx / 8) % ((MAP_TILE_SIZE / 2) * ONE);
                 velocity.vz = (unit->world_coords.vz
                                   - (unit->battle_unit->action_command.target_position.vz * MAP_TILE_SIZE
                                       + (MAP_TILE_SIZE / 2)))
                     * ONE;
-                velocity.vz = (velocity.vz - velocity.vz / 8) % 0xe000;
+                velocity.vz = (velocity.vz - velocity.vz / 8) % ((MAP_TILE_SIZE / 2) * ONE);
                 velocity.vy = 0;
             }
             velocity.vx /= timer;
@@ -7095,7 +7245,7 @@ static s32 distortion_back_away(map_unit_t* unit) {
     unit->distortion_timer = timer;
 }
 
-/* Distortion animation 0x10: jump along an arc to the center of the unit's own
+/* ANIMATION_DISTORTION_JUMP_TO_OWN_TILE_FADED: jump along an arc to the center of the unit's own
  * map tile, darkened for the first part of the flight.
  *
  * Phase 0 computes the arc as distortion_jump_to_own_tile does,
@@ -7177,13 +7327,13 @@ static s32 distortion_jump_to_own_tile_faded(map_unit_t* unit) {
 }
 
 /*
- * Distortion animation 0x11: launch a unit upward during a jump landing.
+ * ANIMATION_DISTORTION_JUMP_RISE: launch a unit upward during a jump landing.
  *
- * Like distortion_jump_takeoff, phase 0 picks a rise speed of
- * sqrt(2 * gravity * (0x120 - ground y)) and a frame count, and phase 1
+ * Like distortion_jump_start, phase 0 picks a rise speed of
+ * sqrt(2 * gravity * (288 - ground y)) and a frame count, and phase 1
  * applies it to the height, decelerating by g_move_jump_gravity. Here phase 0 also
  * plays the jump sound, and ends the animation at once when the unit is already
- * at or above 0x120 over the ground; the end of phase 1 only clears the animation id.
+ * at or above 288 over the ground; the end of phase 1 only clears the animation id.
  */
 static s32 distortion_jump_rise(map_unit_t* unit) {
     VECTOR unused_10;
@@ -7195,7 +7345,7 @@ static s32 distortion_jump_rise(map_unit_t* unit) {
     velocity = unit->velocity;
     switch (unit->distortion_phase) {
     case 0:
-        height = -map_unit_calculate_height_from_world_coords(unit) + 0x120;
+        height = -map_unit_calculate_height_from_world_coords(unit) + 288;
         unit->status_flags_5_6 |= UNIT_STATUS_JUMP_HEIGHT_ACTIVE;
         if (-unit->world_coords.vy >= height) {
             unit->distortion_animation_id = ANIMATION_DISTORTION_NONE;

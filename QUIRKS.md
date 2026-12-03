@@ -125,7 +125,10 @@ and mark code that a cleanup must not "fix". Details live in the named file.
 - `sprite_update_queued_load` replaces sheet ids from 0xa0
   with Ramza's chapter 1 sheet, but the table has 159 sheets (0 to 0x9e), so
   id 0x9f reads one entry past it. `sprite_queue_unit_graphics_load` tests
-  against the count correctly.
+  against the count correctly. It also records a queued SHP or SEQ id as the
+  last requested before allocating its buffer: when the allocation or the read
+  request fails, the retry finds the id already requested and skips the read,
+  so the boss table keeps the previous file.
 - `effect_secondary_spell_charge_handler` saves the inertia threshold
   and sets the secondary-effect value but never restores it, unlike the other
   secondary handlers.
@@ -636,10 +639,10 @@ and mark code that a cleanup must not "fix". Details live in the named file.
   `UNIT_FACING_QUARTER_TURN`. The low byte is 0, so a warped unit's battle
   stats face south while its sprite faces as asked; facing evade reads the
   stats.
-- `distortion_jump_takeoff` and `distortion_jump_rise`
-  size the rise as `0x120 - ground y`, the altitude above world height 0 of a
-  point 0x120 over the ground, but cover it from the unit's current height:
-  a unit on ground h units up ends 0x120 + h above it. The second function's
+- `distortion_jump_start` and `distortion_jump_rise`
+  size the rise as `288 - ground y`, the altitude above world height 0 of a
+  point 288 over the ground, but cover it from the unit's current height:
+  a unit on ground h units up ends 288 + h above it. The second function's
   early exit treats the same value as an absolute altitude.
 - `battle_state_confirm_action_update` stores answer 7
   (`TURN_COMMAND_PROMPT_YES`) with a unit on the cursor tile as the action's

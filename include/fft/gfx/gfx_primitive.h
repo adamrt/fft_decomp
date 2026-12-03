@@ -81,10 +81,11 @@ extern u16 g_gfx_draw_offset_y;
 /* enqueue helpers */
 extern oriented_quad_t g_gfx_blank_cell_rect;
 
-void gfx_enqueue_tile(const RECT* rect, const rgb24_t* color, u8 semi, s32 idx);
+void gfx_enqueue_tile(const RECT* rect, const rgb24_t* color, u8 semitrans, s32 otag_index);
 void gfx_enqueue_line_f2(const point16_t endpoints[2], const rgb24_t* color, u8 semitrans, s32 otag_index);
-void gfx_enqueue_gouraud_quad(const upoint16_t* pts, const rgb24_t* color, s32 semi, s32 idx);
-void gfx_enqueue_textured_quad_corners(const textured_quad_source_t* src, const rgb24_t* color, s32 semi, s32 idx);
+void gfx_enqueue_gouraud_quad(const upoint16_t* corners, const rgb24_t* color, s32 semitrans, s32 otag_index);
+void gfx_enqueue_textured_quad_corners(
+    const textured_quad_source_t* source, const rgb24_t* color, s32 semitrans, s32 otag_index);
 void gfx_enqueue_gouraud_textured_quad(
     const textured_rect_source_t* rect, const rgb24_t* color, s32 semitrans, s32 otag_index);
 

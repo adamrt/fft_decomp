@@ -82,6 +82,8 @@ void fade_tile_update(u32* otag);
 /* Overlay draw-mode primitives, one per screen polarity. */
 extern DR_MODE g_fade_tint_draw_modes[2];
 extern POLY_F4 g_fade_tint_polygons[2];
+/* Frames left in the tint fade. */
+extern u16 g_fade_tint_fade_frames;
 
 void fade_tint_start(u16 blend_mode, u16 red, u16 green, u16 blue, u16 duration);
 void fade_tint_update(void);
