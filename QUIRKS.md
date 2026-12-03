@@ -66,6 +66,16 @@ and mark code that a cleanup must not "fix". Details live in the named file.
 - `map_queue_textured_triangles`, `map_queue_textured_quads`
   and their untextured twins pack SXY with the full signed 32-bit MAC1 value; a
   negative X therefore forces the 16-bit screen Y to `0xffff`.
+- `map_queue_textured_triangles` stores its third screen position only after
+  the hide test, so a hidden triangle's packet keeps the third position from
+  the last frame that packet was drawn; the other three queues store every
+  position first. The untextured queues write the darkness color into each
+  packet before any test, so culled packets are recolored too. The textured
+  queues run NCT on every polygon but load normals only for a lit one, so an
+  unlit polygon's NCT reads whatever V0-V2 hold and leaves that GTE state
+  behind (its colors are not stored). All four overwrite their fourth argument
+  and count calls in a word after the last queue (`g_map_queue_call_count`)
+  that nothing reads.
 - `blend_ambient_color`,
   `blend_darkness_color`: modes `11` and above leave the
   target color uninitialized (no default case).

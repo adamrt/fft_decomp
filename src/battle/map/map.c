@@ -23,14 +23,6 @@
 #include "psx/libgte.h"
 #include "psx/types.h"
 
-/* The four primitive queues have no C source: hand-written MIPS in the original; the GTE routines are kept as original
- * bytes through the `regions:` rows of target/battle.yaml (each returns from its prologue and keeps its body after the
- * jr ra); a port supplies the bodies. */
-void map_queue_textured_quads(u32* otag, POLY_GT4* prims, s32 yaw, s32* unused_count);
-void map_queue_textured_triangles(u32* otag, POLY_GT3* prims, s32 yaw, s32* unused_count);
-void map_queue_untextured_quads(u32* otag, POLY_F4* prims, s32 yaw, s32* unused_count);
-void map_queue_untextured_triangles(u32* otag, POLY_F3* prims, s32 yaw, s32* unused_count);
-
 /* Serialized GNS primary/animated mesh geometry. Counts are unsigned; the
  * variable tail stores unpadded XYZ 16-bit values, normals, materials and terrain
  * coordinates. Native renderer position/normal records have different strides. */
@@ -42,60 +34,6 @@ typedef struct map_mesh_geometry {
     u16 payload[0];                /* 0x08; count-dependent sections */
 } map_mesh_geometry_t;
 typedef char map_mesh_geometry_size_must_be_8[sizeof(map_mesh_geometry_t) == 8 ? 1 : -1];
-
-/* Polygon position and normal records copied from the mesh geometry block.
- * Each XYZ vector occupies eight bytes. The first position's spare 16-bit
- * terrain tile has height level in bit 0, Z in bits 1-7 and X in bits 8-15;
- * 0xfffe marks a polygon without a terrain tile. */
-enum { MAP_POLYGON_TILE_NONE = 0xfffe };
-
-typedef struct map_mesh_triangle_positions {
-    s16 x0, y0, z0;
-    u16 terrain_tile;
-    s16 x1, y1, z1;
-    s16 polygon_flags;
-    s16 x2, y2, z2;
-    u16 _unused_16;
-} map_mesh_triangle_positions_t;
-
-typedef struct map_mesh_quad_positions {
-    s16 x0, y0, z0;
-    u16 terrain_tile;
-    s16 x1, y1, z1;
-    s16 polygon_flags;
-    s16 x2, y2, z2;
-    u16 _unused_16;
-    s16 x3, y3, z3;
-    u16 _unused_1e;
-} map_mesh_quad_positions_t;
-
-typedef struct map_mesh_triangle_normals {
-    SVECTOR vertex[3];
-} map_mesh_triangle_normals_t;
-
-typedef struct map_mesh_quad_normals {
-    SVECTOR vertex[4];
-} map_mesh_quad_normals_t;
-
-/* polygon_flags of the textured map polygons (GNS_RESOURCE_POLYGON_FLAGS).
- * The four map_queue_ routines skip a polygon whose hide bit for the
- * camera yaw is set. No mesh file sets bits 0, 1 or 14. */
-enum {
-    /* Working copy of LIT, the bit the queue routines test: the polygon's
-     * colors come from its normals this frame. Cleared on a polygon a tile
-     * mark tints. */
-    MAP_POLYGON_FLAG_LIT_ACTIVE = 0x0001,
-    /* Hidden while the yaw is in 45-degree band n: bit 2 + n, where
-     * n = ((yaw - 1) & 0xe00) >> 9. Tested every frame. */
-    MAP_POLYGON_FLAG_HIDDEN_IN_YAW_BAND_0 = 0x0004,
-    /* Hidden while the camera rests on diagonal n: bit 10 + n, where
-     * n = yaw >> 10. Tested only when (yaw + 0x200) & 0x3ff is 0. */
-    MAP_POLYGON_FLAG_HIDDEN_AT_RESTING_YAW_0 = 0x0400,
-    MAP_POLYGON_FLAG_HIDDEN_MASK = 0x3ffc,
-    /* Lit from its normals each frame; a polygon without it keeps the flat
-     * ambient color. */
-    MAP_POLYGON_FLAG_LIT = 0x8000
-};
 
 /* Commands of dispatch_polygon_flag_command. */
 typedef enum map_polygon_flag_command {
@@ -562,14 +500,6 @@ extern s32 g_map_primary_textured_quad_count;
 extern s32 g_map_primary_textured_triangle_count;
 extern s32 g_map_primary_untextured_quad_count;
 extern s32 g_map_primary_untextured_triangle_count;
-extern map_mesh_triangle_positions_t* g_map_part_textured_triangle_positions;
-extern map_mesh_quad_positions_t* g_map_part_textured_quad_positions;
-extern map_mesh_triangle_normals_t* g_map_part_textured_triangle_normals;
-extern map_mesh_quad_normals_t* g_map_part_textured_quad_normals;
-extern s32 g_map_part_textured_quad_count;
-extern s32 g_map_part_textured_triangle_count;
-extern s32 g_map_part_untextured_quad_count;
-extern s32 g_map_part_untextured_triangle_count;
 
 /* Map projection state. */
 extern VECTOR g_map_camera_zoom;
@@ -696,8 +626,8 @@ static render_buffer_t* s_map_tile_mark_color_buffer = { 0 };
 static s32 s_weather_lightning_mode = 0;
 static lightning_state_t s_weather_lightning_state = { 0 };
 static s32 s_weather_timed_transform_frame = 0;
-static map_mesh_triangle_positions_t* s_map_part_untextured_triangle_positions = { 0 };
-static map_mesh_quad_positions_t* s_map_part_untextured_quad_positions = { 0 };
+map_mesh_triangle_positions_t* g_map_part_untextured_triangle_positions = 0;
+map_mesh_quad_positions_t* g_map_part_untextured_quad_positions = 0;
 static map_gns_record_t s_map_pending_gns_records[GNS_RESOURCE_TABLE_COUNT] = { 0 };
 static MATRIX s_map_local_light_matrix = { 0 };
 static map_mesh_keyframe_t s_map_mesh_animation_keyframes[129] = { 0 }; /* index 0 unused; parts 1-8 reach 0x80 */
@@ -1182,13 +1112,13 @@ void map_draw(MATRIX* camera) {
         &g_render_current_buffer->gt4[g_map_mesh_parts[0].textured_quad_start], g_map_camera_rotation.vy, &i);
 
     g_map_part_untextured_triangle_count = g_map_mesh_parts[0].untextured_triangle_count;
-    s_map_part_untextured_triangle_positions
+    g_map_part_untextured_triangle_positions
         = &g_map_untextured_triangle_positions[g_map_mesh_parts[0].untextured_triangle_start];
     map_queue_untextured_triangles(g_render_current_buffer->otag,
         &g_render_current_buffer->f3[g_map_mesh_parts[0].untextured_triangle_start], g_map_camera_rotation.vy, &i);
 
     g_map_part_untextured_quad_count = g_map_mesh_parts[0].untextured_quad_count;
-    s_map_part_untextured_quad_positions = &g_map_untextured_quad_positions[g_map_mesh_parts[0].untextured_quad_start];
+    g_map_part_untextured_quad_positions = &g_map_untextured_quad_positions[g_map_mesh_parts[0].untextured_quad_start];
     map_queue_untextured_quads(g_render_current_buffer->otag,
         &g_render_current_buffer->f4[g_map_mesh_parts[0].untextured_quad_start], g_map_camera_rotation.vy, &i);
 
@@ -1238,13 +1168,13 @@ void map_draw(MATRIX* camera) {
                 &g_render_current_buffer->gt4[g_map_mesh_parts[part].textured_quad_start], g_map_camera_rotation.vy,
                 &i);
             g_map_part_untextured_triangle_count = g_map_mesh_parts[part].untextured_triangle_count;
-            s_map_part_untextured_triangle_positions
+            g_map_part_untextured_triangle_positions
                 = &g_map_untextured_triangle_positions[g_map_mesh_parts[part].untextured_triangle_start];
             map_queue_untextured_triangles(g_render_current_buffer->otag,
                 &g_render_current_buffer->f3[g_map_mesh_parts[part].untextured_triangle_start],
                 g_map_camera_rotation.vy, &i);
             g_map_part_untextured_quad_count = g_map_mesh_parts[part].untextured_quad_count;
-            s_map_part_untextured_quad_positions
+            g_map_part_untextured_quad_positions
                 = &g_map_untextured_quad_positions[g_map_mesh_parts[part].untextured_quad_start];
             map_queue_untextured_quads(g_render_current_buffer->otag,
                 &g_render_current_buffer->f4[g_map_mesh_parts[part].untextured_quad_start], g_map_camera_rotation.vy,

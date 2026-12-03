@@ -4,6 +4,7 @@
 /* The battle map: map ids, the terrain tiles and their lookups, the terrain tables, the selected tile, tile marks,
  * the map data commands, drawing, the loader, the title card and the event library's map routines. */
 
+#include "psx/libgpu.h"
 #include "psx/libgte.h"
 #include "psx/types.h"
 
@@ -507,5 +508,85 @@ extern s16 g_map_destruction_wait_state;
 extern u16 g_map_refresh_pending;
 
 void map_wait_refresh(void);
+
+/* mesh polygon queues */
+/* Polygon position and normal records copied from the mesh geometry block.
+ * Each XYZ vector occupies eight bytes. The first position's spare 16-bit
+ * terrain tile has height level in bit 0, Z in bits 1-7 and X in bits 8-15;
+ * 0xfffe marks a polygon without a terrain tile. */
+enum { MAP_POLYGON_TILE_NONE = 0xfffe };
+
+typedef struct map_mesh_triangle_positions {
+    s16 x0, y0, z0;
+    u16 terrain_tile;
+    s16 x1, y1, z1;
+    s16 polygon_flags;
+    s16 x2, y2, z2;
+    u16 _unused_16;
+} map_mesh_triangle_positions_t;
+typedef char map_mesh_triangle_positions_size_must_be_24[sizeof(map_mesh_triangle_positions_t) == 24 ? 1 : -1];
+
+typedef struct map_mesh_quad_positions {
+    s16 x0, y0, z0;
+    u16 terrain_tile;
+    s16 x1, y1, z1;
+    s16 polygon_flags;
+    s16 x2, y2, z2;
+    u16 _unused_16;
+    s16 x3, y3, z3;
+    u16 _unused_1e;
+} map_mesh_quad_positions_t;
+typedef char map_mesh_quad_positions_size_must_be_32[sizeof(map_mesh_quad_positions_t) == 32 ? 1 : -1];
+
+typedef struct map_mesh_triangle_normals {
+    SVECTOR vertex[3];
+} map_mesh_triangle_normals_t;
+typedef char map_mesh_triangle_normals_size_must_be_24[sizeof(map_mesh_triangle_normals_t) == 24 ? 1 : -1];
+
+typedef struct map_mesh_quad_normals {
+    SVECTOR vertex[4];
+} map_mesh_quad_normals_t;
+typedef char map_mesh_quad_normals_size_must_be_32[sizeof(map_mesh_quad_normals_t) == 32 ? 1 : -1];
+
+/* polygon_flags of the textured map polygons (GNS_RESOURCE_POLYGON_FLAGS).
+ * The four map_queue_ routines skip a polygon whose hide bit for the
+ * camera yaw is set. No mesh file sets bits 0, 1 or 14. */
+enum {
+    /* Working copy of LIT, the bit the queue routines test: the polygon's
+     * colors come from its normals this frame. Cleared on a polygon a tile
+     * mark tints. */
+    MAP_POLYGON_FLAG_LIT_ACTIVE = 0x0001,
+    /* Hidden while the yaw is in 45-degree band n: bit 2 + n, where
+     * n = ((yaw - 1) & 0xe00) >> 9. Tested every frame. */
+    MAP_POLYGON_FLAG_HIDDEN_IN_YAW_BAND_0 = 0x0004,
+    /* Hidden while the camera rests on diagonal n: bit 10 + n, where
+     * n = yaw >> 10. Tested only when (yaw + 0x200) & 0x3ff is 0. */
+    MAP_POLYGON_FLAG_HIDDEN_AT_RESTING_YAW_0 = 0x0400,
+    MAP_POLYGON_FLAG_HIDDEN_MASK = 0x3ffc,
+    /* Lit from its normals each frame; a polygon without it keeps the flat
+     * ambient color. */
+    MAP_POLYGON_FLAG_LIT = 0x8000
+};
+
+/* The mesh part map.c is drawing: the queues read these instead of taking them as arguments. */
+extern map_mesh_triangle_positions_t* g_map_part_textured_triangle_positions;
+extern map_mesh_quad_positions_t* g_map_part_textured_quad_positions;
+extern map_mesh_triangle_normals_t* g_map_part_textured_triangle_normals;
+extern map_mesh_quad_normals_t* g_map_part_textured_quad_normals;
+extern s32 g_map_part_textured_quad_count;
+extern s32 g_map_part_textured_triangle_count;
+extern s32 g_map_part_untextured_quad_count;
+extern s32 g_map_part_untextured_triangle_count;
+extern map_mesh_triangle_positions_t* g_map_part_untextured_triangle_positions;
+extern map_mesh_quad_positions_t* g_map_part_untextured_quad_positions;
+
+/* Hand-written GTE queues (src/battle/map/queue_*.s): each transforms one part's polygons
+ * orthographically, skips hidden, off-screen, back-facing and out-of-depth ones, lights the lit
+ * textured ones with NCT/NCS and links the prefilled packets into otag. The fourth argument is
+ * overwritten before it is read. */
+void map_queue_textured_quads(u32* otag, POLY_GT4* prims, s32 yaw, s32* unused_count);
+void map_queue_textured_triangles(u32* otag, POLY_GT3* prims, s32 yaw, s32* unused_count);
+void map_queue_untextured_quads(u32* otag, POLY_F4* prims, s32 yaw, s32* unused_count);
+void map_queue_untextured_triangles(u32* otag, POLY_F3* prims, s32 yaw, s32* unused_count);
 
 #endif

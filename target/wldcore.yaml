@@ -473,7 +473,6 @@ functions:
   - {addr: 0x8009de1c, size: 720, name: calendar_advance_days, hash: 3ddb67c3d1ca1de9, unit: calendar_advance_days}
 
 data:
-  - {addr: 0x8008c0ac, name: map_unit_get_facing_sixteenth}
   - {addr: 0x80092b04, name: world_map_switch_to_stack}
   - {addr: 0x80092b1c, name: world_map_restore_previous_stack}
   - {addr: 0x80092b2c, name: s_display_object_sequences}

@@ -784,6 +784,10 @@ functions:
   - {addr: 0x800f59f0, size: 60, name: weather_start_sfx, hash: 5a9461dd8939799f, unit: map}
   - {addr: 0x800f5a2c, size: 56, name: weather_start_timed_transform, hash: 0c87accc94879977, unit: map}
   - {addr: 0x800f5a64, size: 136, name: stop_weather_sfx, hash: 29ca15674c0eac0b, unit: map}
+  - {addr: 0x8012cc54, size: 752, name: map_queue_textured_triangles, hash: f80a996791a0e030, source: src/battle/map/queue_textured_triangles.s, asm: "Hand-written GTE queue: body after the jr ra, trapping addi, values carried in fixed registers."}
+  - {addr: 0x8012cf44, size: 880, name: map_queue_textured_quads, hash: cd81d45262d99936, source: src/battle/map/queue_textured_quads.s, asm: "Hand-written GTE queue: body after the jr ra, trapping addi, values carried in fixed registers."}
+  - {addr: 0x8012d2b4, size: 692, name: map_queue_untextured_triangles, hash: 05269b8fd383c231, source: src/battle/map/queue_untextured_triangles.s, asm: "Hand-written GTE queue: body after the jr ra, trapping addi, values carried in fixed registers."}
+  - {addr: 0x8012d568, size: 784, name: map_queue_untextured_quads, hash: 83094e15027f9846, source: src/battle/map/queue_untextured_quads.s, asm: "Hand-written GTE queue: body after the jr ra, trapping addi, values carried in fixed registers."}
   - {addr: 0x8012d8e4, size: 296, name: script_process_status_commands, hash: 49c7b4a5d64845fc, unit: script_helpers}
   - {addr: 0x8012da0c, size: 244, name: map_unit_set_event_animation, hash: 0f6580006d1a308f, unit: script_helpers}
   - {addr: 0x8012db00, size: 144, name: map_unit_set_event_facing, hash: 5c3eb103bc11e1c9, unit: script_helpers}
@@ -2303,8 +2307,8 @@ data:
   - {addr: 0x800f79bc, name: s_weather_lightning_mode}
   - {addr: 0x800f79c0, name: s_weather_lightning_state}
   - {addr: 0x800f7a54, name: s_weather_timed_transform_frame}
-  - {addr: 0x800f7a58, name: s_map_part_untextured_triangle_positions}
-  - {addr: 0x800f7a5c, name: s_map_part_untextured_quad_positions}
+  - {addr: 0x800f7a58, name: g_map_part_untextured_triangle_positions}
+  - {addr: 0x800f7a5c, name: g_map_part_untextured_quad_positions}
   - {addr: 0x800f7a60, name: s_map_pending_gns_records}
   - {addr: 0x800f7e34, name: s_map_local_light_matrix}
   - {addr: 0x800f7e54, name: s_map_mesh_animation_keyframes}
@@ -2342,10 +2346,7 @@ data:
   - {addr: 0x801251d0, name: g_map_mesh_load_buffer}
   - {addr: 0x801251d4, name: g_map_textured_triangle_normals}
   - {addr: 0x80127394, name: g_map_textured_quad_normals}
-  - {addr: 0x8012cc54, name: map_queue_textured_triangles}
-  - {addr: 0x8012cf44, name: map_queue_textured_quads}
-  - {addr: 0x8012d2b4, name: map_queue_untextured_triangles}
-  - {addr: 0x8012d568, name: map_queue_untextured_quads}
+  - {addr: 0x8012d878, name: g_map_queue_call_count}
   - {addr: 0x8012d87c, name: g_menu_buffer_wait_message}
   - {addr: 0x8012d8a0, name: g_text_decimal_format}
   - {addr: 0x8012d8a4, name: g_menu_wait_for_file_allocation_message}
