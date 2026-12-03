@@ -1387,23 +1387,25 @@ data:
   - {addr: 0x8006628e, name: g_crystal_treasure_item_id}
   - {addr: 0x800662d0, name: g_status_check_sets}
   - {addr: 0x80066308, name: s_party_highest_level}
+  - {addr: 0x800a778c, name: g_game_flow_state}
+  - {addr: 0x800d0bbc, name: g_novel_script}
+  - {addr: 0x800fc55c, name: g_render_buffers}
+  - {addr: 0x8011a2d4, name: g_render_current_buffer}
+  - {addr: 0x801908cc, name: g_battle_units}
+
+imports:
   - {addr: 0x800670f0, name: open_title_entrypoint}
   - {addr: 0x8006720c, name: open_ending_entrypoint}
   - {addr: 0x800672f8, name: wldcore_entrypoint}
   - {addr: 0x80079a98, name: battle_entrypoint}
   - {addr: 0x80093170, name: map_palette_color_field}
-  - {addr: 0x800a778c, name: g_game_flow_state}
-  - {addr: 0x800d0bbc, name: g_novel_script}
   - {addr: 0x800e6edc, name: text_find_world_entry}
-  - {addr: 0x800fc55c, name: g_render_buffers}
   - {addr: 0x8010656c, name: menu_screen_init_world_text}
-  - {addr: 0x8011a2d4, name: g_render_current_buffer}
   - {addr: 0x80132824, name: text_find_battle_entry}
   - {addr: 0x8013b590, name: script_variable_get}
   - {addr: 0x8013b644, name: script_variable_set}
   - {addr: 0x8014a81c, name: script_return_zero_1}
   - {addr: 0x8018e9bc, name: status_queue_display_flag_change_if_executing}
-  - {addr: 0x801908cc, name: g_battle_units}
 
 overrides:
   - {function: party_init_new_game, name: script_variable_set, addr: 0x800ef25c}
