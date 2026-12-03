@@ -11,7 +11,6 @@
 #include "psx/libgte.h"
 #include "psx/types.h"
 
-/* Projectile trajectory queries and work state. */
 /* Arc endpoint handed to the per-arc obstacle test: the unit's raised tile position followed by its id and height
  * allowance. */
 typedef struct arc_endpoint {
@@ -51,7 +50,8 @@ static s32 s_gravity_scale = 0x53a;
 
 static s32 s_gravity_modifier = 0xa8000;
 
-static s16 s_projectile_arctan_angle_mod;
+/* Launch pitch of the last trajectory test, which picks the bow animation column. */
+static s16 s_projectile_launch_angle;
 extern s32 g_projectile_source_id;
 
 /* Last step's movement. */
@@ -61,7 +61,10 @@ extern VECTOR g_projectile_step;
 extern SVECTOR g_projectile_position;
 
 extern map_tile_coordinates_t g_projectile_tile;
-extern s32 g_projectile_tile_flags;
+/* flags._unknown_00 of the tile that blocked the trace, or -1 when a unit did.
+ * projectile_arc_set_and_validate keeps each arc's value and restores the chosen arc's; no other
+ * code reads it. */
+extern s32 g_projectile_obstacle_tile_bits;
 
 /* Quadratic height term used by the projectile trajectory calculation;
  * this is not the complete trajectory.
@@ -134,8 +137,6 @@ static s32 calculate_arc_launch_slopes(arc_query_t* query, s32* arc_a, s32* arc_
  * the callers take the pitch itself as ratan2(launch_slope_q12, ONE).
  *
  * Both operands are pre-shifted by range so the squares stay within 32 bits.
- * s_gravity_modifier is the trajectory gravity modifier
- * (0xa8000).
  */
 s32 projectile_arc_calculate_height(s32 launch_slope_q12, s32 progress) {
     s32 divisor = (s_gravity_modifier * 2) >> 12;
@@ -244,7 +245,7 @@ static s32 test_position_for_obstacle(
     y = position->vy;
     if (y >= -(height * MAP_HEIGHT_STEP) && y < -((height - ceiling) * MAP_HEIGHT_STEP)) {
         tile_ref->layer = 0;
-        g_projectile_tile_flags = tile->flags._unread_00;
+        g_projectile_obstacle_tile_bits = tile->flags._unknown_00;
         return 1;
     }
 
@@ -257,7 +258,7 @@ static s32 test_position_for_obstacle(
     y = position->vy;
     if (y >= -(height * MAP_HEIGHT_STEP) && y < -((height - ceiling) * MAP_HEIGHT_STEP)) {
         tile_ref->layer = 1;
-        g_projectile_tile_flags = tile->flags._unread_00;
+        g_projectile_obstacle_tile_bits = tile->flags._unknown_00;
         return 1;
     }
 
@@ -276,7 +277,7 @@ static s32 test_position_for_obstacle(
 /*
  * Step a lobbed projectile along a ballistic arc. The launch pitch comes from
  * ratan2(launch_slope_q12, ONE) and is published in both the arc descriptor and
- * s_projectile_arctan_angle_mod; the per-step advance is the horizontal
+ * s_projectile_launch_angle; the per-step advance is the horizontal
  * component of the gravity impulse. Each step rotates the local (progress,
  * -trajectory term) offset into world space through the yaw matrix and tests
  * the result against the obstacle list, exactly as
@@ -305,7 +306,7 @@ static s32 trace_arc_path(const SVECTOR* origin, const s32* launch_slope_q12, co
 
     angle = ratan2(*launch_slope_q12, ONE);
     arc->vz = angle;
-    s_projectile_arctan_angle_mod = angle;
+    s_projectile_launch_angle = angle;
     progress = 0;
     velocity = projectile_arc_calculate_launch_velocity() >> 8;
     advance = (rcos(arc->vz) * velocity) >> 4;
@@ -457,7 +458,7 @@ s32 projectile_arc_set_and_validate(s32 source_id, const SVECTOR* tile_position,
     first_count = g_projectile_step_count;
     first_other = -1;
     if (g_projectile_hit_unit_id == -1) {
-        first_other = g_projectile_tile_flags;
+        first_other = g_projectile_obstacle_tile_bits;
     }
     if (hit != 0) {
         launch_slope_q12 = arc_b;
@@ -470,7 +471,7 @@ s32 projectile_arc_set_and_validate(s32 source_id, const SVECTOR* tile_position,
         second_count = g_projectile_step_count;
         second_other = -1;
         if (g_projectile_hit_unit_id == -1) {
-            second_other = g_projectile_tile_flags;
+            second_other = g_projectile_obstacle_tile_bits;
         }
         if (second_hit != 0) {
             launch_slope_q12 = arc_a;
@@ -497,12 +498,12 @@ s32 projectile_arc_set_and_validate(s32 source_id, const SVECTOR* tile_position,
                 launch_slope_q12 = arc_a;
                 g_projectile_step_count = second_count;
                 g_projectile_hit_unit_id = second_unit;
-                g_projectile_tile_flags = second_other;
+                g_projectile_obstacle_tile_bits = second_other;
                 result = -1;
             } else if (first_unit != -1) {
                 launch_slope_q12 = arc_a;
                 g_projectile_step_count = second_count;
-                g_projectile_tile_flags = second_other;
+                g_projectile_obstacle_tile_bits = second_other;
                 g_projectile_hit_unit_id = second_unit;
                 result = second_unit;
             } else {
@@ -511,7 +512,7 @@ s32 projectile_arc_set_and_validate(s32 source_id, const SVECTOR* tile_position,
                 launch_slope_q12 = arc_b;
                 g_projectile_hit_unit_id = first_unit;
                 result = -1;
-                g_projectile_tile_flags = first_other;
+                g_projectile_obstacle_tile_bits = first_other;
                 g_projectile_step_count = first_count;
             }
         }
@@ -521,18 +522,18 @@ s32 projectile_arc_set_and_validate(s32 source_id, const SVECTOR* tile_position,
 }
 
 /* Choose the bow animation column from the last trajectory test's angle.
- * Wrap s_projectile_arctan_angle_mod into [-0x800, 0x800]: return column 0
+ * Wrap s_projectile_launch_angle into [-0x800, 0x800]: return column 0
  * below -0x2aa, column 1 through 0x2aa, or column 2 above it. Arc selection
  * can restore an earlier path without restoring this angle. */
 s32 projectile_get_bow_animation_column(void) {
-    if (s_projectile_arctan_angle_mod > 0x800) {
-        s_projectile_arctan_angle_mod -= ONE;
+    if (s_projectile_launch_angle > 0x800) {
+        s_projectile_launch_angle -= ONE;
     }
-    if (s_projectile_arctan_angle_mod < -0x800) {
-        s_projectile_arctan_angle_mod += ONE;
+    if (s_projectile_launch_angle < -0x800) {
+        s_projectile_launch_angle += ONE;
     }
-    if (s_projectile_arctan_angle_mod <= 0x2AA) {
-        return s_projectile_arctan_angle_mod >= -0x2AA;
+    if (s_projectile_launch_angle <= 0x2AA) {
+        return s_projectile_launch_angle >= -0x2AA;
     }
     return 2;
 }
@@ -624,10 +625,10 @@ s32 projectile_direct_check_between_units(u8 source_id, u8 target_id) {
  * Both endpoints are raised by two thirds of their sprite height (12 when the
  * target has none), as in projectile_direct_check_between_units;
  * the tile case instead centers on the tile at tile_position (x, layer, y) and
- * sits on its surface, as in projectile_set_arrow_trajectory.  The extra
+ * sits on its surface, as in projectile_set_arrow_trajectory. The extra
  * work over those two is the launch angle: ratan2 of the vertical delta
  * against the horizontal distance, biased by 0x400 (a quarter turn) into
- * s_projectile_arctan_angle_mod.  Returns target_id when the path is clear
+ * s_projectile_launch_angle. Returns target_id when the path is clear
  * and the blocking unit from g_projectile_hit_unit_id when it is not.
  */
 s32 projectile_direct_check_to_target(s32 source_id, const SVECTOR* tile_position, s32 target_id) {
@@ -660,7 +661,7 @@ s32 projectile_direct_check_to_target(s32 source_id, const SVECTOR* tile_positio
     }
     setVector(&delta, g_projectile_destination.vx - g_projectile_origin.vx,
         g_projectile_destination.vy - g_projectile_origin.vy, g_projectile_destination.vz - g_projectile_origin.vz);
-    s_projectile_arctan_angle_mod = ratan2(delta.vy, SquareRoot0(delta.vx * delta.vx + delta.vz * delta.vz)) + 0x400;
+    s_projectile_launch_angle = ratan2(delta.vy, SquareRoot0(delta.vx * delta.vx + delta.vz * delta.vz)) + 0x400;
     distance = SquareRoot12((delta.vx * delta.vx + delta.vy * delta.vy + delta.vz * delta.vz) * ONE);
     if (trace_direct_path(&delta, &g_projectile_origin, &distance, obstacles) != 0) {
         return target_id;

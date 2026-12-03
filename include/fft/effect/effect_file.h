@@ -97,7 +97,7 @@ typedef char effect_palette_section_size_must_be_1028[sizeof(effect_palette_sect
 /* script */
 /* An effect script instruction starts with a 16-bit header, its opcode in the low nine bits
  * (s_effect_opcode_handlers holds 120 handlers; retail scripts stay below
- * 2e) and small operands in the bits above, followed by up to three operand
+ * EFFECT_OPCODE_INVALID) and small operands in the bits above, followed by up to three operand
  * 16-bit values. Script offsets are bytes from the start of the script. */
 enum { EFFECT_SCRIPT_OPCODE_MASK = 0x1ff };
 
@@ -158,7 +158,7 @@ typedef union effect_script_parameters {
     struct {
         u8 : 4;
         u8 high_nibble : 4;
-    } opcode_05;
+    } store_high_nibble;
     struct {
         u8 : 4;
         u8 slot : 4;

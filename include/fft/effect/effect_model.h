@@ -72,6 +72,10 @@ typedef struct effect_reflect_buffer {
     POLY_GT3 prims[2][24];
 } effect_reflect_buffer_t;
 
+/* The VRAM line of the Reflect shields' CLUTs: the shield of secondary effect id n uploads its six colors to
+ * colors 1-6 of CLUT n - 1 there. */
+enum { EFFECT_REFLECT_CLUT_Y = 508 };
+
 s32 effect_model_init_sections(const psyq_tmd_header_t* resource, s32 unused_1);
 void effect_model_decode_command(effect_decoded_model_command_t* out);
 void effect_model_draw(SVECTOR* spin, VECTOR* position, SVECTOR* angles, VECTOR* scale, s32 parameter);

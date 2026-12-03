@@ -24,7 +24,7 @@
 #include "psx/libgte.h"
 #include "psx/types.h"
 
-/* primitive_type of alloc_primitive: an index into g_primitive_sizes. */
+/* primitive_type of alloc_primitive: an index into s_primitive_sizes. */
 typedef enum primitive_kind { EFFECT_PRIMITIVE_FT4 = 0, EFFECT_PRIMITIVE_DR_MODE = 1 } primitive_kind_e;
 
 static inline effect_sequence_instruction_t* get_current_sequence_instruction(effect_list_node_t* node) {
@@ -38,9 +38,6 @@ extern s32 g_effect_camera_unread_2;
 /* Particle transforms, gravity and inertia used by the emitter integrator. */
 extern MATRIX g_effect_emitter_matrix;
 
-/* Particle gravity and inertia threshold, and their saved copies: the secondary handlers save both while their slots
- * run under a gravity of (0, ONE, 0) and EFFECT_SECONDARY_INERTIA_THRESHOLD. */
-
 /* Effect work pool: g_effect_work_records is the 256-record allocation, g_effect_free_work_record_head
  * the free-chain head, g_effect_work_record_count the in-use count and g_effect_work_record_peak its
  * peak. */
@@ -48,9 +45,8 @@ extern effect_work_record_t* g_effect_work_records;
 extern effect_work_record_t* g_effect_free_work_record_head;
 extern s32 g_effect_work_record_count;
 extern s32 g_effect_work_record_peak;
-extern s32 g_effect_work_records_unread;
-
 /* cleared when the effect work-record chain is built; nothing reads it */
+extern s32 g_effect_work_records_unread;
 
 /* Sprite-node pool: the nodes (node 0 the sentinel), the active and free list heads, and the sprite parts held in
  * the nodes' sprite blocks with their peak. */
@@ -60,11 +56,10 @@ extern u16 g_effect_free_list_node_head;
 extern s32 g_effect_sprite_count;
 extern s32 g_effect_sprite_count_peak;
 
-/* Primitive arena and the frame markers maintained by this renderer. */
-
 /* The third 32-byte primitive kind has no named caller. */
 static s32 s_primitive_sizes[3] = { sizeof(POLY_FT4), sizeof(DR_MODE), 32 };
 
+/* Primitive arena and the frame markers maintained by this renderer. */
 static s32 s_effect_frame_start_prim_buffer_offset;
 static s32 s_effect_prim_buffer_offset;
 static u8* s_effect_prim_buffer;
@@ -80,6 +75,8 @@ static const SVECTOR* s_model_normals;
 static const u32* s_model_commands;
 
 static s32 s_model_command_word_offset;
+/* Particle gravity and inertia threshold, and their saved copies: the secondary handlers save both while their slots
+ * run under a gravity of (0, ONE, 0) and EFFECT_SECONDARY_INERTIA_THRESHOLD. */
 static vec3s32_t s_effect_gravity;
 static s32 s_effect_inertia_threshold;
 static vec3s32_t s_effect_saved_gravity;
@@ -497,8 +494,8 @@ void effect_particle_free_record(s16 record_index, effect_work_record_t* work) {
  *
  * With kind_flags bit 1 the velocity is rotated into camera space and its
  * screen heading stored on the node. Color-curve records take each channel
- * from its animation curve at the record's curve frame; others use neutral
- * 0x80. */
+ * from its animation curve at the record's curve frame; others use
+ * EFFECT_COLOR_NEUTRAL. */
 static s32 render_particle_sprite(effect_record_t* unused_record, effect_work_record_t* work) {
     SVECTOR direction;
     VECTOR rotated;
@@ -520,7 +517,7 @@ static s32 render_particle_sprite(effect_record_t* unused_record, effect_work_re
             g_effect_animation_curve_data->curves[work->color_curves.g][work->curve_frame],
             g_effect_animation_curve_data->curves[work->color_curves.b][work->curve_frame]);
     } else {
-        draw_particle_sprite(work->data, 0x80, 0x80, 0x80);
+        draw_particle_sprite(work->data, EFFECT_COLOR_NEUTRAL, EFFECT_COLOR_NEUTRAL, EFFECT_COLOR_NEUTRAL);
     }
 }
 
@@ -566,7 +563,7 @@ effect_work_record_t* effect_particle_get_record(s16 record_index, s16 requested
  * target; parent is the particle that the PARENT_PARTICLE origin spawns from.
  *
  * Positions have 12 fractional bits; initial speed values scale into velocity by eight.
- * The lerps of the pair at 0x4c and the target's facing quadrant are discarded. */
+ * The discarded_start/end lerps and the target's facing quadrant are computed and dropped. */
 s32 effect_emitter_spawn_particles(s16 record_index, s32 frame, s32 emitter_index, const effect_work_record_t* parent) {
     SVECTOR rotation;
     VECTOR out;
@@ -1539,11 +1536,11 @@ void effect_vector_to_q12(const VECTOR* src, VECTOR* dst) {
     dst->vz = src->vz * ONE;
 }
 
-/* Wrap each angle to one turn (0-0xfff). */
+/* Wrap each angle to one turn, 0 to 0xfff (0x1000 to the turn). */
 void effect_vector_wrap_rotations(const SVECTOR* src, SVECTOR* dst) {
-    dst->vx = src->vx & 0xFFF;
-    dst->vy = src->vy & 0xFFF;
-    dst->vz = src->vz & 0xFFF;
+    dst->vx = src->vx & 0xfff;
+    dst->vy = src->vy & 0xfff;
+    dst->vz = src->vz & 0xfff;
 }
 
 /* out = first + second, component by component. */
@@ -1618,13 +1615,11 @@ void effect_vector_add_random_rotation_offsets(const SVECTOR* source, const SVEC
     destination->vz = source->vz + get_random_s16(-range, range);
 }
 
-enum { CAMERA_ROTATION_Q12_MASK = 0x0FFF };
-
-/* Add two effect rotations and wrap each axis to one Q12 revolution. */
+/* Add two effect rotations and wrap each axis to one turn, 0 to 0xfff (0x1000 to the turn). */
 void effect_vector_add_rotations_mod_q12(const SVECTOR* first, const SVECTOR* second, SVECTOR* out) {
-    out->vx = (first->vx + second->vx) & CAMERA_ROTATION_Q12_MASK;
-    out->vy = (first->vy + second->vy) & CAMERA_ROTATION_Q12_MASK;
-    out->vz = (first->vz + second->vz) & CAMERA_ROTATION_Q12_MASK;
+    out->vx = (first->vx + second->vx) & 0xfff;
+    out->vy = (first->vy + second->vy) & 0xfff;
+    out->vz = (first->vz + second->vz) & 0xfff;
 }
 
 /* Nothing in the game calls this or its three siblings for 4, 6 and 8. */
@@ -1814,13 +1809,13 @@ void effect_particle_integrate_motion(effect_work_record_t* list) {
 /*
  * Rebuilds the effect-node free list: node 0 is the list sentinel, nodes
  * 1..256 are chained through next with 256 terminating, and g_effect_free_list_node_head holds
- * the free-list head.  The GetClut result is computed and discarded in the
+ * the free-list head. The GetClut result is computed and discarded in the
  * target.
  */
 static void init_sprite_free_list(void) {
     s32 i;
 
-    GetClut(0, 0x1f0);
+    GetClut(0, 496);
 
     g_effect_list_nodes[0].next = 0;
     g_effect_list_nodes[0].prev = 0;
@@ -1903,7 +1898,7 @@ static void init_sprite_sequence(effect_list_node_t* state, s32 frame_group, s16
     flags = state->kind | EFFECT_LIST_NODE_FRAME_CHANGED;
     offset = entry[0] + (entry[1] << 8);
     state->sequence_offset = 0;
-    state->frame_group_offset = (frame_group & 0xFF) * 2;
+    state->frame_group_offset = (frame_group & 0xff) * 2;
     state->frame_timer = 0;
     state->kind = flags;
     state->sequence_data = (u8*)(offset + (s32)sequences);
@@ -2096,20 +2091,9 @@ static void draw_particle_sprite(effect_list_node_t* particle, s32 red, s32 gree
     }
 }
 
-/* Verified prefix only: effect_list_node_set_placement reads and writes a 16-bit value at +6.
- * Neither the full record nor the individual bit meanings are known. */
-typedef struct effect_flag_prefix {
-    u8 _unused_00[6];
-    u16 flags;
-} effect_flag_prefix_t;
-typedef char effect_flag_prefix_size_must_be_8[(sizeof(effect_flag_prefix_t) == 8) ? 1 : -1];
-
-/* The two flag meanings remain unknown. */
-enum { EFFECT_REPLACED_FLAGS_MASK = 0x0006 };
-
-/* Nothing in the game calls it. */
-void effect_list_node_set_placement(effect_flag_prefix_t* object, s32 value) {
-    object->flags = (object->flags & ~EFFECT_REPLACED_FLAGS_MASK) | (value & EFFECT_REPLACED_FLAGS_MASK);
+/* Set a list node's placement bits. Nothing in the game calls it. */
+void effect_list_node_set_placement(effect_list_node_t* node, s32 value) {
+    node->kind = (node->kind & ~EFFECT_LIST_NODE_PLACEMENT_MASK) | (value & EFFECT_LIST_NODE_PLACEMENT_MASK);
 }
 
 /* Advance one effect slot (a particle of a secondary effect) by a frame: step its
@@ -2175,15 +2159,15 @@ void effect_camera_seed_tracks(void) {
         = *camera_get_zoom();
 }
 
-/* Set the effect camera's rotation, position and zoom tracks idle, clear two unknown globals and
+/* Set the effect camera's rotation, position and zoom tracks idle, clear the two globals nothing reads and
  * reseed the tracks from the battle camera. */
 void effect_camera_init(void) {
-    s32 pad[2];
+    s32 unused[2]; /* the target reserves an unused 8-byte frame */
+
     g_effect_camera_rotation_mode = EFFECT_CAMERA_MODE_IDLE;
     g_effect_camera_position_mode = EFFECT_CAMERA_MODE_IDLE;
     g_effect_camera_zoom_mode = EFFECT_CAMERA_MODE_IDLE;
     g_effect_camera_unread_2 = 0;
     g_effect_camera_unread_1 = 0;
     effect_camera_seed_tracks();
-    (void)pad;
 }

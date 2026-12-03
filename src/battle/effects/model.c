@@ -30,8 +30,8 @@ extern const psyq_tmd_header_t* g_effect_model_files[EFFECT_MODEL_COUNT];
  *   over 16 or 12).
  * - STONE and SHURIKEN: G3 commands only, at the same depth.
  * - REFLECT: only the first timer * 3 commands, so the shield grows by three
- *   triangles a frame. Its GT3 commands use texture page 0x3f and the CLUT at
- *   0x7eff plus the effect's own slot id. The depth is the last corner's z over
+ *   triangles a frame. Its GT3 commands use the texture page at (960, 256) and
+ *   the effect's own CLUT on EFFECT_REFLECT_CLUT_Y. The depth is the last corner's z over
  *   12, and every triangle is linked at ordering table entry 0, not at its
  *   depth.
  *
@@ -192,8 +192,8 @@ void effect_model_draw(SVECTOR* spin, VECTOR* position, SVECTOR* angles, VECTOR*
             i++;
             if (command.header.opcode == EFFECT_MODEL_COMMAND_GT3_SEMITRANSPARENT) {
                 tri = &work->prims[g_effect_buffer_index][gt3_index];
-                tri->tpage = 0x3f;
-                tri->clut = g_effect_secondary_current->own_slot_id + 0x7eff;
+                tri->tpage = 0x3f; /* the 4-bit texture page at (960, 256), blend mode 1 (additive) */
+                tri->clut = getClut(0, EFFECT_REFLECT_CLUT_Y) + g_effect_secondary_current->own_slot_id - 1;
                 setRGB0(tri, command.colors[0].r, command.colors[0].g, command.colors[0].b);
                 setRGB1(tri, command.colors[1].r, command.colors[1].g, command.colors[1].b);
                 setRGB2(tri, command.colors[2].r, command.colors[2].g, command.colors[2].b);

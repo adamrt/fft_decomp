@@ -156,7 +156,8 @@ void effect_heap_print_stats(void) {
     }
     FntPrint("MIN HEAP %x ", s_min_largest_free_block * 8);
     FntPrint("DP %x\n", g_effect_heap_debug_dp_words * 4 + g_effect_heap_debug_dp_bytes);
-    for (owner = 0; owner < 16; owner++) {
+    /* The last owner is not reported. */
+    for (owner = 0; owner < EFFECT_HEAP_OWNER_COUNT - 1; owner++) {
         used = 0;
         for (node = s_owner_lists[owner].head; node != 0; node = node->next) {
             used += node->size;

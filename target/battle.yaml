@@ -2899,11 +2899,11 @@ data:
   - {addr: 0x801b8b60, name: g_projectile_source_id}
   - {addr: 0x801b8b64, name: g_projectile_hit_unit_id}
   - {addr: 0x801b8b68, name: g_projectile_tile}
-  - {addr: 0x801b8b70, name: s_projectile_arctan_angle_mod}
+  - {addr: 0x801b8b70, name: s_projectile_launch_angle}
   - {addr: 0x801b8b74, name: g_projectile_launch_slope_q12}
   - {addr: 0x801b8b7c, name: g_projectile_step}
   - {addr: 0x801b8b8c, name: g_projectile_position}
-  - {addr: 0x801b8b94, name: g_projectile_tile_flags}
+  - {addr: 0x801b8b94, name: g_projectile_obstacle_tile_bits}
   - {addr: 0x801b8b98, name: g_effect_arrow_miss_marker}
   - {addr: 0x801b8b9c, name: g_effect_secondary_data}
   - {addr: 0x801b9130, name: g_effect_secondary_active_tail}

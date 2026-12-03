@@ -17,7 +17,7 @@ extern u8 g_camera_quadrant_block_directions[4];
 extern s32 g_effect_camera_rotation_duration;
 extern s32 g_effect_camera_rotation_frame;
 
-/* reset by execute_rotation_command */
+/* reset by effect_camera_execute_position_command */
 static s32 s_effect_camera_position_duration;
 static s32 s_effect_camera_position_frame;
 extern s32 g_effect_camera_zoom_duration;
@@ -88,15 +88,17 @@ static void store_map_center_coordinates(VECTOR* destination) {
 
 /* Timeline track 1 handler: sets the effect camera angle target and duration.
  *
- * Mode bits 0x1e0 pick the source: the best unblocked view of a target's or
- * the caster's tile (0x0, 0x140) or of the cursor tile (0x1c0), the given
- * angles with the yaw wrapped to the nearest turn (0x40), the current
- * rotation (0xc0), the given pitch with offsets added to current yaw/roll (0x20), the
- * saved pitch with the current yaw/roll (0x60) or the saved angles with the yaw
- * wrapped against g_effect_camera_rotation_current (0x100). Most modes then add `angles` when
- * present. Bits 0x1e00 are kept in g_effect_camera_rotation_mode; other modes return untouched.
+ * The EFFECT_CAMERA_SOURCE_MASK bits pick the source: the best unblocked view of
+ * a target's or the caster's tile (TARGET, CASTER) or of the cursor tile
+ * (CURSOR_TILE), the given angles with the yaw wrapped to the nearest turn
+ * (GIVEN), the current rotation (CURRENT), the given pitch with offsets added
+ * to current yaw/roll (CURRENT_YAW_ROLL), the saved pitch with the current
+ * yaw/roll (SAVED_PITCH) or the saved angles with the yaw wrapped against
+ * g_effect_camera_rotation_current (SAVED). Most modes then add `angles` when
+ * present. The EFFECT_CAMERA_MODE_MASK bits are kept in
+ * g_effect_camera_rotation_mode; other sources return untouched.
  *
- * Mode 0x40 keeps its own `current` pointer: sharing `rotation` with the other
+ * GIVEN keeps its own `current` pointer: sharing `rotation` with the other
  * modes changes that case's register allocation. */
 static void execute_rotation_command(s32 command, s32 target, s32 duration, const SVECTOR* angles) {
     SVECTOR coords;
@@ -191,12 +193,15 @@ static void execute_rotation_command(s32 command, s32 target, s32 duration, cons
 
 /* Timeline track 2 handler: sets the effect camera position target and duration.
  *
- * Mode bits 0x1e0 pick the source: effect target `target` (0x0, which also
- * saves the current camera position to g_effect_camera_position_start), the given vector (0x40),
- * the map center (0x80), the current camera (0xc0), the saved position at
- * g_effect_camera_position_saved (0x100), the caster entry (0x140), the average of all unit
- * targets (0x180) or the tile at g_effect_context.target_tile (0x1c0). All but 0x40 add offset
- * when present. Bits 0x1e00 are kept in g_effect_camera_position_mode. */
+ * The EFFECT_CAMERA_SOURCE_MASK bits pick the source: effect target `target`
+ * (TARGET, which also saves the current camera position to
+ * g_effect_camera_position_start), the given vector (GIVEN), the map center
+ * (MAP_CENTER), the current camera (CURRENT), the saved position at
+ * g_effect_camera_position_saved (SAVED), the caster entry (CASTER), the
+ * average of all unit targets (TARGET_AVERAGE) or the tile at
+ * g_effect_context.target_tile (CURSOR_TILE). All but GIVEN add offset when
+ * present. The EFFECT_CAMERA_MODE_MASK bits are kept in
+ * g_effect_camera_position_mode. */
 void effect_camera_execute_position_command(s32 command, s32 target, s32 duration, const VECTOR* offset) {
     VECTOR sum;
     VECTOR* coords;
@@ -287,10 +292,12 @@ void effect_camera_execute_position_command(s32 command, s32 target, s32 duratio
 
 /* Timeline track 3 handler: sets the effect camera zoom target and duration.
  *
- * Mode bits 0x1e0 pick the source: the given vector, the current camera zoom
- * (0xc0) or the saved zoom at g_effect_camera_zoom_saved (0x100), the latter two offset by
- * zoom when present. Other modes leave the camera untouched. Bits 0x1e00 are
- * kept in g_effect_camera_zoom_mode. */
+ * The EFFECT_CAMERA_SOURCE_MASK bits pick the source: the given vector (TARGET,
+ * GIVEN, MAP_CENTER, CASTER and TARGET_AVERAGE all copy it), the current camera
+ * zoom (CURRENT) or the saved zoom at g_effect_camera_zoom_saved (SAVED), the
+ * latter two offset by zoom when present. Other sources leave the camera
+ * untouched. The EFFECT_CAMERA_MODE_MASK bits are kept in
+ * g_effect_camera_zoom_mode. */
 void effect_camera_execute_zoom_command(s32 command, s32 unused, s32 duration, const VECTOR* zoom) {
     switch (command & EFFECT_CAMERA_SOURCE_MASK) {
     case EFFECT_CAMERA_SOURCE_TARGET:
@@ -322,9 +329,9 @@ void effect_camera_execute_zoom_command(s32 command, s32 unused, s32 duration, c
 
 /* Advance the effect camera rotation, position and zoom tracks one frame.
  *
- * Each track's 32-bit mode (g_effect_camera_rotation_mode, _position_mode and _zoom_mode: bits 0x1e00 of the
- * timeline command) selects an interpolation between the start and target values over the track duration; the mode
- * clears once the counter reaches the duration. */
+ * Each track's 32-bit mode (g_effect_camera_rotation_mode, _position_mode and _zoom_mode: the
+ * EFFECT_CAMERA_MODE_MASK bits of the timeline command) selects an interpolation between the start and target values
+ * over the track duration; the mode clears once the counter reaches the duration. */
 void effect_camera_update_tracks(void) {
     VECTOR position;
     VECTOR delta;
@@ -869,19 +876,19 @@ void effect_camera_start_child_keyframe_moves(s16 frame) {
         && find_child_keyframe(frame, EFFECT_CAMERA_TRACK_ROTATION, &index, &end_frame) != 0) {
         effect_vector_load_svector(&g_effect_timeline->rotation[index], &rotation);
         execute_rotation_command(
-            g_effect_timeline->command[index], end_frame / 0x10000, (end_frame & 0xFFFF) - frame, &rotation);
+            g_effect_timeline->command[index], end_frame / 0x10000, (end_frame & 0xffff) - frame, &rotation);
     }
     if (g_effect_camera_position_mode == EFFECT_CAMERA_MODE_IDLE
         && find_child_keyframe(frame, EFFECT_CAMERA_TRACK_POSITION, &index, &end_frame) != 0) {
         effect_vector_load(&g_effect_timeline->position[index], &vector);
         effect_camera_execute_position_command(
-            g_effect_timeline->command[index], end_frame / 0x10000, (end_frame & 0xFFFF) - frame, &vector);
+            g_effect_timeline->command[index], end_frame / 0x10000, (end_frame & 0xffff) - frame, &vector);
     }
     if (g_effect_camera_zoom_mode == EFFECT_CAMERA_MODE_IDLE
         && find_child_keyframe(frame, EFFECT_CAMERA_TRACK_ZOOM, &index, &end_frame) != 0) {
         effect_vector_load(&g_effect_timeline->zoom[index], &vector);
         effect_camera_execute_zoom_command(
-            g_effect_timeline->command[index], end_frame / 0x10000, (end_frame & 0xFFFF) - frame, &vector);
+            g_effect_timeline->command[index], end_frame / 0x10000, (end_frame & 0xffff) - frame, &vector);
     }
 }
 

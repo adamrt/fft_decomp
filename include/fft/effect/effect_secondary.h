@@ -69,14 +69,17 @@ typedef struct effect_secondary_data {
 } effect_secondary_data_t;
 typedef char effect_secondary_data_size_must_be_84[(sizeof(effect_secondary_data_t) == 84) ? 1 : -1];
 
-extern struct effect_secondary_data* g_effect_secondary_current;
+/* The secondary record pool and the tail of its active chain. */
+extern effect_secondary_data_t g_effect_secondary_data[EFFECT_SECONDARY_RECORD_COUNT];
+extern u16 g_effect_secondary_active_tail;
+extern effect_secondary_data_t* g_effect_secondary_current;
 
 /* Set by effect_secondary_update each frame: the ordering table the secondary effects add their primitives to, and
  * the display buffer (0 or 1) whose primitives they fill. */
 extern u32* g_effect_polygon_depth_data;
 extern s32 g_effect_buffer_index;
 
-s32 effect_secondary_init_animation(s32 animation_id, s32 parameter, const struct effect_context* source);
+s32 effect_secondary_init_animation(s32 animation_id, s32 parameter, const effect_context_t* source);
 s32 effect_secondary_update(void);
 effect_secondary_phase_e effect_secondary_get_phase(u8 secondary_id);
 void effect_secondary_finalize(u8 secondary_id);
@@ -234,18 +237,18 @@ void effect_slot_free(u8 id);
 s32 effect_slot_alloc(void);
 
 /* starting secondary effects */
-s32 effect_secondary_init_projectile(s32 animation, const struct effect_context* source);
+s32 effect_secondary_init_projectile(s32 animation, const effect_context_t* source);
 s32 effect_secondary_init_weapon_hit(s32 elements, const effect_context_t* source, s32 unused_is_bow);
-void effect_secondary_build_self_context(struct map_unit* unit, struct effect_context* effect);
-void effect_secondary_start_weapon_hit(struct map_unit* unit, s32 is_bow);
+void effect_secondary_build_self_context(map_unit_t* unit, effect_context_t* effect);
+void effect_secondary_start_weapon_hit(map_unit_t* unit, s32 is_bow);
 void effect_secondary_start_projectile(map_unit_t* unit);
 void effect_secondary_start_zodiac_poof(map_unit_t* unit);
 void effect_secondary_start_death_smoke(map_unit_t* unit);
-void effect_secondary_start_level_up(struct map_unit* unit);
+void effect_secondary_start_level_up(map_unit_t* unit);
 void effect_secondary_start_trap(map_unit_t* unit);
-void effect_secondary_start_splash(struct map_unit* unit);
-void effect_secondary_start_fall_dust(struct map_unit* unit);
-void effect_secondary_start_teleport(struct map_unit* unit);
+void effect_secondary_start_splash(map_unit_t* unit);
+void effect_secondary_start_fall_dust(map_unit_t* unit);
+void effect_secondary_start_teleport(map_unit_t* unit);
 s32 effect_secondary_map_unit_start_teleport(u32 map_unit_id);
 
 /* secondary effect tables */

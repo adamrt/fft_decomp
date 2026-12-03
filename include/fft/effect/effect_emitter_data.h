@@ -268,9 +268,9 @@ typedef struct effect_textured_quad_geometry_view {
     u8 _unused_30[0x04];
     s16 scroll_angle_end; /* 0x34 */
     u8 _unused_36[0x02];
-    s16 wave_phase_speed_start[2]; /* 0x38 */
+    s16 wave_x_phase_speed_start[2]; /* 0x38: the horizontal phase and amplitude-phase speeds */
     u8 _unused_3c[0x02];
-    s16 wave_phase_speed_end[2]; /* 0x3e */
+    s16 wave_x_phase_speed_end[2]; /* 0x3e */
     u8 _unused_42[0x0a];
     effect_texture_page_config_t texture_page_config; /* 0x4c: EFFECT_TEXTURE_PAGE_* */
     s16 brightness_row;                               /* 0x4e */
@@ -292,67 +292,6 @@ typedef struct effect_textured_quad_geometry_view {
 } effect_textured_quad_geometry_view_t;
 typedef char
     effect_textured_quad_geometry_view_size_must_be_196[sizeof(effect_textured_quad_geometry_view_t) == 196 ? 1 : -1];
-
-/* particle ribbon */
-/* The ribbon binds target spread at bit 4 of motion_curve_selectors, where the
- * emitter binds acceleration step; its other curves keep the emitter's places. */
-enum { EFFECT_PARTICLE_RIBBON_CURVE_TARGET_SPREAD_SHIFT = 4 };
-
-/* The particle ribbon renderer's view of one emitter record. */
-typedef struct effect_particle_ribbon_geometry_view {
-    u8 _unused_00[0x02];
-    u16 placement_flags; /* 0x02 */
-    u8 _unused_04[0x02];
-    u16 flags;                                        /* 0x06 */
-    u32 spawn_curve_bindings;                         /* 0x08 */
-    u32 target_curve_bindings;                        /* 0x0c */
-    u32 color_curves;                                 /* 0x10 */
-    effect_emitter_geometry_view_t emitter;           /* 0x14: read by effect_emitter_interpolate_* */
-    effect_texture_page_config_t texture_page_config; /* 0x4c */
-    s16 brightness_row;                               /* 0x4e */
-    u8 _unused_50[0x04];
-    s16 ot_depth; /* 0x54 */
-    u8 _unused_56[0x06];
-    ranges16_t radial_speed_start; /* 0x5c */
-    ranges16_t radial_speed_end;   /* 0x60 */
-    s16 texture_u;                 /* 0x64 */
-    u8 _unused_66[0x02];
-    s16 texture_v; /* 0x68 */
-    u8 _unused_6a[0x02];
-    s16 frame_count; /* 0x6c */
-    s16 frame_delay; /* 0x6e */
-    u8 _unused_70[0x0c];
-    s16 target_spread_start_x; /* 0x7c */
-    u8 _unused_7e[2];
-    s16 target_spread_start_y; /* 0x80 */
-    u8 _unused_82[2];
-    s16 target_spread_start_z; /* 0x84 */
-    u8 _unused_86[2];
-    s16 target_spread_end_x; /* 0x88 */
-    u8 _unused_8a[2];
-    s16 target_spread_end_y; /* 0x8c */
-    u8 _unused_8e[2];
-    s16 target_spread_end_z; /* 0x90 */
-    u8 _unused_92[2];
-    ranges16_t lifetime_start;     /* 0x94 */
-    ranges16_t lifetime_end;       /* 0x98 */
-    vec3s16_t target_offset_start; /* 0x9c */
-    vec3s16_t target_offset_end;   /* 0xa2 */
-    s16 texture_width;             /* 0xa8 */
-    s16 texture_height;            /* 0xaa */
-    u8 _unused_ac[0x04];
-    s16 particle_count_start; /* 0xb0 */
-    s16 particle_count_end;   /* 0xb2 */
-    s16 spawn_interval_start; /* 0xb4 */
-    s16 spawn_interval_end;   /* 0xb6 */
-    u8 _unused_b8[0x08];
-    u8 child_emitter_on_death; /* 0xc0 */
-    u8 child_emitter_mid_life; /* 0xc1 */
-    u8 _padding_c2[0x02];      /* tail padding to 4-byte alignment */
-} effect_particle_ribbon_geometry_view_t;
-typedef char effect_particle_ribbon_geometry_view_size_must_be_196[sizeof(effect_particle_ribbon_geometry_view_t) == 196
-        ? 1
-        : -1];
 
 /* polar mesh */
 /* Polar motion bindings use one-based curve selectors; zero keeps the starting value. */
@@ -521,24 +460,21 @@ typedef struct effect_radial_mesh_geometry {
 } effect_radial_mesh_geometry_t;
 typedef char effect_radial_mesh_geometry_size_must_be_196[sizeof(effect_radial_mesh_geometry_t) == 196 ? 1 : -1];
 
-/* tentacle mesh */
-/* The tentacle reads bits 4 to 15 of motion_curve_selectors as its tip's
- * curves; particle count and spawn interval keep the emitter's places. */
-enum {
-    EFFECT_TENTACLE_CURVE_TIP_SPREAD_SHIFT = 4,
-    EFFECT_TENTACLE_CURVE_TRAVEL_DURATION_SHIFT = 8,
-    EFFECT_TENTACLE_CURVE_TIP_OFFSET_SHIFT = 12
-};
+/* trails */
+/* The trail renderers (particle ribbons, particle trails and tentacle meshes) bind the target spread
+ * at bit 4 of motion_curve_selectors, where the emitter binds acceleration step; lifetime, target
+ * offset, particle count and spawn interval keep the emitter's places. */
+enum { EFFECT_TRAIL_CURVE_TARGET_SPREAD_SHIFT = 4 };
 
-/* Segment renderers reuse the particle emitter's spawn parameters;
- * tip spread, travel duration and tip offset describe the moving endpoint. */
-typedef struct effect_tentacle_mesh_geometry_view {
+/* The trail renderers' view of one emitter record: particles spawned like the emitter's that ease
+ * towards a spread target over their lifetime, leaving a trail of recent points. */
+typedef struct effect_trail_geometry_view {
     u8 _unused_00[0x02];
-    u16 placement_flags; /* 0x02: bits 9-11 place the spawn origin, bits 5-7 the tip */
+    u16 placement_flags; /* 0x02: bits 9-11 place the spawn origin, bits 5-7 the target */
     u8 _unused_04[0x02];
     u16 flags;                                        /* 0x06: bits 0-1 and 2-3 enable death and mid-life children */
     u32 spawn_curve_bindings;                         /* 0x08 */
-    u32 tip_curve_bindings;                           /* 0x0c */
+    u32 target_curve_bindings;                        /* 0x0c */
     u32 color_curves;                                 /* 0x10 */
     effect_emitter_geometry_view_t emitter;           /* 0x14: read by effect_emitter_interpolate_* */
     effect_texture_page_config_t texture_page_config; /* 0x4c */
@@ -555,36 +491,35 @@ typedef struct effect_tentacle_mesh_geometry_view {
     s16 frame_count; /* 0x6c */
     s16 frame_delay; /* 0x6e */
     u8 _unused_70[0x0c];
-    s16 tip_spread_start_x; /* 0x7c */
+    s16 target_spread_start_x; /* 0x7c */
     u8 _unused_7e[0x02];
-    s16 tip_spread_start_y; /* 0x80 */
+    s16 target_spread_start_y; /* 0x80 */
     u8 _unused_82[0x02];
-    s16 tip_spread_start_z; /* 0x84 */
+    s16 target_spread_start_z; /* 0x84 */
     u8 _unused_86[0x02];
-    s16 tip_spread_end_x; /* 0x88 */
+    s16 target_spread_end_x; /* 0x88 */
     u8 _unused_8a[0x02];
-    s16 tip_spread_end_y; /* 0x8c */
+    s16 target_spread_end_y; /* 0x8c */
     u8 _unused_8e[0x02];
-    s16 tip_spread_end_z; /* 0x90 */
+    s16 target_spread_end_z; /* 0x90 */
     u8 _unused_92[0x02];
-    ranges16_t travel_duration_start; /* 0x94: frames to reach the tip, excluding tail shrink */
-    ranges16_t travel_duration_end;   /* 0x98 */
-    vec3s16_t target_offset_start;    /* 0x9c: the tip, added to the anchor chosen by placement_flags bits 5-7 */
-    vec3s16_t target_offset_end;      /* 0xa2 */
-    s16 texture_width;                /* 0xa8 */
-    s16 texture_height;               /* 0xaa */
+    ranges16_t lifetime_start;     /* 0x94: frames to reach the target, excluding the tail's shrink */
+    ranges16_t lifetime_end;       /* 0x98 */
+    vec3s16_t target_offset_start; /* 0x9c: added to the anchor chosen by placement_flags bits 5-7 */
+    vec3s16_t target_offset_end;   /* 0xa2 */
+    s16 texture_width;             /* 0xa8 */
+    s16 texture_height;            /* 0xaa */
     u8 _unused_ac[0x04];
-    s16 particle_count_start; /* 0xb0: segments spawned per interval */
+    s16 particle_count_start; /* 0xb0: particles spawned per interval */
     s16 particle_count_end;   /* 0xb2 */
     s16 spawn_interval_start; /* 0xb4 */
     s16 spawn_interval_end;   /* 0xb6 */
     u8 _unused_b8[0x08];
     u8 child_emitter_on_death; /* 0xc0 */
-    u8 child_emitter_mid_life; /* 0xc1: spawned at the trailing point each frame */
+    u8 child_emitter_mid_life; /* 0xc1: spawned at the trail's head each frame */
     u8 _padding_c2[0x02];      /* tail padding to 4-byte alignment */
-} effect_tentacle_mesh_geometry_view_t;
-typedef char
-    effect_tentacle_mesh_geometry_view_size_must_be_196[sizeof(effect_tentacle_mesh_geometry_view_t) == 196 ? 1 : -1];
+} effect_trail_geometry_view_t;
+typedef char effect_trail_geometry_view_size_must_be_196[sizeof(effect_trail_geometry_view_t) == 196 ? 1 : -1];
 
 /* map vertex particles */
 /* The E454 and E464 particle handlers use the renderer-specific meanings of
@@ -607,10 +542,9 @@ typedef char
 typedef union effect_geometry_record {
     effect_geometry_entry_t emitter;
     effect_textured_quad_geometry_view_t textured_quad;
-    effect_particle_ribbon_geometry_view_t particle_ribbon;
     effect_polar_mesh_geometry_view_t polar_mesh;
     effect_radial_mesh_geometry_t radial_mesh;
-    effect_tentacle_mesh_geometry_view_t tentacle_mesh;
+    effect_trail_geometry_view_t trail;
     effect_particle_vertex_emitter_view_t particle_vertex_emitter;
 } effect_geometry_record_t;
 typedef char effect_geometry_record_size_must_be_196[sizeof(effect_geometry_record_t) == 196 ? 1 : -1];

@@ -4,6 +4,7 @@
 #include "fft/battle/projectile.h"
 #include "fft/effect/effect.h"
 #include "fft/effect/effect_emitter_data.h"
+#include "fft/effect/effect_file.h"
 #include "fft/effect/effect_math.h"
 #include "fft/effect/effect_model.h"
 #include "fft/effect/effect_particle.h"
@@ -201,13 +202,10 @@ extern rgb24_t g_effect_charge_trail_colors[EFFECT_ELEMENT_INDEX_COUNT];
 /* Six RGB byte triples, packed into both CLUT images as 15-bit colors. */
 extern rgb24_t g_effect_reflect_palette_colors[6];
 
-/* Secondary pool and slot-chain ownership. */
-extern effect_secondary_data_t g_effect_secondary_data[EFFECT_SECONDARY_RECORD_COUNT];
-extern u16 g_effect_secondary_active_tail;
 extern u32 g_effect_secondary_current_id;
 
 /* arrow arc */
-/* Flight state of effect_secondary_arrow_arc_handler, set in its first phase from the traced trajectory
+/* Flight state of effect_secondary_arrow_arc_handler, set while it initializes from the traced trajectory
  * (g_projectile_*): heading, launch pitch, distance along the arc, steps left and the yaw rotation matrix. */
 extern s32 g_effect_arrow_arc_length;
 extern u16 g_effect_arrow_arc_yaw;
@@ -230,18 +228,17 @@ extern s32 g_effect_projectile_progress;
 extern s32 g_effect_projectile_speed;
 extern s16 g_effect_projectile_spin_passes;
 
-/* Start the selected secondary animation on the slot: reset its color and
- * script state and store the 16-bit CLUT value (callers pass CLUTs of
- * MAP_CLUT_ROW_WEAPONS) at 0x88. */
+/* Start the group's secondary animation on the slot: reset its color and
+ * script state and store its CLUT (callers pass CLUTs of MAP_CLUT_ROW_WEAPONS). */
 static void init_slot_particle_animation(s32 group, u16 clut, effect_slot_t* slot) {
     u32 offset;
 
     slot->clut = clut;
     offset
         = *(u16*)(g_effect_secondary_particle_animation_data + (s_secondary_particle_configs[group].animation_id << 1));
-    slot->color.b = 0x80;
-    slot->color.g = 0x80;
-    slot->color.r = 0x80;
+    slot->color.b = EFFECT_COLOR_NEUTRAL;
+    slot->color.g = EFFECT_COLOR_NEUTRAL;
+    slot->color.r = EFFECT_COLOR_NEUTRAL;
     slot->step_index = 0;
     slot->hold = 0;
     slot->angle = 0;
@@ -317,11 +314,11 @@ void effect_noop_4(void) {
 /*
  * Secondary-effect handler for bow arrows; crossbow bolts use the straight-flight handler.
  *
- * Phase 1 derives the arrow's heading, launch pitch and per-step gravity from
+ * Initializing derives the arrow's heading, launch pitch and per-step advance from
  * the trajectory origin/destination, builds its rotation matrix and allocates
- * the polygon work buffer. Phase 2 advances one step along the arc, orients
+ * the polygon work buffer. Executing advances one step along the arc, orients
  * the arrow along the local slope and draws it with effect_model_draw; the last
- * step or a positive height ends the flight. Phase 3 returns 0. An unknown
+ * step or a positive height ends the flight. Finalizing returns 0. An unknown
  * phase returns `result` uninitialized, as the target returns $s6 unwritten.
  */
 s32 effect_secondary_arrow_arc_handler(void) {
@@ -415,7 +412,8 @@ s32 effect_secondary_arrow_arc_handler(void) {
         if (--g_effect_projectile_step_count == 0 || position.vy >= 0) {
             g_effect_secondary_current->phase = EFFECT_SECONDARY_PHASE_FINALIZING;
             flags = g_effect_secondary_current->target.record.data.unit.result_animation;
-            if (flags == EFFECT_HIT_MISSED || flags - 4 < 2U || g_projectile_hit_unit_id == -1) {
+            /* NO_EFFECT or GOLEM; the two compares change the bytes. */
+            if (flags == EFFECT_HIT_MISSED || flags - EFFECT_HIT_NO_EFFECT < 2U || g_projectile_hit_unit_id == -1) {
                 g_effect_arrow_miss_marker = 0x80000000;
                 effect_secondary_init_ending();
             }
@@ -678,9 +676,9 @@ s32 effect_secondary_golem_handler(void) {
 /* The target compares a line's two endpoints as 32-bit values. */
 #define LINE_G2_XY_WORD(line, n) (*(s32*)&line->x##n)
 
-/* Secondary handler for a charge effect: phase 1 loads the animation's
- * parameters and primes the line primitives, phase 2 spawns trails that
- * converge on the caster, and phases 2-3 advance and draw them.
+/* Secondary handler for a charge effect: initializing loads the animation's
+ * parameters and primes the line primitives, executing spawns trails that
+ * converge on the caster, and executing and finalizing advance and draw them.
  *
  * The OT link masks `line` before `setaddr(line, getaddr(ot + 1))`: that keeps
  * the 0xffffff mask's loop lifetime short enough for loop.c to leave it in the
@@ -863,6 +861,7 @@ s32 effect_secondary_spell_charge_handler(void) {
         red = g_effect_charge_trail_colors[state->color].r;
         green = g_effect_charge_trail_colors[state->color].g;
         blue = g_effect_charge_trail_colors[state->color].b;
+        /* Two stride-2 pointers: a DVECTOR table indexed by dir changes the bytes. */
         offsets_x = &g_effect_charge_line_direction_offsets[0];
         offsets_y = &g_effect_charge_line_direction_offsets[1];
         for (i = 0; i < 16; i++) {
@@ -963,7 +962,7 @@ s32 effect_secondary_spell_charge_handler(void) {
 /*
  * Secondary effect function 0x05: an erroneous
  * secondary animation that only steps its state so that a null animation can
- * finish cleanly.  Returns 1 to keep animating, 0 to stop.
+ * finish cleanly. Returns 1 to keep animating, 0 to stop.
  */
 s32 effect_secondary_ending_handler(void) {
     s32 result;
@@ -988,7 +987,7 @@ s32 effect_secondary_ending_handler(void) {
 /*
  * Secondary effect function 0x06 (Red Orbs) in g_effect_secondary_handlers.
  * It shares the golem handler's
- * shape: initialize and play sound 8, then step the effect slots with a
+ * shape: initialize and play SOUND_SFX_RED_ORBS, then step the effect slots with a
  * gravity of (0, ONE, 0) until finish_timer reaches 1. Returns 1 to keep
  * animating.
  */
@@ -1165,7 +1164,7 @@ s32 effect_secondary_unused_0b_handler(void) {
 /*
  * Secondary effect function 0x0c (Trap) in g_effect_secondary_handlers, for every trap kind.
  * It shares the golem handler's
- * shape: initialize and play sound 0x22, then step the effect slots with a
+ * shape: initialize and play SOUND_SFX_TRAP, then step the effect slots with a
  * gravity of (0, ONE, 0) until finish_timer reaches 1. Returns 1 to keep
  * animating.
  */
@@ -1217,7 +1216,7 @@ s32 effect_secondary_trap_handler(void) {
 /*
  * Secondary effect function 0x0d (Level Up) in g_effect_secondary_handlers.
  * It shares the trap
- * handler's shape but seeds group 5's position_y with -8 and lowers it by 3 per
+ * handler's shape but seeds group 5's position.y with -8 and lowers it by 3 per
  * executing frame instead of playing a sound. Returns 1 to keep animating.
  */
 s32 effect_secondary_level_up_handler(void) {
@@ -1389,7 +1388,7 @@ enum { EFFECT_ZODIAC_POOF_SLOT_COUNT = 24 };
 
 /* Secondary effect function 0x11 (Zodiac Poof): the 24-slot particle group 3.
  *
- * Its spawn state is fixed at 0x801bade0 and its CLUT comes from the table
+ * Its spawn state is g_effect_secondary_state.zodiac_poof and its CLUT comes from the table
  * indexed by the effect's parameter, the caster's sprite palette. It follows
  * the same phase structure as the death-poof secondary handler.
  */
@@ -1489,10 +1488,10 @@ s32 effect_secondary_zodiac_poof_handler(void) {
  * frames the shield stays, at least 26: the child timeline passes the
  * effect's spawn_delay.
  *
- * Phase 1 allocates and initializes the work buffer; phase 2 advances a
+ * Initializing allocates and fills the work buffer; executing advances a
  * two-entry CLUT wipe near the end of the effect, uploads the CLUT, aims the
  * shield from the target's center toward the caster and hands the transform
- * to effect_model_draw; phase 3 finishes. The wipe indices are assigned inside the
+ * to effect_model_draw; finalizing ends it. The wipe indices are assigned inside the
  * subscript, each to its own variable: a separate statement or a folded
  * `timer - 1 - span` changes the order and association of the index
  * arithmetic. spin_timer keeps the timer load at full width (lh). */
@@ -1523,8 +1522,8 @@ s32 effect_secondary_reflect_handler(void) {
     s32 result;
 
     span = g_effect_secondary_current->parameter;
-    if (span < 0x1a) {
-        span = 0x1a;
+    if (span < 26) {
+        span = 26;
     }
     switch (g_effect_secondary_current->phase) {
     case EFFECT_SECONDARY_PHASE_INITIALIZING:
@@ -1566,7 +1565,7 @@ s32 effect_secondary_reflect_handler(void) {
                 = work->clut[g_effect_buffer_index][(cleared - span) * 2 + 1] = 0;
         }
         rect.x = (g_effect_secondary_current->own_slot_id - 1) * 16 + 1;
-        rect.y = 508;
+        rect.y = EFFECT_REFLECT_CLUT_Y;
         rect.w = 6;
         rect.h = 1;
         LoadImage(&rect, (u32*)work->clut[g_effect_buffer_index]);
@@ -1676,7 +1675,7 @@ s32 effect_secondary_teleport_handler(void) {
  * handler then enters Finalizing, whose return of 0 removes it.
  *
  * g_effect_projectile_spin_passes is the count of frames left. result is
- * unset for a phase outside 1-3, and scale and spin for a model other than the
+ * unset for an unknown phase, and scale and spin for a model other than the
  * arrow or the stone. */
 s32 effect_secondary_linear_projectile_handler(void) {
     s32 unused[2];
@@ -1755,10 +1754,10 @@ s32 effect_secondary_linear_projectile_handler(void) {
                 slot = &g_effect_slots[g_effect_secondary_current->slot_ids[0]];
                 dst = &slot->quads[1];
                 SetPolyFT4(&slot->quads[0]);
-                slot->quads[0].tpage = 0x1e;
-                slot->quads[0].b0 = 0x80;
-                slot->quads[0].g0 = 0x80;
-                slot->quads[0].r0 = 0x80;
+                slot->quads[0].tpage = 0x1e; /* the 4-bit texture page at (896, 256) */
+                slot->quads[0].b0 = EFFECT_COLOR_NEUTRAL;
+                slot->quads[0].g0 = EFFECT_COLOR_NEUTRAL;
+                slot->quads[0].r0 = EFFECT_COLOR_NEUTRAL;
                 slot->quads[0].u0 = slot->quads[0].u2 = sprite.u0;
                 slot->quads[0].u1 = slot->quads[0].u3 = slot->quads[0].u0 + sprite.w;
                 slot->quads[0].v0 = slot->quads[0].v1 = sprite.v0;
@@ -1915,11 +1914,11 @@ enum { EFFECT_RING_CLUT = MAP_CLUT(MAP_CLUT_ROW_WEAPONS, 12), EFFECT_RING_SLOT_C
  * spinning around the target.
  *
  * Initialization allocates the 30
- * slots and plays sound 0x21; the executing phase grows the radius, spin and
+ * slots and plays SOUND_SFX_SUMMON_CHARGE; the executing phase grows the radius, spin and
  * brightness with the timer, the finalizing phase widens the rings and fades
  * them out over finish_timer, and both then advance the ring angle, record each
  * ring's newest point and place every slot at a trailing point. Once finish_timer
- * passes 60 the slots are freed and sound 0x21 is paused. Returns 1 while the
+ * passes 60 the slots are freed and SOUND_SFX_SUMMON_CHARGE is stopped. Returns 1 while the
  * effect runs.
  */
 s32 effect_secondary_summon_charge_handler(void) {

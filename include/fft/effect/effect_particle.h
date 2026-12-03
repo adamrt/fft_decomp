@@ -41,8 +41,8 @@ void effect_particle_free_record(s16 record_index, effect_work_record_t* work);
  * becomes MIN and one at or beyond LIMIT (the OT slot count) becomes MAX. */
 enum {
     EFFECT_OT_DEPTH_MIN = 4,
-    EFFECT_OT_DEPTH_MAX = 383,
-    EFFECT_OT_DEPTH_LIMIT = 384,
+    EFFECT_OT_DEPTH_MAX = RENDER_OTAG_LENGTH - 1,
+    EFFECT_OT_DEPTH_LIMIT = RENDER_OTAG_LENGTH,
     EFFECT_SPRITE_OT_DEPTH_MAX = 382 /* the farthest depth of a particle sprite */
 };
 

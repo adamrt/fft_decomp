@@ -47,7 +47,7 @@ typedef enum effect_target_type { EFFECT_TARGET_TYPE_UNIT = 0, EFFECT_TARGET_TYP
 
 /* Ten-byte target records of g_effect_context.targets.
  * Unit targets store a map unit id at 0x02; tile targets reuse that 16-bit value for X
- * and carry map Z/Y at 0x04/0x06. Entry EFFECT_CASTER_ENTRY is the
+ * and carry the layer and map y at 0x04/0x06. Entry EFFECT_CASTER_ENTRY is the
  * caster. */
 typedef struct effect_target {
     u16 target_type; /* 0x00; effect_target_type_e */
@@ -255,8 +255,6 @@ typedef struct effect_polar_mesh_work {
 } effect_polar_mesh_work_t;
 typedef char effect_polar_mesh_work_size_must_be_8444[sizeof(effect_polar_mesh_work_t) == 8444 ? 1 : -1];
 
-s32 effect_polar_mesh_update(s32 record_index, s32 callback_slot, s32 emitter_index, s32 frame);
-
 /* ring and sphere meshes */
 enum {
     EFFECT_RADIAL_MESH_QUAD_CAPACITY = 64,
@@ -278,8 +276,6 @@ typedef struct effect_radial_mesh_work {
     s32 destroy_delay; /* 0x1a18: the destroy phase waits one call before freeing */
 } effect_radial_mesh_work_t;
 typedef char effect_radial_mesh_work_size_must_be_6684[sizeof(effect_radial_mesh_work_t) == 6684 ? 1 : -1];
-
-s32 effect_ring_mesh_update(s32 record_index, s32 callback_slot, s32 emitter_index, s32 frame);
 
 /* map vertex particles */
 typedef struct effect_map_vertex_location {

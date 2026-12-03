@@ -609,10 +609,13 @@ static s32 s_effect_playback_phase = 0; /* effect_playback_phase_e */
 /* Four zero bytes nothing references. */
 static s32 s_unknown_801b63ec = 0;
 
-/* The effect file (EFFECT/E###.BIN) of each action and reaction ability, then of each of the 37 event effects at
+/* Effects requested by id from ABILITY_ID_COUNT up, filed after the reaction rows of s_ability_effect_files. */
+enum { EVENT_EFFECT_COUNT = 37 };
+
+/* The effect file (EFFECT/E###.BIN) of each action and reaction ability, then of each event effect at
  * ABILITY_ID_SUPPORT_FIRST + (id - ABILITY_ID_COUNT); -1 for none. Item abilities carry EFFECT_ABILITY_FLAG_ITEM. */
 // clang-format off
-static s16 s_ability_effect_files[ABILITY_ID_SUPPORT_FIRST + 37] = {
+static s16 s_ability_effect_files[ABILITY_ID_SUPPORT_FIRST + EVENT_EFFECT_COUNT] = {
     [0]                                               = 0,
     [ABILITY_ID_WHITE_MAGIC_CURE]                     = 1,
     [ABILITY_ID_WHITE_MAGIC_CURE_2]                   = 2,
@@ -1056,7 +1059,7 @@ static s16 s_ability_effect_files[ABILITY_ID_SUPPORT_FIRST + 37] = {
     [ABILITY_ID_REACTION_REFLECT]                     = -1,
     [ABILITY_ID_REACTION_AUTO_POTION]                 = 260,
     [ABILITY_ID_REACTION_COUNTER]                     = -1,
-    [443]                                             = -1,
+    [443]                                             = -1, /* a reaction slot with no name text */
     [ABILITY_ID_REACTION_DISTRIBUTE]                  = 260,
     [ABILITY_ID_REACTION_MP_SWITCH]                   = -1,
     [ABILITY_ID_REACTION_DAMAGE_SPLIT]                = 341,
@@ -1067,43 +1070,44 @@ static s16 s_ability_effect_files[ABILITY_ID_SUPPORT_FIRST + 37] = {
     [ABILITY_ID_REACTION_BLADE_GRASP]                 = -1,
     [ABILITY_ID_REACTION_ARROW_GUARD]                 = -1,
     [ABILITY_ID_REACTION_HAMEDO]                      = -1,
-    [ABILITY_ID_SUPPORT_FIRST + 0]                    = 457,
-    [ABILITY_ID_SUPPORT_FIRST + 1]                    = 458,
-    [ABILITY_ID_SUPPORT_FIRST + 2]                    = 459,
-    [ABILITY_ID_SUPPORT_FIRST + 3]                    = 456,
-    [ABILITY_ID_SUPPORT_FIRST + 4]                    = 461,
-    [ABILITY_ID_SUPPORT_FIRST + 5]                    = 462,
-    [ABILITY_ID_SUPPORT_FIRST + 6]                    = 463,
-    [ABILITY_ID_SUPPORT_FIRST + 7]                    = 465,
-    [ABILITY_ID_SUPPORT_FIRST + 8]                    = 466,
-    [ABILITY_ID_SUPPORT_FIRST + 9]                    = 452,
-    [ABILITY_ID_SUPPORT_FIRST + 10]                   = 474,
-    [ABILITY_ID_SUPPORT_FIRST + 11]                   = 475,
-    [ABILITY_ID_SUPPORT_FIRST + 12]                   = 476,
-    [ABILITY_ID_SUPPORT_FIRST + 13]                   = 477,
-    [ABILITY_ID_SUPPORT_FIRST + 14]                   = 478,
-    [ABILITY_ID_SUPPORT_FIRST + 15]                   = 455,
-    [ABILITY_ID_SUPPORT_FIRST + 16]                   = 467,
-    [ABILITY_ID_SUPPORT_FIRST + 17]                   = 468,
-    [ABILITY_ID_SUPPORT_FIRST + 18]                   = 469,
-    [ABILITY_ID_SUPPORT_FIRST + 19]                   = 470,
-    [ABILITY_ID_SUPPORT_FIRST + 20]                   = 471,
-    [ABILITY_ID_SUPPORT_FIRST + 21]                   = 472,
-    [ABILITY_ID_SUPPORT_FIRST + 22]                   = 460,
-    [ABILITY_ID_SUPPORT_FIRST + 23]                   = 479,
-    [ABILITY_ID_SUPPORT_FIRST + 24]                   = 450,
-    [ABILITY_ID_SUPPORT_FIRST + 25]                   = 454,
-    [ABILITY_ID_SUPPORT_FIRST + 26]                   = 464,
-    [ABILITY_ID_SUPPORT_FIRST + 27]                   = 473,
-    [ABILITY_ID_SUPPORT_FIRST + 28]                   = 483,
-    [ABILITY_ID_SUPPORT_FIRST + 29]                   = 451,
-    [ABILITY_ID_SUPPORT_FIRST + 30]                   = 481,
-    [ABILITY_ID_SUPPORT_FIRST + 31]                   = 482,
-    [ABILITY_ID_SUPPORT_FIRST + 32]                   = 480,
-    [ABILITY_ID_SUPPORT_FIRST + 33]                   = 453,
-    [ABILITY_ID_SUPPORT_FIRST + 34]                   = 486,
-    [ABILITY_ID_SUPPORT_FIRST + 35]                   = 484,
-    [ABILITY_ID_SUPPORT_FIRST + 36]                   = 485,
+    /* event effects, from id ABILITY_ID_COUNT */
+    457, /* 512 */
+    458, /* 513 */
+    459, /* 514 */
+    456, /* 515 */
+    461, /* 516 */
+    462, /* 517 */
+    463, /* 518 */
+    465, /* 519 */
+    466, /* 520 */
+    452, /* 521 */
+    474, /* 522 */
+    475, /* 523 */
+    476, /* 524 */
+    477, /* 525 */
+    478, /* 526 */
+    455, /* 527 */
+    467, /* 528 */
+    468, /* 529 */
+    469, /* 530 */
+    470, /* 531 */
+    471, /* 532 */
+    472, /* 533 */
+    460, /* 534 */
+    479, /* 535 */
+    450, /* 536 */
+    454, /* 537 */
+    464, /* 538 */
+    473, /* 539 */
+    483, /* 540 */
+    451, /* 541 */
+    481, /* 542 */
+    482, /* 543 */
+    480, /* 544 */
+    453, /* 545 */
+    486, /* 546 */
+    484, /* 547 */
+    485, /* 548 */
 };
 // clang-format on
 
@@ -1138,7 +1142,7 @@ static s32 evaluate_child_timing_curve(effect_record_t* record);
 static effect_callback_t get_native_callback(s16 callback_id);
 
 /* Upload effect file `index`'s two CLUTs to the effect CLUT rows and its texture to
- * VRAM x 0x180, 0x80 bytes a row or 0x100 for a wide image. The section's address is
+ * VRAM x 384, 128 bytes a row or 256 for a wide image. The section's address is
  * kept in g_effect_palette_ptr, where the effect heap later starts. */
 static void upload_palette_and_texture(s16 index) {
     RECT rect;
@@ -1355,13 +1359,13 @@ void effect_request_file_seek(void) {
 }
 
 /*
- * Effect-file load state machine: state 0 starts loading the ability's effect
- * file (falling back to effect 1 when its size is zero) 0x3500 bytes into the
- * event overlay area, state 1 polls the load, state 2 waits out the countdown
- * (60 frames when a secondary effect is active), finalizes the secondary
+ * Effect-file load state machine: EFFECT_LOAD_START starts loading the ability's effect
+ * file (falling back to EFFECT_FILE_CURE when its size is zero) 0x3500 bytes into the
+ * event overlay area, EFFECT_LOAD_READING polls the load, EFFECT_LOAD_COUNTDOWN waits out
+ * the countdown (60 frames when a charge secondary effect is active), finalizes that
  * effect and lowers the music when the flags section sets EFFECT_FLAG_QUIET_MUSIC, and
- * state 3 waits for the secondary effect phase to end. Returns nonzero while
- * work remains. A load state outside 0-3 leaves `result` unset: the test then
+ * EFFECT_LOAD_ENDING_SECONDARY waits for the secondary effect to end. Returns nonzero while
+ * work remains. An unknown load state leaves `result` unset: the test then
  * reads whatever the caller left in $a0.
  */
 s32 effect_update_file_load(void) {
@@ -1408,7 +1412,7 @@ s32 effect_update_file_load(void) {
             init_flags_section_pointer(g_effect_id);
             /* An `lw` of the section's leading 32-bit value, not a byte test. */
             if (g_effect_flags_section->flags & EFFECT_FLAG_QUIET_MUSIC) {
-                music_set_volume(0x40, 0xF0);
+                music_set_volume(0x40, 240);
             }
             result = 1;
             break;
@@ -1453,7 +1457,7 @@ void effect_playback_request(u32 packed, s32 ability, const effect_context_t* so
         }
     } else {
         /* Event IDs continue after the action/reaction ability rows. */
-        g_effect_id = s_ability_effect_files[ability - ABILITY_ID_COUNT + ABILITY_ID_SUPPORT_FIRST];
+        g_effect_id = s_ability_effect_files[ABILITY_ID_SUPPORT_FIRST + (ability - ABILITY_ID_COUNT)];
     }
 
     if (g_effect_id >= 0) {
@@ -1481,7 +1485,7 @@ void effect_playback_request(u32 packed, s32 ability, const effect_context_t* so
         effect_secondary_init_animation(EFFECT_SECONDARY_ANIMATION_RED_ORBS, 0, source);
 }
 
-/* Returns 1 when the ability has no effect file (effect id 0xffff), 0 for
+/* Returns 1 when the ability has no effect file (a negative entry), 0 for
  * Vertical Jump8, all Charge abilities and Accumulate. The target's range
  * starts at Vertical Jump8 rather than Charge +1. */
 u32 effect_ability_has_no_effect(s32 ability_id) {
@@ -1603,7 +1607,7 @@ static s32 update_playback_phase(void) {
             result = 1;
         } else {
             if (g_effect_flags_section->flags & EFFECT_FLAG_QUIET_MUSIC) {
-                music_restore_volume(0x78);
+                music_restore_volume(120);
             }
             if (g_effect_sound_section_ptr != 0) {
                 suzuki_sound_remove_resource(g_effect_sound_section_ptr);
@@ -1874,7 +1878,7 @@ static effect_script_result_e effect_opcode_store_high_nibble(effect_record_t* r
     const effect_script_instruction_t* instruction = get_current_script_instruction(record);
 
     effect_script_parameters_t parameters = instruction->header.parameters;
-    g_effect_opcode_store_high_nibble_value = parameters.opcode_05.high_nibble;
+    g_effect_opcode_store_high_nibble_value = parameters.store_high_nibble.high_nibble;
     record->pc += 2;
     return EFFECT_SCRIPT_RESULT_CONTINUE;
 }
@@ -3052,10 +3056,10 @@ static void advance_map_background_track(effect_background_track_t* track, s16* 
 }
 
 /*
- * Advances one sound track of the parent timeline by a frame. The 0x1e-byte
- * track holds nine 16-bit durations at 0x00, nine channel bytes at 0x12
- * (0 and 1 none, otherwise a sound channel of the flags section + 2) and its
- * entry count at 0x1c; entering an entry plays the channel's next sound.
+ * Advances one sound track of the parent timeline by a frame. Each of the
+ * track's entry_count entries has a duration and a channel (0 and 1 none,
+ * otherwise a sound channel of the flags section + 2); entering an entry plays
+ * the channel's next sound.
  * Sound ids are relative to g_effect_sound_data_base, the effect sound
  * section's id set by load_sound_section.
  */

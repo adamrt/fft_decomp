@@ -16,9 +16,7 @@ extern u8 g_effect_element_masks[EFFECT_ELEMENT_INDEX_COUNT];
 extern effect_sprite_section_t* g_effect_secondary_particle_frame_data_ptr;
 
 /* Secondary pool and slot-chain ownership. */
-extern effect_secondary_data_t g_effect_secondary_data[EFFECT_SECONDARY_RECORD_COUNT];
 static u16 s_effect_secondary_free_head;
-extern u16 g_effect_secondary_active_tail;
 extern u8 g_effect_slot_active_head;
 extern u8 g_effect_slot_free_head;
 
@@ -94,7 +92,7 @@ static u8 alloc_secondary_record(void) {
         g_effect_secondary_data[g_effect_secondary_active_tail].next_slot_id = id;
         g_effect_secondary_active_tail = id;
         g_effect_secondary_data[slot].timer = 0;
-        for (i = 31; i >= 0; i--) {
+        for (i = EFFECT_SLOT_COUNT - 1; i >= 0; i--) {
             g_effect_secondary_data[slot].slot_ids[i] = 0;
         }
         return id;
@@ -221,7 +219,7 @@ s32 effect_secondary_init_animation(s32 animation_id, s32 parameter, const effec
 
 /* Start the current effect target's secondary effect: the low half of
  * animation selects the animation id (and its function id), the high half is
- * stored alongside it. Returns its id; phase 1 is
+ * stored alongside it. Returns its id; the record starts in
  * EFFECT_SECONDARY_PHASE_INITIALIZING. */
 s32 effect_secondary_init_projectile(s32 animation, const effect_context_t* source) {
     u8 secondary_id = alloc_secondary_record();
@@ -298,7 +296,7 @@ s32 effect_secondary_init_weapon_hit(s32 elements, const effect_context_t* sourc
 }
 
 /* Start the current effect target's fall-dust secondary effect at the
- * given position and return its id. Phase 1 is
+ * given position and return its id. The record starts in
  * EFFECT_SECONDARY_PHASE_INITIALIZING. */
 s32 effect_secondary_init_fall_dust(const effect_context_t* source, const VECTOR* position) {
     s32 secondary_id = alloc_secondary_record();

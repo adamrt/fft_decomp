@@ -1,5 +1,5 @@
 /* The battle camera, with saved state, deltas and animation steps for real coordinates, screen offset, zoom and
- * rotation (the real-coordinate and zoom delta setters are written twice in the original). */
+ * rotation (the zoom move routines repeat the real-coordinate ones). */
 
 #include "fft/battle/camera.h"
 #include "fft/sys/system.h"
@@ -21,8 +21,8 @@ static SVECTOR s_rotation_delta = { 0 };
 
 static VECTOR s_zoom_delta = { 0 };
 
-/* Saves the camera position for camera_restore_real_coords (effect
- * script opcodes 09 and 0a). */
+/* Saves the camera position for camera_restore_real_coords (EFFECT_OPCODE_SAVE_CAMERA_POSITION
+ * and EFFECT_OPCODE_RESTORE_CAMERA_POSITION). */
 void camera_save_real_coords(void) {
     copyVector(&s_real_coords_saved, &g_camera_real_coords);
 }
@@ -153,8 +153,8 @@ void camera_update_screen_offset_move(void) {
     }
 }
 
-/* Saves the camera zoom for camera_restore_zoom (effect script opcodes 0f
- * and 24). */
+/* Saves the camera zoom for camera_restore_zoom (EFFECT_OPCODE_SAVE_CAMERA_ZOOM
+ * and EFFECT_OPCODE_RESTORE_CAMERA_ZOOM). */
 void camera_save_zoom(void) {
     copyVector(&g_camera_zoom_saved, &g_camera_zoom);
 }
@@ -212,7 +212,8 @@ void camera_update_zoom_move(void) {
     }
 }
 
-/* Saves the camera rotation for camera_restore_rotation (effect script opcodes 0c and 0d). */
+/* Saves the camera rotation for camera_restore_rotation (EFFECT_OPCODE_SAVE_CAMERA_ROTATION and
+ * EFFECT_OPCODE_RESTORE_CAMERA_ROTATION). */
 void camera_save_rotation(void) {
     copyVector(&g_camera_rotation_saved, &g_camera_render_state);
 }

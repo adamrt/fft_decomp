@@ -17,15 +17,15 @@
 #include "psx/pad.h"
 #include "psx/types.h"
 
-/* Camera step rates and cursor repeat state. */
+/* Camera rotation, tilt and zoom step rates, and the yaw the current turn stops at. */
 extern s32 g_camera_rotation_increment;
 extern s32 g_camera_yaw_target;
+extern s32 g_camera_tilt_increment;
+extern s32 g_camera_zoom_increment;
 
 /* Camera yaw rounded down to 0x200 (yaw & 0xfe00), stored as each turn's destination is set;
  * nothing reads it. */
 static s32 s_camera_previous_yaw;
-extern s32 g_camera_tilt_increment;
-extern s32 g_camera_zoom_increment;
 
 /* Start free map panning: held directions move the camera (camera_update_pan) and the
  * camera stops following the cursor tile. */
@@ -43,10 +43,9 @@ void camera_disable_pan(void) {
  * buttons in free-cursor mode: unit highlighting, move-area display and ability
  * preview).
  *
- * Each held direction moves the x or map-depth coordinate by 0x4000 (four world
- * units in 20.12) per frame, diagonals both. The position is then clamped to four
- * tiles (0x70000) outside the map on every side: -0x70000 up to
- * g_map_terrain_width or g_map_terrain_depth tiles of 0x1c000 plus 0x70000. */
+ * Each held direction moves the x or map-depth coordinate by four world units
+ * (in 20.12) per frame, diagonals both. The position is then clamped to four
+ * tiles outside the map on every side. */
 void camera_update_pan(void) {
     s32* coord;
     s32 limit;
@@ -201,7 +200,7 @@ void camera_update_rotation(void) {
             *yaw = angle;
             if (g_input_previous_buttons & PSX_PAD_R1) {
                 if (g_battle_state != BATTLE_STATE_EVENT) {
-                    /* Retail continues the right turn through rotate_left. Harmless: the two
+                    /* Retail continues the right turn through set_left_rotation_destination. Harmless: the two
                      * differ only for a destination on an axis, which this one never is. */
                     set_left_rotation_destination((angle & 0xFE0) + 0x400);
                 }
@@ -220,8 +219,8 @@ void camera_update_rotation(void) {
     }
 }
 
-/* Start a zoom toward ONE (mode 0) or 0xc00 (mode 1). Only zooming in to ONE
- * from below and out to 0xc00 from above pair an action and target that
+/* Start a zoom toward ONE (mode 0) or CAMERA_ZOOM_OUT_SCALE (mode 1). Only zooming in to ONE
+ * from below and out to CAMERA_ZOOM_OUT_SCALE from above pair an action and target that
  * camera_update_zoom steps; the other two cases leave the zoom action
  * set with no progress, which also blocks the L2 toggle. No retail code calls
  * it; the L2 input goes through toggle_zoom. */
@@ -244,14 +243,14 @@ void camera_start_zoom(s32 mode) {
         }
         return;
     case 1:
-        if (g_camera_zoom.vx > 0xC00) {
+        if (g_camera_zoom.vx > CAMERA_ZOOM_OUT_SCALE) {
             g_camera_zoom_target = CAMERA_ZOOM_OUT;
             g_camera_zoom_action = CAMERA_STEP_DECREASE;
             g_camera_zoom_increment = 4;
             sound_play_sfx(SOUND_SFX_CAMERA_ZOOM_OUT);
             return;
         }
-        if (g_camera_zoom.vx < 0xC00) {
+        if (g_camera_zoom.vx < CAMERA_ZOOM_OUT_SCALE) {
             g_camera_zoom_target = CAMERA_ZOOM_OUT;
             g_camera_zoom_action = CAMERA_STEP_INCREASE;
             g_camera_zoom_increment = 4;
@@ -287,7 +286,7 @@ void camera_handle_zoom_input(void) {
     }
 }
 
-/* Step the three zoom scales toward the zoom target, ONE zooming in or 0xc00
+/* Step the three zoom scales toward the zoom target, ONE zooming in or CAMERA_ZOOM_OUT_SCALE
  * zooming out, by an increment that grows by four times the vsync interval
  * each frame until it reaches 0x300. The zoom ends on the target. */
 void camera_update_zoom(void) {
@@ -330,14 +329,14 @@ void camera_update_zoom(void) {
         increment = g_camera_zoom_increment;
         zoom = zoom - increment;
         *zoom_ptr = zoom;
-        below = zoom < 0xC01;
+        below = zoom <= CAMERA_ZOOM_OUT_SCALE;
         g_camera_zoom.vy -= increment;
         g_camera_zoom.vz -= increment;
         if (below) {
             g_camera_zoom_action = CAMERA_STEP_NONE;
-            g_camera_zoom.vz = 0xC00;
-            g_camera_zoom.vy = 0xC00;
-            *zoom_ptr = 0xC00;
+            g_camera_zoom.vz = CAMERA_ZOOM_OUT_SCALE;
+            g_camera_zoom.vy = CAMERA_ZOOM_OUT_SCALE;
+            *zoom_ptr = CAMERA_ZOOM_OUT_SCALE;
         }
     } else {
         return;
@@ -347,18 +346,18 @@ void camera_update_zoom(void) {
     }
 }
 
-/* Start a tilt toward the low pitch 0x12e (mode 0) or the high pitch 0x1c0
+/* Start a tilt toward the low pitch CAMERA_PITCH_LOW (mode 0) or the high pitch CAMERA_PITCH_HIGH
  * (mode 1) from whichever side the pitch is on. No retail code calls it; the
  * R2 input goes through toggle_tilt. */
 void camera_start_tilt(s32 mode) {
     switch (mode) {
     case 0:
-        if (g_camera_render_state.vx >= 0x12F) {
+        if (g_camera_render_state.vx > CAMERA_PITCH_LOW) {
             g_camera_tilt_target = CAMERA_TILT_LOW;
             g_camera_tilt_action = CAMERA_STEP_DECREASE;
             g_camera_tilt_increment = 1;
             sound_play_sfx(SOUND_SFX_CAMERA_TILT);
-        } else if (g_camera_render_state.vx < 0x12E) {
+        } else if (g_camera_render_state.vx < CAMERA_PITCH_LOW) {
             g_camera_tilt_target = CAMERA_TILT_LOW;
             g_camera_tilt_action = CAMERA_STEP_INCREASE;
             g_camera_tilt_increment = 1;
@@ -366,12 +365,12 @@ void camera_start_tilt(s32 mode) {
         }
         break;
     case 1:
-        if (g_camera_render_state.vx >= 0x1C1) {
+        if (g_camera_render_state.vx > CAMERA_PITCH_HIGH) {
             g_camera_tilt_target = CAMERA_TILT_HIGH;
             g_camera_tilt_action = CAMERA_STEP_DECREASE;
             g_camera_tilt_increment = 1;
             sound_play_sfx(SOUND_SFX_CAMERA_TILT);
-        } else if (g_camera_render_state.vx < 0x1C0) {
+        } else if (g_camera_render_state.vx < CAMERA_PITCH_HIGH) {
             g_camera_tilt_action = CAMERA_STEP_INCREASE;
             g_camera_tilt_target = CAMERA_TILT_HIGH;
             g_camera_tilt_increment = 1;
@@ -412,7 +411,7 @@ void camera_handle_tilt_input(void) {
     }
 }
 
-/* Step the pitch toward the tilt target, 0x1c0 (high) or 0x12e (low), from
+/* Step the pitch toward the tilt target, CAMERA_PITCH_HIGH or CAMERA_PITCH_LOW, from
  * either side, by an increment that grows by twice the vsync interval each
  * frame until it passes 0x2f. The tilt ends on the target. */
 void camera_update_tilt(void) {
@@ -425,33 +424,33 @@ void camera_update_tilt(void) {
         s16* state = &g_camera_render_state.vx;
         tilt = *state + g_camera_tilt_increment;
         *state = tilt;
-        if (tilt >= 0x1C0) {
+        if (tilt >= CAMERA_PITCH_HIGH) {
             g_camera_tilt_action = CAMERA_STEP_NONE;
-            *state = 0x1C0;
+            *state = CAMERA_PITCH_HIGH;
         }
     } else if (g_camera_tilt_action == CAMERA_STEP_DECREASE && g_camera_tilt_target == CAMERA_TILT_LOW) {
         s16* state = &g_camera_render_state.vx;
         tilt = *state - g_camera_tilt_increment;
         *state = tilt;
-        if (tilt < 0x12F) {
+        if (tilt <= CAMERA_PITCH_LOW) {
             g_camera_tilt_action = CAMERA_STEP_NONE;
-            *state = 0x12E;
+            *state = CAMERA_PITCH_LOW;
         }
     } else if (g_camera_tilt_action == CAMERA_STEP_DECREASE && g_camera_tilt_target == CAMERA_TILT_HIGH) {
         s16* state = &g_camera_render_state.vx;
         tilt = *state - g_camera_tilt_increment;
         *state = tilt;
-        if (tilt < 0x1C1) {
+        if (tilt <= CAMERA_PITCH_HIGH) {
             g_camera_tilt_action = CAMERA_STEP_NONE;
-            *state = 0x1C0;
+            *state = CAMERA_PITCH_HIGH;
         }
     } else if (g_camera_tilt_action == CAMERA_STEP_INCREASE && g_camera_tilt_target == CAMERA_TILT_LOW) {
         s16* state = &g_camera_render_state.vx;
         tilt = *state + g_camera_tilt_increment;
         *state = tilt;
-        if (tilt >= 0x12E) {
+        if (tilt >= CAMERA_PITCH_LOW) {
             g_camera_tilt_action = CAMERA_STEP_NONE;
-            *state = 0x12E;
+            *state = CAMERA_PITCH_LOW;
         }
     } else {
         return;
@@ -623,7 +622,7 @@ static void step_unit_focus(const map_unit_t* target) {
 
 /* Per-frame camera vector update, dispatched on the game state.
  *
- * The crystal-learn state tracks the map cursor with a narrow acceptance
+ * The post-move-events state tracks the map cursor with a narrow acceptance
  * window; the acting-unit states (unit moving, wait direction and pre-attack
  * animation) track the source unit's camera-relative position and step the
  * real coordinates toward the unit; the other states below
@@ -647,8 +646,8 @@ void camera_update_focus(void) {
         if (unit != 0) {
             height = (g_sprite_sheet_data[unit->spritesheet_id].graphic_height >> 1) * g_camera_zoom.vy / ONE;
         }
-        if (g_cursor_screen_x >= 0xF9 && g_cursor_screen_x < 0x108 && g_cursor_screen_y - height >= 0xA1
-            && g_cursor_screen_y < 0xB0) {
+        if (g_cursor_screen_x >= 249 && g_cursor_screen_x < 264 && g_cursor_screen_y - height >= 161
+            && g_cursor_screen_y < 176) {
             vector_set_long(&g_camera_step_vector, 0, 0, 0);
             return;
         }
@@ -660,13 +659,13 @@ void camera_update_focus(void) {
         || g_battle_state == BATTLE_STATE_PRE_ATTACK_ANIMATION) {
         unit = map_unit_get_source();
         height = (g_sprite_sheet_data[unit->spritesheet_id].graphic_height >> 1) * g_camera_zoom.vy / ONE;
-        if (unit->camera_relative_x >= 0xB1 && unit->camera_relative_x < 0x150
-            && unit->camera_relative_y - height >= 0x51 && unit->camera_relative_y < 0xA0) {
+        if (unit->camera_relative_x >= 177 && unit->camera_relative_x < 336 && unit->camera_relative_y - height >= 81
+            && unit->camera_relative_y < 160) {
             vector_set_long(&g_camera_step_vector, 0, 0, 0);
             return;
         }
-        if (unit->camera_relative_x >= 0xA1 && unit->camera_relative_x < 0x160
-            && unit->camera_relative_y - height >= 0x41 && unit->camera_relative_y < 0xB0) {
+        if (unit->camera_relative_x >= 161 && unit->camera_relative_x < 352 && unit->camera_relative_y - height >= 65
+            && unit->camera_relative_y < 176) {
             aim_step_vector_at_acting_unit();
         } else {
             scale_acting_unit_vector();
@@ -685,10 +684,10 @@ void camera_update_focus(void) {
         if (unit != 0) {
             height = (g_sprite_sheet_data[unit->spritesheet_id].graphic_height >> 1) * g_camera_zoom.vy / ONE;
         }
-        if (g_cursor_screen_x < 0xB1 || g_cursor_screen_x >= 0x150 || g_cursor_screen_y - height < 0x51
-            || g_cursor_screen_y >= 0xA0) {
-            if (g_cursor_screen_x >= 0xA1 && g_cursor_screen_x < 0x160 && g_cursor_screen_y - height >= 0x41
-                && g_cursor_screen_y < 0xB0) {
+        if (g_cursor_screen_x < 177 || g_cursor_screen_x >= 336 || g_cursor_screen_y - height < 81
+            || g_cursor_screen_y >= 160) {
+            if (g_cursor_screen_x >= 161 && g_cursor_screen_x < 352 && g_cursor_screen_y - height >= 65
+                && g_cursor_screen_y < 176) {
                 step_cursor_focus(aim_step_vector_at_cursor_tile());
             } else {
                 /* The scaling routine passes the normal routine's result through. */
@@ -706,8 +705,8 @@ void camera_update_focus(void) {
  * Half the cursor unit's sprite height (scaled by g_camera_zoom.vy, 4.12
  * fixed point) raises the cursor's screen position (g_cursor_screen_x,
  * g_cursor_screen_y) to the unit's middle. Inside the inner window
- * (x 0xb1..0x14f, y 0x51..0x9f) the camera holds still; inside the outer
- * window, 0x10 pixels wider on every side, it drifts toward the cursor tile
+ * (x 177..335, y 81..159) the camera holds still; inside the outer
+ * window, 16 pixels wider on every side, it drifts toward the cursor tile
  * at the normal speed, and beyond that at double speed. The tile height either
  * vector routine returns is the height bound for
  * step_cursor_focus. */
@@ -722,13 +721,13 @@ void camera_update_cursor_focus(void) {
         if (unit != 0) {
             height = (g_sprite_sheet_data[unit->spritesheet_id].graphic_height >> 1) * g_camera_zoom.vy / ONE;
         }
-        if (g_cursor_screen_x >= 0xB1 && g_cursor_screen_x < 0x150 && g_cursor_screen_y - height >= 0x51
-            && g_cursor_screen_y < 0xA0) {
+        if (g_cursor_screen_x >= 177 && g_cursor_screen_x < 336 && g_cursor_screen_y - height >= 81
+            && g_cursor_screen_y < 160) {
             vector_set_long(&g_camera_step_vector, 0, 0, 0);
             return;
         }
-        if (g_cursor_screen_x >= 0xA1 && g_cursor_screen_x < 0x160 && g_cursor_screen_y - height >= 0x41
-            && g_cursor_screen_y < 0xB0) {
+        if (g_cursor_screen_x >= 161 && g_cursor_screen_x < 352 && g_cursor_screen_y - height >= 65
+            && g_cursor_screen_y < 176) {
             step_cursor_focus(aim_step_vector_at_cursor_tile());
         } else {
             /* The scaling routine passes through the normal routine's height bound. */
@@ -774,7 +773,7 @@ void camera_rotate_for_unit_visibility(const map_unit_t* unit) {
     if (direction < 0) {
         direction += 0x3FF;
     }
-    direction >>= 0xA;
+    direction >>= 10;
     if (g_camera_render_state.vx >= CAMERA_PITCH_STEEP_MASK_THRESHOLD) {
         flags = tile->camera_block_masks >> MAP_TILE_CAMERA_BLOCK_STEEP_SHIFT;
     } else {
