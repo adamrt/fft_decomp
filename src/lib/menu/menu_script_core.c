@@ -18,7 +18,7 @@ enum { MENU_SCRIPT_END = EQUIPMENT_SCRIPT_END };
 #endif
 
 /* Page setup fills the value, text, and icon callbacks used by menu commands. */
-menu_callback_t g_menu_row_callbacks[16] = { 0 };
+menu_callback_t g_menu_row_callbacks[16];
 
 /* JOBSTTS advances its transition in a separate script runner. */
 #ifndef FFT_EVENT_JOBSTTS

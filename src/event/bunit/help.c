@@ -25,8 +25,8 @@ extern help_navigation_record_t g_unit_list_help_nodes_unit_browse[31];
 extern help_navigation_record_t g_unit_list_help_nodes_banner_top[12];
 extern help_navigation_record_t g_unit_list_help_nodes_banner_bottom[12];
 extern u8 g_unit_list_help_node_index;
-static u16 s_unit_list_help_cursor_anim_state;
-static u8 s_unit_list_help_cursor_initialized;
+static u16 s_unit_list_help_cursor_anim_state = 0;
+static u8 s_unit_list_help_cursor_initialized = 0;
 
 /* Aliases of g_unit_list_help_nodes/g_unit_list_help_node_index; the target reloads them at each use
  * instead of reusing the cached copies, which separate symbols reproduce. */

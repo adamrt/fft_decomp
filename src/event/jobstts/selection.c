@@ -4,7 +4,7 @@
 #include "psx/pad.h"
 #include "psx/types.h"
 
-static u16 s_status_screen_menu_selection_values[8] = { 0 };
+static u16 s_status_screen_menu_selection_values[8];
 
 /* Step selection value index left or right on the D-pad, wrapping within count, and return it. */
 s32 menu_selection_step_horizontal(u16 count, u8 index, s32 buttons) {

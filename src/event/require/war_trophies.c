@@ -59,14 +59,15 @@ extern RECT g_war_trophy_image_rect;
 extern u8 g_war_trophy_item_count;
 
 /* The retail collector does not check these 16-entry capacities. */
+static reward_war_result_t s_war_trophy_search_result;
+static s32 s_war_trophy_entry_types[16];
+static s32 s_war_trophy_entry_values[16];
 static s32 s_war_trophy_entry_count;
 static POLY_FT4 s_war_trophy_money_digit_polys[2][6];
 static POLY_FT4 s_war_trophy_money_next_digit_polys[2][6];
 static POLY_FT4 s_war_trophy_money_sign_polys[2];
 static POLY_FT4 s_war_trophy_money_comma_polys[2];
-static reward_war_result_t s_war_trophy_search_result = { 0 };
-static s32 s_war_trophy_entry_types[16] = { 0 };
-static s32 s_war_trophy_entry_values[16] = { 0 };
+
 /*
  * Builds the war-trophy entry list and pays the trophies out.
  *

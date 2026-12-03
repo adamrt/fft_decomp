@@ -32,8 +32,8 @@ extern s16 g_unit_list_comparison_index;
 extern u8 g_unit_list_saved_status_banner_enabled;
 extern u8 g_unit_list_saved_unit_browse_enabled;
 extern clut_t g_unit_list_clut;
-static u8 s_unit_list_initialized;
-static u8 s_unit_list_triangle_menu_open;
+static u8 s_unit_list_initialized = 0;
+static u8 s_unit_list_triangle_menu_open = 0;
 extern menu_entry_t g_unit_list_triangle_menu;
 
 static s32 update_unit_grid_menu(void);

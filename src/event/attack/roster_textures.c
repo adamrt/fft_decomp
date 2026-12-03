@@ -17,10 +17,10 @@
 extern RECT g_formation_sheet_rect;
 extern RECT g_formation_sheet_source_rect;
 
-static RECT s_portrait_upload_rect = { 0 };
-static RECT s_portrait_palette_upload_rect = { 0 };
-static u8 s_portrait_staging[768] = { 0 };
-static u8 s_formation_sprite_staging[1152] = { 0 };
+static RECT s_portrait_upload_rect;
+static RECT s_portrait_palette_upload_rect;
+static u8 s_portrait_staging[768];
+static u8 s_formation_sprite_staging[1152];
 
 /* Uploads the portraits and palettes of roster slots 0-19 from EVENT/WLDFACE.BIN to VRAM,
  * plus slot 20, the scenario's special portrait (g_portrait_special_wldface_id). With

@@ -12,7 +12,7 @@
 #include "psx/libc.h"
 #include "psx/types.h"
 
-static status_screen_unit_jobs_t s_status_screen_unit_job_data = { 0 };
+static status_screen_unit_jobs_t s_status_screen_unit_job_data;
 
 /* Copy the battle unit's job data into the compact job-screen working record.
  *

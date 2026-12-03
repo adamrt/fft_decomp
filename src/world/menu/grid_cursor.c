@@ -18,15 +18,15 @@
 
 /* banner menu state */
 extern menu_entry_t g_formation_banner_menu;
-static s8 s_formation_banner_state;
+static s8 s_formation_banner_state = 0;
 
 /* banner state: 0 idle, 1 finishing, else countdown */
 
 extern help_navigation_record_t g_menu_screen_grid_default_cells[31];
 extern help_navigation_record_t g_menu_screen_grid_shop_cells[12];
 extern help_navigation_record_t g_menu_screen_grid_shop_scrolled_cells[12];
-static help_navigation_record_t* s_menu_screen_grid_active_cells = { 0 };
-static u8 s_menu_screen_grid_selected_cell = 0;
+static help_navigation_record_t* s_menu_screen_grid_active_cells;
+static u8 s_menu_screen_grid_selected_cell;
 extern u16 g_menu_screen_grid_cursor_anim;
 extern u8 g_menu_screen_grid_initialized;
 

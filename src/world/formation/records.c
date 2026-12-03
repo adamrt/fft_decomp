@@ -18,7 +18,7 @@
 #include "psx/types.h"
 
 /* Sorting binds the final record to the shared preview pointer. */
-formation_unit_t g_formation_unit_records[FORMATION_UNIT_RECORD_COUNT] = { 0 };
+formation_unit_t g_formation_unit_records[FORMATION_UNIT_RECORD_COUNT];
 
 /*
  * Fills one WORLD formation record from a unit's battle stats and party data.

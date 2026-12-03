@@ -9,7 +9,7 @@
 #include "psx/types.h"
 
 /* reorder list */
-static u8 s_unit_list_reorder_list_initialized;
+static u8 s_unit_list_reorder_list_initialized = 0;
 extern menu_entry_t g_unit_list_reorder_list_desc;
 extern s16 g_unit_list_reorder_list_entries[];
 extern s16 g_unit_list_reorder_list_redraw_request;

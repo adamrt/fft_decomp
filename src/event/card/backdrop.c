@@ -12,8 +12,8 @@
 extern zodiac_draw_context_t g_save_backdrop_draw_context;
 
 /* Double-buffered ZODIAC sprite chains (0x4b0 bytes each). */
-static POLY_FT4 s_save_gfx_scaled_sprite_primitive_buffers[2][30] = { 0 };
-static u32* s_save_gfx_render_otag = 0;
+static POLY_FT4 s_save_gfx_scaled_sprite_primitive_buffers[2][30];
+static u32* s_save_gfx_render_otag;
 
 /* Set the ordering-table entry the card screen's graphic thread draws into. */
 void zodiac_backdrop_set_otag(u32* otag) {

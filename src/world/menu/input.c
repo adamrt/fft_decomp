@@ -15,12 +15,12 @@
 
 /* tutorial input state */
 extern u16 g_tutorial_latched_button;
-static u8 s_tutorial_activation_timer;
-static u8 s_menu_screen_input_triangle_latched;
-static u8 s_menu_screen_text_task_phase;
+static u8 s_tutorial_activation_timer = 0;
+static u8 s_menu_screen_input_triangle_latched = 0;
+static u8 s_menu_screen_text_task_phase = 0;
 
-static u32 s_tutorial_repeat_counters[16] = { 0 };
-static u16 s_tutorial_previous_input = 0;
+static u32 s_tutorial_repeat_counters[16];
+static u16 s_tutorial_previous_input;
 
 /*
  * Publish newly pressed buttons and two repeat rates, reading tutorial input.

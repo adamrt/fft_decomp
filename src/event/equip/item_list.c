@@ -22,7 +22,7 @@ extern s8 g_equipment_ready;
 extern s8 g_equipment_unit_banner_enabled;
 
 /* One-shot entry flag for this mode. */
-static s8 s_equipment_slot_item_browser_initialized;
+static s8 s_equipment_slot_item_browser_initialized = 0;
 
 /* List index whose stat preview was last built; -1 forces a rebuild. */
 extern s8 g_equipment_slot_item_browser_previewed_index;

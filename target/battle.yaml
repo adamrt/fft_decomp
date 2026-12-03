@@ -36,7 +36,7 @@ units:
   - {name: texture_allocator, source: src/lib/menu/graphics/texture_allocator.c, data: [{addr: 0x8016d86c, size: 240, hash: 2dfba633817046c7}], bss: [{addr: 0x8016eae4, size: 16, hash: 374708fff7719dd5}, {addr: 0x8016eaf4, size: 16, hash: 374708fff7719dd5}]}
   - {name: buffer_allocator, source: src/lib/menu/buffer_allocator.c, rodata: [{addr: 0x8012d87c, size: 35, hash: 71ab64b86f9f515c}], bss: [{addr: 0x8016eb04, size: 13749, hash: aa19c9a1a99f3138}]}
   - {name: numbers_frame, source: src/lib/menu/unit_view/numeric_frame.c, data: [{addr: 0x80167838, size: 12, hash: 642244b4f91cdc02}, {addr: 0x80167844, size: 96, hash: 54145c650f08eb0b}]}
-  - {name: dialog_messages, source: src/lib/event/dialog/typewriter.c, data: [{addr: 0x8016dae4, size: 20, hash: de47c9b27eb8d300}, {addr: 0x8016daf8, size: 8, hash: af5570f5a1810b7a}, {addr: 0x8016db00, size: 2016, hash: d263c7c60b6f9806}, {addr: 0x8016e2e0, size: 252, hash: 913c6e2c32d99e4b}, {addr: 0x8016e3dc, size: 14, hash: e7ecebbc590bc88b}], bss: [{addr: 0x80166084, size: 12, hash: 15ec7bf0b50732b4}, {addr: 0x80166090, size: 12, hash: 15ec7bf0b50732b4}, {addr: 0x8016609c, size: 3, hash: 709e80c88487a241}]}
+  - {name: dialog_messages, source: src/lib/event/dialog/typewriter.c, data: [{addr: 0x80166084, size: 12, hash: 15ec7bf0b50732b4}, {addr: 0x80166090, size: 12, hash: 15ec7bf0b50732b4}, {addr: 0x8016609c, size: 3, hash: 709e80c88487a241}], bss: [{addr: 0x8016dae4, size: 4, hash: df3f619804a92fdb}, {addr: 0x8016dae8, size: 16, hash: 374708fff7719dd5}, {addr: 0x8016daf8, size: 8, hash: af5570f5a1810b7a}, {addr: 0x8016db00, size: 2016, hash: d263c7c60b6f9806}, {addr: 0x8016e2e0, size: 252, hash: 913c6e2c32d99e4b}, {addr: 0x8016e3dc, size: 14, hash: e7ecebbc590bc88b}]}
   - {name: text_layout, source: src/lib/event/dialog/layout.c}
   - {name: dialog_cursor, source: src/lib/event/dialog/cursor.c, rodata: [{addr: 0x8012d8a0, size: 3, hash: 0b782fc3030dbdf3}]}
   - {name: dialog_helpers, source: src/lib/event/dialog/window_support.c, data: [{addr: 0x801678ac, size: 112, hash: 7913c92a7308b758}], bss: [{addr: 0x801721d0, size: 8, hash: af5570f5a1810b7a}]}
@@ -56,12 +56,12 @@ units:
   - {name: fade_primitives, source: src/lib/menu/graphics/fade_primitives.c, bss: [{addr: 0x801739bc, size: 632, hash: a8fe888f287d6d55}]}
   - {name: menu_overlays, source: src/lib/event/scene/menu_overlays.c, rodata: [{addr: 0x8012d8a4, size: 25, hash: f71a695df31c3f94}]}
   - {name: event_resources, source: src/lib/event/scene/resources.c, data: [{addr: 0x80165ebc, size: 16, hash: 6176d19a13b8eb27}]}
-  - {name: overlay_dispatch, source: src/lib/event/scene/menu_dispatch.c, data: [{addr: 0x80168ef8, size: 64, hash: 0f2feebf78d87864}, {addr: 0x80168f38, size: 64, hash: 51367e340f1ac863}, {addr: 0x80168f78, size: 64, hash: 151c9b5dad6c0798}, {addr: 0x80168fb8, size: 64, hash: f4e41580f490b0cd}, {addr: 0x80168ff8, size: 64, hash: 712390e4a99eb779}], bss: [{addr: 0x80169038, size: 4, hash: df3f619804a92fdb}, {addr: 0x8016903c, size: 4, hash: df3f619804a92fdb}]}
+  - {name: overlay_dispatch, source: src/lib/event/scene/menu_dispatch.c, data: [{addr: 0x80168ef8, size: 64, hash: 0f2feebf78d87864}, {addr: 0x80168f38, size: 64, hash: 51367e340f1ac863}, {addr: 0x80168f78, size: 64, hash: 151c9b5dad6c0798}, {addr: 0x80168fb8, size: 64, hash: f4e41580f490b0cd}, {addr: 0x80168ff8, size: 64, hash: 712390e4a99eb779}, {addr: 0x80169038, size: 4, hash: df3f619804a92fdb}, {addr: 0x8016903c, size: 4, hash: df3f619804a92fdb}]}
   - {name: music_tracks, source: src/lib/sound/tracks.c}
   - {name: scene_menus, source: src/lib/event/scene/menu_sessions.c, data: [{addr: 0x80169040, size: 336, hash: 2fa2faff14b7708a}]}
   - {name: script_calendar, source: src/lib/event/script/calendar.c}
   - {name: script_camera_fusion, source: src/lib/event/script/camera_fusion.c, bss: [{addr: 0x80173f58, size: 4, hash: df3f619804a92fdb}]}
-  - {name: script_action_threads, source: src/lib/event/script/action_blocks.c, rodata: [{addr: 0x8012d8c0, size: 34, hash: dbebc117ae93fad8}], bss: [{addr: 0x80165ff4, size: 2, hash: 96a296d224f285c6}]}
+  - {name: script_action_threads, source: src/lib/event/script/action_blocks.c, rodata: [{addr: 0x8012d8c0, size: 34, hash: dbebc117ae93fad8}], data: [{addr: 0x80165ff4, size: 2, hash: 96a296d224f285c6}]}
   - {name: lifecycle, source: src/lib/event/scene/lifecycle.c}
   - {name: command_selection, source: src/lib/menu/command_selection.c, data: [{addr: 0x80169230, size: 11, hash: 7b8d9e8d9b1cfad3}, {addr: 0x8016923c, size: 40, hash: 1e7bcfe6e02d777b}], bss: [{addr: 0x8016e430, size: 2, hash: 96a296d224f285c6}]}
   - {name: command_prompts, source: src/lib/menu/command_prompts.c, data: [{addr: 0x801692b8, size: 8, hash: 6d57b12fdabfc744}, {addr: 0x801692c0, size: 1020, hash: 7d824f0a060b15de}], bss: [{addr: 0x8016e428, size: 2, hash: 96a296d224f285c6}]}
@@ -70,7 +70,7 @@ units:
   - {name: script_scene_commands, source: src/lib/event/script/scene_commands.c, data: [{addr: 0x801696fc, size: 4, hash: ad95131bc0b799c0}, {addr: 0x80169700, size: 24, hash: 624b6b3ba70141a9}, {addr: 0x80169718, size: 8, hash: bc9ff3198bd8abea}, {addr: 0x80169720, size: 48, hash: 5026ef5547d95034}, {addr: 0x80169750, size: 8, hash: 52b3fe39491d2b22}, {addr: 0x80169758, size: 24, hash: 8dd931174c64b1bf}], bss: [{addr: 0x80166068, size: 4, hash: df3f619804a92fdb}]}
   - {name: background_threads, source: src/lib/sound/background.c}
   - {name: script_control, source: src/lib/event/script/control.c, data: [{addr: 0x8014d170, size: 244, hash: 5f50d72e0e4d2a62}], bss: [{addr: 0x80173c7c, size: 4, hash: df3f619804a92fdb}]}
-  - {name: script_display, source: src/lib/menu/display.c, bss: [{addr: 0x801660ec, size: 8, hash: af5570f5a1810b7a}]}
+  - {name: script_display, source: src/lib/menu/display.c, data: [{addr: 0x801660ec, size: 8, hash: af5570f5a1810b7a}]}
   - {name: text_entries, source: src/lib/menu/text/entries.c, data: [{addr: 0x80169790, size: 16, hash: 6d900e9c2412ec78}, {addr: 0x801697a0, size: 16, hash: 6ff8555916aa10e6}]}
   - {name: image_pixels, source: src/lib/menu/graphics/image_pixels.c}
   - {name: window_images, source: src/lib/menu/graphics/window_images.c, data: [{addr: 0x801697b0, size: 16, hash: 0e0f25166632e4a6}, {addr: 0x801697c0, size: 16, hash: e5c40d36a431f4b8}]}
@@ -2634,6 +2634,7 @@ data:
   - {addr: 0x8016dac4, name: g_event_thread_status_snapshot}
   - {addr: 0x8016dad4, name: g_message_typewriter_glyph}
   - {addr: 0x8016dae4, name: s_message_typewriter_prefix_word}
+  - {addr: 0x8016dae8, name: s_message_typewriter_pen}
   - {addr: 0x8016daf8, name: s_message_typewriter_vram_rect}
   - {addr: 0x8016db00, name: s_message_typewriter_glyph_images}
   - {addr: 0x8016e2e0, name: s_message_typewriter_previous_images}

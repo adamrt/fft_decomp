@@ -7,7 +7,7 @@
 #include "psx/types.h"
 
 /* Whether the thread a screen manages is still running, as menu_managed_thread_replace_or_poll last saw it. */
-static s32 s_menu_managed_thread_state;
+static s32 s_menu_managed_thread_state = 0;
 
 /* Request stop, then clear this screen's managed-thread state. */
 void menu_managed_thread_stop(s32 thread_id) {

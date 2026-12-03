@@ -25,7 +25,7 @@ typedef struct world_map_input_repeat {
 } world_map_input_repeat_t;
 typedef char world_map_input_repeat_size_must_be_36[sizeof(world_map_input_repeat_t) == 36 ? 1 : -1];
 
-static world_map_input_repeat_t s_world_map_input_repeat = { 0 };
+static world_map_input_repeat_t s_world_map_input_repeat;
 
 /* WLDCORE's per-frame pad poll: reads pad 0 and publishes the held buttons
  * and the newly pressed ones (both 0 while WORLD_MAP_FLAG_INPUT_BLOCKED is

@@ -14,7 +14,7 @@
 #include "psx/types.h"
 
 /* controller input */
-static u16 s_unit_list_input_latched_button;
+static u16 s_unit_list_input_latched_button = 0;
 extern u16 g_unit_list_input_previous;
 
 /* help text */

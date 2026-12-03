@@ -33,8 +33,9 @@ preserving every original byte.
   covering that run. A table stays an address label only when its run cannot
   be expressed yet (it holds assets or bytecode that stay out of C, or its
   labels are wrong) or when it would have to move into a file whose data it
-  does not adjoin. A zero-filled buffer the original kept in `.data` needs an
-  explicit `= {0}`.
+  does not adjoin. Zero bytes before a module's last initialized byte were
+  `.data` and need an explicit `= {0}` (or `= 0`); zero variables after it were
+  `.bss` and take no initializer.
 - Stage explicit paths and inspect the staged diff. Preserve pushed history;
   make coherent commits with short subject lines when the user authorizes them.
 

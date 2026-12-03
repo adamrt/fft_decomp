@@ -126,7 +126,7 @@ units:
   - {name: party_portrait, source: src/lib/menu/graphics/party_portrait.c}
   - {name: file_load_sync, source: src/lib/file/synchronous.c}
   - {name: recruitment, source: src/event/require/recruitment.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, data: [{addr: 0x801d8304, size: 1024, hash: 5f70bf18a0860070}], bss: [{addr: 0x801d71ec, size: 2, hash: 96a296d224f285c6}]}
-  - {name: war_trophies, source: src/event/require/war_trophies.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, data: [{addr: 0x801d8704, size: 36, hash: 6db65fd59fd356f6}, {addr: 0x801d8728, size: 64, hash: f5a5fd42d16a2030}, {addr: 0x801d8768, size: 64, hash: f5a5fd42d16a2030}], bss: [{addr: 0x801d87a8, size: 4, hash: df3f619804a92fdb}, {addr: 0x801d87ac, size: 480, hash: 4b48f21a4b7a02bf}, {addr: 0x801d898c, size: 480, hash: 4b48f21a4b7a02bf}, {addr: 0x801d8b6c, size: 80, hash: 5b6fb58e61fa4759}, {addr: 0x801d8bbc, size: 80, hash: 5b6fb58e61fa4759}]}
+  - {name: war_trophies, source: src/event/require/war_trophies.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, bss: [{addr: 0x801d8704, size: 36, hash: 6db65fd59fd356f6}, {addr: 0x801d8728, size: 64, hash: f5a5fd42d16a2030}, {addr: 0x801d8768, size: 64, hash: f5a5fd42d16a2030}, {addr: 0x801d87a8, size: 4, hash: df3f619804a92fdb}, {addr: 0x801d87ac, size: 480, hash: 4b48f21a4b7a02bf}, {addr: 0x801d898c, size: 480, hash: 4b48f21a4b7a02bf}, {addr: 0x801d8b6c, size: 80, hash: 5b6fb58e61fa4759}, {addr: 0x801d8bbc, size: 80, hash: 5b6fb58e61fa4759}]}
   - {name: conditions, source: src/event/require/conditions.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck}
   - {name: conditions_burst, source: src/event/require/entry_dark_screen.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck, bss: [{addr: 0x801d8c0c, size: 48, hash: 17b0761f87b081d5}, {addr: 0x801d8c3c, size: 20736, hash: 92e3526074bf8e81}, {addr: 0x801ddd3c, size: 32, hash: 66687aadf862bd77}, {addr: 0x801ddd5c, size: 8, hash: af5570f5a1810b7a}, {addr: 0x801ddd64, size: 16, hash: 374708fff7719dd5}, {addr: 0x801ddd74, size: 16, hash: 374708fff7719dd5}]}
   - {name: entry, source: src/event/require/entry_conditions.c, profile: gcc-2.6.3_O2_aspsx-2.34_divcheck}
@@ -439,20 +439,20 @@ links: [battle]
 defines: {VARIANT_MENU_SELECTION_RECORD_COUNT: 5, VARIANT_MENU_SELECTION_VALUE_COUNT: 8}
 
 units:
-  - {name: entry, source: src/event/jobstts/entry.c, bss: [{addr: 0x801e522c, size: 1, hash: 6e340b9cffb37a98}]}
-  - {name: selection_records, source: src/lib/menu/selection_records.c, data: [{addr: 0x801fa530, size: 30, hash: 0679246d6c4216de}]}
-  - {name: job_list, source: src/event/jobstts/job_list.c, bss: [{addr: 0x801e530c, size: 4, hash: df3f619804a92fdb}]}
+  - {name: entry, source: src/event/jobstts/entry.c, data: [{addr: 0x801e522c, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: selection_records, source: src/lib/menu/selection_records.c, bss: [{addr: 0x801fa530, size: 30, hash: 0679246d6c4216de}]}
+  - {name: job_list, source: src/event/jobstts/job_list.c, data: [{addr: 0x801e530c, size: 4, hash: df3f619804a92fdb}]}
   - {name: menu_ability_display_values, source: src/lib/menu/ability_rows.c, bss: [{addr: 0x801fa5c4, size: 4, hash: df3f619804a92fdb}]}
-  - {name: ability_page, source: src/event/jobstts/ability_page.c, data: [{addr: 0x801e5500, size: 4, hash: b7d1b3a1104cc86b}], bss: [{addr: 0x801e54fc, size: 1, hash: 6e340b9cffb37a98}]}
-  - {name: job_abilities, source: src/event/jobstts/job_abilities.c, data: [{addr: 0x801fa5c8, size: 158, hash: 16c2ccb55f996c1f}]}
+  - {name: ability_page, source: src/event/jobstts/ability_page.c, data: [{addr: 0x801e54fc, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801e5500, size: 4, hash: b7d1b3a1104cc86b}]}
+  - {name: job_abilities, source: src/event/jobstts/job_abilities.c, bss: [{addr: 0x801fa5c8, size: 158, hash: 16c2ccb55f996c1f}]}
   - {name: text_id_lists, source: src/lib/menu/text/id_lists.c}
   - {name: selection_values, source: src/lib/menu/selection_values.c}
-  - {name: selection, source: src/event/jobstts/selection.c, data: [{addr: 0x801fa6ac, size: 16, hash: 374708fff7719dd5}]}
+  - {name: selection, source: src/event/jobstts/selection.c, bss: [{addr: 0x801fa6ac, size: 16, hash: 374708fff7719dd5}]}
   - {name: textured_quads, source: src/lib/menu/graphics/textured_quads.c}
   - {name: gfx_image_transfer_wait, source: src/lib/menu/graphics/image_transfer.c}
   - {name: scrollable_list_setup, source: src/lib/menu/scrollable_list_setup.c}
   - {name: menu_script, source: src/event/jobstts/menu_script.c, data: [{addr: 0x801eff9c, size: 88, hash: 22fa9b7c282d8045}]}
-  - {name: menu_script_core, source: src/lib/menu/menu_script_core.c, data: [{addr: 0x801fa81c, size: 64, hash: f5a5fd42d16a2030}]}
+  - {name: menu_script_core, source: src/lib/menu/menu_script_core.c, bss: [{addr: 0x801fa81c, size: 64, hash: f5a5fd42d16a2030}]}
   - {name: draw_commands, source: src/lib/menu/graphics/commands.c}
   - {name: menu_window_commands, source: src/event/jobstts/window_commands.c, data: [{addr: 0x801f0008, size: 16, hash: 488cf8e6977e8d53}]}
   - {name: texture_commands, source: src/lib/menu/graphics/texture_commands.c}
@@ -751,10 +751,10 @@ units:
   - {name: scenario_setup, source: src/event/attack/scenario_setup.c, rodata: [{addr: 0x801bf000, size: 4, hash: df3f619804a92fdb}]}
   - {name: deployment, source: src/event/attack/entry_deployment.c, data: [{addr: 0x801cd0dc, size: 368, hash: 66f4ed506159f631}, {addr: 0x801cd24c, size: 8, hash: 41d805e613efbe1a}, {addr: 0x801cd254, size: 8, hash: 41d805e613efbe1a}], bss: [{addr: 0x801cd06c, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cd070, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cd074, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cd078, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cd07c, size: 4, hash: df3f619804a92fdb}]}
   - {name: file_load_sync, source: src/lib/file/synchronous.c}
-  - {name: portrait_textures, source: src/event/attack/roster_textures.c, data: [{addr: 0x801dd2d4, size: 8, hash: af5570f5a1810b7a}, {addr: 0x801dd2dc, size: 8, hash: af5570f5a1810b7a}, {addr: 0x801dd2e4, size: 768, hash: ef115a0e0c15cdc4}, {addr: 0x801dd5e4, size: 1152, hash: 4cf9816ed1062189}]}
+  - {name: portrait_textures, source: src/event/attack/roster_textures.c, bss: [{addr: 0x801dd2d4, size: 8, hash: af5570f5a1810b7a}, {addr: 0x801dd2dc, size: 8, hash: af5570f5a1810b7a}, {addr: 0x801dd2e4, size: 768, hash: ef115a0e0c15cdc4}, {addr: 0x801dd5e4, size: 1152, hash: 4cf9816ed1062189}]}
   - {name: party_portrait, source: src/lib/menu/graphics/party_portrait.c}
   - {name: deployment_help, source: src/event/attack/deployment_help.c}
-  - {name: map_title, source: src/event/attack/entry_map_title.c, bss: [{addr: 0x801cd054, size: 4, hash: df3f619804a92fdb}]}
+  - {name: map_title, source: src/event/attack/entry_map_title.c, data: [{addr: 0x801cd054, size: 4, hash: df3f619804a92fdb}]}
 
 functions:
   - {addr: 0x801bf004, size: 464, name: menu_build_scaled_draw_area_packets, hash: 89323ef0080a45f6, unit: scaled_draw_area}
@@ -1039,7 +1039,7 @@ units:
   - {name: menu_panel_backdrops, source: src/lib/menu/unit_view/backdrops.c, data: [{addr: 0x801c52b0, size: 32, hash: 66687aadf862bd77}], bss: [{addr: 0x801c68fc, size: 1264, hash: e448b18d634ce66c}]}
   - {name: status_billboard, source: src/lib/menu/unit_view/billboard.c}
   - {name: zodiac_primitives, source: src/lib/menu/unit_view/zodiac_primitives.c, data: [{addr: 0x801c66d4, size: 348, hash: 5abdea52281e56f6}, {addr: 0x801c6830, size: 116, hash: d93b58df6658c7a4}, {addr: 0x801c68a4, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c68a5, size: 1, hash: 1f18d650d205d71d}]}
-  - {name: editor, source: src/event/debugchr/entry.c, rodata: [{addr: 0x801c5ee4, size: 352, hash: c3896812912ae940}], data: [{addr: 0x801ce2e4, size: 2400, hash: a0ee989ed2a0a2e3}, {addr: 0x801cec44, size: 80, hash: 5b6fb58e61fa4759}, {addr: 0x801cec94, size: 80, hash: 5b6fb58e61fa4759}, {addr: 0x801cece4, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cece8, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cecec, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cecf0, size: 4, hash: df3f619804a92fdb}], bss: [{addr: 0x801c68a8, size: 20, hash: de47c9b27eb8d300}]}
+  - {name: editor, source: src/event/debugchr/entry.c, rodata: [{addr: 0x801c5ee4, size: 352, hash: c3896812912ae940}], data: [{addr: 0x801c68a8, size: 20, hash: de47c9b27eb8d300}], bss: [{addr: 0x801ce2e4, size: 2400, hash: a0ee989ed2a0a2e3}, {addr: 0x801cec44, size: 80, hash: 5b6fb58e61fa4759}, {addr: 0x801cec94, size: 80, hash: 5b6fb58e61fa4759}, {addr: 0x801cece4, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cece8, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cecec, size: 4, hash: df3f619804a92fdb}, {addr: 0x801cecf0, size: 4, hash: df3f619804a92fdb}]}
 
 functions:
   - {addr: 0x801bf000, size: 464, name: menu_build_scaled_draw_area_packets, hash: c8fda5f772410a7c, unit: scaled_draw_area}
@@ -1233,9 +1233,9 @@ links: [battle]
 defines: {VARIANT_MENU_ITEM_CURSOR_DEPTH: 31, VARIANT_MENU_SELECTION_RECORD_COUNT: 5, VARIANT_MENU_SELECTION_VALUE_COUNT: 4}
 
 units:
-  - {name: init, source: src/event/equip/init.c, data: [{addr: 0x801e0b9c, size: 472, hash: 22fec3bc784546d7}, {addr: 0x801e0d74, size: 720, hash: fe2f74a1e0b16a66}, {addr: 0x801e1044, size: 320, hash: 7b6436b0c98f6238}, {addr: 0x801e1184, size: 320, hash: 7b6436b0c98f6238}]}
+  - {name: init, source: src/event/equip/init.c, bss: [{addr: 0x801e0b9c, size: 472, hash: 22fec3bc784546d7}, {addr: 0x801e0d74, size: 720, hash: fe2f74a1e0b16a66}, {addr: 0x801e1044, size: 320, hash: 7b6436b0c98f6238}, {addr: 0x801e1184, size: 320, hash: 7b6436b0c98f6238}]}
   - {name: entry, source: src/event/equip/entry.c, bss: [{addr: 0x801d87dc, size: 1, hash: 6e340b9cffb37a98}]}
-  - {name: selection_records, source: src/lib/menu/selection_records.c, data: [{addr: 0x801e12c4, size: 30, hash: 0679246d6c4216de}]}
+  - {name: selection_records, source: src/lib/menu/selection_records.c, bss: [{addr: 0x801e12c4, size: 30, hash: 0679246d6c4216de}]}
   - {name: scaled_draw_area, source: src/lib/menu/graphics/scaled_draw_area.c}
   - {name: portrait_transitions, source: src/lib/menu/unit_view/portraits.c, data: [{addr: 0x801ce884, size: 16, hash: ed44f3f59883c72d}]}
   - {name: unit_panel_primitives, source: src/lib/menu/unit_view/primitives.c}
@@ -1243,10 +1243,10 @@ units:
   - {name: equipment_panel_threads, source: src/lib/menu/unit_view/equipment_panels.c}
   - {name: panel_text, source: src/lib/menu/unit_view/text.c, data: [{addr: 0x801cefc8, size: 16, hash: 3a4a58bab2c48f5e}]}
   - {name: menu_window_threads, source: src/lib/menu/menu_window_threads.c}
-  - {name: equipment_rows, source: src/lib/menu/equipment_rows.c, data: [{addr: 0x801e8cc4, size: 12, hash: 15ec7bf0b50732b4}, {addr: 0x801e8cd0, size: 12, hash: 15ec7bf0b50732b4}]}
+  - {name: equipment_rows, source: src/lib/menu/equipment_rows.c, bss: [{addr: 0x801e8cc4, size: 12, hash: 15ec7bf0b50732b4}, {addr: 0x801e8cd0, size: 12, hash: 15ec7bf0b50732b4}]}
   - {name: equip_modes, source: src/event/equip/equipment_menu.c, data: [{addr: 0x801ce1d0, size: 24, hash: fe787faeec6222bc}], bss: [{addr: 0x801e8d10, size: 2, hash: 96a296d224f285c6}]}
   - {name: preview_bonuses, source: src/lib/menu/unit_view/preview_bonuses.c}
-  - {name: item_list, source: src/event/equip/item_list.c, bss: [{addr: 0x801cf864, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: item_list, source: src/event/equip/item_list.c, data: [{addr: 0x801cf864, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: item_actions, source: src/event/equip/item_actions.c, bss: [{addr: 0x801e8d88, size: 4, hash: df3f619804a92fdb}, {addr: 0x801e8d8c, size: 16, hash: 374708fff7719dd5}, {addr: 0x801e8d9c, size: 4, hash: df3f619804a92fdb}]}
   - {name: drawing, source: src/event/equip/current_ot_quad.c}
   - {name: inventory_totals, source: src/event/equip/inventory_totals.c}
@@ -1259,14 +1259,14 @@ units:
   - {name: unit_comparison, source: src/event/equip/unit_comparison.c}
   - {name: text_id_lists, source: src/lib/menu/text/id_lists.c}
   - {name: text_threads, source: src/lib/menu/text/dialog_threads.c}
-  - {name: managed_threads, source: src/lib/menu/managed_threads.c, bss: [{addr: 0x801cfbd4, size: 4, hash: df3f619804a92fdb}]}
-  - {name: menu_input, source: src/event/equip/menu_input.c, bss: [{addr: 0x801d86ac, size: 2, hash: 96a296d224f285c6}]}
+  - {name: managed_threads, source: src/lib/menu/managed_threads.c, data: [{addr: 0x801cfbd4, size: 4, hash: df3f619804a92fdb}]}
+  - {name: menu_input, source: src/event/equip/menu_input.c, data: [{addr: 0x801d86ac, size: 2, hash: 96a296d224f285c6}]}
   - {name: selection_values, source: src/lib/menu/selection_values.c}
   - {name: selection_movement, source: src/lib/menu/selection_movement.c}
   - {name: textured_quads, source: src/lib/menu/graphics/textured_quads.c}
   - {name: gfx_image_transfer_wait, source: src/lib/menu/graphics/image_transfer.c}
   - {name: scrollable_list_setup, source: src/lib/menu/scrollable_list_setup.c}
-  - {name: menu_script_core, source: src/lib/menu/menu_script_core.c, data: [{addr: 0x801e930c, size: 64, hash: f5a5fd42d16a2030}]}
+  - {name: menu_script_core, source: src/lib/menu/menu_script_core.c, bss: [{addr: 0x801e930c, size: 64, hash: f5a5fd42d16a2030}]}
   - {name: draw_commands, source: src/lib/menu/graphics/commands.c}
   - {name: texture_commands, source: src/lib/menu/graphics/texture_commands.c}
   - {name: menu_list, source: src/event/equip/menu_list.c, data: [{addr: 0x801d8700, size: 100, hash: fb40569aa0008599}]}
@@ -1780,7 +1780,7 @@ links: [battle]
 units:
   - {name: save_screen, source: src/event/card/entry.c, profile: gcc-2.6.3_O0_aspsx-2.34, data: [{addr: 0x801c9570, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c9572, size: 2, hash: 96a296d224f285c6}, {addr: 0x801c9574, size: 2, hash: 78a23af8da46b1b3}, {addr: 0x801c9576, size: 2, hash: 96a296d224f285c6}, {addr: 0x801c9578, size: 2, hash: 96a296d224f285c6}, {addr: 0x801c957a, size: 2, hash: ca2fd00fa0011907}, {addr: 0x801c957c, size: 2, hash: 96a296d224f285c6}, {addr: 0x801c957e, size: 2, hash: 47dc540c94ceb704}, {addr: 0x801c9580, size: 2, hash: ca2fd00fa0011907}, {addr: 0x801c9582, size: 2, hash: ca2fd00fa0011907}, {addr: 0x801c9584, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c9588, size: 8, hash: 311ffc6bfd5bdbb3}, {addr: 0x801c9590, size: 3, hash: 709e80c88487a241}, {addr: 0x801c9594, size: 120, hash: e0b38750aeeeaef9}, {addr: 0x801c960c, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c9610, size: 120, hash: 97f0dc7602baa824}, {addr: 0x801c9688, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c968c, size: 60, hash: 44304123ae4542d0}, {addr: 0x801c96c8, size: 4, hash: df3f619804a92fdb}, {addr: 0x801c96cc, size: 60, hash: c2fc5d3a9632cb21}, {addr: 0x801c9708, size: 60, hash: 1a5ed3c7a6fcbd01}, {addr: 0x801c9744, size: 60, hash: 15584e9bf2cf3549}, {addr: 0x801c9780, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c9784, size: 120, hash: 02480e53ade20bab}, {addr: 0x801c97fc, size: 120, hash: 1fb763e19c0d891e}, {addr: 0x801c9874, size: 60, hash: bf10fc3ee653d757}, {addr: 0x801c98b0, size: 60, hash: 90fc338685f5166e}, {addr: 0x801c98ec, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c98ed, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c98ee, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c98ef, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801c98f0, size: 7, hash: 09dadf330492d72c}, {addr: 0x801c98f8, size: 14, hash: 6b06ea1be7f962e5}, {addr: 0x801c9908, size: 8, hash: cfe613ddf7ac996b}, {addr: 0x801c9910, size: 46, hash: 072f2816247853a7}], bss: [{addr: 0x801ca968, size: 7808, hash: b77ee6575e6146ff}, {addr: 0x801cc7e8, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: zodiac_primitives, source: src/lib/menu/unit_view/zodiac_primitives.c, data: [{addr: 0x801ca690, size: 348, hash: 5abdea52281e56f6}, {addr: 0x801ca7ec, size: 116, hash: d93b58df6658c7a4}, {addr: 0x801ca860, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801ca861, size: 1, hash: 1f18d650d205d71d}]}
-  - {name: graphic_thread, source: src/event/card/backdrop.c, data: [{addr: 0x801d8874, size: 2400, hash: a0ee989ed2a0a2e3}, {addr: 0x801d91d4, size: 4, hash: df3f619804a92fdb}]}
+  - {name: graphic_thread, source: src/event/card/backdrop.c, bss: [{addr: 0x801d8874, size: 2400, hash: a0ee989ed2a0a2e3}, {addr: 0x801d91d4, size: 4, hash: df3f619804a92fdb}]}
   - {name: memcard, source: src/lib/memcard.c, profile: gcc-2.6.3_O0_aspsx-2.34, data: [{addr: 0x801ca888, size: 4, hash: ad95131bc0b799c0}]}
   - {name: gfx_contexts, source: src/event/card/gfx_contexts.c, bss: [{addr: 0x801d92a8, size: 4, hash: df3f619804a92fdb}]}
   - {name: menu_timing, source: src/lib/menu/menu_timing.c}
@@ -1788,11 +1788,11 @@ units:
   - {name: draw_state, source: src/lib/menu/graphics/state.c}
   - {name: text_id_lists, source: src/lib/menu/text/id_lists.c}
   - {name: text_threads, source: src/lib/menu/text/dialog_threads.c}
-  - {name: managed_threads, source: src/lib/menu/managed_threads.c, bss: [{addr: 0x801ca93c, size: 4, hash: df3f619804a92fdb}]}
+  - {name: managed_threads, source: src/lib/menu/managed_threads.c, data: [{addr: 0x801ca93c, size: 4, hash: df3f619804a92fdb}]}
   - {name: bit_streams, source: src/lib/bits.c}
   - {name: input, source: src/event/card/input.c, bss: [{addr: 0x801d925c, size: 2, hash: 96a296d224f285c6}]}
   - {name: textured_quads, source: src/lib/menu/graphics/textured_quads.c}
-  - {name: screen_fade, source: src/lib/menu/graphics/screen_fade.c, bss: [{addr: 0x801ca954, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801ca955, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: screen_fade, source: src/lib/menu/graphics/screen_fade.c, data: [{addr: 0x801ca954, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801ca955, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: gfx_image_transfer_wait, source: src/lib/menu/graphics/image_transfer.c}
 
 functions:
@@ -2073,33 +2073,33 @@ units:
   - {name: panel_text, source: src/lib/menu/unit_view/text.c, data: [{addr: 0x801cf440, size: 16, hash: 3a4a58bab2c48f5e}]}
   - {name: menu_window_threads, source: src/lib/menu/menu_window_threads.c}
   - {name: menu_panel_backdrops, source: src/lib/menu/unit_view/backdrops.c, data: [{addr: 0x801ce8d0, size: 32, hash: 66687aadf862bd77}], bss: [{addr: 0x801e374c, size: 1264, hash: e448b18d634ce66c}]}
-  - {name: entry, source: src/event/bunit/entry.c, bss: [{addr: 0x801cf550, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801cf551, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: entry, source: src/event/bunit/entry.c, data: [{addr: 0x801cf550, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801cf551, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: banner_toggles, source: src/lib/menu/unit_view/banner_toggles.c}
   - {name: unit_grid, source: src/event/bunit/unit_grid.c, data: [{addr: 0x801cf894, size: 8, hash: 973928f88bcf6096}, {addr: 0x801cf89c, size: 32, hash: 8f0e786721820ee8}], bss: [{addr: 0x801eb204, size: 2, hash: 96a296d224f285c6}]}
-  - {name: sort_menu, source: src/event/bunit/sort_menu.c, bss: [{addr: 0x801cf940, size: 1, hash: 6e340b9cffb37a98}]}
-  - {name: selection_records, source: src/lib/menu/selection_records.c, data: [{addr: 0x801eb22c, size: 84, hash: 4fea5e6a3ec5f547}]}
+  - {name: sort_menu, source: src/event/bunit/sort_menu.c, data: [{addr: 0x801cf940, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: selection_records, source: src/lib/menu/selection_records.c, bss: [{addr: 0x801eb22c, size: 84, hash: 4fea5e6a3ec5f547}]}
   - {name: unit_records, source: src/event/bunit/unit_records.c, data: [{addr: 0x801eb280, size: 44, hash: 85759b3811ff7dc4}, {addr: 0x801eb2ac, size: 2, hash: 96a296d224f285c6}, {addr: 0x801eb2b0, size: 5628, hash: 660b974630c79796}]}
   - {name: job_abilities, source: src/event/bunit/job_abilities.c}
   - {name: gfx_contexts, source: src/event/bunit/gfx_contexts.c, data: [{addr: 0x801eca28, size: 2, hash: 96a296d224f285c6}], bss: [{addr: 0x801ecb4c, size: 4, hash: df3f619804a92fdb}]}
   - {name: menu_timing, source: src/lib/menu/menu_timing.c}
   - {name: scrollable_list_setup, source: src/lib/menu/scrollable_list_setup.c}
-  - {name: menu_script_core, source: src/lib/menu/menu_script_core.c, data: [{addr: 0x801ecb70, size: 64, hash: f5a5fd42d16a2030}]}
+  - {name: menu_script_core, source: src/lib/menu/menu_script_core.c, bss: [{addr: 0x801ecb70, size: 64, hash: f5a5fd42d16a2030}]}
   - {name: draw_commands, source: src/lib/menu/graphics/commands.c}
   - {name: texture_commands, source: src/lib/menu/graphics/texture_commands.c}
   - {name: menu_list, source: src/event/bunit/menu_list.c, data: [{addr: 0x801cf98c, size: 112, hash: 5d1929456ef9e73d}]}
   - {name: draw_state, source: src/lib/menu/graphics/state.c}
   - {name: window_state, source: src/lib/menu/graphics/window_state.c}
   - {name: text_id_lists, source: src/lib/menu/text/id_lists.c}
-  - {name: help, source: src/event/bunit/help.c, bss: [{addr: 0x801e345c, size: 2, hash: 96a296d224f285c6}, {addr: 0x801e345e, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: help, source: src/event/bunit/help.c, data: [{addr: 0x801e345c, size: 2, hash: 96a296d224f285c6}, {addr: 0x801e345e, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: bits, source: src/event/bunit/bits.c, bss: [{addr: 0x801ec908, size: 4, hash: df3f619804a92fdb}]}
-  - {name: input, source: src/event/bunit/input.c, bss: [{addr: 0x801e3468, size: 2, hash: 96a296d224f285c6}]}
+  - {name: input, source: src/event/bunit/input.c, data: [{addr: 0x801e3468, size: 2, hash: 96a296d224f285c6}]}
   - {name: selection_values, source: src/lib/menu/selection_values.c}
   - {name: selection_movement, source: src/lib/menu/selection_movement.c}
   - {name: job_list, source: src/event/bunit/job_list.c, bss: [{addr: 0x801ec980, size: 2, hash: 96a296d224f285c6}]}
   - {name: menu_ability_display_values, source: src/lib/menu/ability_rows.c, bss: [{addr: 0x801ec9f8, size: 4, hash: df3f619804a92fdb}]}
   - {name: ability_page, source: src/event/bunit/ability_page.c, data: [{addr: 0x801e354c, size: 493, hash: c694ea4c204f3348}, {addr: 0x801e373c, size: 4, hash: b7d1b3a1104cc86b}], bss: [{addr: 0x801ec978, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: textured_quads, source: src/lib/menu/graphics/textured_quads.c}
-  - {name: screen_fade, source: src/lib/menu/graphics/screen_fade.c, bss: [{addr: 0x801e3740, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801e3741, size: 1, hash: 6e340b9cffb37a98}]}
+  - {name: screen_fade, source: src/lib/menu/graphics/screen_fade.c, data: [{addr: 0x801e3740, size: 1, hash: 6e340b9cffb37a98}, {addr: 0x801e3741, size: 1, hash: 6e340b9cffb37a98}]}
   - {name: gfx_image_transfer_wait, source: src/lib/menu/graphics/image_transfer.c}
 
 functions:

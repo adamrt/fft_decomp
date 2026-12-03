@@ -10,8 +10,8 @@
 #include "fft/sys/thread.h"
 #include "psx/types.h"
 
-static menu_icon_source_t s_menu_item_type_icon_source = { 0 };
-static menu_icon_source_t s_item_graphic_descriptor = { 0 };
+static menu_icon_source_t s_menu_item_type_icon_source;
+static menu_icon_source_t s_item_graphic_descriptor;
 
 /* Thread body that never ends, waiting one frame at a time; it holds a thread slot until another
  * thread stops it. */

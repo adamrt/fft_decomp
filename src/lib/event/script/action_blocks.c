@@ -21,7 +21,7 @@
 #include "psx/libgte.h"
 #include "psx/types.h"
 
-static s16 s_script_debug_paused;
+static s16 s_script_debug_paused = 0;
 
 /* SCRIPT_OPCODE_DEBUG_PAUSE (0x72)
  * DebugPause event instruction (0x72): print the pause message with the debug font, yield once and

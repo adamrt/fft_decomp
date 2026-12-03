@@ -18,10 +18,10 @@
 
 extern clut_t g_equipment_palette_image;
 
-static menu_gfx_context_t s_equipment_gfx_contexts[2] = { 0 };
-static DR_MODE s_equipment_gfx_draw_mode_buffer[60] = { 0 };
-static LINE_F2 s_equipment_gfx_line_f2_buffer[20] = { 0 };
-static TILE s_equipment_gfx_tile_buffer[20] = { 0 };
+static menu_gfx_context_t s_equipment_gfx_contexts[2];
+static DR_MODE s_equipment_gfx_draw_mode_buffer[60];
+static LINE_F2 s_equipment_gfx_line_f2_buffer[20];
+static TILE s_equipment_gfx_tile_buffer[20];
 
 /* Upload the menu glyph sheet and palette image, copy two window-frame palettes into VRAM row 254
  * (each also as a 12-color copy from color 4, with color 4 cleared), then reset the screen's

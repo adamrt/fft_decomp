@@ -117,15 +117,15 @@ extern menu_group_t g_world_map_menu_groups[4];
 extern s16 g_world_map_screen_request;
 extern s32 g_world_map_destination_text_id;
 
-static s16 s_formation_open_request_state;        /* request_state_e */
-static s16 s_world_map_tutorial_request_state;    /* request_state_e */
-static s16 s_save_menu_request_state;             /* request_state_e */
-static s16 s_world_map_brave_story_request_state; /* request_state_e */
-static s16 s_world_map_debug_variable_list_request_state;
-static s16 s_world_map_debug_party_number_request_state;
-static s32 s_world_map_menu_group_parameter;
-static s32 s_world_map_destination_id;
-static point32_t s_world_map_destination_position;
+static s16 s_formation_open_request_state = 0;        /* request_state_e */
+static s16 s_world_map_tutorial_request_state = 0;    /* request_state_e */
+static s16 s_save_menu_request_state = 0;             /* request_state_e */
+static s16 s_world_map_brave_story_request_state = 0; /* request_state_e */
+static s16 s_world_map_debug_variable_list_request_state = 0;
+static s16 s_world_map_debug_party_number_request_state = 0;
+static s32 s_world_map_menu_group_parameter = 0;
+static s32 s_world_map_destination_id = 0;
+static point32_t s_world_map_destination_position = { 0 };
 
 extern s16 g_menu_screen_open_entry_index;
 extern s32 g_menu_screen_number_entry_value;
@@ -155,16 +155,16 @@ static void dispatch_window_group_thread(void);
 static void init_entry_text_sprite(RECT* out, const menu_entry_t* record, SPRT* primitive);
 static void build_entry_frame_sprites(menu_entry_t* entry, SPRT sprite[2], s32 unused_2);
 
-static u8 s_menu_thread_snapshot[16] = { 0 };
+static u8 s_menu_thread_snapshot[16];
 
-static s16 s_submenu_row_text_ids[12] = { 0 };
+static s16 s_submenu_row_text_ids[12];
 
-static u32 s_menu_text_file_buffer[16512] = { 0 };
+static u32 s_menu_text_file_buffer[16512];
 
 /* 32-bit substitution values saved around the text calls. */
-static s32 s_saved_text_values[32] = { 0 };
+static s32 s_saved_text_values[32];
 
-static u32 s_saved_world_map_flags = 0;
+static u32 s_saved_world_map_flags;
 
 /* Menu thread of the location list: list every visible location by name (row color 8
  * while its color variable is clear, 4 for the current location, which starts

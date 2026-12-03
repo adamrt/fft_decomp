@@ -37,8 +37,8 @@ static s32 s_overlay_companion_data_file_lbas[16]
 static s32 s_overlay_companion_data_file_sizes[16]
     = { 0, 0, 10240, 958464, 14336, 0, 0, 0, 10240, 10240, 10240, 10240, 10240, 10240, 10240, 10240 };
 extern s32 g_overlay_companion_data_file_request_index;
-static s32 s_overlay_companion_data_file_loading;
-static s32 s_overlay_companion_executable_loading;
+static s32 s_overlay_companion_data_file_loading = 0;
+static s32 s_overlay_companion_executable_loading = 0;
 extern u8* g_overlay_companion_data_file_buffer;
 
 /* Menu threads and panel rendering. */

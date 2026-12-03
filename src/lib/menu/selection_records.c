@@ -5,7 +5,7 @@
 #include "psx/types.h"
 
 /* Each menu program keeps its own remembered list positions: 14 in BUNIT and WORLD, 5 in EQUIP and JOBSTTS. */
-static menu_selection_record_t s_menu_selection_records[VARIANT_MENU_SELECTION_RECORD_COUNT] = { 0 };
+static menu_selection_record_t s_menu_selection_records[VARIANT_MENU_SELECTION_RECORD_COUNT];
 
 /* Clear every menu selection record. */
 void menu_selection_clear_records(void) {

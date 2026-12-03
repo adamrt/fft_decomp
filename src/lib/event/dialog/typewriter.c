@@ -19,9 +19,9 @@
 #include "psx/pad.h"
 #include "psx/types.h"
 
-s32 g_text_slot_owner_thread_ids[3];
-s32 g_text_slot_glyph_counts[3];
-static u8 s_text_slot_source_columns[3];
+s32 g_text_slot_owner_thread_ids[3] = { 0 };
+s32 g_text_slot_glyph_counts[3] = { 0 };
+static u8 s_text_slot_source_columns[3] = { 0 };
 extern s32 g_text_glyphs_per_wait;
 extern u8 g_text_slot_row_pitches[3];
 
@@ -30,17 +30,17 @@ extern u8 g_text_slot_row_pitches[3];
 #define CHANGE_DIALOG_INSTRUCTION_AT(base, offset)   ((script_change_dialog_instruction_t*)((base) + (offset)))
 
 /* Unreferenced word preceding the glyph pen; no consumer establishes a pointer meaning. */
-static u32 s_message_typewriter_prefix_word = 0;
+static u32 s_message_typewriter_prefix_word;
 
-static glyph_blit_t s_message_typewriter_pen = { 0 };
+static glyph_blit_t s_message_typewriter_pen;
 
-static RECT s_message_typewriter_vram_rect = { 0 };
+static RECT s_message_typewriter_vram_rect;
 
-static u8 s_message_typewriter_glyph_images[3][8][0x54] = { 0 };
+static u8 s_message_typewriter_glyph_images[3][8][0x54];
 
-static u8 s_message_typewriter_previous_images[3][0x54] = { 0 };
+static u8 s_message_typewriter_previous_images[3][0x54];
 
-static u8 s_message_typewriter_column_scratch[14] = { 0 };
+static u8 s_message_typewriter_column_scratch[14];
 
 /* For a dialog kept open for ChangeDialog (DIALOG_TYPE_KEEP_OPEN), measure the widest text the
  * window will show: the DisplayMessage at offset and each later ChangeDialog for the same window

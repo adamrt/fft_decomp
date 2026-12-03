@@ -20,7 +20,7 @@
 #include "psx/pad.h"
 #include "psx/types.h"
 
-static menu_list_page_t s_text_list_pages[2] = { 0 };
+static menu_list_page_t s_text_list_pages[2];
 
 /* Page a three-column text screen while Square is held: Up and Down move by a page within the
  * hidden rows, and a pending redraw request also counts. When anything changed, redraw the columns

@@ -15,7 +15,7 @@
 #include "psx/pad.h"
 #include "psx/types.h"
 
-static u8 s_ability_list_initialized;
+static u8 s_ability_list_initialized = 0;
 
 /* The title is one mutable job ID followed by the text-row terminator. */
 static s16 s_ability_list_job_name_ids[2] = { 0, -1 };

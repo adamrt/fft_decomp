@@ -112,7 +112,7 @@ static const unit_editor_field_range_t s_unit_editor_monster_field_ranges[UNIT_E
 /* The status browser stores battle unit IDs here; the editor reuses the slots as availability flags. */
 extern u8 g_unit_editor_unit_slots[BATTLE_UNIT_SLOT_COUNT];
 extern help_navigation_record_t g_unit_editor_fields[UNIT_EDITOR_FIELD_COUNT];
-static unit_panel_thread_t s_unit_editor_status_display_thread_params;
+static unit_panel_thread_t s_unit_editor_status_display_thread_params = { 0 };
 
 /* Views of g_unit_panel_selected_unit_status.gauges[i].value (values[3 * i])
  * and gauges[i].max (the *_max 16-bit values): apply_values
@@ -123,13 +123,13 @@ extern s16 g_unit_editor_hp_max;
 extern s16 g_unit_editor_mp_max;
 extern s16 g_unit_editor_ct_max;
 
-static POLY_FT4 s_unit_editor_gfx_render_buffers[2][30] = { 0 };
-static POLY_FT4 s_unit_editor_cursor_polys[2] = { 0 };
-static POLY_FT4 s_unit_editor_cursor_shade_polys[2] = { 0 };
-static help_navigation_record_t* s_unit_editor_field_table = 0;
-static help_navigation_record_t* s_unit_editor_current_field = 0;
-static s32 s_unit_editor_selected_unit_slot = 0;
-static s32 s_unit_editor_field_edit_active = 0;
+static POLY_FT4 s_unit_editor_gfx_render_buffers[2][30];
+static POLY_FT4 s_unit_editor_cursor_polys[2];
+static POLY_FT4 s_unit_editor_cursor_shade_polys[2];
+static help_navigation_record_t* s_unit_editor_field_table;
+static help_navigation_record_t* s_unit_editor_current_field;
+static s32 s_unit_editor_selected_unit_slot;
+static s32 s_unit_editor_field_edit_active;
 
 /* Write the editor's values back to battle unit `unit_id`: HP, MP and CT
  * (each first capped at its maximum), level, experience, Brave, Faith, the
