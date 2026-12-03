@@ -305,6 +305,31 @@ func (m *moduleSpec) regionOverlapping(start, end uint32) (regionSpec, bool) {
 	return regionSpec{}, false
 }
 
+// isAssembly reports whether f builds from a .s source: a standalone row with
+// an asm reason, or a member of a unit whose merged source is assembly.
+func (m *moduleSpec) isAssembly(f *functionSpec) bool {
+	if f.Asm != "" {
+		return true
+	}
+	if f.Unit == "" {
+		return false
+	}
+	unit := m.unit(f.Unit)
+	return unit != nil && filepath.Ext(unit.Source) == ".s"
+}
+
+// handwrittenCovers reports whether one handwritten region spans [addr, addr+size): only original
+// assembly the binary proves hand-written may be kept as a .s source outside MAIN's startup range.
+func (m *moduleSpec) handwrittenCovers(addr uint32, size int) bool {
+	end := uint64(addr) + uint64(size)
+	for _, region := range m.Regions {
+		if region.Kind == "handwritten" && region.Addr <= addr && end <= uint64(region.End) {
+			return true
+		}
+	}
+	return false
+}
+
 func (m *moduleSpec) function(name string) *functionSpec {
 	for index := range m.Functions {
 		if m.Functions[index].Name == name {
@@ -903,8 +928,13 @@ func (p project) validateProjectConfig(config *projectConfig) error {
 				unitSources[source] = true
 			}
 			if f.Asm != "" {
-				if m.ID != mainModuleID || filepath.Ext(source) != ".s" || uint64(f.Addr)+uint64(f.Size) > mainAssemblyLimit {
-					fail("%s: assembly requires a .s source in a main startup/ABI range below 0x%08x", where, mainAssemblyLimit)
+				startup := m.ID == mainModuleID && uint64(f.Addr)+uint64(f.Size) <= mainAssemblyLimit
+				if filepath.Ext(source) != ".s" || !(startup || m.handwrittenCovers(f.Addr, f.Size)) {
+					fail("%s: assembly requires a .s source in a main startup/ABI range below 0x%08x or a handwritten region", where, mainAssemblyLimit)
+				}
+			} else if m.isAssembly(f) {
+				if !m.handwrittenCovers(f.Addr, f.Size) {
+					fail("%s: an assembly unit member requires a handwritten region", where)
 				}
 			} else if filepath.Ext(source) != ".c" {
 				fail("%s: C function requires a .c source (set asm for assembly)", where)
@@ -955,8 +985,8 @@ func (p project) validateProjectConfig(config *projectConfig) error {
 				fail("%s has an invalid or duplicate name", where)
 			}
 			seenUnits[unit.Name] = true
-			if filepath.Ext(unit.Source) != ".c" || !strings.HasPrefix(unit.Source, "src/") {
-				fail("%s: source must be a .c file under src/", where)
+			if ext := filepath.Ext(unit.Source); (ext != ".c" && ext != ".s") || !strings.HasPrefix(unit.Source, "src/") {
+				fail("%s: source must be a .c or .s file under src/", where)
 			}
 			members := m.unitMembers(unit.Name)
 			// A table unit defines data only, as the original's table objects did.

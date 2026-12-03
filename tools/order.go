@@ -277,7 +277,7 @@ func orderSources(modules []*orderModule, root string) []orderSource {
 		seen := map[string]map[string]bool{}
 		for _, f := range om.functions {
 			source := om.m.sourceOf(f)
-			if f.Asm != "" || source == "" {
+			if om.m.isAssembly(f) || source == "" {
 				previous = source
 				continue
 			}
@@ -372,7 +372,7 @@ func orderSplits(config *projectConfig, modules []*orderModule, readImage func(*
 	var names []string
 	for _, om := range modules {
 		for _, f := range om.functions {
-			if f.Asm != "" {
+			if om.m.isAssembly(f) {
 				continue
 			}
 			if len(byName[f.Name]) == 0 {

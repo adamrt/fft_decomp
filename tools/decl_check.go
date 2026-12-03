@@ -37,7 +37,7 @@ func declCheckViews(config *projectConfig) []declCheckView {
 		flags := m.defineFlags()
 		for index := range m.Functions {
 			f := &m.Functions[index]
-			if f.Asm != "" {
+			if m.isAssembly(f) {
 				continue
 			}
 			source := m.sourceOf(f)

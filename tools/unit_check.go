@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -421,6 +422,9 @@ func unitLinkerScriptSkipping(unit *unitInstance, bindings map[string]uint32, as
 // unitStaticMembers names the members the source defines static, as the
 // module sees the file.
 func unitStaticMembers(unit *unitInstance, source string) (map[string]bool, error) {
+	if filepath.Ext(source) == ".s" {
+		return map[string]bool{}, nil
+	}
 	data, err := os.ReadFile(source)
 	if err != nil {
 		return nil, err
@@ -645,8 +649,28 @@ func validateUnitSourceFor(root string, m *moduleSpec, source string, symbols []
 	if err != nil {
 		return err
 	}
+	if filepath.Ext(source) == ".s" {
+		return validateAssemblyUnitSource(source, data, symbols)
+	}
 	return validateUnitSourceDataFor(m, source, data, symbols)
 }
+
+// validateAssemblyUnitSource checks that an assembly unit's global labels are
+// exactly its members, in address order.
+func validateAssemblyUnitSource(source string, data []byte, symbols []string) error {
+	var labels []string
+	for _, line := range strings.Split(string(data), "\n") {
+		if match := assemblyLabelPattern.FindStringSubmatch(line); match != nil && !strings.HasPrefix(match[1], ".") {
+			labels = append(labels, match[1])
+		}
+	}
+	if strings.Join(labels, ",") != strings.Join(symbols, ",") {
+		return fmt.Errorf("%s defines %s; its unit members are %s", source, strings.Join(labels, ", "), strings.Join(symbols, ", "))
+	}
+	return nil
+}
+
+var assemblyLabelPattern = regexp.MustCompile(`^([A-Za-z_.][A-Za-z0-9_.$]*):`)
 
 // validateUnitSourceDataFor is validateUnitSourceData on the text one module
 // sees after its conditionals are resolved.

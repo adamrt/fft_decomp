@@ -439,3 +439,25 @@ func TestCompilationCacheKeyCoversExpandDiv(t *testing.T) {
 		t.Fatal("cache key for an unchanged profile is not stable")
 	}
 }
+
+func TestHandwrittenCovers(t *testing.T) {
+	m := &moduleSpec{Regions: []regionSpec{
+		{Addr: 0x1000, End: 0x1100, Kind: "handwritten"},
+		{Addr: 0x1100, End: 0x1200, Kind: "interior"},
+	}}
+	for _, tc := range []struct {
+		addr uint32
+		size int
+		want bool
+	}{
+		{0x1000, 0x100, true},  // the whole region
+		{0x1010, 0x10, true},   // inside it
+		{0x1000, 0x104, false}, // runs past its end
+		{0x1100, 0x10, false},  // another kind
+		{0x0ff0, 0x20, false},  // starts before it
+	} {
+		if got := m.handwrittenCovers(tc.addr, tc.size); got != tc.want {
+			t.Errorf("handwrittenCovers(%#x, %#x) = %v, want %v", tc.addr, tc.size, got, tc.want)
+		}
+	}
+}

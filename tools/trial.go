@@ -171,7 +171,7 @@ func (p project) runTrial(config *projectConfig, resolver symbolResolver, images
 		result.Error = fmt.Sprintf("no function %s in %s", spec.Entry, m.ID)
 		return result
 	}
-	if f.Asm != "" {
+	if m.isAssembly(f) {
 		result.Error = fmt.Sprintf("%s is assembly", f.Name)
 		return result
 	}

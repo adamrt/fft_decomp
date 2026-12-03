@@ -64,9 +64,10 @@ func (p project) checkConfig() error {
 	sizes := map[string]int{}
 	functions, total := 0, 0
 	for _, m := range config.Modules {
-		for _, f := range m.Functions {
+		for index := range m.Functions {
+			f := &m.Functions[index]
 			language := "c"
-			if f.Asm != "" {
+			if m.isAssembly(f) {
 				language = "asm"
 			}
 			counts[language]++

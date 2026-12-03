@@ -421,7 +421,7 @@ func (p project) buildModule(config *projectConfig, resolver symbolResolver, m *
 	for index := range m.Functions {
 		f := &m.Functions[index]
 		language := "C"
-		if f.Asm != "" {
+		if m.isAssembly(f) {
 			language = "asm"
 		}
 		if results.functions[index].err != nil {

@@ -397,7 +397,7 @@ func (p project) shareSymbolsCommand(args []string) error {
 			if f == nil {
 				return member{}, fmt.Errorf("no function %s in %s", entry, m.ID)
 			}
-			if f.Asm != "" {
+			if m.isAssembly(f) {
 				return member{}, fmt.Errorf("%s:%s is assembly", m.ID, entry)
 			}
 			if f.Unit != "" {

@@ -54,7 +54,7 @@ func editorSourceViews(config *projectConfig) map[string]*moduleSpec {
 	for _, m := range modules {
 		for index := range m.Functions {
 			f := &m.Functions[index]
-			if f.Asm != "" {
+			if m.isAssembly(f) {
 				continue
 			}
 			source := m.sourceOf(f)

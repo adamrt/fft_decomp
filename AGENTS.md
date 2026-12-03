@@ -252,6 +252,11 @@ preserving every original byte.
   necessary, with a one-line reason; when the bytes force a repeated
   expression or an odd form, say so in one line. Keep architectural register
   access isolated.
+- Code the binary proves hand-written (trapping arithmetic, a return before
+  the end, `bgez $zero` branches: forms gcc 2.x never emits in the game's C)
+  sits in a `handwritten` region and is a `.s` source, never C wrapped around
+  inline asm: a row with `asm:`, or a unit whose source is `.s`. Its leading
+  comment states that evidence; `.ifdef FFT_X` carries program differences.
 - Keep comments factual: what a function or block does when the code does not
   make it obvious, and why a non-obvious step is there (a game rule, a retail
   quirk, a byte-matching constraint). Do not restate the code. Reference

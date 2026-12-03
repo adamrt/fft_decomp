@@ -395,7 +395,7 @@ func (p project) shareAudit(config *projectConfig, options shareAuditOptions) (s
 			report.ScannedEntries++
 			source := filepath.ToSlash(m.sourceOf(f))
 			reason := ""
-			if f.Asm != "" || filepath.Ext(source) != ".c" {
+			if m.isAssembly(f) || filepath.Ext(source) != ".c" {
 				reason = "assembly"
 			}
 			if m.isLibraryFunction(f) {

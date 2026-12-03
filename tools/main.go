@@ -712,6 +712,7 @@ func (p project) compileHistoricalResult(sourcePath, linkPath, buildDir string, 
 		if err := validateStandaloneAssembly(data); err != nil {
 			return nil, err
 		}
+		data = append(assemblyDefines(defines), data...)
 		if err := os.WriteFile(preprocessed, data, 0o644); err != nil {
 			return nil, err
 		}
@@ -968,6 +969,23 @@ func sourceLanguage(path string) (string, error) {
 	default:
 		return "", fmt.Errorf("unsupported source extension: %s", path)
 	}
+}
+
+// assemblyDefines turns the compile's -DNAME=VALUE flags into assembler
+// symbols, so one .s source can test FFT_ and VARIANT_ names with .ifdef.
+func assemblyDefines(defines []string) []byte {
+	var header strings.Builder
+	for _, define := range defines {
+		name, value, found := strings.Cut(strings.TrimPrefix(define, "-D"), "=")
+		if !strings.HasPrefix(define, "-D") || name == "" {
+			continue
+		}
+		if !found {
+			value = "1"
+		}
+		fmt.Fprintf(&header, "\t%s = %s\n", name, value)
+	}
+	return []byte(header.String())
 }
 
 func validateStandaloneAssembly(data []byte) error {

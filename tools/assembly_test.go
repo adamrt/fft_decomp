@@ -155,3 +155,24 @@ func TestAssemblyBackendAndCacheSeparation(t *testing.T) {
 		t.Fatal("extra allocatable section hidden")
 	}
 }
+
+func TestAssemblyDefines(t *testing.T) {
+	got := string(assemblyDefines([]string{"-DFFT_WORLD=1", "-DVARIANT_X=3", "-DFLAG", "-Iinclude"}))
+	want := "\tFFT_WORLD = 1\n\tVARIANT_X = 3\n\tFLAG = 1\n"
+	if got != want {
+		t.Fatalf("assemblyDefines = %q, want %q", got, want)
+	}
+}
+
+func TestValidateAssemblyUnitSource(t *testing.T) {
+	source := []byte("\t.globl\tfirst\nfirst:\n.Llocal:\n\tjr\t$ra\nsecond:\n")
+	if err := validateAssemblyUnitSource("x.s", source, []string{"first", "second"}); err != nil {
+		t.Fatalf("members in order: %v", err)
+	}
+	if err := validateAssemblyUnitSource("x.s", source, []string{"second", "first"}); err == nil {
+		t.Fatal("reordered members were accepted")
+	}
+	if err := validateAssemblyUnitSource("x.s", source, []string{"first"}); err == nil {
+		t.Fatal("an extra global label was accepted")
+	}
+}
