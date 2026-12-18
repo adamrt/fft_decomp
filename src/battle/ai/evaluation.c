@@ -2159,16 +2159,11 @@ static s32 exclude_target_enemies_with_move_opportunity(void) {
     s32 result = 0;
     s32 i;
     ai_workspace_t* ai = &g_ai_workspace_storage;
-    u8* walk;
 
-    /* The target walks a pointer that starts at the block base and steps by
-     * sizeof(ai_unit_decision_t), reaching unit_decisions[i].enemy_flag as a
-     * 0x1834 displacement; a pointer started at unit_decisions adds an addiu. */
-    for (i = 0, walk = (u8*)ai; i < BATTLE_UNIT_SLOT_COUNT; i++, walk += sizeof(ai_unit_decision_t)) {
+    for (i = 0; i < BATTLE_UNIT_SLOT_COUNT; i++) {
         if (ai->targetability.live.unit_targetable[i] != 0) {
             if ((ai->considered_ability.ai_flags.word & AI_ABILITY_TARGET_ENEMIES)
-                && (walk[offsetof(ai_workspace_t, unit_decisions[0].enemy_flag)] != 0)
-                && (can_unit_move_by_charge_deadline(i) != 0)) {
+                && (ai->unit_decisions[i].enemy_flag != 0) && (can_unit_move_by_charge_deadline(i) != 0)) {
                 ai->targetability.live.unit_targetable[i] = 0;
             } else {
                 result = 1;
