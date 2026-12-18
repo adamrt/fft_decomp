@@ -954,7 +954,7 @@ void world_map_init_dots(void) {
         color->r = 0x80;
         color->g = 0x80;
         color->b = 0x80;
-        alternate_dot = g_world_map_dots[i].kind == 2;
+        alternate_dot = g_world_map_dots[i].kind == WORLD_MAP_DOT_KIND_OTHER;
         g_world_map_dots[i].render.sequence = alternate_dot + DISPLAY_OBJECT_ANIM_MAP_DOT;
         if (script_variable_get(i + SCRIPT_VAR_LOCATION_COLOR_FIRST) != 0) {
             if (i < LOCATION_FIELD_FIRST) {

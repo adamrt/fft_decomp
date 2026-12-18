@@ -306,9 +306,16 @@ void world_map_apply_horizontal_scroll(s32* amount, s32* position);
 void world_map_apply_vertical_scroll(point32_t* amount, VECTOR* position);
 
 /* map dots */
+/* The castles are locations 0-5 and the cities 6-14; only OTHER is tested, for its dot. */
+typedef enum world_map_dot_kind {
+    WORLD_MAP_DOT_KIND_CASTLE = 0,
+    WORLD_MAP_DOT_KIND_CITY = 1,
+    WORLD_MAP_DOT_KIND_OTHER = 2
+} world_map_dot_kind_e;
+
 /* Static location dots select their appearance by category and subtype. */
 typedef struct world_map_dot {
-    s32 kind;
+    s32 kind; /* world_map_dot_kind_e */
     s32 sub_kind;
     SVECTOR position; /* 0x08; world-map position, RotTrans input */
     /* 0x10; enqueued whole for the animated display-object renderer. */
