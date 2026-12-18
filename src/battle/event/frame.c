@@ -138,7 +138,7 @@ s32 script_update_event_frame(u32* ot, u32 buttons) {
             }
         }
         if (i == VARIANT_THREAD_TABLE_SLOT_COUNT) {
-            finish_op = scenario_get_finish_operation();
+            finish_op = scenario_get_finish_word();
             if (finish_op != 0) {
                 if (script_variable_get(SCRIPT_VAR_EVENT_REPLAY)) {
                     g_script_threads_idle = 0;

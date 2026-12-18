@@ -1293,7 +1293,7 @@ data:
   - {addr: 0x8004e5b8, name: s_loading_frame_counter}
   - {addr: 0x8004e5bc, name: g_gfx_active_buffer_index}
   - {addr: 0x8004e5c0, name: g_heap_smd_allocator_table}
-  - {addr: 0x8004e5d0, name: g_scenario_event_finish_operations}
+  - {addr: 0x8004e5d0, name: g_scenario_event_finish_words}
   - {addr: 0x8004e9d0, name: g_brave_story_replay_story_event_index}
   - {addr: 0x8004e9d4, name: g_heap_game_allocator_table}
   - {addr: 0x8004ea14, name: g_gfx_draw_envs}

@@ -245,19 +245,19 @@ static event_scenario_condition_result_e check_condition(
     return EVENT_SCENARIO_CONDITION_RESULT_FAIL;
 }
 
-/* Return the current event's 16-bit finish-operation value, or 0 while no scenario event
+/* Return the current event's 16-bit finish word, or 0 while no scenario event
  * is active. Bits 0-7 and 10-11 hold the next scenario id and the remaining bits
- * the after-event code. */
-s32 scenario_get_finish_operation(void) {
+ * the finish operation. */
+s32 scenario_get_finish_word(void) {
     if (g_scenario_event_active == 0) {
         return 0;
     }
-    return g_scenario_event_finish_operations[script_variable_get(SCRIPT_VAR_CURRENT_EVENT)];
+    return g_scenario_event_finish_words[script_variable_get(SCRIPT_VAR_CURRENT_EVENT)];
 }
 
-/* Return the after-event code of the pending event (g_script_next_event_id): bits
- * 8-9 and 12-15 of its 16-bit finish-operation value, shifted down by 8. Zero means the
+/* Return the finish operation of the pending event (g_script_next_event_id): bits
+ * 8-9 and 12-15 of its 16-bit finish word, shifted down by 8. Zero means the
  * event has none. */
 u32 scenario_get_next_event_finish_operation(void) {
-    return (g_scenario_event_finish_operations[g_script_next_event_id] & 0xF300) >> 8;
+    return (g_scenario_event_finish_words[g_script_next_event_id] & 0xF300) >> 8;
 }

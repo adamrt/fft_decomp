@@ -50,7 +50,7 @@ extern u8 g_script_event_instruction_sizes[0xf4];
 void script_load_event(s32 id);
 s32 script_load_next_event(void);
 void script_reset_event_state(void);
-s32 scenario_get_finish_operation(void);
+s32 scenario_get_finish_word(void);
 u32 scenario_get_next_event_finish_operation(void);
 
 /* scenario */
@@ -63,7 +63,7 @@ extern u8 g_scenario_table[16384];
 extern u8 g_scenario_event_condition_blocks[];
 
 /* Resident copies survive that reuse. The condition runner inspects only the first ten offsets. */
-extern u16 g_scenario_event_finish_operations[512];
+extern u16 g_scenario_event_finish_words[512];
 extern u16 g_scenario_condition_offsets[16];
 extern s16 g_scenario_condition_data[256];
 extern s32 g_scenario_condition_battle_unit_id;

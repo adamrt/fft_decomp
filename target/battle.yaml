@@ -1056,7 +1056,7 @@ functions:
   - {addr: 0x801425b0, size: 220, name: scenario_run_conditions, hash: 57704dd3d16bc594, unit: scenario_conditions}
   - {addr: 0x8014268c, size: 8, name: script_noop_9, hash: 6d64edf91449c1b1, unit: scenario_conditions}
   - {addr: 0x80142694, size: 1224, name: check_condition, hash: 7d82f147916f655f, unit: scenario_conditions}
-  - {addr: 0x80142b5c, size: 72, name: scenario_get_finish_operation, hash: 6176716da1909b09, unit: scenario_conditions}
+  - {addr: 0x80142b5c, size: 72, name: scenario_get_finish_word, hash: 6176716da1909b09, unit: scenario_conditions}
   - {addr: 0x80142ba4, size: 44, name: scenario_get_next_event_finish_operation, hash: 4ac0cb6ed9cd918f, unit: scenario_conditions}
   - {addr: 0x80142bd0, size: 84, name: tutorial_pulse_wait_value, hash: aa9e33de4476a4c0, unit: event_frame}
   - {addr: 0x80142c24, size: 132, name: apply_input_overrides, hash: 6b06c6da216b8414, unit: event_frame}

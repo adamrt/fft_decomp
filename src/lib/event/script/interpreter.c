@@ -377,10 +377,10 @@ restart_script:
             }
             script_variable_set(SCRIPT_VAR_BATTLE_NOT_STARTED, 0);
 
-            /* An event with no after-event code, outside the common and tutorial
+            /* An event with no finish operation, outside the common and tutorial
              * events, checks the scenario conditions and chains into
              * the event they select. */
-            finish_operation = (g_scenario_event_finish_operations[operand_1] & ~0x0CFF) >> 8;
+            finish_operation = (g_scenario_event_finish_words[operand_1] & ~0x0CFF) >> 8;
             if (g_menu_input_mode == MENU_INPUT_PLAYER && finish_operation == 0
                 && (operand_1 < EVENT_ID_COMMON_FIRST || operand_1 > EVENT_ID_TUTORIAL_LAST) && operand_1 != 0) {
                 g_scenario_condition_battle_unit_id = SCENARIO_CONDITION_BATTLE_UNIT_ID_NONE;

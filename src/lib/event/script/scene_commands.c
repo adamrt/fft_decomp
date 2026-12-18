@@ -1475,7 +1475,7 @@ static void apply_staged_status(s32 battle_unit_id, s32 map_unit_id) {
     s32 mask;
     u8 inflict_status_mode;
 
-    if (!(scenario_get_finish_operation() & 0x8000)
+    if (!(scenario_get_finish_word() & 0x8000)
         && g_unit_status_staging_data->state[battle_unit_id] == UNIT_STATUS_STAGING_SAVED) {
         unit = battle_unit_get(battle_unit_id);
         for (i = 0; i < STATUS_BYTE_COUNT; i++) {

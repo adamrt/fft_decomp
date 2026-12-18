@@ -261,7 +261,7 @@ void script_run_variable_command(s32 opcode, s32 destination_id, s32 source, s32
 /* event ids */
 /* Event ids: SCRIPT_VAR_CURRENT_EVENT, the 0x2000-byte block of
  * EVENT/TEST.EVT that holds the event's script and text, and the index of
- * g_scenario_event_finish_operations. The game names only the 64 Brave
+ * g_scenario_event_finish_words. The game names only the 64 Brave
  * Story record scenes (g_brave_story_event_ids lists their setup events);
  * the ones the code singles out are named here for what their own script and
  * text show. */

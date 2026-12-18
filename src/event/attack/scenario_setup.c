@@ -21,24 +21,27 @@ extern u16 g_event_scenario_music_1_id;
 extern u16 g_event_scenario_music_2_id;
 
 typedef struct scenario_setup {
-    u8 id[2];            /* 0x00 */
-    u8 map_id;           /* 0x02 */
-    u8 weather;          /* 0x03 */
-    u8 daytime;          /* 0x04 */
-    u8 music_1;          /* 0x05 */
-    u8 music_2;          /* 0x06 */
-    u8 entd_id[2];       /* 0x07 */
-    u8 squad_1[2];       /* 0x09 */
-    u8 squad_2[2];       /* 0x0b */
-    u8 portrait_id;      /* 0x0d */
-    u8 portrait_unit_id; /* 0x0e */
-    u8 story_entd_id[2]; /* 0x0f */
-    u8 ramza_mandatory;  /* 0x11 */
-    u8 next_scenario[2]; /* 0x12 */
-    u8 after_event[2];   /* 0x14 */
-    u8 event_script[2];  /* 0x16 */
+    u8 id[2];               /* 0x00 */
+    u8 map_id;              /* 0x02 */
+    u8 weather;             /* 0x03 */
+    u8 daytime;             /* 0x04 */
+    u8 music_1;             /* 0x05 */
+    u8 music_2;             /* 0x06 */
+    u8 entd_id[2];          /* 0x07 */
+    u8 squad_1[2];          /* 0x09 */
+    u8 squad_2[2];          /* 0x0b */
+    u8 portrait_id;         /* 0x0d */
+    u8 portrait_unit_id;    /* 0x0e */
+    u8 story_entd_id[2];    /* 0x0f */
+    u8 ramza_mandatory;     /* 0x11 */
+    u8 next_scenario[2];    /* 0x12 */
+    u8 finish_operation[2]; /* 0x14; SCRIPT_FINISH_ value in the low byte */
+    u8 condition_block[2];  /* 0x16; index of the scenario's condition block */
 } scenario_setup_t;
 typedef char scenario_setup_size_must_be_24[sizeof(scenario_setup_t) == 24 ? 1 : -1];
+
+/* The scans of g_scenario_table stop after this many records, or at a zero id. */
+enum { SCENARIO_SETUP_COUNT = 500 };
 
 /*
  * Advances the scenario flags and loads the current scenario's battle setup.
@@ -46,7 +49,7 @@ typedef char scenario_setup_size_must_be_24[sizeof(scenario_setup_t) == 24 ? 1 :
  * In SCRIPT_ATTACK_ENTRY_PRELOADED mode only the special portrait and unit of the
  * pending scenario are looked up; that path returns without a value, like the target (v0 keeps
  * whatever the last expression left). Otherwise the event id is advanced, the
- * finish-operation table is rebuilt from every scenario record, and the
+ * finish word table is rebuilt from every scenario record, and the
  * current scenario's map, music, ENTD, squads and condition script are copied
  * into the script variables. Returns 1 when the scenario has no first squad.
  */
@@ -82,16 +85,16 @@ s32 scenario_load_setup(void) {
     if (g_script_attack_entry_mode == SCRIPT_ATTACK_ENTRY_PRELOADED) {
         g_portrait_special_wldface_id = 0;
         g_portrait_special_unit_id = 0;
-        value = g_scenario_event_finish_operations[script_variable_get(SCRIPT_VAR_CURRENT_EVENT)];
+        value = g_scenario_event_finish_words[script_variable_get(SCRIPT_VAR_CURRENT_EVENT)];
         if (value == 0) {
             return;
         }
 
-        /* A finish operation keeps the next scenario's low byte in bits 0-7 and its bits 8-9 in bits 10-11. */
+        /* A finish word keeps the next scenario's low byte in bits 0-7 and its bits 8-9 in bits 10-11. */
         event = ((value & 0xc00) >> 2) + (value & 0xff);
         /* A zero id ends the scenario table. */
         scenario = (scenario_setup_t*)g_scenario_table;
-        for (i = 0; i < 500; i++) {
+        for (i = 0; i < SCENARIO_SETUP_COUNT; i++) {
             id = scenario->id[0] + (scenario->id[1] << 8);
             if (id == event || id == 0) {
                 break;
@@ -139,32 +142,33 @@ s32 scenario_load_setup(void) {
     script_variable_set(SCRIPT_VAR_NEXT_SCENARIO, 0);
     event = script_variable_get(SCRIPT_VAR_CURRENT_EVENT);
 
-    /* Rebuild the finish-operation table from every scenario record (the after-event code from
+    /* Rebuild the finish word table from every scenario record (the finish operation from
      * bit 8, the next scenario encoded as above), then fix the battle-result events' entries. */
     scenario = (scenario_setup_t*)g_scenario_table;
-    for (i = 0; i < 500; i++) {
+    for (i = 0; i < SCENARIO_SETUP_COUNT; i++) {
         id = scenario->id[0] + (scenario->id[1] << 8);
         if (id == 0) {
             break;
         }
-        g_scenario_event_finish_operations[id]
-            = (scenario->after_event[0] << 8) | ((scenario->next_scenario[1] << 10) + scenario->next_scenario[0]);
+        g_scenario_event_finish_words[id]
+            = (scenario->finish_operation[0] << 8) | ((scenario->next_scenario[1] << 10) + scenario->next_scenario[0]);
         scenario++;
     }
 
-    g_scenario_event_finish_operations[EVENT_ID_BATTLE_WON] = 0x8000;
-    g_scenario_event_finish_operations[EVENT_ID_BATTLE_START] = 0;
-    g_scenario_event_finish_operations[EVENT_ID_DEBUG_BATTLE_START] = 0;
+    /* The battle-result events finish to the world map (0x80) or reset (0x82), with no next scenario. */
+    g_scenario_event_finish_words[EVENT_ID_BATTLE_WON] = 0x8000;
+    g_scenario_event_finish_words[EVENT_ID_BATTLE_START] = 0;
+    g_scenario_event_finish_words[EVENT_ID_DEBUG_BATTLE_START] = 0;
     if (script_variable_get(SCRIPT_VAR_WORLD_DEBUG_BATTLE_STYLE) != 0) {
-        g_scenario_event_finish_operations[EVENT_ID_GAME_OVER] = 0x8000;
-        g_scenario_event_finish_operations[EVENT_ID_GAME_OVER_RAMZA] = 0x8000;
+        g_scenario_event_finish_words[EVENT_ID_GAME_OVER] = 0x8000;
+        g_scenario_event_finish_words[EVENT_ID_GAME_OVER_RAMZA] = 0x8000;
     } else {
-        g_scenario_event_finish_operations[EVENT_ID_GAME_OVER] = 0x8200;
-        g_scenario_event_finish_operations[EVENT_ID_GAME_OVER_RAMZA] = 0x8200;
+        g_scenario_event_finish_words[EVENT_ID_GAME_OVER] = 0x8200;
+        g_scenario_event_finish_words[EVENT_ID_GAME_OVER_RAMZA] = 0x8200;
     }
 
     scenario = (scenario_setup_t*)g_scenario_table;
-    for (i = 0; i < 500; i++) {
+    for (i = 0; i < SCENARIO_SETUP_COUNT; i++) {
         id = scenario->id[0] + (scenario->id[1] << 8);
         if (id == event || id == 0) {
             break;
@@ -178,7 +182,7 @@ s32 scenario_load_setup(void) {
         return 0;
     }
 
-    /* The id, next-scenario and after-event loads below are discarded, as in retail. */
+    /* The id, next-scenario and finish-operation loads below are discarded, as in retail. */
     g_scenario_event_active++;
     mem_load_unaligned_s16(scenario->id);
     map_id = scenario->map_id;
@@ -194,8 +198,8 @@ s32 scenario_load_setup(void) {
     squads[3] = mem_load_unaligned_s16(scenario->story_entd_id);
     ramza = scenario->ramza_mandatory;
     mem_load_unaligned_s16(scenario->next_scenario);
-    mem_load_unaligned_s16(scenario->after_event);
-    script = mem_load_unaligned_s16(scenario->event_script);
+    mem_load_unaligned_s16(scenario->finish_operation);
+    script = mem_load_unaligned_s16(scenario->condition_block);
 
     /* The condition blocks open with a table of byte offsets; the script's list of offsets is copied
      * relative to its first entry, up to a zero. */
@@ -271,7 +275,7 @@ void scenario_restore_music_and_darkness(void) {
     u16 replacement;
 
     scenario = script_variable_get(SCRIPT_VAR_CURRENT_EVENT);
-    if (g_scenario_event_active != 0 && (scenario < 410 || scenario > 425)) {
+    if (g_scenario_event_active != 0 && (scenario < EVENT_ID_TUTORIAL_FIRST || scenario > EVENT_ID_TUTORIAL_LAST)) {
         if (g_sound_music_track_1_id == 0 && g_sound_music_track_2_id == 0) {
             g_sound_current_music_track_index = 0;
             music_play_tracks(g_event_scenario_music_1_id, g_event_scenario_music_2_id);
