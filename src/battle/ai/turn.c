@@ -287,7 +287,7 @@ static s32 refresh_decision_flags(void) {
                 decision->enemy_flag = 1;
             else
                 decision->enemy_flag = 0;
-            decision->targeting_flags_2 &= AI_TARGET_CONSERVE_CT | AI_TARGET_TEAM_SUPPORT_UNAVAILABLE;
+            decision->targeting_flags_2 &= AI_TARGET_RETREAT | AI_TARGET_TEAM_SUPPORT_UNAVAILABLE;
             if (unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_DEAD)] & STATUS_BYTE_MASK(STATUS_ID_DEAD)) {
                 if (unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_RERAISE)]
                     & STATUS_BYTE_MASK(STATUS_ID_RERAISE))
@@ -408,7 +408,7 @@ static void init_autobattle_setting(void) {
     if (flags & AI_DECISION_SPECIAL_BEHAVIOR) {
         if (!(ai->acting_unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_INVITE)]
                 & STATUS_BYTE_MASK(STATUS_ID_INVITE))) {
-            if (decision->targeting_flags_2 & AI_TARGET_CONSERVE_CT)
+            if (decision->targeting_flags_2 & AI_TARGET_RETREAT)
                 return;
             if (ai->autobattle_setting)
                 return;
@@ -492,9 +492,9 @@ static s32 build_reachable_tiles(s32 movement_taken) {
                 & (UNIT_MOVEMENT_SET_3_MOVE_IN_WATER | UNIT_MOVEMENT_SET_3_WALK_ON_WATER | UNIT_MOVEMENT_SET_3_FLOAT))
             || (g_ai_workspace_storage.acting_unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_FLOAT)]
                 & STATUS_BYTE_MASK(STATUS_ID_FLOAT))) {
-            g_ai_workspace_storage.water_penalty = 0;
+            g_ai_workspace_storage.avoid_deep_water = 0;
         } else {
-            g_ai_workspace_storage.water_penalty = 1;
+            g_ai_workspace_storage.avoid_deep_water = 1;
         }
 
         ai_mem_zero_32bit_values(ai->walkable_tiles, sizeof(ai->walkable_tiles));

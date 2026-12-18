@@ -172,7 +172,7 @@ void ai_init_unit(s32 battle_unit_id) {
     if (!(decision->flags & AI_DECISION_SPECIAL_BEHAVIOR)) {
         return;
     }
-    if (decision->targeting_flags_2 & AI_TARGET_CONSERVE_CT) {
+    if (decision->targeting_flags_2 & AI_TARGET_RETREAT) {
         ai->unit_autobattle_modes[battle_unit_id] = AI_AUTOBATTLE_RETREAT;
         return;
     }

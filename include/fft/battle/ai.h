@@ -302,13 +302,14 @@ typedef enum ai_targeting_flags_1 {
     AI_TARGETING_FLAG_1_REFLECTED_ACTION = 0x08
 } ai_targeting_flags_1_e;
 
-/* Targeting policy copied from ENTD AI Flags 2 to decision +0x07. The low
- * policy bits survive refresh_decision_flags; the remaining
- * target-state bits are rebuilt there before action simulation. */
+/* Copied from ENTD AI Flags 2 to decision +0x07. RETREAT and
+ * TEAM_SUPPORT_UNAVAILABLE are the ENTD's policy and survive
+ * refresh_decision_flags; the other bits are the unit's state as a target,
+ * rebuilt there before action simulation. */
 typedef enum ai_targeting_flags_2 {
     AI_TARGET_HP_BELOW_HALF = 0x01,
     AI_TARGET_MP_CONSTRAINED = 0x02,
-    AI_TARGET_CONSERVE_CT = 0x04,
+    AI_TARGET_RETREAT = 0x04, /* with AI_DECISION_SPECIAL_BEHAVIOR: the unit runs AI_AUTOBATTLE_RETREAT */
     AI_TARGET_TEAM_SUPPORT_UNAVAILABLE = 0x08,
     AI_TARGET_UNTARGETABLE = 0x10,
     AI_TARGET_DEAD_WITHOUT_RERAISE = 0x20,
@@ -480,7 +481,8 @@ typedef struct ai_workspace {
     u8 random_use_threshold;                          /* 0x19b8; floor(128 * random-use entries / eligible
                                                        * entries), from mark_usable_abilities.
                                                        * A zero denominator leaves the prior byte unchanged. */
-    u8 water_penalty;                                 /* 0x19b9 */
+    u8 avoid_deep_water;                              /* 0x19b9; the acting unit has neither water movement nor Float:
+                                                       * tiles of depth 2 or more are left out */
     u8 valuable_target_hit;                           /* 0x19ba; set by simulate_strikes for a
                                                        * counted hit on a unit_targetable unit */
     u8 single_enemy_remaining;                        /* 0x19bb; exactly one enemy counted */

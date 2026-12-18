@@ -351,7 +351,7 @@ s32 ai_origin_is_allowed(const ai_coords_t* coords) {
     s32 height;
     battle_unit_t* unit;
 
-    if (g_ai_workspace_storage.water_penalty) {
+    if (g_ai_workspace_storage.avoid_deep_water) {
         s32 depth = g_map_tile_data[coords->fields.y * g_ai_workspace_storage.terrain_width + coords->fields.x
             + (coords->fields.layer * MAP_TILES_PER_LAYER)]
                         .depth_half_height.depth;
@@ -827,7 +827,7 @@ void ai_build_cast_aim_tiles(void) {
                     continue;
                 for (x = 0; x < ai->terrain_width; x++) {
                     if ((unit_id << x) & 0x8000) {
-                        if (ai->water_penalty
+                        if (ai->avoid_deep_water
                             && (depth = g_map_tile_data[j * ai->terrain_width + x + (i * MAP_TILES_PER_LAYER)]
                                        .depth_half_height.depth)
                                 >= 2) {
