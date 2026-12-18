@@ -16,6 +16,7 @@
 #include "fft/script/script.h"
 #include "fft/sys/input.h"
 #include "fft/sys/memory.h"
+#include "fft/sys/retail.h"
 #include "fft/sys/sound.h"
 #include "fft/sys/thread.h"
 #include "fft/text/text.h"
@@ -217,9 +218,9 @@ void ability_list_scrolling_thread(void) {
     for (;;) {
         page = &base[i & 1];
         frame = &page->frame;
-        /* Retail bug: this passes the pointer's address, so the bit lands on the
-         * stack and the frame sprite stays opaque (see QUIRKS.md). */
-        SetSemiTrans(&frame, 1);
+        /* Retail bug: this passes the pointer's address, so the bit lands in stack padding
+         * and the frame sprite stays opaque (see QUIRKS.md). */
+        RETAIL_WRITES_STACK_PADDING(SetSemiTrans(&frame, 1));
 
         if (scroll_delta == 0 && menu_can_accept_input() && i != 0) {
             /* With two text columns Left and Right switch the cursor between them; column 2's

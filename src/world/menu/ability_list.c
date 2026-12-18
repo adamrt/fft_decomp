@@ -14,6 +14,7 @@
 #include "fft/script/script.h"
 #include "fft/sys/input.h"
 #include "fft/sys/memory.h"
+#include "fft/sys/retail.h"
 #include "fft/sys/sound.h"
 #include "fft/sys/thread.h"
 #include "fft/text/text.h"
@@ -189,7 +190,7 @@ void ability_list_scrolling_thread(void) {
     for (;;) {
         page = &base[i & 1];
         frame = &page->frame;
-        SetSemiTrans(&frame, 1);
+        RETAIL_WRITES_STACK_PADDING(SetSemiTrans(&frame, 1));
 
         /* Input waits for a running row scroll to finish and skips the first frame. */
         if (scroll_delta == 0 && menu_can_accept_input() != 0 && i != 0) {

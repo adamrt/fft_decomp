@@ -165,9 +165,12 @@ and mark code that a cleanup must not "fix". Details live in the named file.
   `AI_DIRECTION_OVERLAP` (4), which indexes `viability.by_direction[4]`: the
   never-written `past_viable_directions` byte after the array holds whatever
   the stack held and decides whether 4 is returned as the facing.
-- Both copies of `ability_list_scrolling_thread`: `SetSemiTrans(&frame, 1)` passes the
-  address of the `frame` pointer, so the semi-transparency bit lands in a stack
-  byte past the pointer and the sprite is unchanged.
+- Both copies of `ability_list_scrolling_thread` (`RETAIL_WRITES_STACK_PADDING`):
+  `SetSemiTrans(&frame, 1)` passes the address of the `frame` pointer, so the
+  sprite is unchanged and the semi-transparency bit lands 7 bytes past the
+  pointer (sp+195), the padding after the s16 `toggle`. Another compiler may put
+  a live local there: on x86 it was the top byte of `row_offset`, which showed
+  the list's up-scroll arrow.
 - Unchecked divisions whose divisor can be zero; the R3000 `div` does not trap
   and leaves quotient -1 (1 for a negative dividend) and the dividend as the
   remainder: `100 / ct` in `ability_list_get_ct` (CT 0 displays -1 + 1 = 0);
