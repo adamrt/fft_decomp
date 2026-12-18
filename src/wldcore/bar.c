@@ -50,7 +50,7 @@ static s32 build_candidates(proposition_send_unit_level_t* level);
 extern s32* g_rumor_location_masks;
 
 /* Opens the bar (MENU_STACK_LEVEL_BAR): hides the map, loads the bar
- * background (set 0x16 or 0x17 by SCRIPT_VAR_TOWN_BACKGROUND, else 0),
+ * background (set 0x16 or 0x17 by SCRIPT_VAR_RAMZA_APPEARANCE, else 0),
  * starts the message box on TEXT_ID_BAR_WELCOME, and allocates two
  * window records and one render record for the level before
  * bar_build_rows fills it. */
@@ -62,9 +62,9 @@ void bar_open_menu(void) {
     world_map_clear_screen(1);
     display_object_set_queues_enabled(0);
     world_map_start_fade(0, 16);
-    value = script_variable_get(SCRIPT_VAR_TOWN_BACKGROUND);
-    set = value == 1 ? 0x16 : 0;
-    if (value == 2) {
+    value = script_variable_get(SCRIPT_VAR_RAMZA_APPEARANCE);
+    set = value == RAMZA_APPEARANCE_CHAPTER_2_3 ? 0x16 : 0;
+    if (value == RAMZA_APPEARANCE_CHAPTER_4) {
         set = 0x17;
     }
     world_map_load_background_picture_set(set);

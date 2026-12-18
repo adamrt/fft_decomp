@@ -325,7 +325,7 @@ typedef enum world_map_marker_flag {
 } world_map_marker_flag_e;
 
 /* The player marker stores location and picture IDs, unlike static dot categories.
- * Its palette is 0, 2 or 3, selected by SCRIPT_VAR_TOWN_BACKGROUND. */
+ * Its palette is 0, 2 or 3, one for each SCRIPT_VAR_RAMZA_APPEARANCE. */
 typedef struct world_map_marker {
     s32 location_id;
     s32 picture_id;

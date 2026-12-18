@@ -167,10 +167,10 @@ void shop_run_screen(s32 shop_type) {
     g_menu_screen_draw_area_capacity = 10;
     g_gfx_draw_mode_capacity = 30;
 
-    /* Until the loop, buttons holds the town background, ot_index the music and disabled the
+    /* Until the loop, buttons holds Ramza's appearance, ot_index the music and disabled the
      * shopkeeper's first line. */
     g_menu_screen_context_id = shop_type;
-    buttons = script_variable_get(SCRIPT_VAR_TOWN_BACKGROUND);
+    buttons = script_variable_get(SCRIPT_VAR_RAMZA_APPEARANCE);
     if (shop_type == MENU_SCREEN_CONTEXT_FUR_SHOP) {
         ot_index = MUSIC_FUR_SHOP;
         g_shop_menu_step = SHOP_STEP_FUR_MENU;

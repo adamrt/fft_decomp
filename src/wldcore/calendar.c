@@ -34,7 +34,7 @@ static void advance_birthday_ages(void);
 /*
  * Advance the calendar by 1 day and run the daily updates.
  *
- * SCRIPT_VAR_UNKNOWN_67 increases on 21 March (the start of Aries) and
+ * SCRIPT_VAR_ELAPSED_YEARS increases on 21 March (the start of Aries) and
  * is capped at 99; calendar_advance_days raises it at the year's end
  * instead, without the cap. The target does not validate the incoming month
  * or day.
@@ -53,11 +53,11 @@ void calendar_advance_day(void) {
     script_variable_set(SCRIPT_VAR_MONTH, month);
     script_variable_set(SCRIPT_VAR_DAY, day);
     if (month == 3 && day == 21) {
-        s32 value = script_variable_get(SCRIPT_VAR_UNKNOWN_67) + 1;
+        s32 value = script_variable_get(SCRIPT_VAR_ELAPSED_YEARS) + 1;
         if (value >= 100) {
             value = 99;
         }
-        script_variable_set(SCRIPT_VAR_UNKNOWN_67, value);
+        script_variable_set(SCRIPT_VAR_ELAPSED_YEARS, value);
     }
     proposition_advance_day();
     advance_birthday_ages();

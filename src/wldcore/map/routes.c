@@ -2005,7 +2005,7 @@ static s32 roll_encounter(s32 location, s32 route) {
 }
 
 /* Places the player's map marker on SCRIPT_VAR_LOCATION, queues it for
- * drawing, picks its palette from SCRIPT_VAR_TOWN_BACKGROUND, then
+ * drawing, picks its palette from SCRIPT_VAR_RAMZA_APPEARANCE, then
  * centers the projection on it and refreshes the camera.
  *
  * The map-dot position is copied as one SVECTOR, which reproduces the
@@ -2015,7 +2015,7 @@ void world_map_init_marker_and_camera(void) {
     world_map_marker_t* marker;
     s32 location_id = script_variable_get(SCRIPT_VAR_LOCATION);
     s32 count;
-    s32 background;
+    s32 appearance;
 
     /* Only the location ID, position and flags go through the pointer, as in the
      * target; the other fields are addressed through the symbol. */
@@ -2034,12 +2034,12 @@ void world_map_init_marker_and_camera(void) {
     g_world_map_marker_state.marker.render.color.r = 0x80;
     g_world_map_marker_state.marker.render.color.g = 0x80;
     g_world_map_marker_state.marker.render.color.b = 0x80;
-    background = script_variable_get(SCRIPT_VAR_TOWN_BACKGROUND);
+    appearance = script_variable_get(SCRIPT_VAR_RAMZA_APPEARANCE);
     g_world_map_marker_state.marker.render.palette = 0;
-    if (background == 1) {
+    if (appearance == RAMZA_APPEARANCE_CHAPTER_2_3) {
         g_world_map_marker_state.marker.render.palette = 2;
     }
-    if (background == 2) {
+    if (appearance == RAMZA_APPEARANCE_CHAPTER_4) {
         g_world_map_marker_state.marker.render.palette = 3;
     }
     marker->position = g_world_map_dots[marker->location_id].position;

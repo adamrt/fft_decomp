@@ -515,7 +515,7 @@ and mark code that a cleanup must not "fix". Details live in the named file.
 - `calendar_advance_days` (the scripted multi-day advance) disagrees
   with the daily `calendar_advance_day`: an open proposition that does
   not finish within the advance gains no elapsed days, a birthday reached only
-  after the advance passes December 31 is missed, and script variable 0x67
+  after the advance passes December 31 is missed, and `SCRIPT_VAR_ELAPSED_YEARS`
   counts the year when the date passes December 31 instead of on March 21,
   with no cap at 99.
 - `jobs_thread` reserves 0x1f000 bytes at the high overlay

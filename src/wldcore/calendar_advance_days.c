@@ -14,7 +14,7 @@ calendar_date_t* g_brave_story_birthdays = g_brave_story_birthday_table;
  * Advance the calendar by a script-requested number of days.
  *
  * The only caller passes SCRIPT_VAR_DATE_ADVANCE. Whole years are added
- * to SCRIPT_VAR_UNKNOWN_67 and to every Brave Story age;
+ * to SCRIPT_VAR_ELAPSED_YEARS and to every Brave Story age;
  * the remaining days move the month/day variables forward, adding one more
  * year when the day of the year passes 365. A character whose birthday falls
  * within the remaining days gains a year, and ages are capped at 99. Entry 0
@@ -45,7 +45,7 @@ void calendar_advance_days(s32 days) {
 
     birthdays = g_brave_story_birthdays;
     years = days / 365;
-    script_variable_set(SCRIPT_VAR_UNKNOWN_67, script_variable_get(SCRIPT_VAR_UNKNOWN_67) + years);
+    script_variable_set(SCRIPT_VAR_ELAPSED_YEARS, script_variable_get(SCRIPT_VAR_ELAPSED_YEARS) + years);
     days %= 365;
     month = script_variable_get(SCRIPT_VAR_MONTH);
     day = script_variable_get(SCRIPT_VAR_DAY);
@@ -72,7 +72,7 @@ void calendar_advance_days(s32 days) {
 
     today += days;
     if (today >= 365) {
-        script_variable_set(SCRIPT_VAR_UNKNOWN_67, script_variable_get(SCRIPT_VAR_UNKNOWN_67) + 1);
+        script_variable_set(SCRIPT_VAR_ELAPSED_YEARS, script_variable_get(SCRIPT_VAR_ELAPSED_YEARS) + 1);
         today -= 365;
     }
     calendar_day_index_to_date(today, &month, &day);

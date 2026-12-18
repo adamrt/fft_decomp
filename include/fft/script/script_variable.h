@@ -95,13 +95,12 @@ typedef enum script_variable_id {
     /* Scaled by 10 and added to the TEXT_SET_VARIABLE_BASE variable by
      * TEXT_STORE_VARIABLE, which then clears it. */
     SCRIPT_VAR_TEXT_STORE_INDEX = 0x66,
-    /* Daily advance increments this on March 21, capped at 99. Multi-day
-     * advance adds whole years and year-end crossings without a cap. */
-    SCRIPT_VAR_UNKNOWN_67 = 0x67,
+    /* Counts the years that pass. The daily advance adds one on March 21, capped at 99; the
+     * multi-day advance adds whole years and one at the year's end, without a cap. */
+    SCRIPT_VAR_ELAPSED_YEARS = 0x67,
     SCRIPT_VAR_DEEP_DUNGEON_EXIT = 0x68,
-    /* WLDCORE also uses this value to select the current-location marker's
-     * animation on the world map. */
-    SCRIPT_VAR_TOWN_BACKGROUND = 0x69,
+    /* Which Ramza the bar and shop backdrops and the world map marker's palette show. */
+    SCRIPT_VAR_RAMZA_APPEARANCE = 0x69,
     /* World help message 0 stores 1 here as it ends (TEXT_STORE_VARIABLE);
      * Gariland's world script shows that message while this is clear. */
     SCRIPT_VAR_WORLD_MAP_HELP_SHOWN = 0x6d,
@@ -232,6 +231,9 @@ enum { EVENT_WAR_FUNDS_MAX = 99999999, EVENT_CASUALTY_COUNT_MAX = 9999 };
 /* SCRIPT_VAR_TIME_OF_DAY values. Map loading puts the night bit in bit 15 of the GNS map
  * state. */
 enum { TIME_OF_DAY_DAY = 0, TIME_OF_DAY_NIGHT = 1 };
+
+/* SCRIPT_VAR_RAMZA_APPEARANCE values. */
+enum { RAMZA_APPEARANCE_CHAPTER_1 = 0, RAMZA_APPEARANCE_CHAPTER_2_3 = 1, RAMZA_APPEARANCE_CHAPTER_4 = 2 };
 
 /* Ordinary variables are 32-bit values; the remaining script-variable domains
  * are packed as 32 one-bit values or eight four-bit values per 32-bit value. */
