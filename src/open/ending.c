@@ -72,7 +72,9 @@ static void update_xa_audio(void);
 static s32 decode_hex_digit(s32 character);
 
 extern ending_glyph_metrics_t* g_ending_script_font_metrics;
-extern POLY_FT4 g_ending_script_glyph_primitives[2][672];
+/* 16 text records of up to 42 glyphs each, per drawing buffer. */
+#define ENDING_GLYPH_PRIMITIVE_COUNT (16 * 42)
+extern POLY_FT4 g_ending_script_glyph_primitives[2][ENDING_GLYPH_PRIMITIVE_COUNT];
 
 /* Two horizontal bands, one at the top and one at the bottom of the screen. */
 static POLY_FT4 s_ending_credit_band_primitives[2];
@@ -401,13 +403,13 @@ static s32 build_text_record(u8* text) {
                 SetPolyFT4(back);
                 SetSemiTrans(front, 1);
                 SetSemiTrans(back, 1);
-                /* front[16 * 42] is back; the bytes need this addressing for both stores. */
+                /* front[ENDING_GLYPH_PRIMITIVE_COUNT] is back; the bytes need this addressing for both stores. */
                 tpage = g_ending_script_state.dispatch.tpage;
-                front[16 * 42].tpage = tpage;
+                front[ENDING_GLYPH_PRIMITIVE_COUNT].tpage = tpage;
                 g_ending_script_glyph_primitives[0][slot].tpage = tpage;
                 drawn++;
                 clut = g_ending_script_state.dispatch.clut;
-                front[16 * 42].clut = clut;
+                front[ENDING_GLYPH_PRIMITIVE_COUNT].clut = clut;
                 g_ending_script_glyph_primitives[0][slot].clut = clut;
                 setRGB0(front, 0x80, 0x80, 0x80);
                 setRGB0(back, 0x80, 0x80, 0x80);

@@ -41,21 +41,21 @@ void unit_panel_banner_thread(void) {
     s32 cur_unit;
     s32 prev_unit;
 
-    u8* number_pixels;                              /* sp60 */
-    menu_status_panel_editor_packet_t* editor_base; /* sp68 */
-    menu_number_entry_t* number_entries;            /* sp70 */
-    unit_panel_summary_t* state;                    /* sp78 */
-    s32 portrait_arg;                               /* sp80 */
-    const RECT* transition;                         /* sp88 */
-    palette_t* portrait_palettes;                   /* sp90 */
-    u8* value_pixels;                               /* sp98 */
-    u8* name_image;                                 /* spA0 */
-    menu_status_panel_packet_t* panel_base;         /* spA8 */
-    unit_panel_unit_t* unit_info;                   /* spB0 */
-    unit_panel_thread_t* thread;                    /* spB8 */
-    s32 shake;                                      /* spC0 */
-    s32 dimmed;                                     /* spC8 */
-    s32 suppress;                                   /* spD0 */
+    u8* number_pixels;
+    menu_status_panel_editor_packet_t* editor_base;
+    menu_number_entry_t* number_entries;
+    unit_panel_summary_t* state;
+    s32 portrait_arg;
+    const RECT* transition;
+    palette_t* portrait_palettes;
+    u8* value_pixels;
+    u8* name_image;
+    menu_status_panel_packet_t* panel_base;
+    unit_panel_unit_t* unit_info;
+    unit_panel_thread_t* thread;
+    s32 shake;
+    s32 dimmed;
+    s32 suppress;
 
     s32 thread_id;
     s32 frame;
