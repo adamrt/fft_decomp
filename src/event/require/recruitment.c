@@ -255,7 +255,8 @@ s32 after_battle_sell_equipment_over_limit(s32 battle_index) {
         u8 item_id = unit->equipment[equipment_slot];
         s32 sale_value;
 
-        if (item_id != ITEM_ID_NOTHING && item_id != ITEM_ID_NONE && item_get_total_quantity(item_id, 1) >= 100) {
+        if (item_id != ITEM_ID_NOTHING && item_id != ITEM_ID_NONE
+            && item_get_total_quantity(item_id, 1) > ITEM_QUANTITY_MAX) {
             unit->equipment[equipment_slot] = ITEM_ID_NOTHING;
             sale_value = item_get_data(item_id)->price;
             sale_value /= 4;
@@ -281,7 +282,7 @@ s32 after_battle_store_or_sell_equipment(s32 battle_index) {
         s32 sale_value;
 
         if (item_id != ITEM_ID_NOTHING && item_id != ITEM_ID_NONE) {
-            if (item_get_total_quantity(item_id, 1) >= 100) {
+            if (item_get_total_quantity(item_id, 1) > ITEM_QUANTITY_MAX) {
                 unit->equipment[equipment_slot] = ITEM_ID_NOTHING;
                 sale_value = item_get_data(item_id)->price;
                 sale_value /= 4;

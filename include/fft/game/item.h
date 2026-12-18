@@ -491,6 +491,9 @@ const item_data_t* item_get_data(s32 item_id);
 s32 item_get_type(s32 item_id);
 
 /* inventory */
+/* The most of one item the party holds, equipped copies included. */
+enum { ITEM_QUANTITY_MAX = 99 };
+
 extern u8 g_item_quantities[ITEM_ID_COUNT];
 extern u8 g_item_poached_quantities[ITEM_ID_COUNT];
 extern item_poach_t g_item_poach_table[JOB_ID_MONSTER_COUNT];

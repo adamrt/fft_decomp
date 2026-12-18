@@ -965,7 +965,7 @@ static s32 dispatch_request(
     } else if (command == MENU_REQUEST_MOVE_FIND_ITEM) {
         /* With 99 already held, the found item is sold for a quarter of its price instead. The
          * discarded data pointer lookups are retail. */
-        if (item_get_total_quantity(option, 1) == 99) {
+        if (item_get_total_quantity(option, 1) == ITEM_QUANTITY_MAX) {
             item_get_data(option);
             g_text_substitution_values[0] = option;
             g_text_substitution_values[1] = option;

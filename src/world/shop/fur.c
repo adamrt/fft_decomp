@@ -417,7 +417,7 @@ static s32 update_purchase_quantity(void) {
         g_shop_fur_purchase_item = g_item_list_entries[g_menu_list_selected_index];
         g_menu_screen_prompt_active = 1;
         owned = item_get_total_count(g_shop_fur_purchase_item);
-        if (owned >= 99) {
+        if (owned >= ITEM_QUANTITY_MAX) {
             thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_FUR_HOLDING_MAX, 0);
             return SHOP_QUANTITY_HOLDING_MAX;
         }
@@ -425,7 +425,7 @@ static s32 update_purchase_quantity(void) {
         price = shop_get_item_price(g_shop_fur_purchase_item) >> 1;
         count /= price;
         g_shop_fur_purchase_price = price;
-        room = 99 - owned;
+        room = ITEM_QUANTITY_MAX - owned;
         if (room < count) {
             count = room;
         }

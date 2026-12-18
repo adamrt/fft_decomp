@@ -5823,7 +5823,7 @@ s32 item_give(battle_unit_t* unit, u8 item) {
     if (item == ITEM_ID_NONE) {
         return 0;
     }
-    if (item_get_total_quantity(item, 1) >= 99) {
+    if (item_get_total_quantity(item, 1) >= ITEM_QUANTITY_MAX) {
         return add_war_funds(unit, 0, item);
     }
     g_item_quantities[item] += 1;

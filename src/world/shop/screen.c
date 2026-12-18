@@ -593,14 +593,14 @@ static s32 update_buy_quantity(void) {
         g_menu_screen_prompt_active = 1;
         g_shop_buy_item = g_item_list_entries[g_menu_list_selected_index];
         owned = item_get_total_count(g_shop_buy_item);
-        if (owned >= 99) {
+        if (owned >= ITEM_QUANTITY_MAX) {
             thread_set_parameters(THREAD_SCREEN_SLOT_MESSAGE, DIALOG_TYPE_MESSAGE_BOX, TEXT_ID_SHOP_BUY_HOLDING_MAX, 0);
             return SHOP_QUANTITY_HOLDING_MAX;
         }
         count = shop_adjust_gil(0);
         g_shop_buy_unit_price = shop_get_item_price(g_shop_buy_item);
         count /= g_shop_buy_unit_price;
-        limit = 99 - owned;
+        limit = ITEM_QUANTITY_MAX - owned;
         if (limit < count) {
             count = limit;
         }

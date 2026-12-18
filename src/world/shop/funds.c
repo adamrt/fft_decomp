@@ -33,9 +33,9 @@ void shop_cash_out_excess_items(void) {
 
     for (; item_id < ITEM_ID_END - 1; item_id++) {
         excess = item_get_total_count(item_id);
-        if (excess >= 100) {
+        if (excess > ITEM_QUANTITY_MAX) {
             price = shop_get_item_half_price(item_id);
-            excess -= 99;
+            excess -= ITEM_QUANTITY_MAX;
             shop_adjust_gil(price * excess);
             *quantity -= excess;
         }

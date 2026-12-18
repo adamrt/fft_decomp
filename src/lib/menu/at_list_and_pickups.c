@@ -143,7 +143,7 @@ void crystal_pickup_run_menus(void) {
     g_crystal_pickup_item = 0;
     if (context->result == CRYSTAL_PICKUP_TREASURE) {
         /* At the 99 limit, message 0x101b also shows a quarter of the item's price. */
-        if (item_get_total_quantity(context->treasure_item, 1) == 99) {
+        if (item_get_total_quantity(context->treasure_item, 1) == ITEM_QUANTITY_MAX) {
             g_text_substitution_values[0] = context->treasure_item;
             g_text_substitution_values[1] = context->treasure_item;
             message_id = 0x101b;

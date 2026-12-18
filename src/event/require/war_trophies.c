@@ -136,7 +136,7 @@ static void collect_entries(void) {
             if (*type_ptr == WAR_TROPHY_ENTRY_ITEM) {
                 item_id = *value_ptr;
                 quantity = item_get_total_quantity(item_id, 1);
-                if (quantity == 99) {
+                if (quantity == ITEM_QUANTITY_MAX) {
                     item = item_get_data(*value_ptr);
                     price = item->price;
                     price /= 4;
