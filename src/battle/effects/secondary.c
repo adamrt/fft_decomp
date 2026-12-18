@@ -1557,12 +1557,12 @@ s32 effect_secondary_reflect_handler(void) {
         work = g_effect_secondary_current->allocation;
         timer = g_effect_secondary_current->timer;
         if (span < timer && timer < span + 4) {
-            work->clut[g_effect_buffer_index][((lit = timer - 1) - span) * 2]
-                = work->clut[g_effect_buffer_index][(lit - span) * 2 + 1] = 0xffff;
+            work->clut[g_effect_buffer_index][((lit = timer - 1) - span) * 2 + 1] = 0xffff;
+            work->clut[g_effect_buffer_index][(lit - span) * 2] = 0xffff;
         }
         if (span + 1 < g_effect_secondary_current->timer) {
-            work->clut[g_effect_buffer_index][((cleared = g_effect_secondary_current->timer - 2) - span) * 2]
-                = work->clut[g_effect_buffer_index][(cleared - span) * 2 + 1] = 0;
+            work->clut[g_effect_buffer_index][((cleared = g_effect_secondary_current->timer - 2) - span) * 2 + 1] = 0;
+            work->clut[g_effect_buffer_index][(cleared - span) * 2] = 0;
         }
         rect.x = (g_effect_secondary_current->own_slot_id - 1) * 16 + 1;
         rect.y = EFFECT_REFLECT_CLUT_Y;
