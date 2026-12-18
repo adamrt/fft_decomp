@@ -53,9 +53,12 @@ void deploy_skip_thread(void);
 
 /* squads and roster */
 /* The roster id of a deployment tile or placement record that holds no unit
- * (g_deploy_roster_id_by_tile, g_deploy_units_by_squad and
+ * (g_deploy_roster_id_by_tile, g_deploy_roster_ids_by_squad and
  * unit_deployment_coordinates_t.party_id). */
 enum { DEPLOY_ROSTER_ID_NONE = 0xff };
+
+/* Each squad places its units on a 5-by-5 grid of tiles around its center. */
+enum { DEPLOY_SQUAD_COUNT = 4, DEPLOY_GRID_SIZE = 5, DEPLOY_GRID_TILE_COUNT = DEPLOY_GRID_SIZE * DEPLOY_GRID_SIZE };
 
 /* Twelve-byte deployment-area record. The roster-fieldability routine proves
  * the stride, unit limit and map id; the valid-deployment-tile accessors
@@ -76,8 +79,8 @@ extern deploy_squad_t* g_deploy_squad_data;
 extern s32 g_deploy_current_squad;
 extern s32 g_deploy_current_squad_id;
 extern s32 g_deploy_tiles_only_mode;
-extern u8 g_deploy_roster_id_by_tile[5][5];
-extern u8 g_deploy_units_by_squad[4][25];
+extern u8 g_deploy_roster_id_by_tile[DEPLOY_GRID_SIZE][DEPLOY_GRID_SIZE];
+extern u8 g_deploy_roster_ids_by_squad[DEPLOY_SQUAD_COUNT][DEPLOY_GRID_TILE_COUNT];
 extern s32 g_deploy_slot_offsets[5];
 extern s32 g_deploy_fieldable_unit_count;
 extern u8 g_deploy_unit_fieldable[PARTY_ROSTER_SLOT_COUNT];

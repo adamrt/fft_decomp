@@ -44,7 +44,7 @@ enum { DEPLOY_ORIENTATION_MASK = 0x0f };
 
 extern deploy_squad_t* g_deploy_current_squad_data;
 extern s32 g_deploy_second_pass;
-extern u8 g_deploy_valid_tiles[5][5];
+extern u8 g_deploy_valid_tiles[DEPLOY_GRID_SIZE][DEPLOY_GRID_SIZE];
 extern unit_deployment_coordinates_t g_deploy_unit_map_coordinates[12];
 extern s32 g_deploy_deployed_unit_count;
 extern s32 g_deploy_pending_roster_index;
@@ -107,22 +107,22 @@ typedef char arrow_gfx_size_must_be_80[sizeof(arrow_gfx_t) == 80 ? 1 : -1];
  * tile) and a tile-highlight diamond ([n][1]), positioned from
  * g_deploy_cursor_row/column[n]. */
 typedef struct placement_buffer {
-    SPRT tiles[5][5];          /* 0x000 */
-    POLY_FT4 unit_quads[10];   /* 0x1f4 */
-    POLY_FT4 status[30];       /* 0x384 */
-    arrow_gfx_t screen_arrow;  /* 0x834 */
-    POLY_FT4 button_hints[4];  /* 0x884 */
-    POLY_FT4 cursor[2][2];     /* 0x924 */
-    DR_MODE draw_mode_9c4;     /* 0x9c4 */
-    DR_MODE draw_mode_9d0;     /* 0x9d0 */
-    DR_MODE draw_mode_9dc;     /* 0x9dc */
-    DR_MODE draw_mode_9e8;     /* 0x9e8 */
-    DR_MODE draw_mode_9f4;     /* 0x9f4 */
-    DR_MODE menu_draw_mode;    /* 0xa00 */
-    DR_OFFSET world_offset;    /* 0xa0c */
-    point16_t world_position;  /* 0xa18; draw-offset input */
-    DR_OFFSET screen_offset;   /* 0xa1c */
-    point16_t screen_position; /* 0xa28; draw-offset input */
+    SPRT tiles[DEPLOY_GRID_SIZE][DEPLOY_GRID_SIZE]; /* 0x000 */
+    POLY_FT4 unit_quads[10];                        /* 0x1f4 */
+    POLY_FT4 status[30];                            /* 0x384 */
+    arrow_gfx_t screen_arrow;                       /* 0x834 */
+    POLY_FT4 button_hints[4];                       /* 0x884 */
+    POLY_FT4 cursor[2][2];                          /* 0x924 */
+    DR_MODE draw_mode_9c4;                          /* 0x9c4 */
+    DR_MODE draw_mode_9d0;                          /* 0x9d0 */
+    DR_MODE draw_mode_9dc;                          /* 0x9dc */
+    DR_MODE draw_mode_9e8;                          /* 0x9e8 */
+    DR_MODE draw_mode_9f4;                          /* 0x9f4 */
+    DR_MODE menu_draw_mode;                         /* 0xa00 */
+    DR_OFFSET world_offset;                         /* 0xa0c */
+    point16_t world_position;                       /* 0xa18; draw-offset input */
+    DR_OFFSET screen_offset;                        /* 0xa1c */
+    point16_t screen_position;                      /* 0xa28; draw-offset input */
 } placement_buffer_t;
 typedef char placement_buffer_size_must_be_2604[(sizeof(placement_buffer_t) == 2604) ? 1 : -1];
 
@@ -217,8 +217,8 @@ s32 deploy_has_roster_unit_on_tiles(s32 roster_id) {
     s32 row;
     s32 column;
 
-    for (row = 0; row < 5; row++) {
-        for (column = 0; column < 5; column++) {
+    for (row = 0; row < DEPLOY_GRID_SIZE; row++) {
+        for (column = 0; column < DEPLOY_GRID_SIZE; column++) {
             if (g_deploy_roster_id_by_tile[row][column] == roster_id) {
                 return 1;
             }
@@ -233,8 +233,8 @@ static void clear_roster_unit_tile(s32 roster_id) {
     s32 row;
     s32 column;
 
-    for (row = 0; row < 5; row++) {
-        for (column = 0; column < 5; column++) {
+    for (row = 0; row < DEPLOY_GRID_SIZE; row++) {
+        for (column = 0; column < DEPLOY_GRID_SIZE; column++) {
             if (g_deploy_roster_id_by_tile[row][column] == roster_id) {
                 g_deploy_roster_id_by_tile[row][column] = DEPLOY_ROSTER_ID_NONE;
                 return;
@@ -250,8 +250,8 @@ static void swap_roster_unit_tile(s32 column, s32 row, s32 roster_id) {
     s32 scan_row;
     s32 scan_column;
     s32 old_value;
-    for (scan_row = 0; scan_row < 5; scan_row++) {
-        for (scan_column = 0; scan_column < 5; scan_column++) {
+    for (scan_row = 0; scan_row < DEPLOY_GRID_SIZE; scan_row++) {
+        for (scan_column = 0; scan_column < DEPLOY_GRID_SIZE; scan_column++) {
             old_value = g_deploy_roster_id_by_tile[scan_row][scan_column];
             if (old_value == roster_id) {
                 g_deploy_roster_id_by_tile[scan_row][scan_column] = g_deploy_roster_id_by_tile[row][column];
@@ -263,19 +263,19 @@ static void swap_roster_unit_tile(s32 column, s32 row, s32 roster_id) {
 }
 
 /* Empty the deployment tables: the 5x5 grid of roster ids by tile and the
- * four squads' 25-entry unit lists. */
+ * four squads' roster id lists. */
 static void clear_placement_tables(void) {
     s32 row;
     s32 column;
 
-    for (row = 0; row < 5; row++) {
-        for (column = 4; column >= 0; column--) {
+    for (row = 0; row < DEPLOY_GRID_SIZE; row++) {
+        for (column = DEPLOY_GRID_SIZE - 1; column >= 0; column--) {
             g_deploy_roster_id_by_tile[row][column] = DEPLOY_ROSTER_ID_NONE;
         }
     }
-    for (row = 0; row < 4; row++) {
-        for (column = 24; column >= 0; column--) {
-            g_deploy_units_by_squad[row][column] = DEPLOY_ROSTER_ID_NONE;
+    for (row = 0; row < DEPLOY_SQUAD_COUNT; row++) {
+        for (column = DEPLOY_GRID_TILE_COUNT - 1; column >= 0; column--) {
+            g_deploy_roster_ids_by_squad[row][column] = DEPLOY_ROSTER_ID_NONE;
         }
     }
 }
@@ -345,8 +345,8 @@ void attack_deployment_entrypoint(void) {
 
     /* When Ramza (roster id 0) must deploy, place him on the first valid tile. */
     if (script_variable_get(SCRIPT_VAR_RAMZA_MANDATORY_IN_SQUAD) != 0) {
-        for (row = 0; row < 5; row++) {
-            for (column = 0; column < 5; column++) {
+        for (row = 0; row < DEPLOY_GRID_SIZE; row++) {
+            for (column = 0; column < DEPLOY_GRID_SIZE; column++) {
                 if (g_deploy_valid_tiles[row][column] != 0) {
                     g_deploy_roster_id_by_tile[row][column] = 0;
                     goto ramza_placed; /* leave both loops */
@@ -379,14 +379,14 @@ ramza_placed:
         /* Count the units already on this squad's grid. */
         row = 0;
         tiles = g_deploy_roster_id_by_tile[0];
-        end = tiles + 5;
+        end = tiles + DEPLOY_GRID_SIZE;
         row_entries = tiles;
         /* Label loops on purpose: with the loop notes of a for or do-while,
            the four cursor stores below share one `li 2`, where the target
            loads 2 into two registers. */
     count_row:
         entry = row_entries;
-        end = row_entries + 5;
+        end = row_entries + DEPLOY_GRID_SIZE;
     count_entry:
         if (*entry++ != DEPLOY_ROSTER_ID_NONE) {
             g_deploy_deployed_unit_count++;
@@ -395,8 +395,8 @@ ramza_placed:
             goto count_entry;
         }
         row++;
-        row_entries += 5;
-        if (row < 5) {
+        row_entries += DEPLOY_GRID_SIZE;
+        if (row < DEPLOY_GRID_SIZE) {
             goto count_row;
         }
 
@@ -407,8 +407,8 @@ ramza_placed:
         s_deploy_cursor_row[0] = 2;
         s_deploy_cursor_column[1] = 2;
         s_deploy_cursor_row[1] = 2;
-        for (row = 0; row < 5; row++) {
-            for (column = 0; column < 5; column++) {
+        for (row = 0; row < DEPLOY_GRID_SIZE; row++) {
+            for (column = 0; column < DEPLOY_GRID_SIZE; column++) {
                 if (g_deploy_roster_id_by_tile[row][column] != DEPLOY_ROSTER_ID_NONE) {
                     s_deploy_cursor_column[0] = column;
                     s_deploy_cursor_row[0] = row;
@@ -537,7 +537,7 @@ ramza_placed:
              * up and to the right. */
             cursor = s_deploy_active_cursor != 0;
             if (*input & PSX_PAD_LEFT) {
-                if (s_deploy_cursor_column[cursor] < 4) {
+                if (s_deploy_cursor_column[cursor] < DEPLOY_GRID_SIZE - 1) {
                     s_deploy_cursor_column[cursor]++;
                     g_sound_pending_sfx_id = SOUND_SFX_CURSOR_MOVE;
                 }
@@ -549,7 +549,7 @@ ramza_placed:
                 }
             }
             if (*input & PSX_PAD_UP) {
-                if (s_deploy_cursor_row[cursor] < 4) {
+                if (s_deploy_cursor_row[cursor] < DEPLOY_GRID_SIZE - 1) {
                     s_deploy_cursor_row[cursor]++;
                     g_sound_pending_sfx_id = SOUND_SFX_CURSOR_MOVE;
                 }
@@ -642,16 +642,16 @@ ramza_placed:
                         if (g_deploy_confirm_result != 0) {
                             continue;
                         }
-                        mem_copy_bytes_nonempty(
-                            g_deploy_units_by_squad[g_deploy_current_squad], g_deploy_roster_id_by_tile, 25);
+                        mem_copy_bytes_nonempty(g_deploy_roster_ids_by_squad[g_deploy_current_squad],
+                            g_deploy_roster_id_by_tile, DEPLOY_GRID_TILE_COUNT);
                         break;
                     }
-                    mem_copy_bytes_nonempty(
-                        g_deploy_units_by_squad[g_deploy_current_squad], g_deploy_roster_id_by_tile, 25);
+                    mem_copy_bytes_nonempty(g_deploy_roster_ids_by_squad[g_deploy_current_squad],
+                        g_deploy_roster_id_by_tile, DEPLOY_GRID_TILE_COUNT);
                     /* Bring in the next squad's saved layout (four squads at most). */
                     if (g_deploy_current_squad < 3) {
-                        mem_copy_bytes_nonempty(
-                            g_deploy_roster_id_by_tile, g_deploy_units_by_squad[g_deploy_current_squad + 1], 25);
+                        mem_copy_bytes_nonempty(g_deploy_roster_id_by_tile,
+                            g_deploy_roster_ids_by_squad[g_deploy_current_squad + 1], DEPLOY_GRID_TILE_COUNT);
                     }
                     s_deploy_active_cursor = 0;
                     transition = 2;
@@ -672,11 +672,11 @@ ramza_placed:
                     s_deploy_grid_slide_x -= 8;
                     thread_yield();
                 }
-                mem_copy_bytes_nonempty(
-                    g_deploy_units_by_squad[g_deploy_current_squad], g_deploy_roster_id_by_tile, 25);
+                mem_copy_bytes_nonempty(g_deploy_roster_ids_by_squad[g_deploy_current_squad],
+                    g_deploy_roster_id_by_tile, DEPLOY_GRID_TILE_COUNT);
                 g_deploy_current_squad--;
-                mem_copy_bytes_nonempty(
-                    g_deploy_roster_id_by_tile, g_deploy_units_by_squad[g_deploy_current_squad], 25);
+                mem_copy_bytes_nonempty(g_deploy_roster_id_by_tile,
+                    g_deploy_roster_ids_by_squad[g_deploy_current_squad], DEPLOY_GRID_TILE_COUNT);
                 transition = 1;
                 s_deploy_active_cursor = 0;
                 /* Once more, so the squad loop's increment lands on the previous squad. */
@@ -905,10 +905,10 @@ ramza_placed:
 
         /* Rotate each grid offset into map space and face the units to match. */
         if (orientation == 0) {
-            for (row = 0; row < 5; row++) {
-                for (column = 0; column < 5; column++) {
-                    if (g_deploy_units_by_squad[i][row * 5 + column] != DEPLOY_ROSTER_ID_NONE) {
-                        slots[count].party_id = g_deploy_units_by_squad[i][row * 5 + column];
+            for (row = 0; row < DEPLOY_GRID_SIZE; row++) {
+                for (column = 0; column < DEPLOY_GRID_SIZE; column++) {
+                    if (g_deploy_roster_ids_by_squad[i][row * DEPLOY_GRID_SIZE + column] != DEPLOY_ROSTER_ID_NONE) {
+                        slots[count].party_id = g_deploy_roster_ids_by_squad[i][row * DEPLOY_GRID_SIZE + column];
                         slots[count].x = g_deploy_current_squad_data->center_x - column + 2;
                         slots[count].y = g_deploy_current_squad_data->center_y + row - 2;
                         slots[count].flags.upper_level = g_deploy_current_squad_data->upper_level;
@@ -919,10 +919,10 @@ ramza_placed:
                 }
             }
         } else if (orientation == 1) {
-            for (row = 0; row < 5; row++) {
-                for (column = 0; column < 5; column++) {
-                    if (g_deploy_units_by_squad[i][row * 5 + column] != DEPLOY_ROSTER_ID_NONE) {
-                        slots[count].party_id = g_deploy_units_by_squad[i][row * 5 + column];
+            for (row = 0; row < DEPLOY_GRID_SIZE; row++) {
+                for (column = 0; column < DEPLOY_GRID_SIZE; column++) {
+                    if (g_deploy_roster_ids_by_squad[i][row * DEPLOY_GRID_SIZE + column] != DEPLOY_ROSTER_ID_NONE) {
+                        slots[count].party_id = g_deploy_roster_ids_by_squad[i][row * DEPLOY_GRID_SIZE + column];
                         slots[count].x = g_deploy_current_squad_data->center_x - row + 2;
                         slots[count].y = g_deploy_current_squad_data->center_y - column + 2;
                         slots[count].flags.upper_level = g_deploy_current_squad_data->upper_level;
@@ -933,10 +933,10 @@ ramza_placed:
                 }
             }
         } else if (orientation == 2) {
-            for (row = 0; row < 5; row++) {
-                for (column = 0; column < 5; column++) {
-                    if (g_deploy_units_by_squad[i][row * 5 + column] != DEPLOY_ROSTER_ID_NONE) {
-                        slots[count].party_id = g_deploy_units_by_squad[i][row * 5 + column];
+            for (row = 0; row < DEPLOY_GRID_SIZE; row++) {
+                for (column = 0; column < DEPLOY_GRID_SIZE; column++) {
+                    if (g_deploy_roster_ids_by_squad[i][row * DEPLOY_GRID_SIZE + column] != DEPLOY_ROSTER_ID_NONE) {
+                        slots[count].party_id = g_deploy_roster_ids_by_squad[i][row * DEPLOY_GRID_SIZE + column];
                         slots[count].x = g_deploy_current_squad_data->center_x + column - 2;
                         slots[count].y = g_deploy_current_squad_data->center_y - row + 2;
                         slots[count].flags.upper_level = g_deploy_current_squad_data->upper_level;
@@ -947,10 +947,10 @@ ramza_placed:
                 }
             }
         } else if (orientation == 3) {
-            for (row = 0; row < 5; row++) {
-                for (column = 0; column < 5; column++) {
-                    if (g_deploy_units_by_squad[i][row * 5 + column] != DEPLOY_ROSTER_ID_NONE) {
-                        slots[count].party_id = g_deploy_units_by_squad[i][row * 5 + column];
+            for (row = 0; row < DEPLOY_GRID_SIZE; row++) {
+                for (column = 0; column < DEPLOY_GRID_SIZE; column++) {
+                    if (g_deploy_roster_ids_by_squad[i][row * DEPLOY_GRID_SIZE + column] != DEPLOY_ROSTER_ID_NONE) {
+                        slots[count].party_id = g_deploy_roster_ids_by_squad[i][row * DEPLOY_GRID_SIZE + column];
                         slots[count].x = g_deploy_current_squad_data->center_x + row - 2;
                         slots[count].y = g_deploy_current_squad_data->center_y + column - 2;
                         slots[count].flags.upper_level = g_deploy_current_squad_data->upper_level;
@@ -1534,8 +1534,8 @@ static void render_thread(void) {
         gfx_draw_or_append_gpu_primitive(g_deploy_cursor_0_poly);
 
         /* Each placed unit takes two quads: its sprite and the marker under it. */
-        for (y = 0; y < 5; y++) {
-            for (x = 0; x < 5; x++) {
+        for (y = 0; y < DEPLOY_GRID_SIZE; y++) {
+            for (x = 0; x < DEPLOY_GRID_SIZE; x++) {
                 if (g_deploy_tiles_only_mode == 0 && g_deploy_roster_id_by_tile[y][x] != DEPLOY_ROSTER_ID_NONE) {
                     build_unit_quads(
                         x, y, g_deploy_roster_id_by_tile[y][x], &g_deploy_render_buffers[frame & 1].unit_quads[count]);
@@ -1548,8 +1548,8 @@ static void render_thread(void) {
         }
 
         gfx_draw_or_append_gpu_primitive(&g_deploy_render_buffers[frame & 1].draw_mode_9f4);
-        for (y = 0; y < 5; y++) {
-            for (x = 0; x < 5; x++) {
+        for (y = 0; y < DEPLOY_GRID_SIZE; y++) {
+            for (x = 0; x < DEPLOY_GRID_SIZE; x++) {
                 if (s_deploy_cursor_column[1] == x && s_deploy_cursor_row[1] == y && s_deploy_active_cursor == 1) {
                     gfx_draw_or_append_gpu_primitive(&g_deploy_render_buffers[frame & 1].draw_mode_9d0);
                     gfx_draw_or_append_gpu_primitive(&g_deploy_render_buffers[frame & 1].cursor[1][1]);
@@ -1619,8 +1619,8 @@ static void build_valid_tiles(SPRT* sprites) {
     if (g_deploy_tiles_only_mode == 0) {
         orientation = g_deploy_current_squad_data->orientation_flags & DEPLOY_ORIENTATION_MASK;
         if (orientation == DEPLOY_ORIENTATION_NORMAL) {
-            for (y = 0; y < 5; y++) {
-                for (x = 0; x < 5; x++) {
+            for (y = 0; y < DEPLOY_GRID_SIZE; y++) {
+                for (x = 0; x < DEPLOY_GRID_SIZE; x++) {
                     if (bit & g_deploy_current_squad_data->valid_tile_bitmap) {
                         g_deploy_valid_tiles[y][x] = 1;
                     } else {
@@ -1630,8 +1630,8 @@ static void build_valid_tiles(SPRT* sprites) {
                 }
             }
         } else if (orientation == DEPLOY_ORIENTATION_ROTATE_90) {
-            for (x = 4; x >= 0; x--) {
-                for (y = 0; y < 5; y++) {
+            for (x = DEPLOY_GRID_SIZE - 1; x >= 0; x--) {
+                for (y = 0; y < DEPLOY_GRID_SIZE; y++) {
                     if (bit & g_deploy_current_squad_data->valid_tile_bitmap) {
                         g_deploy_valid_tiles[y][x] = 1;
                     } else {
@@ -1641,8 +1641,8 @@ static void build_valid_tiles(SPRT* sprites) {
                 }
             }
         } else if (orientation == DEPLOY_ORIENTATION_ROTATE_180) {
-            for (y = 4; y >= 0; y--) {
-                for (x = 4; x >= 0; x--) {
+            for (y = DEPLOY_GRID_SIZE - 1; y >= 0; y--) {
+                for (x = DEPLOY_GRID_SIZE - 1; x >= 0; x--) {
                     if (bit & g_deploy_current_squad_data->valid_tile_bitmap) {
                         g_deploy_valid_tiles[y][x] = 1;
                     } else {
@@ -1652,8 +1652,8 @@ static void build_valid_tiles(SPRT* sprites) {
                 }
             }
         } else if (orientation == DEPLOY_ORIENTATION_ROTATE_270) {
-            for (x = 0; x < 5; x++) {
-                for (y = 4; y >= 0; y--) {
+            for (x = 0; x < DEPLOY_GRID_SIZE; x++) {
+                for (y = DEPLOY_GRID_SIZE - 1; y >= 0; y--) {
                     if (bit & g_deploy_current_squad_data->valid_tile_bitmap) {
                         g_deploy_valid_tiles[y][x] = 1;
                     } else {
@@ -1666,8 +1666,8 @@ static void build_valid_tiles(SPRT* sprites) {
     }
 
     index = 0;
-    for (y = 0; y < 5; y++) {
-        for (x = 0; x < 5; x++) {
+    for (y = 0; y < DEPLOY_GRID_SIZE; y++) {
+        for (x = 0; x < DEPLOY_GRID_SIZE; x++) {
             if (g_deploy_valid_tiles[y][x] != 0) {
                 lift = -4;
                 sprites[index].u0 = 40;
@@ -1729,7 +1729,7 @@ static void update_cursors(s32 frame, placement_buffer_t* buffer) {
     thread_t* thread = &g_threads[g_thread_current_id];
     s32 bob = menu_get_cursor_bob_offset(0);
     s32 i;
-    u8(*tiles)[5];
+    u8(*tiles)[DEPLOY_GRID_SIZE];
 
     thread->task_words[MENU_CURSOR_THREAD_WORD_BOB_TIMER] += g_script_event_speed;
     mem_copy_bytes_nonempty(&g_deploy_cursor_clut[1], &g_deploy_cursor_palette_cycle[0][1 + (frame / 4) % 14], 0x1e);

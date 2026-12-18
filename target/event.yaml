@@ -1001,7 +1001,7 @@ data:
   - {addr: 0x801dcbc4, name: g_deploy_confirm_result}
   - {addr: 0x801dcbc8, name: g_deploy_valid_tiles}
   - {addr: 0x801dcbe4, name: g_deploy_roster_id_by_tile}
-  - {addr: 0x801dcc00, name: g_deploy_units_by_squad}
+  - {addr: 0x801dcc00, name: g_deploy_roster_ids_by_squad}
   - {addr: 0x801dcc64, name: g_deploy_roster_unit_deployable}
   - {addr: 0x801dcc78, name: g_deploy_current_squad_id}
   - {addr: 0x801dcc7c, name: g_deploy_current_squad}

@@ -317,10 +317,10 @@ void deploy_find_deployable_units(void) {
     s32 unit_id;
 
     mem_copy_bytes_nonempty(g_deploy_roster_unit_deployable, g_deploy_unit_fieldable, PARTY_ROSTER_SLOT_COUNT);
-    for (squad_id = 0; squad_id < 4; squad_id++) {
+    for (squad_id = 0; squad_id < DEPLOY_SQUAD_COUNT; squad_id++) {
         if (squad_id != g_deploy_current_squad) {
-            for (i = 0; i < 25; i++) {
-                unit_id = g_deploy_units_by_squad[squad_id][i];
+            for (i = 0; i < DEPLOY_GRID_TILE_COUNT; i++) {
+                unit_id = g_deploy_roster_ids_by_squad[squad_id][i];
                 if (unit_id != DEPLOY_ROSTER_ID_NONE) {
                     g_deploy_roster_unit_deployable[unit_id] = 0;
                 }
@@ -335,8 +335,8 @@ s32 deploy_is_roster_unit_deployed(s32 roster_id) {
     s32 row;
     s32 column;
 
-    for (row = 0; row < 5; row++) {
-        for (column = 0; column < 5; column++) {
+    for (row = 0; row < DEPLOY_GRID_SIZE; row++) {
+        for (column = 0; column < DEPLOY_GRID_SIZE; column++) {
             if (g_deploy_roster_id_by_tile[row][column] == roster_id) {
                 return 1;
             }
