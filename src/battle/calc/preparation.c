@@ -1170,8 +1170,7 @@ s32 battle_unit_find_at_tile(s32 x, s32 y, u32 level, s32 filters) {
     }
 
     tile = &g_map_tile_data[(level << 8) + y * g_map_terrain_width + x];
-    /* A byte collision test retains the original single-mask branch. */
-    if (((*(u8*)&tile->flags) & MAP_TILE_COLLISION_MASK)) {
+    if (tile->flags.blocked || tile->flags.untargetable) {
         return -2;
     }
     if (filters & UNIT_TILE_FILTER_DRY_LOW_SLOPE) {

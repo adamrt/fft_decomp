@@ -236,12 +236,7 @@ typedef struct map_tile_marks {
 } map_tile_marks_t;
 
 /* Packed collision flags in terrain tile byte 0x06. */
-enum {
-    MAP_TILE_FLAG_BLOCKED = 0x01,
-    MAP_TILE_FLAG_UNTARGETABLE = 0x02,
-    MAP_TILE_COLLISION_MASK = MAP_TILE_FLAG_BLOCKED | MAP_TILE_FLAG_UNTARGETABLE,
-    MAP_TILE_FLAG_CANNOT_STOP = 0x80
-};
+enum { MAP_TILE_FLAG_BLOCKED = 0x01, MAP_TILE_FLAG_UNTARGETABLE = 0x02, MAP_TILE_FLAG_CANNOT_STOP = 0x80 };
 
 /* Terrain shading darkens the unit palette by 0, 4, 8 or 12 per channel. */
 typedef enum map_tile_shading {

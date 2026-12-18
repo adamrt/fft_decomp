@@ -688,8 +688,7 @@ static s32 spread_range_from_unit(const battle_unit_t* unit, u8 range) {
     count = 0;
     tile = g_map_tile_data;
     for (i = 0, panels = g_target_panels; i < MAP_TILE_COUNT; i++) {
-        /* A byte collision test retains the original single-mask branch. */
-        if (panels->remaining_range != 0 && !((*(u8*)&tile[i].flags) & MAP_TILE_COLLISION_MASK)) {
+        if (panels->remaining_range != 0 && !(tile[i].flags.blocked || tile[i].flags.untargetable)) {
             tile[i].ceiling_depth_and_marks.ability_range = 1;
             count++;
         } else {
@@ -1724,13 +1723,12 @@ static s32 set_ability_area(const action_command_t* action) {
             flags_2 & ABILITY_SECONDARY_FLAG_2_CAN_TARGET_ENEMIES, aoe == ABILITY_RANGE_WHOLE_MAP);
     }
 
-    /* Without team targeting every tile in range counts; with it only the marked tiles do.
-     * A byte collision test retains the original single-mask branch. */
+    /* Without team targeting every tile in range counts; with it only the marked tiles do. */
     count = 0;
     if (!(flags_2 & (ABILITY_SECONDARY_FLAG_2_CAN_TARGET_ENEMIES | ABILITY_SECONDARY_FLAG_2_CAN_TARGET_ALLIES))) {
         tile = g_map_tile_data;
         for (i = 0, marked = g_target_panels; i < MAP_TILE_COUNT; i++) {
-            if (marked->remaining_range != 0 && !((*(u8*)&tile[i].flags) & MAP_TILE_COLLISION_MASK)) {
+            if (marked->remaining_range != 0 && !(tile[i].flags.blocked || tile[i].flags.untargetable)) {
                 count++;
                 tile[i].ceiling_depth_and_marks.targeted = 1;
             } else {
@@ -1742,7 +1740,7 @@ static s32 set_ability_area(const action_command_t* action) {
     }
     tile = g_map_tile_data;
     for (i = 0, marked = g_target_panels; i < MAP_TILE_COUNT; i++) {
-        if (marked->mark && !((*(u8*)&tile[i].flags) & MAP_TILE_COLLISION_MASK)) {
+        if (marked->mark && !(tile[i].flags.blocked || tile[i].flags.untargetable)) {
             count++;
             tile[i].ceiling_depth_and_marks.targeted = 1;
         } else {

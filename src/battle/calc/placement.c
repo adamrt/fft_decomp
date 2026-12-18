@@ -180,8 +180,7 @@ static s32 validate_placement(s32 battle_unit_id) {
         return -1;
     }
     tile = &g_map_tile_data[battle_unit_get_tile_index(unit)];
-    /* A byte collision test retains the original single-mask branch. */
-    if ((*(u8*)&tile->flags) & MAP_TILE_COLLISION_MASK) {
+    if (tile->flags.blocked || tile->flags.untargetable) {
         return -1;
     }
     if (tile->depth_half_height.half_height >= 3) {
