@@ -212,6 +212,10 @@ typedef enum animation {
     ANIMATION_THRUST_BLOCKED_HIGH = 97,
     ANIMATION_THRUST_BLOCKED_LEVEL = 98,
     ANIMATION_THRUST_BLOCKED_LOW = 99,
+    /* The attack animations of whole skillsets in the ability table. */
+    ANIMATION_TALK = 108,
+    ANIMATION_STEAL = 113, /* all but Steal Heart */
+    ANIMATION_DRAW_OUT = 115,
     ANIMATION_JUMP_DEPART = 117, /* the jump status is added in event mode; charging a Jump */
     ANIMATION_JUMP_LAND = 118,
     ANIMATION_CLOTH_HIGH = 119, /* bags and cloths */
