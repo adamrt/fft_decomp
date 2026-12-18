@@ -1375,15 +1375,7 @@ static s32 get_target_reach(void) {
     return g_ai_workspace_storage.acting_unit_move;
 }
 
-enum {
-    AI_BASE_HIT_PERCENT = 100,
-    AI_TILE_ROW_BYTE_STRIDE = AI_GRID_COLUMN_COUNT * sizeof(s16),
-    AI_TILE_LEVEL_BYTE_STRIDE = AI_GRID_ROW_COUNT * AI_TILE_ROW_BYTE_STRIDE
-};
-
-/* 0x5f4; kept as a separate integer term so the target's addu/addiu order
- * survives (a typed &ai->tile_priority[...] folds the offset first). */
-#define AI_TILE_PRIORITY_OFFSET offsetof(ai_workspace_t, tile_priority)
+enum { AI_BASE_HIT_PERCENT = 100 };
 
 /*
  * Seed the move-only baseline action, which a ranked action must beat
@@ -1391,23 +1383,19 @@ enum {
  * moving to the scenario's candidate tile.
  *
  * tile_priority holds each tile's move-only score negated, so the destination
- * search can take the lowest value; negating it again restores the score. The
- * grid is 16 columns x 18 rows of 16-bit values per map level, read as the
- * stored unsigned pattern before the negation.
+ * search can take the lowest value; negating it again restores the score.
+ * The stored value is read unsigned before the negation.
  */
 static void seed_rank_baseline(void) {
     ai_workspace_t* ai = &g_ai_workspace_storage;
     ai_coords_t* coords;
-    u8* level_row;
     u8 scenario = g_ai_workspace_storage.movement_scenario;
-    u32 row;
 
     g_ai_workspace_storage.move_baseline_action.rank.decided = 0;
     g_ai_workspace_storage.move_baseline_action.rank.base_hit_percent = AI_BASE_HIT_PERCENT;
     coords = &ai->candidate_coords[scenario];
-    level_row = (u8*)ai + coords->fields.layer * AI_TILE_LEVEL_BYTE_STRIDE + AI_TILE_PRIORITY_OFFSET;
-    row = coords->fields.y * AI_TILE_ROW_BYTE_STRIDE + (u32)level_row;
-    g_ai_workspace_storage.move_baseline_action.rank.priority = -*(u16*)(coords->fields.x * 2 + row);
+    g_ai_workspace_storage.move_baseline_action.rank.priority
+        = -(u16)ai->tile_priority[coords->fields.layer][coords->fields.y][coords->fields.x];
 }
 
 /* Prepare the general search's three movement scenarios and their candidate
@@ -1558,9 +1546,9 @@ static void select_destination_with_nearest_fallback(s32 range) {
  *
  * Return 1 after selecting a tile, or 0 without changing the destination.
  * Both orders favor the last scanned tile when their two ranking values tie.
- * Integer address stages preserve the target's shared grid-index calculation;
- * direct multidimensional indexing changes the loop code. Strides and field
- * offsets come from the workspace layout, with 16 tiles in each row.
+ * The three per-tile grids are read through one integer tile index added to
+ * the workspace address (index first): typed grid indexing puts the workspace
+ * first in that addition.
  */
 static s32 select_destination(s32 max_distance, destination_order_e order) {
     s32 x, y, level;
@@ -1573,13 +1561,7 @@ static s32 select_destination(s32 max_distance, destination_order_e order) {
 
     for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
         for (y = 0; y < ai->terrain_depth; y++) {
-            {
-                u32 scenario_address = ai->movement_scenario * sizeof(ai->reachable_tiles[0]) + (u32)ai;
-                u32 level_address;
-                scenario_address += offsetof(ai_workspace_t, reachable_tiles);
-                level_address = level * sizeof(ai->reachable_tiles[0][0]) + scenario_address;
-                row = *(u16*)(y * sizeof(ai->reachable_tiles[0][0][0]) + level_address);
-            }
+            row = ai->reachable_tiles[ai->movement_scenario][level][y];
             if (row != 0) {
                 for (x = 0; x < ai->terrain_width; x++) {
                     if ((row << x) & 0x8000) {
@@ -2145,11 +2127,8 @@ static s32 filter_ability_range_tiles(void) {
     s32 level;
     s32 y;
     s32 x;
-    u16* target_rows;
-    u16* origin_rows;
     u16 row;
     s32 tile_mask;
-    u32 level_address;
     char unused[24]; /* the target's frame reserves 24 bytes nothing uses */
 
     ai_place_acting_unit(&ai->current_action.coords);
@@ -2172,15 +2151,10 @@ static s32 filter_ability_range_tiles(void) {
             .ceiling_depth_and_marks.ability_range = 1;
     }
 
-    level = 0;
-    /* Direct typed row pointers change the original loop bytes. */
-    for (level_address = (u32)ai; level < MAP_TERRAIN_LAYER_COUNT;
-        level++, level_address += AI_GRID_ROW_COUNT * sizeof(u16)) {
+    for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
         for (y = 0; y < ai->terrain_depth; y++) {
-            target_rows = (u16*)(level_address + offsetof(ai_workspace_t, targetable_tiles));
-            origin_rows = (u16*)(level_address + offsetof(ai_workspace_t, aim_tiles));
-            target_rows[y] = 0;
-            row = origin_rows[y];
+            ai->targetable_tiles[level][y] = 0;
+            row = ai->aim_tiles[level][y];
             if (row != 0) {
                 for (x = 0; x < ai->terrain_width; x++) {
                     tile_mask = row << x;
@@ -2189,7 +2163,7 @@ static s32 filter_ability_range_tiles(void) {
                                 .ceiling_depth_and_marks.ability_range) {
                             count++;
                             tile_mask = 0x8000;
-                            target_rows[y] |= tile_mask >> x;
+                            ai->targetable_tiles[level][y] |= tile_mask >> x;
                         }
                     }
                 }
@@ -3113,45 +3087,21 @@ s32 ai_calculate_unit_distance(const battle_unit_t* first, const battle_unit_t* 
  * Make only the candidate and acting tiles reachable in the selected scenario.
  *
  * Clear both 18-row levels before setting the candidate bit and adding the
- * acting bit. Integer address stages preserve the target's addition order;
- * direct typed indexing introduces extra instructions. Field offsets come
- * from the shared workspace declaration.
+ * acting bit.
  */
 static void restrict_reachable_tiles_to_candidate(void) {
     ai_workspace_t* ai = &g_ai_workspace_storage;
     s32 row;
 
     for (row = 0; row < AI_GRID_ROW_COUNT; row++) {
-        u32 row_address = row * sizeof(u16);
-        u32 scenario_address = (u32)ai + ai->movement_scenario * sizeof(ai->reachable_tiles[0]);
-        *(u16*)(row_address + scenario_address + offsetof(ai_workspace_t, reachable_tiles[0][0][0])) = 0;
-        scenario_address = (u32)ai + ai->movement_scenario * sizeof(ai->reachable_tiles[0]);
-        row_address += scenario_address;
-        *(u16*)(row_address + offsetof(ai_workspace_t, reachable_tiles[0][1][0])) = 0;
+        ai->reachable_tiles[ai->movement_scenario][0][row] = 0;
+        ai->reachable_tiles[ai->movement_scenario][1][row] = 0;
     }
-    {
-        u32 scenario_address = ai->movement_scenario * sizeof(ai->reachable_tiles[0]) + (u32)ai;
-        u32 coords_address = (u32)ai + ai->movement_scenario * sizeof(ai->candidate_coords[0]);
-        u32 level_address;
-        u32 row_address;
-        scenario_address += offsetof(ai_workspace_t, reachable_tiles);
-        level_address = *(u8*)(coords_address + offsetof(ai_workspace_t, candidate_coords[0].fields.layer))
-                * sizeof(ai->reachable_tiles[0][0])
-            + scenario_address;
-        row_address = *(u8*)(coords_address + offsetof(ai_workspace_t, candidate_coords[0].fields.y))
-                * sizeof(ai->reachable_tiles[0][0][0])
-            + level_address;
-        *(u16*)row_address = 0x8000 >> *(u8*)(coords_address + offsetof(ai_workspace_t, candidate_coords[0].fields.x));
-    }
-    {
-        u32 scenario_address = ai->movement_scenario * sizeof(ai->reachable_tiles[0]) + (u32)ai;
-        u32 level_address;
-        u32 row_address;
-        scenario_address += offsetof(ai_workspace_t, reachable_tiles);
-        level_address = ai->acting_unit_coords.fields.layer * sizeof(ai->reachable_tiles[0][0]) + scenario_address;
-        row_address = ai->acting_unit_coords.fields.y * sizeof(ai->reachable_tiles[0][0][0]) + level_address;
-        *(u16*)row_address |= 0x8000 >> ai->acting_unit_coords.fields.x;
-    }
+    ai->reachable_tiles[ai->movement_scenario][ai->candidate_coords[ai->movement_scenario].fields.layer]
+                       [ai->candidate_coords[ai->movement_scenario].fields.y]
+        = 0x8000 >> ai->candidate_coords[ai->movement_scenario].fields.x;
+    ai->reachable_tiles[ai->movement_scenario][ai->acting_unit_coords.fields.layer][ai->acting_unit_coords.fields.y]
+        |= 0x8000 >> ai->acting_unit_coords.fields.x;
 }
 
 /* Fall back to moving to the current scenario's candidate tile, then Defending
@@ -3320,8 +3270,6 @@ static s32 is_target_excluded_from_imminent_enemies(s32 unit_id) {
  * Score each reachable tile, resuming suspended evaluations.
  *
  * Return -1 to suspend and 0 after restoring the simulation coordinates.
- * Integer address stages preserve the target's addition order; direct typed
- * indexing changes the machine code. Each level has 18 rows of 16 tiles.
  */
 static s32 score_reachable_tiles(void) {
     s32 x, y, level;
@@ -3332,15 +3280,7 @@ static s32 score_reachable_tiles(void) {
         x = g_ai_workspace_storage.current_action.coords.fields.x;
         y = g_ai_workspace_storage.current_action.coords.fields.y;
         level = g_ai_workspace_storage.current_action.coords.fields.layer;
-        {
-            u32 scenario_address = g_ai_workspace_storage.movement_scenario * sizeof(ai->reachable_tiles[0]) + (u32)ai;
-            u32 level_address;
-            u32 row_address;
-            scenario_address += offsetof(ai_workspace_t, reachable_tiles);
-            level_address = level * sizeof(ai->reachable_tiles[0][0]) + scenario_address;
-            row_address = y * sizeof(ai->reachable_tiles[0][0][0]) + level_address;
-            row = *(u16*)row_address;
-        }
+        row = ai->reachable_tiles[g_ai_workspace_storage.movement_scenario][level][y];
         /* This tile was already set up before the interrupted evaluation. */
         goto evaluate_tile;
     }
@@ -3349,15 +3289,7 @@ static s32 score_reachable_tiles(void) {
     g_ai_workspace_storage.current_action.command.skillset_id = 0;
     for (; level < MAP_TERRAIN_LAYER_COUNT; level++) {
         for (y = 0; y < ai->terrain_depth; y++) {
-            {
-                u32 scenario_address = ai->movement_scenario * sizeof(ai->reachable_tiles[0]) + (u32)ai;
-                u32 level_address;
-                u32 row_address;
-                scenario_address += offsetof(ai_workspace_t, reachable_tiles);
-                level_address = level * sizeof(ai->reachable_tiles[0][0]) + scenario_address;
-                row_address = y * sizeof(ai->reachable_tiles[0][0][0]) + level_address;
-                row = *(u16*)row_address;
-            }
+            row = ai->reachable_tiles[ai->movement_scenario][level][y];
             if (row != 0) {
                 for (x = 0; x < ai->terrain_width; x++) {
                     if ((row << x) & 0x8000) {
@@ -3370,15 +3302,7 @@ static s32 score_reachable_tiles(void) {
                             /* Keep the current coordinates and uncommitted score. */
                             return -1;
                         }
-                        {
-                            u32 level_address = level * sizeof(ai->tile_priority[0]) + (u32)ai;
-                            u32 row_address;
-                            u32 tile_address;
-                            level_address += offsetof(ai_workspace_t, tile_priority);
-                            row_address = y * sizeof(ai->tile_priority[0][0]) + level_address;
-                            tile_address = x * sizeof(ai->tile_priority[0][0][0]) + row_address;
-                            *(u16*)tile_address = -ai->current_action.rank.priority;
-                        }
+                        ai->tile_priority[level][y][x] = -ai->current_action.rank.priority;
                     }
                 }
             }

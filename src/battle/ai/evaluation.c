@@ -984,8 +984,6 @@ static void build_monster_skill_mask(void) {
     s32 y;
     s32 level;
     s32 height;
-    u16* row;
-    u32 level_base;
 
     for (level = 0; level < AI_GRID_ROW_COUNT; level++) {
         ai->targetable_tiles[0][level] = 0;
@@ -1014,12 +1012,7 @@ static void build_monster_skill_mask(void) {
             for (level = 0; level <= 0; level++) {
                 s32 rise = g_map_tile_data[(level * MAP_TILES_PER_LAYER) + y * ai->terrain_width + x].height - height;
                 if (rise >= -2 && rise <= 2) {
-                    /* A typed level-row pointer folds the field offset into
-                     * the induction value. Preserve the target's AI-base
-                     * cursor with a member-derived displacement. */
-                    level_base = level * sizeof(ai->targetable_tiles[0]) + (u32)ai;
-                    row = (u16*)(level_base + ((u32)&ai->targetable_tiles - (u32)ai));
-                    row[y] |= 0x8000 >> x;
+                    ai->targetable_tiles[level][y] |= 0x8000 >> x;
                 }
             }
         }
@@ -1040,10 +1033,7 @@ static s32 evaluate_origin_aim_tiles(void) {
     ai_coords_t* origin;
     s32 i;
     map_tile_t* tile;
-    u16* target_rows;
-    u16* origin_rows;
     s32 tile_mask;
-    u32 level_address;
     u8 target_id;
 
     if (g_ai_workspace_storage.resume_pending && g_ai_workspace_storage.search_resume_flag) {
@@ -1075,15 +1065,10 @@ static s32 evaluate_origin_aim_tiles(void) {
             .ceiling_depth_and_marks.ability_range = 1;
     }
 
-    /* Field-derived level bases keep both row pointers in the target order;
-     * typed level indexing adds instructions to this intersection loop. */
-    for (level = 0, level_address = (u32)ai; level < MAP_TERRAIN_LAYER_COUNT;
-        level++, level_address += AI_GRID_ROW_COUNT * sizeof(u16)) {
+    for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
         for (y = 0; y < ai->terrain_depth; y++) {
-            target_rows = (u16*)(level_address + ((u32)&ai->targetable_tiles - (u32)ai));
-            origin_rows = (u16*)(level_address + ((u32)&ai->aim_tiles - (u32)ai));
-            row = origin_rows[y];
-            target_rows[y] = 0;
+            row = ai->aim_tiles[level][y];
+            ai->targetable_tiles[level][y] = 0;
             if (row != 0) {
                 for (x = 0; x < ai->terrain_width; x++) {
                     /* Keep the membership test and update in one working mask. */
@@ -1092,7 +1077,7 @@ static s32 evaluate_origin_aim_tiles(void) {
                         if (g_map_tile_data[y * ai->terrain_width + x + (level * MAP_TILES_PER_LAYER)]
                                 .ceiling_depth_and_marks.ability_range) {
                             tile_mask = 0x8000;
-                            target_rows[y] |= tile_mask >> x;
+                            ai->targetable_tiles[level][y] |= tile_mask >> x;
                         }
                     }
                 }
