@@ -2119,7 +2119,7 @@ void brave_story_open_menu(void) {
  * propositions row while any job is active or completed; the unexplored
  * lands and treasures rows once one is found; then Leave. The completion stars
  * show (DISPLAY_OBJECT_BLANK cleared) once all 16 lands or
- * the first 31 treasures are found.
+ * the 31 proposition treasures are found.
  */
 static void build_menu_rows(void) {
     s32 count;
@@ -2191,12 +2191,12 @@ static void build_menu_rows(void) {
         count = 0;
         g_display_object_animated_pool[g_menu_stack_records[g_menu_stack_depth].brave_story.treasure_completion_star]
             .position.y = g_menu_stack_records[g_menu_stack_depth].brave_story.entry_count * 16 + 14;
-        for (i = 0; i < 31; i++) {
+        for (i = 0; i < SCRIPT_VAR_PROPOSITION_TREASURE_COUNT; i++) {
             if (script_variable_get(i + SCRIPT_VAR_TREASURE_FIRST) != 0) {
                 count++;
             }
         }
-        if (count >= 31) {
+        if (count >= SCRIPT_VAR_PROPOSITION_TREASURE_COUNT) {
             g_display_object_animated_pool[g_menu_stack_records[g_menu_stack_depth]
                                                .brave_story.treasure_completion_star]
                 .flags &= ~DISPLAY_OBJECT_BLANK;

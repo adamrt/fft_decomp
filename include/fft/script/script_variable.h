@@ -212,6 +212,8 @@ enum {
     SCRIPT_VAR_STORY_EVENT_COUNT = 64,
     SCRIPT_VAR_RUMOR_COUNT = 64,
     SCRIPT_VAR_TREASURE_COUNT = 47,
+    /* The treasures propositions find: the first of that range. The Brave Story's star needs these alone. */
+    SCRIPT_VAR_PROPOSITION_TREASURE_COUNT = 31,
     SCRIPT_VAR_UNEXPLORED_LAND_COUNT = 16,
     SCRIPT_VAR_PROPOSITION_COUNT = 96,
     SCRIPT_VAR_PERSON_PROFILE_COUNT = 64

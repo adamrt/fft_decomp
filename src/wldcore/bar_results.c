@@ -29,6 +29,11 @@
 /* Ordinary jobs use their zero-based Squire-through-Mime index. */
 enum { PROPOSITION_JOB_CATEGORY_MONSTER = 21, PROPOSITION_JOB_CATEGORY_SPECIAL = 22 };
 
+/* Job ids in each list of PROPOSITION_DATA_JOB_LISTS. */
+enum { PROPOSITION_JOB_LIST_LENGTH = 9 };
+
+enum { PROPOSITION_MILESTONE_COUNT = 8 };
+
 typedef enum proposition_participant_message_phase {
     PROPOSITION_PARTICIPANT_MESSAGE_SELECT_SPEAKER = 0,
     PROPOSITION_PARTICIPANT_MESSAGE_WAIT_PREVIOUS = 1,
@@ -39,8 +44,8 @@ typedef enum proposition_participant_message_phase {
 } proposition_participant_message_phase_e;
 
 /* Collection counts that earn a milestone message. */
-static u8 s_proposition_treasure_milestones[8] = { 1, 4, 8, 12, 16, 20, 24, 31 };
-static u8 s_proposition_unexplored_land_milestones[8] = { 1, 3, 6, 8, 10, 12, 14, 16 };
+static u8 s_proposition_treasure_milestones[PROPOSITION_MILESTONE_COUNT] = { 1, 4, 8, 12, 16, 20, 24, 31 };
+static u8 s_proposition_unexplored_land_milestones[PROPOSITION_MILESTONE_COUNT] = { 1, 3, 6, 8, 10, 12, 14, 16 };
 
 static void advance_milestone_message(proposition_discovery_level_t* discovery);
 static void open_recall(s32 proposition);
@@ -283,7 +288,7 @@ void proposition_calculate_jp_and_gil(void) {
 /* Rolls the reward of a successful proposition.
  *
  * A treasure or unexplored-land discovery (the row's discovery_kind) picks one
- * not yet found at random (among the first 31 treasures or the 16 lands),
+ * not yet found at random (among the proposition treasures or the 16 lands),
  * falling back to any when all are found; otherwise random_bonus == 1 rolls a
  * three-tier random reward (60/30/10%). The chosen pair from the discovery or
  * random reward table then adds its JP bonus to every participant's award and
@@ -317,7 +322,7 @@ void proposition_roll_bonus_reward(void) {
     if (discovery_kind == PROPOSITION_REWARD_TREASURE) {
         g_proposition_report.reward_type = PROPOSITION_REWARD_TREASURE;
         count = 0;
-        for (i = 0; i < 31; i++) {
+        for (i = 0; i < SCRIPT_VAR_PROPOSITION_TREASURE_COUNT; i++) {
             if (script_variable_get(i + SCRIPT_VAR_TREASURE_FIRST) == 0) {
                 candidates[count] = i;
                 count++;
@@ -340,7 +345,7 @@ void proposition_roll_bonus_reward(void) {
         index = (rand() * count) >> 15;
         g_proposition_report.reward_index = candidates[index];
     } else if (g_proposition_report.reward_type == PROPOSITION_REWARD_TREASURE) {
-        g_proposition_report.reward_index = (rand() * 31) >> 15;
+        g_proposition_report.reward_index = (rand() * SCRIPT_VAR_PROPOSITION_TREASURE_COUNT) >> 15;
     } else {
         g_proposition_report.reward_index = (rand() * SCRIPT_VAR_UNEXPLORED_LAND_COUNT) >> 15;
     }
@@ -471,12 +476,12 @@ s32 proposition_find_preferred_job_unit(void) {
         return candidates[0] + 1;
     }
 
-    base = (g_proposition_selected_row.job_list_index - 1) * 9;
+    base = (g_proposition_selected_row.job_list_index - 1) * PROPOSITION_JOB_LIST_LENGTH;
     for (i = 0; i < participant_count; i++) {
         party_index = g_proposition_active[g_proposition_report.proposition_index].participant_indices[i];
         if (party_index != g_proposition_report.reporter_party_index) {
             unit = party_get_roster_unit(party_index);
-            for (k = 0; k < 9; k++) {
+            for (k = 0; k < PROPOSITION_JOB_LIST_LENGTH; k++) {
                 if (jobs[base + k] == unit->job_id) {
                     candidates[count] = party_index;
                     slots[count] = k;
@@ -558,17 +563,17 @@ s32 proposition_get_milestone_rank(void) {
 
     if (g_proposition_report.reward_type == PROPOSITION_REWARD_TREASURE) {
         count = 0;
-        for (i = 0; i < 31; i++) {
+        for (i = 0; i < SCRIPT_VAR_PROPOSITION_TREASURE_COUNT; i++) {
             if (script_variable_get(i + SCRIPT_VAR_TREASURE_FIRST) != 0) {
                 count++;
             }
         }
-        for (i = 0; i < 8; i++) {
+        for (i = 0; i < PROPOSITION_MILESTONE_COUNT; i++) {
             if (s_proposition_treasure_milestones[i] == count) {
                 break;
             }
         }
-        if (i == 8) {
+        if (i == PROPOSITION_MILESTONE_COUNT) {
             return 0;
         }
         index = i;
@@ -581,12 +586,12 @@ s32 proposition_get_milestone_rank(void) {
                 count++;
             }
         }
-        for (i = 0; i < 8; i++) {
+        for (i = 0; i < PROPOSITION_MILESTONE_COUNT; i++) {
             if (s_proposition_unexplored_land_milestones[i] == count) {
                 break;
             }
         }
-        if (i == 8) {
+        if (i == PROPOSITION_MILESTONE_COUNT) {
             return 0;
         }
         index = i;
