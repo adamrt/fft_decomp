@@ -50,7 +50,7 @@ static s32 spread_panel_to_neighbors(s32 y, s32 x);
 static s32 validate_height_overlap(
     s32 attacker_id, s32 unused_target_x, s32 unused_target_y, s32 unused_target_elevation, s32 target_id);
 
-static s32 validate_lunge(s32 unit_id, s32 x, s32 y, s32 layer, s32 target_id);
+static s32 validate_lunge(s32 unit_id, s32 x, s32 y, s32 unused_layer, s32 target_id);
 
 /* Moldball Virus cannot reach water: for that ability only, clear the range of every panel, on
  * both layers, whose tile has depth. */
@@ -1250,11 +1250,11 @@ s32 target_set_area_by_trajectory(const action_command_t* source) {
  * layers (surface height, or an occupant's total height) must leave part of
  * the attacker/target height window open; otherwise a unit on the middle tile
  * whose span contains the attacker's mid-height is returned instead.
- * `layer` is unused. Returns the unit hit, or -1.
+ * The target's layer goes unused. Returns the unit hit, or -1.
  *
  * `total` doubles as the height swap temporary, and the separate upper_index
  * keeps the target's instruction order for the upper-layer tile address. */
-static s32 validate_lunge(s32 unit_id, s32 x, s32 y, s32 layer, s32 target_id) {
+static s32 validate_lunge(s32 unit_id, s32 x, s32 y, s32 unused_layer, s32 target_id) {
     unit_height_data_t height;
     battle_unit_t* unit = &g_battle_units[unit_id];
     map_tile_t* lower;
