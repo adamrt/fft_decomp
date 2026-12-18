@@ -10,6 +10,7 @@
 #include "fft/map/map_light.h"
 #include "fft/map/map_palette.h"
 #include "fft/map/map_unit.h"
+#include "fft/sys/retail.h"
 #include "fft/sys/system.h"
 #include "psx/libgpu.h"
 #include "psx/libgte.h"
@@ -2188,7 +2189,8 @@ static void apply_unit_palette_modulation(s32 mode, s32 amount, s32 map_unit_id,
     }
 
     map_unit_get_draw_coords(&world_coordinates, unit);
-    tile = map_get_tile(world_coordinates.vx / MAP_TILE_SIZE, world_coordinates.vz / MAP_TILE_SIZE, unit->map_layer);
+    tile = RETAIL_READS_NULL(
+        map_get_tile(world_coordinates.vx / MAP_TILE_SIZE, world_coordinates.vz / MAP_TILE_SIZE, unit->map_layer));
 
     map_palette_modify(mode, amount, MAP_CLUT_ROW_UNITS, map_unit_id, 0, red, green, blue);
 

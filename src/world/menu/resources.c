@@ -6,6 +6,7 @@
 #include "fft/menu/menu_screen.h"
 #include "fft/party/shop.h"
 #include "fft/sys/file.h"
+#include "fft/sys/retail.h"
 #include "fft/text/text.h"
 #include "fft/world/tutorial.h"
 #include "psx/types.h"
@@ -47,27 +48,35 @@ u8* menu_screen_text_bind_section(u32 index) {
     switch (index) {
     case MENU_SCREEN_TEXT_DATA_SKILLSET_NAMES:
         g_text_section_pointers[TEXT_SECTION_SKILLSET_NAMES] = g_menu_screen_text_skillset_names_data;
+        RETAIL_UNSET_RETURN(g_menu_screen_text_skillset_names_data);
         break;
     case MENU_SCREEN_TEXT_DATA_JOB_NAMES:
         g_text_section_pointers[TEXT_SECTION_JOB_NAMES] = g_menu_screen_text_job_names_data;
+        RETAIL_UNSET_RETURN(g_menu_screen_text_job_names_data);
         break;
     case MENU_SCREEN_TEXT_DATA_ABILITY_NAMES:
         g_text_section_pointers[TEXT_SECTION_ABILITY_NAMES] = g_menu_screen_text_ability_names_data;
+        RETAIL_UNSET_RETURN(g_menu_screen_text_ability_names_data);
         break;
     case MENU_SCREEN_TEXT_DATA_FORMATION_MESSAGES:
         g_text_section_pointers[TEXT_SECTION_FORMATION_MESSAGES] = g_menu_screen_text_formation_messages_data;
+        RETAIL_UNSET_RETURN(g_menu_screen_text_formation_messages_data);
         break;
     case MENU_SCREEN_TEXT_DATA_DISMISS_UNIT_REPLIES:
         g_text_section_pointers[MENU_SCREEN_TEXT_SECTION_FORMATION_TEXT] = g_menu_screen_text_dismiss_unit_replies_data;
+        RETAIL_UNSET_RETURN(g_menu_screen_text_dismiss_unit_replies_data);
         break;
     case MENU_SCREEN_TEXT_DATA_JOB_DESCRIPTIONS:
         g_text_section_pointers[MENU_SCREEN_TEXT_SECTION_FORMATION_TEXT] = g_menu_screen_text_job_descriptions_data;
+        RETAIL_UNSET_RETURN(g_menu_screen_text_job_descriptions_data);
         break;
     case MENU_SCREEN_TEXT_DATA_NAME_ENTRY_KEYBOARD:
         g_text_section_pointers[TEXT_SECTION_OVERLAY_SCREEN] = g_menu_screen_text_name_entry_keyboard_data;
+        RETAIL_UNSET_RETURN(g_menu_screen_text_name_entry_keyboard_data);
         break;
     case MENU_SCREEN_TEXT_DATA_SHOP_DIALOGUE:
         g_text_section_pointers[MENU_SCREEN_TEXT_SECTION_SHOP_DIALOGUE] = g_menu_screen_text_shop_dialogue_data;
+        RETAIL_UNSET_RETURN(g_menu_screen_text_shop_dialogue_data);
         break;
     }
 }

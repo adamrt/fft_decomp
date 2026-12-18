@@ -9,6 +9,7 @@
 #include "fft/effect/effect_script.h"
 #include "fft/gfx/gfx.h"
 #include "fft/map/map_palette.h"
+#include "fft/sys/retail.h"
 #include "psx/libetc.h"
 #include "psx/libgpu.h"
 #include "psx/libgte.h"
@@ -134,7 +135,7 @@ s32 effect_wave_mesh_update(s32 record_index, s32 callback_slot, s32 emitter_ind
         work->scroll_u = 0;
         work->frame = 0;
         work->buffer = 0;
-        work->destroy_delay = 0;
+        RETAIL_READS_NULL(work)->destroy_delay = 0;
         work->texture_u = geometry->textured_quad.texture_u;
         work->texture_v = geometry->textured_quad.texture_v;
         work->wave_x_amplitude_phase = 0;
@@ -294,8 +295,8 @@ s32 effect_wave_mesh_update(s32 record_index, s32 callback_slot, s32 emitter_ind
         work = record->work_slots[callback_slot];
         /* Free one call late, as the last update's quads may still be drawing. The null
          * check below comes after this read through work (retail order). */
-        if (work->destroy_delay == 0) {
-            work->destroy_delay = 1;
+        if (RETAIL_READS_NULL(work)->destroy_delay == 0) {
+            RETAIL_READS_NULL(work)->destroy_delay = 1;
         } else {
             if (work != 0) {
                 effect_heap_free_block(work);

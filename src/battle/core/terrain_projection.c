@@ -10,6 +10,7 @@
 #include "fft/map/map.h"
 #include "fft/map/map_unit.h"
 #include "fft/sys/math.h"
+#include "fft/sys/retail.h"
 #include "psx/libgte.h"
 #include "psx/types.h"
 
@@ -162,7 +163,7 @@ void sprite_build_shadow_quad(map_unit_t* unit) {
     s32 rise;
 
     map_unit_get_draw_coords(&coords, unit);
-    tile = map_get_tile(coords.vx / MAP_TILE_SIZE, coords.vz / MAP_TILE_SIZE, layer);
+    tile = RETAIL_READS_NULL(map_get_tile(coords.vx / MAP_TILE_SIZE, coords.vz / MAP_TILE_SIZE, layer));
     depth = tile->depth_half_height;
     height = tile->height + depth.depth;
     slope_type = tile->slope_type;
@@ -341,7 +342,7 @@ s32 cursor_calculate_tile_polygon(const SVECTOR* coords, u8 layer, SVECTOR* quad
     u8 slope;
 
     split = 0;
-    tile = map_get_tile(coords->vx / MAP_TILE_SIZE, coords->vz / MAP_TILE_SIZE, layer);
+    tile = RETAIL_READS_NULL(map_get_tile(coords->vx / MAP_TILE_SIZE, coords->vz / MAP_TILE_SIZE, layer));
     height = tile->height;
     /* Byte access retains the original packed load and field-extraction order. */
     depth = (*(u8*)&tile->depth_half_height);
@@ -444,7 +445,7 @@ s32 map_calculate_surface_height(const SVECTOR* coords, s32 layer) {
 
     tile_pos[0] = coords->vx / MAP_TILE_SIZE;
     tile_pos[1] = coords->vz / MAP_TILE_SIZE;
-    tile = map_get_tile(tile_pos[0], tile_pos[1], (u8)layer);
+    tile = RETAIL_READS_NULL(map_get_tile(tile_pos[0], tile_pos[1], (u8)layer));
     base = -(tile->height * MAP_HEIGHT_STEP);
     half = tile->depth_half_height.half_height;
     result = base;
@@ -583,7 +584,7 @@ s32 move_get_water_standing_offset(map_unit_t* unit, map_tile_t* tile) {
 /* A rider's mount; any other unit is returned itself. */
 static map_unit_t* get_mount(map_unit_t* unit) {
     if (unit->mount_state == UNIT_MOUNT_STATE_RIDER) {
-        return map_unit_get(unit->mount_partner_map_unit_id);
+        return RETAIL_READS_NULL(map_unit_get(unit->mount_partner_map_unit_id));
     }
     return unit;
 }
@@ -621,7 +622,7 @@ static s32 calculate_coords_height(map_unit_t* unit, const SVECTOR* coords) {
         world_height = map_calculate_surface_height(coords, coords->vy & 0xff);
     }
     if (unit->battle_unit != 0) {
-        tile = map_get_tile(coords->vx / MAP_TILE_SIZE, coords->vz / MAP_TILE_SIZE, coords->vy);
+        tile = RETAIL_READS_NULL(map_get_tile(coords->vx / MAP_TILE_SIZE, coords->vz / MAP_TILE_SIZE, coords->vy));
         if (tile->depth_half_height.depth) {
             flags = move_get_effective_flags(unit->battle_unit);
             sprite = unit->spritesheet_id;

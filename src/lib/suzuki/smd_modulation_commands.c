@@ -7,7 +7,7 @@
 typedef s32 (*suzuki_modulator_step_t)(suzuki_modulator_t* modulator);
 
 /* Waveform selector in the low four bits of an SMD modulation operand.
- * suzuki_smd_modulator_deactivate returns void, so its one step yields the stale $v0 (the
+ * suzuki_smd_modulator_deactivate returns no value, so its one step yields the stale $v0 (the
  * modulator's new flags), which the >> 16 in suzuki_smd_update_modulators reduces to 0. */
 static suzuki_modulator_step_t s_suzuki_smd_modulator_waveforms[16] = {
     suzuki_smd_modulator_step_square,            /* 0x0 */

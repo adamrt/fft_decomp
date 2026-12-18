@@ -21,6 +21,7 @@
 #include "fft/sys/memory.h"
 #include "fft/sys/music.h"
 #include "fft/sys/overlay.h"
+#include "fft/sys/retail.h"
 #include "fft/sys/sound.h"
 #include "fft/world/world_map.h"
 #include "psx/libc.h"
@@ -261,7 +262,7 @@ s32 map_update_init_sequence(s32 map_id, s32 step) {
             music_unload_current_scenario();
             /* Called with no argument: the sound id is whatever
              * music_unload_current_scenario left in $a0. */
-            ((void (*)(void))sound_stop_sfx)();
+            RETAIL_CALL_UNSET_ARG(sound_stop_sfx, 0);
             music_set_track(g_map_random_battle_music_tracks[rand() / 0x2000]);
         }
         step++;
@@ -298,7 +299,7 @@ s32 map_update_deployment_init_sequence(s32 map_id, s32 step, s32 deployment_run
     case 0:
         /* Called with no argument: the callee receives map_id, still in $a0
          * (passing it explicitly changes the register allocation). */
-        ((void (*)(void))sound_stop_sfx)();
+        RETAIL_CALL_UNSET_ARG(sound_stop_sfx, map_id);
         init_camera_defaults();
         map_palette_init_state();
         if (g_system_frontend_world_result == WORLD_MAP_RESULT_RANDOM_BATTLE) {
@@ -384,7 +385,7 @@ s32 map_update_deployment_init_sequence(s32 map_id, s32 step, s32 deployment_run
             music_unload_current_scenario();
             /* Called with no argument: the sound id is whatever
              * music_unload_current_scenario left in $a0. */
-            ((void (*)(void))sound_stop_sfx)();
+            RETAIL_CALL_UNSET_ARG(sound_stop_sfx, 0);
             music_set_track(g_map_random_battle_music_tracks[rand() / 0x2000]);
         }
         step++;

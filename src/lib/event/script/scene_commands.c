@@ -22,6 +22,7 @@
 #include "fft/script/script_variable.h"
 #include "fft/sys/math.h"
 #include "fft/sys/memory.h"
+#include "fft/sys/retail.h"
 #include "fft/sys/sound.h"
 #include "fft/sys/system.h"
 #include "fft/sys/thread.h"
@@ -1370,8 +1371,8 @@ void battle_unit_status_staging_clear(void) {
     s32 i;
 
     for (i = 0; i < BATTLE_UNIT_SLOT_COUNT; i++) {
-        g_unit_status_staging_data->state[i] = UNIT_STATUS_STAGING_NONE;
-        g_unit_status_staging_data->inflict_status_mode[i] = UNIT_INFLICT_STATUS_MODE_NONE;
+        RETAIL_READS_NULL(g_unit_status_staging_data)->state[i] = UNIT_STATUS_STAGING_NONE;
+        RETAIL_READS_NULL(g_unit_status_staging_data)->inflict_status_mode[i] = UNIT_INFLICT_STATUS_MODE_NONE;
     }
 }
 

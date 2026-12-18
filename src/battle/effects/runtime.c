@@ -17,6 +17,7 @@
 #include "fft/map/map_palette.h"
 #include "fft/map/map_unit.h"
 #include "fft/sys/math.h"
+#include "fft/sys/retail.h"
 #include "fft/sys/system.h"
 #include "psx/gte_inline_split.h"
 #include "psx/libc.h"
@@ -652,8 +653,8 @@ s32 effect_emitter_spawn_particles(s16 record_index, s32 frame, s32 emitter_inde
         map_unit_get_facing_quadrant(g_effect_context.targets[target_index].data.unit.map_unit_id);
         unit_event_offset = map_unit_get_event_offset(g_effect_context.targets[target_index].data.unit.map_unit_id);
     }
-    tile = map_get_tile(
-        g_effect_context.target_tile.vx, g_effect_context.target_tile.vz, g_effect_context.target_tile.vy);
+    tile = RETAIL_READS_NULL(map_get_tile(
+        g_effect_context.target_tile.vx, g_effect_context.target_tile.vz, g_effect_context.target_tile.vy));
 
     EFFECT_READ_CURVE(curve, factor,
         (entry->emitter.motion_curve_selectors >> EFFECT_EMITTER_CURVE_PARTICLE_COUNT_SHIFT) & 0xf, frame);
@@ -1451,7 +1452,8 @@ void effect_resolve_target_world_coords(
 
     if (target_index == EFFECT_TARGET_INDEX_CASTER) {
         if (coord_data->targets[EFFECT_CASTER_ENTRY].target_type == EFFECT_TARGET_TYPE_UNIT) {
-            *out = *map_unit_get_world_coords(coord_data->targets[EFFECT_CASTER_ENTRY].data.unit.map_unit_id);
+            *out = *RETAIL_READS_NULL(
+                map_unit_get_world_coords(coord_data->targets[EFFECT_CASTER_ENTRY].data.unit.map_unit_id));
             if (add_depth != 0) {
                 s32 height;
                 tile = map_unit_get_tile(coord_data->targets[EFFECT_CASTER_ENTRY].data.unit.map_unit_id);
@@ -1461,9 +1463,9 @@ void effect_resolve_target_world_coords(
                 }
             }
         } else {
-            tile = map_get_tile(coord_data->targets[EFFECT_CASTER_ENTRY].data.tile.vx,
+            tile = RETAIL_READS_NULL(map_get_tile(coord_data->targets[EFFECT_CASTER_ENTRY].data.tile.vx,
                 coord_data->targets[EFFECT_CASTER_ENTRY].data.tile.vz,
-                coord_data->targets[EFFECT_CASTER_ENTRY].data.tile.vy);
+                coord_data->targets[EFFECT_CASTER_ENTRY].data.tile.vy));
             out->vx = coord_data->targets[EFFECT_CASTER_ENTRY].data.tile.vx * MAP_TILE_SIZE + (MAP_TILE_SIZE / 2);
             out->vz = coord_data->targets[EFFECT_CASTER_ENTRY].data.tile.vz * MAP_TILE_SIZE + (MAP_TILE_SIZE / 2);
             if (add_depth != 0) {
@@ -1474,7 +1476,8 @@ void effect_resolve_target_world_coords(
         }
     } else {
         if (coord_data->targets[target_index].target_type == EFFECT_TARGET_TYPE_UNIT) {
-            *out = *map_unit_get_world_coords(coord_data->targets[target_index].data.unit.map_unit_id);
+            *out = *RETAIL_READS_NULL(
+                map_unit_get_world_coords(coord_data->targets[target_index].data.unit.map_unit_id));
             if (add_depth != 0) {
                 s32 height;
                 tile = map_unit_get_tile(coord_data->targets[target_index].data.unit.map_unit_id);
@@ -1484,8 +1487,8 @@ void effect_resolve_target_world_coords(
                 }
             }
         } else {
-            tile = map_get_tile(coord_data->targets[target_index].data.tile.vx,
-                coord_data->targets[target_index].data.tile.vz, coord_data->targets[target_index].data.tile.vy);
+            tile = RETAIL_READS_NULL(map_get_tile(coord_data->targets[target_index].data.tile.vx,
+                coord_data->targets[target_index].data.tile.vz, coord_data->targets[target_index].data.tile.vy));
             out->vx = coord_data->targets[target_index].data.tile.vx * MAP_TILE_SIZE + (MAP_TILE_SIZE / 2);
             out->vz = coord_data->targets[target_index].data.tile.vz * MAP_TILE_SIZE + (MAP_TILE_SIZE / 2);
             if (add_depth != 0) {

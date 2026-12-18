@@ -16,6 +16,7 @@
 #include "fft/map/map_unit.h"
 #include "fft/party/status_screen.h"
 #include "fft/sys/math.h"
+#include "fft/sys/retail.h"
 #include "fft/sys/system.h"
 #include "psx/libgte.h"
 #include "psx/types.h"
@@ -163,7 +164,7 @@ void map_store_dimensions(SVECTOR* destination) {
 /* The tile a unit stands on, by map unit id. The map unit record lookup is not checked:
  * an id without one is read through address 0. */
 map_tile_t* map_unit_get_tile(u32 map_unit_id) {
-    map_unit_t* unit = map_unit_get(map_unit_id & 0xffff);
+    map_unit_t* unit = RETAIL_READS_NULL(map_unit_get(map_unit_id & 0xffff));
 
     return map_get_tile(unit->map_x, unit->map_y, unit->map_layer);
 }
@@ -171,14 +172,14 @@ map_tile_t* map_unit_get_tile(u32 map_unit_id) {
 /* The tile a unit stands on, by battle unit id. The map unit record lookup is not checked:
  * an id without one is read through address 0. */
 map_tile_t* map_unit_get_tile_by_battle_unit_id(u32 battle_unit_id) {
-    map_unit_t* unit = map_unit_get_by_battle_unit_id(battle_unit_id & 0xffff);
+    map_unit_t* unit = RETAIL_READS_NULL(map_unit_get_by_battle_unit_id(battle_unit_id & 0xffff));
 
     return map_get_tile(unit->map_x, unit->map_y, unit->map_layer);
 }
 
 /* The tile under a unit's integer world position (28 units per tile) on its map layer. */
 map_tile_t* map_unit_get_world_tile(u32 map_unit_id) {
-    map_unit_t* unit = map_unit_get(map_unit_id & 0xffff);
+    map_unit_t* unit = RETAIL_READS_NULL(map_unit_get(map_unit_id & 0xffff));
 
     return map_get_tile(unit->world_coords.vx / MAP_TILE_SIZE, unit->world_coords.vz / MAP_TILE_SIZE, unit->map_layer);
 }

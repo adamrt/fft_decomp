@@ -5,6 +5,7 @@
 #include "fft/menu/menu_list.h"
 #include "fft/party/equipment.h"
 #include "fft/party/unit_panel.h"
+#include "fft/sys/retail.h"
 #include "fft/sys/thread.h"
 #include "psx/libgpu.h"
 #include "psx/types.h"
@@ -42,13 +43,13 @@ void unit_panel_draw_backdrops(void) {
     if (menu_thread_is_running(EQUIPMENT_THREAD_SLOT_UNIT_STATUS)) {
         if (g_threads[EQUIPMENT_THREAD_SLOT_UNIT_STATUS].task_id == THREAD_TASK_UNIT_STATUS_BANNER) {
             display = (unit_panel_thread_t*)g_threads[EQUIPMENT_THREAD_SLOT_UNIT_STATUS].function_parameter_1;
-            active = display->position.x == 0 ? 13 : 0;
+            active = RETAIL_READS_NULL(display)->position.x == 0 ? 13 : 0;
         }
     }
     if (menu_thread_is_running(EQUIPMENT_THREAD_SLOT_COMPARISON_STATUS)) {
         if (g_threads[EQUIPMENT_THREAD_SLOT_COMPARISON_STATUS].task_id == THREAD_TASK_UNIT_STATUS_BANNER) {
             descriptor = (unit_panel_thread_t*)g_threads[EQUIPMENT_THREAD_SLOT_COMPARISON_STATUS].function_parameter_1;
-            if (descriptor->position.x == 0) {
+            if (RETAIL_READS_NULL(descriptor)->position.x == 0) {
                 active = 14;
                 display = descriptor;
             }

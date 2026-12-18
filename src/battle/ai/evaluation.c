@@ -13,6 +13,7 @@
 #include "fft/game/skillset.h"
 #include "fft/game/status.h"
 #include "fft/map/map.h"
+#include "fft/sys/retail.h"
 #include "psx/libc.h"
 #include "psx/libetc.h"
 #include "psx/types.h"
@@ -439,7 +440,7 @@ static s32 origin_can_use_elemental(const ai_coords_t* coords) {
  */
 static s32 evaluate_reflected_origins(void) {
     ai_workspace_t* ai = &g_ai_workspace_storage;
-    battle_unit_t* reflector;
+    RETAIL_UNSET_LOCAL(battle_unit_t*, reflector, (battle_unit_t*)&g_ai_workspace_storage); /* the caller's $s2 */
     ai_unit_decision_t* decision;
     tile_mask_mode_e mode;
     s32 ct;

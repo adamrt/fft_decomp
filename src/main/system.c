@@ -6,6 +6,7 @@
 #include "fft/sys/file.h"
 #include "fft/sys/memory.h"
 #include "fft/sys/music.h"
+#include "fft/sys/retail.h"
 #include "fft/sys/sound.h"
 #include "fft/sys/suzuki.h"
 #include "fft/world/save.h"
@@ -487,7 +488,7 @@ s32 music_update_tunes(void) {
         suzuki_music_t** tune_handles;
         suzuki_music_t** handle;
 
-        if (suzuki_smd_is_music_playing(g_music.state.current_music)) {
+        if (suzuki_smd_is_music_playing(RETAIL_READS_NULL(g_music.state.current_music))) {
             return 0;
         }
         tune_index = g_music.slots.tune & MUSIC_TUNE_ID_MASK;

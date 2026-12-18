@@ -22,7 +22,10 @@ preserving every original byte.
   built with different values. Sources test only `FFT_` and `VARIANT_` names;
   headers may test `FFT_` names, never `VARIANT_` names.
 - Preserve retail bugs and ABI disagreements; explain them briefly in source
-  comments or `QUIRKS.md`.
+  comments or `QUIRKS.md`. Where the original reads a value its C never
+  supplies (a NULL pointer read through, a local, argument or return value
+  left in a register), write it with a `fft/sys/retail.h` mark and give the
+  value the PS1 finds there, so a port can supply it.
 - Keep drafts, experiments, extracted files and generated output under ignored
   `build/`. Never commit game assets (graphics, sound, movies, text and script
   dumps) or text copied from outside references (wikis, guides, SDK sources).

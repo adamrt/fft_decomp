@@ -13,6 +13,7 @@
 #include "fft/game/status.h"
 #include "fft/map/map.h"
 #include "fft/map/map_unit.h"
+#include "fft/sys/retail.h"
 #include "psx/libc.h"
 #include "psx/libetc.h"
 #include "psx/types.h"
@@ -1041,8 +1042,8 @@ void ai_load_ability_entry(const ai_ability_entry_t* entry) {
         /* Jump lands after half the clockticks to the jumper's following turn; a unit
          * other than the actor first waits out the clockticks to its coming turn. */
         if (unit_id == ai->acting_unit_id) {
-            speed = ai->acting_unit->attributes[UNIT_ATTRIBUTE_SPEED];
-            ai->considered_ability.ct = ((UNIT_TURN_CT_THRESHOLD - ai->acting_unit->ct) / speed) / 2;
+            speed = RETAIL_READS_NULL(ai->acting_unit)->attributes[UNIT_ATTRIBUTE_SPEED];
+            ai->considered_ability.ct = ((UNIT_TURN_CT_THRESHOLD - RETAIL_READS_NULL(ai->acting_unit)->ct) / speed) / 2;
         } else {
             if (unit->ct > UNIT_TURN_CT_THRESHOLD) {
                 ai->considered_ability.ct = 0;

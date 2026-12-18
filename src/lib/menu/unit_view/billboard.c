@@ -8,6 +8,7 @@
 #include "fft/map/map_unit.h"
 #include "fft/party/unit_panel.h"
 #include "fft/sys/memory.h"
+#include "fft/sys/retail.h"
 #include "fft/sys/thread.h"
 #include "fft/text/text.h"
 #include "psx/types.h"
@@ -85,7 +86,7 @@ static void fill_billboard(battle_unit_t* unit, unit_panel_summary_t* output) {
         if (map_unit_exists(i)) {
             unit_id = map_unit_get_battle_unit_id(i);
             unit = battle_unit_get(unit_id);
-            unit = battle_unit_find_by_unit_id(unit->unit_id, &resolved_id);
+            unit = battle_unit_find_by_unit_id(RETAIL_READS_NULL(unit)->unit_id, &resolved_id);
             if (resolved_id >= 0 && unit_id == resolved_id && unit->unit_id != 0) {
                 count++;
             }

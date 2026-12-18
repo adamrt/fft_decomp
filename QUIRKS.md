@@ -751,9 +751,10 @@ written that way.
   `map_unit_calculate_height_from_world_coords`, as it does to
   `map_unit_calculate_height_with_caller_coords`;
   `distortion_jump_to_own_tile` does not.
-- `s_suzuki_smd_modulator_waveforms` entries 8-15 call the void
-  `suzuki_smd_modulator_deactivate`; `suzuki_smd_update_modulators` adds the
-  leftover `$v0` (the cleared modulator flags) to the channel output.
+- `s_suzuki_smd_modulator_waveforms` entries 8-15 call
+  `suzuki_smd_modulator_deactivate`, which returns no value;
+  `suzuki_smd_update_modulators` adds the leftover `$v0` (the cleared modulator
+  flags) to the channel output.
 - `music_update_tunes` passes `current_music` to `suzuki_smd_is_music_playing`
   even when no scenario music is loaded; the null record reads the status
   16-bit value at address `0x10`.

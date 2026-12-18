@@ -2,6 +2,7 @@
  * note pitch and key-on/off masks. The waveform routines drive vibrato, tremolo
  * and pan modulation for both music and sound effects. */
 
+#include "fft/sys/retail.h"
 #include "fft/sys/suzuki.h"
 #include "psx/types.h"
 
@@ -256,8 +257,9 @@ void suzuki_smd_update_modulators(suzuki_music_t* music, suzuki_music_channel_t*
 }
 
 /* Deactivates a modulator. */
-void suzuki_smd_modulator_deactivate(suzuki_modulator_t* modulator) {
+s32 suzuki_smd_modulator_deactivate(suzuki_modulator_t* modulator) {
     modulator->flags &= ~SUZUKI_MODULATOR_ACTIVE;
+    RETAIL_UNSET_RETURN((u16)modulator->flags);
 }
 
 /* Modulator step: square wave between 0 and amplitude, toggling each time

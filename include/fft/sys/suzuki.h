@@ -746,7 +746,7 @@ void suzuki_smd_update_modulators(suzuki_music_t* music, suzuki_music_channel_t*
 void suzuki_smd_update_voices(suzuki_music_t* music, suzuki_music_channel_t* channels, s16 channel_count);
 s16 suzuki_smd_calculate_pitch(s16 key);
 void suzuki_smd_modulator_reset(suzuki_modulator_t* modulator);
-void suzuki_smd_modulator_deactivate(suzuki_modulator_t* modulator);
+s32 suzuki_smd_modulator_deactivate(suzuki_modulator_t* modulator);
 s32 suzuki_smd_modulator_calculate_step(s32 depth, s16 speed, s16 waveform);
 s32 suzuki_smd_modulator_step_square(suzuki_modulator_t* modulator);
 s32 suzuki_smd_modulator_step_alternating(suzuki_modulator_t* modulator);

@@ -37,6 +37,7 @@
 #include "fft/sys/file.h"
 #include "fft/sys/math.h"
 #include "fft/sys/memory.h"
+#include "fft/sys/retail.h"
 #include "fft/sys/sound.h"
 #include "fft/sys/system.h"
 #include "psx/libc.h"
@@ -644,7 +645,8 @@ void sprite_draw_shadow(map_unit_t* unit, u32* ot) {
     prim->x3 = transformed.vx;
     prim->y3 = transformed.vy;
     setSemiTrans(prim, 1);
-    tile = map_get_tile(unit->world_coords.vx / MAP_TILE_SIZE, unit->world_coords.vz / MAP_TILE_SIZE, unit->map_layer);
+    tile = RETAIL_READS_NULL(
+        map_get_tile(unit->world_coords.vx / MAP_TILE_SIZE, unit->world_coords.vz / MAP_TILE_SIZE, unit->map_layer));
     if (tile->depth_half_height.depth
         && -(tile->height + tile->depth_half_height.depth) * MAP_HEIGHT_STEP < unit->world_coords.vy) {
         unit->shadow_counter += g_system_vsync_interval;
@@ -693,7 +695,8 @@ void sprite_draw_shadow(map_unit_t* unit, u32* ot) {
     if (unit->world_coords.vy >= position.vy) {
         packet = ot;
     } else {
-        tile = map_get_tile(position.vx / MAP_TILE_SIZE, position.vz / MAP_TILE_SIZE, unit->map_layer);
+        tile = RETAIL_READS_NULL(
+            map_get_tile(position.vx / MAP_TILE_SIZE, position.vz / MAP_TILE_SIZE, unit->map_layer));
         position.vy -= tile->depth_half_height.depth * MAP_HEIGHT_STEP;
         if (unit->step_phase != MOVE_STEP_PHASE_NONE) {
             if (tile->surface.depth_bias) {
@@ -1213,7 +1216,8 @@ static void update_bubble_cycle(map_unit_t* unit) {
                 break;
             case SPRITE_SHP_TYPE1:
             case SPRITE_SHP_TYPE2:
-                if (map_get_tile(unit->map_x, unit->map_y, unit->map_layer)->depth_half_height.depth) {
+                if (RETAIL_READS_NULL(map_get_tile(unit->map_x, unit->map_y, unit->map_layer))
+                        ->depth_half_height.depth) {
                     switch (unit->animation.sequence_id >> 1) {
                     case ANIMATION_DEAD:
                     case ANIMATION_DEATH:
@@ -1489,7 +1493,7 @@ static s32 build_next_result_display(map_unit_t* unit) {
     u8 red;
     u8 green;
     u8 blue;
-    s16 y_shift;
+    RETAIL_UNSET_LOCAL(s16, y_shift, -8); /* $fp from crt0: 0x801ffff8 */
     s32 image_id;
     u8 change;
     u8 status;
@@ -2767,7 +2771,8 @@ static u8 get_water_depth(map_unit_t* unit) {
     s32 movement;
     u32 statuses;
 
-    tile = map_get_tile(unit->world_coords.vx / MAP_TILE_SIZE, unit->world_coords.vz / MAP_TILE_SIZE, unit->map_layer);
+    tile = RETAIL_READS_NULL(
+        map_get_tile(unit->world_coords.vx / MAP_TILE_SIZE, unit->world_coords.vz / MAP_TILE_SIZE, unit->map_layer));
     if (unit->battle_unit != 0) {
         movement = move_get_effective_flags(unit->battle_unit);
         if (movement & MOVE_EFFECTIVE_ON_WATER) {
@@ -3301,7 +3306,7 @@ void map_unit_apply_poach_or_morbol(map_unit_t* unit) {
     unit->animation.seq = get_unit_seq(SPRITE_SHEET_ID_MORBOL);
     unit->stored_palette = 0;
     unit->tpage = unit->spritesheet_vram_slot + SPRITE_TPAGE_SPRITESHEET_SLOT_0;
-    tile = map_get_tile(unit->map_x, unit->map_y, unit->map_layer);
+    tile = RETAIL_READS_NULL(map_get_tile(unit->map_x, unit->map_y, unit->map_layer));
     sprite_palette_update(unit, tile->flags.shading, 1);
     animation_request_forced(ANIMATION_IDLE, unit->facing, unit);
     battle_unit_transform_into_morbol(unit->battle_unit);
@@ -3783,7 +3788,8 @@ static void select_unit_shp_frame(map_unit_t* unit, animation_state_t* state, u1
     s32 water_height;
     s32 unit_height;
 
-    tile = map_get_tile(unit->world_coords.vx / MAP_TILE_SIZE, unit->world_coords.vz / MAP_TILE_SIZE, unit->map_layer);
+    tile = RETAIL_READS_NULL(
+        map_get_tile(unit->world_coords.vx / MAP_TILE_SIZE, unit->world_coords.vz / MAP_TILE_SIZE, unit->map_layer));
     if (frame < SPRITE_SHP_FRAME_EVTCHR_FIRST) {
         table = state->shp;
         if (unit->mount_state == UNIT_MOUNT_STATE_RIDER) {
@@ -5194,8 +5200,8 @@ void sprite_project_units(void) {
             unit->camera_relative_y = transformed.vy + unit->screen_offset.vy;
         }
 
-        tile = map_get_tile(
-            unit->world_coords.vx / MAP_TILE_SIZE, unit->world_coords.vz / MAP_TILE_SIZE, unit->map_layer);
+        tile = RETAIL_READS_NULL(map_get_tile(
+            unit->world_coords.vx / MAP_TILE_SIZE, unit->world_coords.vz / MAP_TILE_SIZE, unit->map_layer));
         if (unit->step_phase != MOVE_STEP_PHASE_NONE) {
             if ((tile->surface.depth_bias) != 0) {
                 camera_get_biased_step_depth_point(&screen, &adjusted);
@@ -5693,7 +5699,7 @@ static map_unit_t* init_map_unit(s32 map_x, s32 map_y, s32 map_level, s16 facing
     unit->status_flags_1_4 = 0;
 
     load_vram_sheet(data, slot, map_unit_id, unit, palette);
-    tile = map_get_tile(map_x, map_y, map_level);
+    tile = RETAIL_READS_NULL(map_get_tile(map_x, map_y, map_level));
     /* The tint runs before mount_state is reset below (QUIRKS.md). */
     sprite_palette_update(unit, tile->flags.shading, 1);
     map_palette_load_data(&g_sprite_shadow_palette, MAP_CLUT_ROW_UNIT_SHADOWS, map_unit_id, 0);
@@ -5842,8 +5848,9 @@ static map_unit_t* init_map_unit(s32 map_x, s32 map_y, s32 map_level, s16 facing
     head = &g_map_unit_list_head;
     unit->previous = *head;
     *head = unit;
-    sprite_set_weapon_graphic(unit->battle_unit->equipment[UNIT_EQUIPMENT_SLOT_RIGHT_HAND_WEAPON], unit);
-    status_init_display_flags(unit->battle_unit->battle_unit_id);
+    sprite_set_weapon_graphic(
+        RETAIL_READS_NULL(unit->battle_unit)->equipment[UNIT_EQUIPMENT_SLOT_RIGHT_HAND_WEAPON], unit);
+    status_init_display_flags(RETAIL_READS_NULL(unit->battle_unit)->battle_unit_id);
     /* Settle the new unit's display and pose without landing sounds or effects. */
     unit->movement.suppress_sfx_and_landing_effects = 1;
     map_unit_update_display(unit->map_unit_id);
@@ -6380,7 +6387,7 @@ void cursor_project_tile(VECTOR* projected, SVECTOR* position, SVECTOR* raised) 
     vector_set_short(position, g_cursor_x * MAP_TILE_SIZE + (MAP_TILE_SIZE / 2), 0,
         g_cursor_y * MAP_TILE_SIZE + (MAP_TILE_SIZE / 2));
     position->vy = map_calculate_surface_height(position, (u8)g_cursor_layer);
-    tile = map_get_tile(position->vx / MAP_TILE_SIZE, position->vz / MAP_TILE_SIZE, g_cursor_layer);
+    tile = RETAIL_READS_NULL(map_get_tile(position->vx / MAP_TILE_SIZE, position->vz / MAP_TILE_SIZE, g_cursor_layer));
     position->vy -= tile->depth_half_height.depth * MAP_HEIGHT_STEP;
     if (tile->surface.depth_bias) {
         camera_get_biased_tile_depth_point(position, raised);
@@ -6410,7 +6417,7 @@ void cursor_draw(void) {
     draw_map_selection_cursor(&position, gfx_get_battle_otag());
     /* The polygon routine reads the same three 16-bit values in renderer x, z, y order. */
     shape = cursor_calculate_tile_polygon(&position, g_cursor_layer, corners);
-    tile = map_get_tile(position.vx / MAP_TILE_SIZE, position.vz / MAP_TILE_SIZE, g_cursor_layer);
+    tile = RETAIL_READS_NULL(map_get_tile(position.vx / MAP_TILE_SIZE, position.vz / MAP_TILE_SIZE, g_cursor_layer));
     build_tile_glow(tile->flags.untargetable, shape, &corners[0], &corners[1], &corners[2], &corners[3],
         gfx_get_battle_otag() + depth);
 }
@@ -7106,7 +7113,7 @@ static void start_teleport_arrival_dark(map_unit_t* unit) {
         || unit->spritesheet_id == SPRITE_SHEET_ID_ALTIMA_SECOND_FORM) {
         effect_playback_start();
     }
-    tile = map_get_tile(unit->map_x, unit->map_y, unit->map_layer);
+    tile = RETAIL_READS_NULL(map_get_tile(unit->map_x, unit->map_y, unit->map_layer));
     sprite_palette_update(unit, tile->flags.shading, 1);
     sprite_palette_apply_modulation_to_units(MAP_COLOR_MODE_BASE, 0, unit->map_unit_id, -31, -31, -31);
     unit->distortion_phase++;
