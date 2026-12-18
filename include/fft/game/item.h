@@ -421,14 +421,14 @@ typedef enum weapon_flag {
 /* Weapon record selected by item_data_t.secondary_data_id. Offsets are fixed
  * by set_equipment_stats and set_encounter_equipment. */
 typedef struct weapon_data {
-    u8 range;       /* 0x00 */
-    u8 flags;       /* 0x01; weapon_flag_e */
-    u8 formula;     /* 0x02; ability_formula_e */
-    u8 _unknown_03; /* 0x03; 0xff in every weapon, and nothing reads it */
-    u8 power;       /* 0x04; copied to battle_unit_t equipment-stat slots 0x3c/0x3d */
-    u8 evade;       /* 0x05; copied to battle_unit_t 0x3e/0x3f */
-    u8 element;     /* 0x06 */
-    u8 proc_id;     /* 0x07; status-infliction or spell ID copied to the active ability */
+    u8 range;      /* 0x00 */
+    u8 flags;      /* 0x01; weapon_flag_e */
+    u8 formula;    /* 0x02; ability_formula_e */
+    u8 _unread_03; /* 0x03; 0xff in every weapon, and nothing reads it */
+    u8 power;      /* 0x04; copied to battle_unit_t equipment-stat slots 0x3c/0x3d */
+    u8 evade;      /* 0x05; copied to battle_unit_t 0x3e/0x3f */
+    u8 element;    /* 0x06 */
+    u8 proc_id;    /* 0x07; status-infliction or spell ID copied to the active ability */
 } weapon_data_t;
 typedef char weapon_data_size_must_be_8[(sizeof(weapon_data_t) == 8) ? 1 : -1];
 

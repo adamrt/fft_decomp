@@ -13363,702 +13363,702 @@ item_data_t g_item_primary_data[ITEM_ID_COUNT] = {
 weapon_data_t g_item_weapon_data[ITEM_ID_SHIELD_FIRST] = {
     [ITEM_ID_NOTHING] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  0, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  0, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_DAGGER] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  3, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  3, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_MYTHRIL_KNIFE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  4, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  4, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_BLIND_KNIFE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  4, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  4, .evade =  5,
         .element = 0, .proc_id =  9,
     },
     [ITEM_ID_MAGE_MASHER] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  4, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  4, .evade =  5,
         .element = 0, .proc_id = 10,
     },
     [ITEM_ID_PLATINA_DAGGER] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  5, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  5, .evade = 10,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_MAIN_GAUCHE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  6, .evade = 40,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  6, .evade = 40,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_ORICHALCUM] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  7, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  7, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_ASSASSIN_DAGGER] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  7, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  7, .evade =  5,
         .element = 0, .proc_id = 11,
     },
     [ITEM_ID_AIR_KNIFE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 10, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 10, .evade =  5,
         .element = ELEMENT_WIND, .proc_id =  0,
     },
     [ITEM_ID_ZORLIN_SHAPE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 12, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 12, .evade = 10,
         .element = 0, .proc_id = 12,
     },
     [ITEM_ID_HIDDEN_KNIFE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  8, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  8, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_NINJA_KNIFE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  9, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  9, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_SHORT_EDGE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 10, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 10, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_NINJA_EDGE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 12, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 12, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_SPELL_EDGE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 13, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 13, .evade =  5,
         .element = 0, .proc_id = 13,
     },
     [ITEM_ID_SASUKE_KNIFE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 14, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 14, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_IGA_KNIFE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 15, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 15, .evade = 10,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_KOGA_KNIFE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 15, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 15, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_BROAD_SWORD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  4, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  4, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_LONG_SWORD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  5, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  5, .evade = 10,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_IRON_SWORD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  6, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  6, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_MYTHRIL_SWORD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  7, .evade =  8,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  7, .evade =  8,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_BLOOD_SWORD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_ABSORB_HP, ._unknown_03 = 0xff, .power =  8, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_ABSORB_HP, ._unread_03 = 0xff, .power =  8, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_CORAL_SWORD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  8, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  8, .evade =  5,
         .element = ELEMENT_LIGHTNING, .proc_id =  0,
     },
     [ITEM_ID_ANCIENT_SWORD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  9, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  9, .evade =  5,
         .element = 0, .proc_id = 14,
     },
     [ITEM_ID_SLEEP_SWORD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  9, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  9, .evade =  5,
         .element = 0, .proc_id = 15,
     },
     [ITEM_ID_PLATINUM_SWORD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 12, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 12, .evade = 10,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_DIAMOND_SWORD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 10, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 10, .evade = 10,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_ICE_BRAND] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE_WITH_PROC, ._unknown_03 = 0xff, .power = 13, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE_WITH_PROC, ._unread_03 = 0xff, .power = 13, .evade = 10,
         .element = ELEMENT_ICE, .proc_id = 25,
     },
     [ITEM_ID_RUNE_BLADE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 14, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 14, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_NAGRAROCK] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  1, .evade = 50,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  1, .evade = 50,
         .element = 0, .proc_id = 16,
     },
     [ITEM_ID_MATERIA_BLADE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 10, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 10, .evade = 10,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_DEFENDER] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 16, .evade = 60,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 16, .evade = 60,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_SAVE_THE_QUEEN] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 18, .evade = 30,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 18, .evade = 30,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_EXCALIBUR] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 21, .evade = 35,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 21, .evade = 35,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_RAGNAROK] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 24, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 24, .evade = 20,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_CHAOS_BLADE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 40, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 40, .evade = 20,
         .element = 0, .proc_id = 17,
     },
     [ITEM_ID_ASURA_KNIFE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  7, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  7, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_KOUTETSU_KNIFE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  8, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  8, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_BIZEN_BOAT] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  9, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  9, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_MURASAME] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 10, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 10, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_HEAVENS_CLOUD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 11, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 11, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_KIYOMORI] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 12, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 12, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_MURAMASA] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 14, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 14, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_KIKUICHIMOJI] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 15, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 15, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_MASAMUNE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 18, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 18, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_CHIRIJIRADEN] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 25, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 25, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_BATTLE_AXE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE
             | WEAPON_FLAG_FORCED_TWO_HANDS,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  9, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  9, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_GIANT_AXE] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE
             | WEAPON_FLAG_FORCED_TWO_HANDS,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 12, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 12, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_SLASHER] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE
             | WEAPON_FLAG_FORCED_TWO_HANDS,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 16, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 16, .evade =  0,
         .element = 0, .proc_id = 18,
     },
     [ITEM_ID_ROD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE
             | WEAPON_FLAG_TWO_HANDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  3, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  3, .evade = 20,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_THUNDER_ROD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE
             | WEAPON_FLAG_TWO_HANDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE_WITH_PROC, ._unknown_03 = 0xff, .power =  3, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE_WITH_PROC, ._unread_03 = 0xff, .power =  3, .evade = 20,
         .element = ELEMENT_LIGHTNING, .proc_id = 20,
     },
     [ITEM_ID_FLAME_ROD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE
             | WEAPON_FLAG_TWO_HANDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE_WITH_PROC, ._unknown_03 = 0xff, .power =  3, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE_WITH_PROC, ._unread_03 = 0xff, .power =  3, .evade = 20,
         .element = ELEMENT_FIRE, .proc_id = 16,
     },
     [ITEM_ID_ICE_ROD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE
             | WEAPON_FLAG_TWO_HANDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE_WITH_PROC, ._unknown_03 = 0xff, .power =  3, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE_WITH_PROC, ._unread_03 = 0xff, .power =  3, .evade = 20,
         .element = ELEMENT_ICE, .proc_id = 24,
     },
     [ITEM_ID_POISON_ROD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE
             | WEAPON_FLAG_TWO_HANDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  3, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  3, .evade = 20,
         .element = 0, .proc_id = 19,
     },
     [ITEM_ID_WIZARD_ROD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE
             | WEAPON_FLAG_TWO_HANDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  4, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  4, .evade = 20,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_DRAGON_ROD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE
             | WEAPON_FLAG_TWO_HANDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  5, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  5, .evade = 20,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_FAITH_ROD] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE
             | WEAPON_FLAG_TWO_HANDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  5, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  5, .evade = 20,
         .element = 0, .proc_id = 20,
     },
     [ITEM_ID_OAK_STAFF] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE
             | WEAPON_FLAG_TWO_HANDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  3, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  3, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_WHITE_STAFF] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE
             | WEAPON_FLAG_TWO_HANDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  3, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  3, .evade = 15,
         .element = 0, .proc_id = 28,
     },
     [ITEM_ID_HEALING_STAFF] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE
             | WEAPON_FLAG_TWO_HANDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_HEAL, ._unknown_03 = 0xff, .power =  4, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_HEAL, ._unread_03 = 0xff, .power =  4, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_RAINBOW_STAFF] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE
             | WEAPON_FLAG_TWO_HANDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  5, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  5, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_WIZARD_STAFF] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE
             | WEAPON_FLAG_TWO_HANDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  4, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  4, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_GOLD_STAFF] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE
             | WEAPON_FLAG_TWO_HANDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  6, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  6, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_MACE_OF_ZEUS] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE
             | WEAPON_FLAG_TWO_HANDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  6, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  6, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_SAGE_STAFF] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE
             | WEAPON_FLAG_TWO_HANDS_COMPATIBLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  7, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  7, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_FLAIL] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  9, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  9, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_FLAME_WHIP] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE_WITH_PROC, ._unknown_03 = 0xff, .power = 11, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE_WITH_PROC, ._unread_03 = 0xff, .power = 11, .evade =  0,
         .element = ELEMENT_FIRE, .proc_id = 17,
     },
     [ITEM_ID_MORNING_STAR] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 16, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 16, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_SCORPION_TAIL] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING | WEAPON_FLAG_TWO_SWORDS_COMPATIBLE | WEAPON_FLAG_TWO_HANDS_COMPATIBLE
             | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 23, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 23, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_ROMANDA_GUN] = {
         .range = 8, .flags = WEAPON_FLAG_DIRECT,
-        .formula = ABILITY_FORMULA_GUN_DAMAGE, ._unknown_03 = 0xff, .power =  6, .evade =  5,
+        .formula = ABILITY_FORMULA_GUN_DAMAGE, ._unread_03 = 0xff, .power =  6, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_MYTHRIL_GUN] = {
         .range = 8, .flags = WEAPON_FLAG_DIRECT,
-        .formula = ABILITY_FORMULA_GUN_DAMAGE, ._unknown_03 = 0xff, .power =  8, .evade =  5,
+        .formula = ABILITY_FORMULA_GUN_DAMAGE, ._unread_03 = 0xff, .power =  8, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_STONE_GUN] = {
         .range = 8, .flags = WEAPON_FLAG_DIRECT,
-        .formula = ABILITY_FORMULA_GUN_DAMAGE, ._unknown_03 = 0xff, .power = 16, .evade =  5,
+        .formula = ABILITY_FORMULA_GUN_DAMAGE, ._unread_03 = 0xff, .power = 16, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_BLAZE_GUN] = {
         .range = 8, .flags = WEAPON_FLAG_DIRECT,
-        .formula = ABILITY_FORMULA_MAGIC_GUN, ._unknown_03 = 0xff, .power = 20, .evade =  5,
+        .formula = ABILITY_FORMULA_MAGIC_GUN, ._unread_03 = 0xff, .power = 20, .evade =  5,
         .element = ELEMENT_ICE, .proc_id =  0,
     },
     [ITEM_ID_GLACIER_GUN] = {
         .range = 8, .flags = WEAPON_FLAG_DIRECT,
-        .formula = ABILITY_FORMULA_MAGIC_GUN, ._unknown_03 = 0xff, .power = 21, .evade =  5,
+        .formula = ABILITY_FORMULA_MAGIC_GUN, ._unread_03 = 0xff, .power = 21, .evade =  5,
         .element = ELEMENT_FIRE, .proc_id =  0,
     },
     [ITEM_ID_BLAST_GUN] = {
         .range = 8, .flags = WEAPON_FLAG_DIRECT,
-        .formula = ABILITY_FORMULA_MAGIC_GUN, ._unknown_03 = 0xff, .power = 22, .evade =  5,
+        .formula = ABILITY_FORMULA_MAGIC_GUN, ._unread_03 = 0xff, .power = 22, .evade =  5,
         .element = ELEMENT_LIGHTNING, .proc_id =  0,
     },
     [ITEM_ID_BOW_GUN] = {
         .range = 4, .flags = WEAPON_FLAG_DIRECT,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  3, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  3, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_NIGHT_KILLER] = {
         .range = 4, .flags = WEAPON_FLAG_DIRECT,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  3, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  3, .evade =  5,
         .element = 0, .proc_id = 21,
     },
     [ITEM_ID_CROSS_BOW] = {
         .range = 4, .flags = WEAPON_FLAG_DIRECT,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  4, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  4, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_POISON_BOW] = {
         .range = 4, .flags = WEAPON_FLAG_DIRECT,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  4, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  4, .evade =  5,
         .element = 0, .proc_id = 22,
     },
     [ITEM_ID_HUNTING_BOW] = {
         .range = 4, .flags = WEAPON_FLAG_DIRECT,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  6, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  6, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_GASTRAFITIS] = {
         .range = 4, .flags = WEAPON_FLAG_DIRECT,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 10, .evade =  5,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 10, .evade =  5,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_LONG_BOW] = {
         .range = 5, .flags = WEAPON_FLAG_ARC | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_FORCED_TWO_HANDS,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  4, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  4, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_SILVER_BOW] = {
         .range = 5, .flags = WEAPON_FLAG_ARC | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_FORCED_TWO_HANDS,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  5, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  5, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_ICE_BOW] = {
         .range = 5, .flags = WEAPON_FLAG_ARC | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_FORCED_TWO_HANDS,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  5, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  5, .evade =  0,
         .element = ELEMENT_ICE, .proc_id =  0,
     },
     [ITEM_ID_LIGHTNING_BOW] = {
         .range = 5, .flags = WEAPON_FLAG_ARC | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_FORCED_TWO_HANDS,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE_WITH_PROC, ._unknown_03 = 0xff, .power =  6, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE_WITH_PROC, ._unread_03 = 0xff, .power =  6, .evade =  0,
         .element = ELEMENT_LIGHTNING, .proc_id = 21,
     },
     [ITEM_ID_WINDSLASH_BOW] = {
         .range = 5, .flags = WEAPON_FLAG_ARC | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_FORCED_TWO_HANDS,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  8, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  8, .evade =  0,
         .element = ELEMENT_WIND, .proc_id =  0,
     },
     [ITEM_ID_MYTHRIL_BOW] = {
         .range = 5, .flags = WEAPON_FLAG_ARC | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_FORCED_TWO_HANDS,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  7, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  7, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_ULTIMUS_BOW] = {
         .range = 5, .flags = WEAPON_FLAG_ARC | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_FORCED_TWO_HANDS,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 10, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 10, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_YOICHI_BOW] = {
         .range = 5, .flags = WEAPON_FLAG_ARC | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_FORCED_TWO_HANDS,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 12, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 12, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_PERSEUS_BOW] = {
         .range = 5, .flags = WEAPON_FLAG_ARC | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_FORCED_TWO_HANDS,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 16, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 16, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_RAMIA_HARP] = {
         .range = 3, .flags = WEAPON_FLAG_DIRECT,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 10, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 10, .evade = 10,
         .element = 0, .proc_id = 23,
     },
     [ITEM_ID_BLOODY_STRINGS] = {
         .range = 3, .flags = WEAPON_FLAG_DIRECT,
-        .formula = ABILITY_FORMULA_WEAPON_ABSORB_HP, ._unknown_03 = 0xff, .power = 13, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_ABSORB_HP, ._unread_03 = 0xff, .power = 13, .evade = 10,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_FAIRY_HARP] = {
         .range = 3, .flags = WEAPON_FLAG_DIRECT,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 15, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 15, .evade = 10,
         .element = 0, .proc_id = 24,
     },
     [ITEM_ID_BATTLE_DICT] = {
         .range = 3, .flags = WEAPON_FLAG_DIRECT | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  7, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  7, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_MONSTER_DICT] = {
         .range = 3, .flags = WEAPON_FLAG_DIRECT | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  8, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  8, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_PAPYRUS_PLATE] = {
         .range = 3, .flags = WEAPON_FLAG_DIRECT | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  9, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  9, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_MADLEMGEN] = {
         .range = 3, .flags = WEAPON_FLAG_DIRECT | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 11, .evade = 15,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 11, .evade = 15,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_JAVELIN] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  8, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  8, .evade = 10,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_SPEAR] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  9, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  9, .evade = 10,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_MYTHRIL_SPEAR] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 10, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 10, .evade = 10,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_PARTISAN] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 11, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 11, .evade = 10,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_OBERISK] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 12, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 12, .evade = 10,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_HOLY_LANCE] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE_WITH_PROC, ._unknown_03 = 0xff, .power = 14, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE_WITH_PROC, ._unread_03 = 0xff, .power = 14, .evade = 10,
         .element = ELEMENT_HOLY, .proc_id = 15,
     },
     [ITEM_ID_DRAGON_WHISKER] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 17, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 17, .evade = 10,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_JAVELIN_RARE] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 30, .evade = 10,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 30, .evade = 10,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_CYPRESS_ROD] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  6, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  6, .evade = 20,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_BATTLE_BAMBOO] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  7, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  7, .evade = 20,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_MUSK_ROD] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  8, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  8, .evade = 20,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_IRON_FAN] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  9, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  9, .evade = 20,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_GOKUU_ROD] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 10, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 10, .evade = 20,
         .element = 0, .proc_id = 25,
     },
     [ITEM_ID_IVORY_ROD] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 11, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 11, .evade = 20,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_OCTAGON_ROD] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 12, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 12, .evade = 20,
         .element = 0, .proc_id = 26,
     },
     [ITEM_ID_WHALE_WHISKER] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING | WEAPON_FLAG_TWO_HANDS_COMPATIBLE | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 16, .evade = 20,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 16, .evade = 20,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_C_BAG] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 10, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 10, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_FS_BAG] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 20, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 20, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_P_BAG] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 12, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 12, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_H_BAG] = {
         .range = 1, .flags = WEAPON_FLAG_STRIKING,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 14, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 14, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_PERSIA] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  8, .evade = 50,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  8, .evade = 50,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_CASHMERE] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 10, .evade = 50,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 10, .evade = 50,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_RYOZAN_SILK] = {
         .range = 2, .flags = WEAPON_FLAG_LUNGING,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 15, .evade = 50,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 15, .evade = 50,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_SHURIKEN] = {
         .range = 0, .flags = WEAPON_FLAG_DIRECT | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  4, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  4, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_MAGIC_SHURIKEN] = {
         .range = 0, .flags = WEAPON_FLAG_DIRECT | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  7, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  7, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_YAGYU_DARKNESS] = {
         .range = 0, .flags = WEAPON_FLAG_DIRECT | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power = 10, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power = 10, .evade =  0,
         .element = 0, .proc_id =  0,
     },
     [ITEM_ID_FIRE_BALL] = {
         .range = 0, .flags = WEAPON_FLAG_DIRECT | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  8, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  8, .evade =  0,
         .element = ELEMENT_FIRE, .proc_id =  0,
     },
     [ITEM_ID_WATER_BALL] = {
         .range = 0, .flags = WEAPON_FLAG_DIRECT | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  8, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  8, .evade =  0,
         .element = ELEMENT_WATER, .proc_id =  0,
     },
     [ITEM_ID_LIGHTNING_BALL] = {
         .range = 0, .flags = WEAPON_FLAG_DIRECT | WEAPON_FLAG_THROWABLE,
-        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unknown_03 = 0xff, .power =  8, .evade =  0,
+        .formula = ABILITY_FORMULA_WEAPON_DAMAGE, ._unread_03 = 0xff, .power =  8, .evade =  0,
         .element = ELEMENT_LIGHTNING, .proc_id =  0,
     },
 };
