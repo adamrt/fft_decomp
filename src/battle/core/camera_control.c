@@ -494,7 +494,7 @@ static s32 aim_step_vector_at_cursor_tile(void) {
     s32 height;
     map_tile_depth_t depth;
 
-    /* Retail also looks up the tile on the other level and ignores it. */
+    /* Retail also looks up the tile on the other layer and ignores it. */
     map_get_tile(g_cursor_x, g_cursor_y, g_cursor_layer ^ 1);
     depth = tile->depth_half_height;
     height = -((tile->height + depth.depth) * MAP_HEIGHT_STEP + depth.half_height * (MAP_HEIGHT_STEP / 2));

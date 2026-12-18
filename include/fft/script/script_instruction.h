@@ -95,7 +95,7 @@ typedef enum script_opcode {
     SCRIPT_OPCODE_SET_SPEAKER_PAIR = 0x25,      /* 4: unit id (u16), unit id (u16) */
     SCRIPT_OPCODE_RESUME_WAITING_DIALOG = 0x26, /* 2: text id - 1 (u16) */
     SCRIPT_OPCODE_RELOAD_MAP_STATE = 0x27,      /* 0 */
-    /* 8: unit id (u16), x, y, elevation, speed (s16), terrain-cost flag (script_walk_to_parameters_t) */
+    /* 8: unit id (u16), x, y, layer, speed (s16), terrain-cost flag (script_walk_to_parameters_t) */
     SCRIPT_OPCODE_WALK_TO = 0x28,
     SCRIPT_OPCODE_WAIT_WALK = 0x29,   /* 2: unit id (u16) */
     SCRIPT_OPCODE_BLOCK_START = 0x2a, /* 0; seeks to BLOCK_END */
@@ -132,7 +132,7 @@ typedef enum script_opcode {
     SCRIPT_OPCODE_DRAW = 0x44,                  /* 2: unit id (u16) */
     SCRIPT_OPCODE_ADD_UNIT = 0x45,              /* 3: ENTD unit id (u16), hidden flag */
     SCRIPT_OPCODE_ERASE = 0x46,                 /* 2: unit id (u16) */
-    /* 8: spritesheet id (u16), event unit slot, x, y, elevation, facing, hidden flag */
+    /* 8: spritesheet id (u16), event unit slot, x, y, layer, facing, hidden flag */
     SCRIPT_OPCODE_ADD_GHOST_UNIT = 0x47,
     SCRIPT_OPCODE_WAIT_ADD_UNIT = 0x48,       /* 0 */
     SCRIPT_OPCODE_ADD_UNIT_START = 0x49,      /* 0; seeks to ADD_UNIT_END */
@@ -160,10 +160,10 @@ typedef enum script_opcode {
     SCRIPT_OPCODE_COPY_UNIT_GRAPHICS_TO_RESERVED_VRAM_SLOT = 0x5c,
     SCRIPT_OPCODE_RELEASE_RESERVED_VRAM_SLOT = 0x5d, /* 1: slot */
     SCRIPT_OPCODE_END_TRACK = 0x5e,                  /* 1: scenario music slot to unload */
-    SCRIPT_OPCODE_WARP_UNIT = 0x5f,                  /* 6: ENTD unit id (u16), x, y, elevation, facing */
+    SCRIPT_OPCODE_WARP_UNIT = 0x5f,                  /* 6: ENTD unit id (u16), x, y, layer, facing */
     SCRIPT_OPCODE_FADE_SOUND = 0x60,                 /* 2: left shift applied to the frames, frames */
     SCRIPT_OPCODE_UNKNOWN_61 = 0x61,                 /* 3: unread; recognized no-op */
-    SCRIPT_OPCODE_SET_BATTLE_UNIT_POSITION = 0x62,   /* 6: battle unit slot, unread, x, y, elevation, facing */
+    SCRIPT_OPCODE_SET_BATTLE_UNIT_POSITION = 0x62,   /* 6: battle unit slot, unread, x, y, layer, facing */
     /* 1: interpolation mode in bits 0-1, component group left linear in bits 2-3, easing weight in bits 4-7 */
     SCRIPT_OPCODE_CAMERA_SPEED_CURVE = 0x63,
     SCRIPT_OPCODE_WAIT_ROTATE_UNIT = 0x64,           /* 2: unit id (u16) */
@@ -331,7 +331,7 @@ typedef enum script_rotate_unit_facing {
 /* First 16-bit value of a scenario condition record, as
  * check_condition tests it. The record's next 16-bit values are
  * called id and value below; the two tile conditions also read a y and an
- * elevation. Other types fail. */
+ * layer. Other types fail. */
 typedef enum event_scenario_condition {
     EVENT_SCENARIO_CONDITION_VARIABLE_EQUAL = 1,    /* script variable id == value */
     EVENT_SCENARIO_CONDITION_VARIABLE_AT_LEAST = 2, /* script variable id >= value */
@@ -354,7 +354,7 @@ typedef enum event_scenario_condition {
     EVENT_SCENARIO_CONDITION_CASUALTIES_AT_LEAST = 18, /* compares with id, not value */
     EVENT_SCENARIO_CONDITION_CASUALTIES_AT_MOST = 19,  /* compares with id, not value */
     EVENT_SCENARIO_CONDITION_ENEMIES_DEFEATED = 22,    /* battle_check_outcome returns 0 */
-    EVENT_SCENARIO_CONDITION_UNIT_AT_TILE = 24,        /* unit id stands on x value, the y and the elevation */
+    EVENT_SCENARIO_CONDITION_UNIT_AT_TILE = 24,        /* unit id stands on x value, the y and the layer */
     /* Stores id as the current event; the result is always RUN_EVENT. */
     EVENT_SCENARIO_CONDITION_RUN_EVENT = 25,
     /* A unit with sprite palette id stands on that tile. */
@@ -449,7 +449,7 @@ typedef struct script_unit_parameters {
 typedef struct script_unit_placement {
     u8 x;
     u8 y;
-    u8 elevation;
+    u8 layer;
     u8 facing;
 } script_unit_placement_t;
 
@@ -474,7 +474,7 @@ typedef struct script_walk_to_parameters {
     u8 unit_id_le[2];
     u8 x;
     u8 y;
-    u8 elevation;
+    u8 layer;
     u8 speed_le[2];
     u8 terrain_cost_flag; /* 0 ignores terrain costs; 1 uses them */
 } script_walk_to_parameters_t;
@@ -585,7 +585,7 @@ typedef struct script_add_ghost_unit_parameters {
     u8 slot;
     u8 x;
     u8 y;
-    u8 level;
+    u8 layer;
     u8 facing;
     u8 flags;
 } script_add_ghost_unit_parameters_t;

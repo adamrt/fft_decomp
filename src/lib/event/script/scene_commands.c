@@ -1140,8 +1140,8 @@ void script_opcode_blue_remove_unit(s32 unit_id) {
  * SCRIPT_OPCODE_WARP_UNIT (0x5f)
  * WarpUnit event instruction: move an ENTD unit to a new tile and facing.
  *
- * Parameters: 0x00 ENTD unit id (16-bit value), 0x02 x, 0x03 y, 0x04 higher
- * elevation, 0x05 facing.
+ * Parameters: 0x00 ENTD unit id (16-bit value), 0x02 x, 0x03 y, 0x04 layer,
+ * 0x05 facing.
  */
 void script_opcode_warp_unit(const script_warp_unit_parameters_t* instruction) {
     /* Separate instruction and placement pointers change register allocation. */
@@ -1171,14 +1171,14 @@ void script_opcode_warp_unit(const script_warp_unit_parameters_t* instruction) {
     }
     unit->x = cursor.placement->x;
     unit->position.y = cursor.placement->y;
-    unit->position.higher_elevation = cursor.placement->elevation;
+    unit->position.layer = cursor.placement->layer;
     unit->position.facing = cursor.placement->facing;
     map_unit_id = map_unit_get_id_by_battle_unit_id(battle_unit_id);
     if (map_unit_id == -1) {
         return;
     }
     tile.x = unit->x;
-    tile.layer = unit->position.higher_elevation;
+    tile.layer = unit->position.layer;
     tile.y = unit->position.y;
     rotation_state = &g_unit_animation_states[map_unit_id];
     rotation_state->target_facing = cursor.placement->facing * 4;

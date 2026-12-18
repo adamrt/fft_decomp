@@ -417,7 +417,7 @@ extern u32* g_sprite_sp2_data;
 
 void sprite_reset_unit_graphics(void);
 void sprite_clear_load_state(s32 unused_map_id);
-void sprite_queue_unit_graphics_load(s32 map_x, s32 map_y, s32 map_level, s16 facing, s16 spritesheet_id,
+void sprite_queue_unit_graphics_load(s32 map_x, s32 map_y, s32 map_layer, s16 facing, s16 spritesheet_id,
     s16 palette_id, s16 map_unit_id, struct battle_unit* unit, u32 flags);
 s32 sprite_start_unit_graphics_load(s32, s32);
 

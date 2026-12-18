@@ -240,7 +240,7 @@ static void init_acting_unit(void) {
     g_ai_workspace_storage.acting_unit_decision = &ai->unit_decisions[id];
     g_ai_workspace_storage.acting_unit_coords.fields.x = unit->x;
     g_ai_workspace_storage.acting_unit_coords.fields.y = unit->position.y;
-    g_ai_workspace_storage.acting_unit_coords.fields.layer = unit->position.higher_elevation;
+    g_ai_workspace_storage.acting_unit_coords.fields.layer = unit->position.layer;
     g_ai_workspace_storage.acting_unit_coords.fields.zero = 0;
     g_ai_workspace_storage.acting_unit_compact_index = ai->unit_compact_indices[id];
     g_ai_workspace_storage.acting_unit_team = unit->team_flags & UNIT_TEAM_MASK;
@@ -479,7 +479,7 @@ static s32 build_reachable_tiles(s32 movement_taken) {
     ai_workspace_t* ai = &g_ai_workspace_storage;
     battle_unit_t* unit;
     map_tile_t* tile;
-    s32 level;
+    s32 layer;
     s32 y;
     s32 x;
     s32 i;
@@ -498,13 +498,13 @@ static s32 build_reachable_tiles(s32 movement_taken) {
         }
 
         ai_mem_zero_32bit_values(ai->walkable_tiles, sizeof(ai->walkable_tiles));
-        for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
+        for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
             for (y = 0; y < ai->terrain_depth; y++) {
                 for (x = 0; x < ai->terrain_width; x++) {
-                    tile = &g_map_tile_data[level * MAP_TILES_PER_LAYER + y * ai->terrain_width + x];
+                    tile = &g_map_tile_data[layer * MAP_TILES_PER_LAYER + y * ai->terrain_width + x];
                     if (!(tile->flags.blocked) && (tile->surface.type) != MAP_SURFACE_CROSS_SECTION) {
                         /* Row bit 15 is x = 0. */
-                        ai->walkable_tiles[level][y] |= 0x8000 >> x;
+                        ai->walkable_tiles[layer][y] |= 0x8000 >> x;
                     }
                 }
             }
@@ -536,10 +536,10 @@ static s32 build_reachable_tiles(s32 movement_taken) {
         return -1;
     }
     ai->resume_pending = 0;
-    for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
+    for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
         for (y = 0; y < ai->terrain_depth; y++) {
             for (x = 0; x < ai->terrain_width; x++) {
-                tile = &g_map_tile_data[level * MAP_TILES_PER_LAYER + y * ai->terrain_width + x];
+                tile = &g_map_tile_data[layer * MAP_TILES_PER_LAYER + y * ai->terrain_width + x];
                 if (ai->acting_unit->ability_flags.movement[1] & UNIT_MOVEMENT_SET_2_TELEPORT) {
                     if (!(ai->acting_unit->mount_info & UNIT_MOUNT_INFO_FLAG_RIDER)) {
                         i = ai->acting_unit_coords.fields.x - x;
@@ -556,7 +556,7 @@ static s32 build_reachable_tiles(s32 movement_taken) {
                     }
                 }
                 if (tile->ceiling_depth_and_marks.move_destination) {
-                    ai->reachable_tiles[0][level][y] |= 0x8000 >> x;
+                    ai->reachable_tiles[0][layer][y] |= 0x8000 >> x;
                 }
             }
         }
@@ -570,7 +570,7 @@ static s32 build_reachable_tiles(s32 movement_taken) {
             && !(unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_CRYSTAL)] & STATUS_BYTE_MASK(STATUS_ID_CRYSTAL))
             && !(unit->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_TREASURE)]
                 & STATUS_BYTE_MASK(STATUS_ID_TREASURE))) {
-            ai->reachable_tiles[0][unit->position.higher_elevation][unit->position.y] &= ~(0x8000 >> unit->x);
+            ai->reachable_tiles[0][unit->position.layer][unit->position.y] &= ~(0x8000 >> unit->x);
         }
     }
     ai->reachable_tiles[0][ai->acting_unit_coords.fields.layer][ai->acting_unit_coords.fields.y]
@@ -1551,7 +1551,7 @@ static void select_destination_with_nearest_fallback(s32 range) {
  * first in that addition.
  */
 static s32 select_destination(s32 max_distance, destination_order_e order) {
-    s32 x, y, level;
+    s32 x, y, layer;
     s32 best_score = 0x7fffffff;
     s32 best_distance = 0x7fffffff;
     ai_workspace_t* ai = &g_ai_workspace_storage;
@@ -1559,17 +1559,17 @@ static s32 select_destination(s32 max_distance, destination_order_e order) {
     u16 row;
     s32 distance, score;
 
-    for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
+    for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
         for (y = 0; y < ai->terrain_depth; y++) {
-            row = ai->reachable_tiles[ai->movement_scenario][level][y];
+            row = ai->reachable_tiles[ai->movement_scenario][layer][y];
             if (row != 0) {
                 for (x = 0; x < ai->terrain_width; x++) {
                     if ((row << x) & 0x8000) {
-                        u32 level_tile_index = y << 4;
+                        u32 layer_tile_index = y << 4;
                         u32 tile_index;
                         u32 byte_address;
-                        level_tile_index += x;
-                        tile_index = level * sizeof(ai->tile_target_distance[0]) + level_tile_index;
+                        layer_tile_index += x;
+                        tile_index = layer * sizeof(ai->tile_target_distance[0]) + layer_tile_index;
                         byte_address = tile_index + (u32)ai;
                         distance = *(u8*)(byte_address + offsetof(ai_workspace_t, tile_target_distance));
                         if (max_distance < distance) {
@@ -1602,7 +1602,7 @@ static s32 select_destination(s32 max_distance, destination_order_e order) {
                         best_distance = distance;
                         destination->fields.x = x;
                         destination->fields.y = y;
-                        destination->fields.layer = level;
+                        destination->fields.layer = layer;
                         destination->fields.zero = 0;
                     }
                 }
@@ -1623,20 +1623,20 @@ static s32 select_destination(s32 max_distance, destination_order_e order) {
 static s32 filter_target_distance_tiles(s32 distance_limit) {
     s32 found = 0;
     ai_workspace_t* ai = &g_ai_workspace_storage;
-    s32 x, y, level;
+    s32 x, y, layer;
     u16 row;
 
     for (x = 0; x < AI_GRID_ROW_COUNT; x++) {
         ai->reachable_tiles[ai->movement_scenario][0][x] = 0;
         ai->reachable_tiles[ai->movement_scenario][1][x] = 0;
     }
-    for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
+    for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
         for (y = 0; y < ai->terrain_depth; y++) {
-            row = ai->reachable_tiles[0][level][y];
+            row = ai->reachable_tiles[0][layer][y];
             if (row != 0) {
                 for (x = 0; x < ai->terrain_width; x++) {
-                    if (((row << x) & 0x8000) && distance_limit >= ai->tile_target_distance[level][y][x]) {
-                        ai->reachable_tiles[ai->movement_scenario][level][y] |= 0x8000 >> x;
+                    if (((row << x) & 0x8000) && distance_limit >= ai->tile_target_distance[layer][y][x]) {
+                        ai->reachable_tiles[ai->movement_scenario][layer][y] |= 0x8000 >> x;
                         found = 1;
                     }
                 }
@@ -1732,7 +1732,7 @@ static rank_order_e compare_ranks(const ai_action_rank_t* first, const ai_action
  * Return whether the first action outranks the second.
  *
  * Rank ties prefer lower foe proximity; equal proximity is not an improvement.
- * Reusing the working scalar for the level preserves target register lifetimes.
+ * Reusing the working scalar for the layer preserves target register lifetimes.
  */
 s32 ai_rank_is_higher(const ai_action_data_t* first, const ai_action_data_t* second) {
     ai_workspace_t* ai = &g_ai_workspace_storage;
@@ -2124,7 +2124,7 @@ static s32 filter_ability_range_tiles(void) {
     ai_workspace_t* ai = &g_ai_workspace_storage;
     map_tile_t* tile;
     s32 count;
-    s32 level;
+    s32 layer;
     s32 y;
     s32 x;
     u16 row;
@@ -2151,19 +2151,19 @@ static s32 filter_ability_range_tiles(void) {
             .ceiling_depth_and_marks.ability_range = 1;
     }
 
-    for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
+    for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
         for (y = 0; y < ai->terrain_depth; y++) {
-            ai->targetable_tiles[level][y] = 0;
-            row = ai->aim_tiles[level][y];
+            ai->targetable_tiles[layer][y] = 0;
+            row = ai->aim_tiles[layer][y];
             if (row != 0) {
                 for (x = 0; x < ai->terrain_width; x++) {
                     tile_mask = row << x;
                     if (tile_mask & 0x8000) {
-                        if (g_map_tile_data[y * ai->terrain_width + x + (level * MAP_TILES_PER_LAYER)]
+                        if (g_map_tile_data[y * ai->terrain_width + x + (layer * MAP_TILES_PER_LAYER)]
                                 .ceiling_depth_and_marks.ability_range) {
                             count++;
                             tile_mask = 0x8000;
-                            ai->targetable_tiles[level][y] |= tile_mask >> x;
+                            ai->targetable_tiles[layer][y] |= tile_mask >> x;
                         }
                     }
                 }
@@ -2184,25 +2184,25 @@ static s32 take_random_tile(
     u16 tiles[MAP_TERRAIN_LAYER_COUNT][AI_GRID_ROW_COUNT], ai_coords_t* coordinates, s32 count) {
     ai_workspace_t* ai = &g_ai_workspace_storage;
     s32 selected;
-    s32 level, y, x;
+    s32 layer, y, x;
     u16 row;
 
     if (count == 0) {
         return 0;
     }
     selected = rand() % count;
-    for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
+    for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
         for (y = 0; y < ai->terrain_depth; y++) {
-            row = tiles[level][y];
+            row = tiles[layer][y];
             if (row != 0) {
                 for (x = 0; x < ai->terrain_width; x++) {
                     if ((row << x) & 0x8000) {
                         if (selected == 0) {
                             coordinates->fields.x = x;
                             coordinates->fields.y = y;
-                            coordinates->fields.layer = level;
+                            coordinates->fields.layer = layer;
                             coordinates->fields.zero = 0;
-                            tiles[level][y] ^= 0x8000 >> x;
+                            tiles[layer][y] ^= 0x8000 >> x;
                             return 1;
                         }
                         selected--;
@@ -2217,20 +2217,20 @@ static s32 take_random_tile(
 /*
  * Count candidate tiles within the map bounds on both levels.
  *
- * Each level has 18 rows of 16-bit values, with bit 15 representing x = 0.
+ * Each layer has 18 rows of 16-bit values, with bit 15 representing x = 0.
  */
 s32 ai_count_flagged_tiles(u16 rows[MAP_TERRAIN_LAYER_COUNT][AI_GRID_ROW_COUNT]) {
     ai_workspace_t* ai;
     s32 count = 0;
-    s32 level;
+    s32 layer;
     s32 y;
     s32 x;
     u16 row;
 
     ai = &g_ai_workspace_storage;
-    for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
+    for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
         for (y = 0; y < ai->terrain_depth; y++) {
-            row = rows[level][y];
+            row = rows[layer][y];
             if (row != 0) {
                 for (x = 0; x < ai->terrain_width; x++) {
                     if (((row << x) & 0x8000) != 0) {
@@ -2507,7 +2507,7 @@ static s32 build_targeted_scenarios(void) {
     ai_workspace_t* ai = &g_ai_workspace_storage;
     s32 range;
     u8(*distance_rows)[AI_GRID_COLUMN_COUNT];
-    u32 distance_level_base;
+    u32 distance_layer_base;
     s32 limit;
     s32 distance;
     s32 within_two_tiles;
@@ -2521,11 +2521,11 @@ static s32 build_targeted_scenarios(void) {
         return -1;
     }
     range = get_target_reach();
-    /* Direct typed level indexing reverses the two address-building instructions
-     * at +0xbc/+0xc0. Stage only the level base; retain the real member offset
+    /* Direct typed layer indexing reverses the two address-building instructions
+     * at +0xbc/+0xc0. Stage only the layer base; retain the real member offset
      * and typed row/column indexing for the byte-exact match. */
-    distance_level_base = ai->acting_unit_coords.fields.layer * sizeof(ai->tile_target_distance[0]) + (u32)ai;
-    distance_rows = (u8(*)[AI_GRID_COLUMN_COUNT])(distance_level_base + offsetof(ai_workspace_t, tile_target_distance));
+    distance_layer_base = ai->acting_unit_coords.fields.layer * sizeof(ai->tile_target_distance[0]) + (u32)ai;
+    distance_rows = (u8(*)[AI_GRID_COLUMN_COUNT])(distance_layer_base + offsetof(ai_workspace_t, tile_target_distance));
     limit = range;
     distance = distance_rows[ai->acting_unit_coords.fields.y][ai->acting_unit_coords.fields.x];
     within_two_tiles = distance < 3;
@@ -3136,7 +3136,7 @@ static s32 fill_target_distance_grid(const ai_coords_t* target) {
     s32 suspended = 0;
     s32 use_manhattan;
     s32 target_remaining_range;
-    s32 level, x, y;
+    s32 layer, x, y;
     s32 distance, y_distance;
 
     if (g_ai_workspace_storage.resume_pending != 0)
@@ -3158,9 +3158,9 @@ static s32 fill_target_distance_grid(const ai_coords_t* target) {
             + target->fields.y * ai->terrain_width + target->fields.x]
                                      .remaining_range;
     }
-    for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
+    for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
         for (y = 0; y < ai->terrain_depth; y++) {
-            if (ai->reachable_tiles[0][level][y] != 0) {
+            if (ai->reachable_tiles[0][layer][y] != 0) {
                 for (x = 0; x < ai->terrain_width; x++) {
                     if (use_manhattan) {
                         distance = target->fields.x - x;
@@ -3172,10 +3172,10 @@ static s32 fill_target_distance_grid(const ai_coords_t* target) {
                         distance += y_distance;
                     } else {
                         distance = target_remaining_range
-                            - g_target_panels[(level * MAP_TILES_PER_LAYER) + y * ai->terrain_width + x]
+                            - g_target_panels[(layer * MAP_TILES_PER_LAYER) + y * ai->terrain_width + x]
                                   .remaining_range;
                     }
-                    ai->tile_target_distance[level][y][x] = distance;
+                    ai->tile_target_distance[layer][y][x] = distance;
                 }
             }
         }
@@ -3193,7 +3193,7 @@ static s32 fill_target_distance_grid(const ai_coords_t* target) {
 static void fill_foe_proximity_grid(void) {
     ai_workspace_t* ai = &g_ai_workspace_storage;
     s32 i;
-    s32 level;
+    s32 layer;
     s32 y;
     s32 x;
     s32 distance;
@@ -3207,11 +3207,11 @@ static void fill_foe_proximity_grid(void) {
             ai->targetability.live.unit_targetable[i] = 1;
         }
     }
-    for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
+    for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
         battle_unit_t* units = g_battle_units;
         s32 proximity_limit = 10;
         for (y = 0; y < ai->terrain_depth; y++) {
-            row = ai->reachable_tiles[0][level][y];
+            row = ai->reachable_tiles[0][layer][y];
             if (row == 0) {
                 continue;
             }
@@ -3219,7 +3219,7 @@ static void fill_foe_proximity_grid(void) {
                 if (!((row << x) & 0x8000)) {
                     continue;
                 }
-                ai->tile_foe_proximity[level][y][x] = 0;
+                ai->tile_foe_proximity[layer][y][x] = 0;
                 for (i = 0; i < BATTLE_UNIT_SLOT_COUNT; i++) {
                     unit = &units[i];
                     if (ai->targetability.live.unit_targetable[i] == 0) {
@@ -3236,7 +3236,7 @@ static void fill_foe_proximity_grid(void) {
                     distance += dy;
                     if (distance < 11) {
                         distance = proximity_limit - distance;
-                        ai->tile_foe_proximity[level][y][x] += distance;
+                        ai->tile_foe_proximity[layer][y][x] += distance;
                     }
                 }
             }
@@ -3272,37 +3272,37 @@ static s32 is_target_excluded_from_imminent_enemies(s32 unit_id) {
  * Return -1 to suspend and 0 after restoring the simulation coordinates.
  */
 static s32 score_reachable_tiles(void) {
-    s32 x, y, level;
+    s32 x, y, layer;
     ai_workspace_t* ai = &g_ai_workspace_storage;
     u32 row;
 
     if (g_ai_workspace_storage.resume_pending != 0) {
         x = g_ai_workspace_storage.current_action.coords.fields.x;
         y = g_ai_workspace_storage.current_action.coords.fields.y;
-        level = g_ai_workspace_storage.current_action.coords.fields.layer;
-        row = ai->reachable_tiles[g_ai_workspace_storage.movement_scenario][level][y];
+        layer = g_ai_workspace_storage.current_action.coords.fields.layer;
+        row = ai->reachable_tiles[g_ai_workspace_storage.movement_scenario][layer][y];
         /* This tile was already set up before the interrupted evaluation. */
         goto evaluate_tile;
     }
-    level = 0;
+    layer = 0;
     g_ai_workspace_storage.current_action.act_before_move = 0;
     g_ai_workspace_storage.current_action.command.skillset_id = 0;
-    for (; level < MAP_TERRAIN_LAYER_COUNT; level++) {
+    for (; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
         for (y = 0; y < ai->terrain_depth; y++) {
-            row = ai->reachable_tiles[ai->movement_scenario][level][y];
+            row = ai->reachable_tiles[ai->movement_scenario][layer][y];
             if (row != 0) {
                 for (x = 0; x < ai->terrain_width; x++) {
                     if ((row << x) & 0x8000) {
                         ai->current_action.coords.fields.x = x;
                         ai->current_action.coords.fields.y = y;
-                        ai->current_action.coords.fields.layer = level;
+                        ai->current_action.coords.fields.layer = layer;
                         ai_classify_tile_pickup();
                     evaluate_tile:
                         if (ai_simulate_and_score_action() == -1) {
                             /* Keep the current coordinates and uncommitted score. */
                             return -1;
                         }
-                        ai->tile_priority[level][y][x] = -ai->current_action.rank.priority;
+                        ai->tile_priority[layer][y][x] = -ai->current_action.rank.priority;
                     }
                 }
             }

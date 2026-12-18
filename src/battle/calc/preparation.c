@@ -19,7 +19,7 @@
 extern u8 g_action_loaded_ability_flags_1;
 extern u8 g_action_actor_x;
 extern u8 g_action_actor_y;
-static u8 s_action_actor_elevation;
+static u8 s_action_actor_layer;
 
 /* Dismount destinations reserved since the last strike setup; turn-status
  * and trap results also append. */
@@ -47,13 +47,13 @@ static void set_strike_coordinates(const battle_unit_t* acting, action_strike_wo
 /* Build a unit's targeting-height record.
  *
  * A unit is 6 half heights tall, 4 as a Chicken or Frog, and 2 more when
- * another unit shares its x, y and elevation (a rider and its mount); for a
+ * another unit shares its x, y and layer (a rider and its mount); for a
  * non-Chocobo that other unit then supplies the terrain, status and movement
  * data. Float and the water movement abilities set the walking height on a
  * water tile. A dead or absent unit, a crystal or a treasure is marked
  * UNIT_HEIGHT_UNAVAILABLE.
  *
- * `id` holds the ENTD slot and then the job, and `level` the elevation and
+ * `id` holds the ENTD slot and then the job, and `level` the layer and
  * then the walking height. Each shared variable is required: `id` conflicts
  * with the 0xff constant in $v0, which puts the job load in $v1, and `level`
  * outranks `depth` in allocation, which gives it $v1 and `depth` $a1.
@@ -89,12 +89,12 @@ unit_height_data_t* battle_unit_calculate_height_data(unit_height_data_t* out, s
         height.x = x;
         y = unit->position.y;
         height.y = y;
-        level = unit->position.higher_elevation;
-        height.elevation = level;
+        level = unit->position.layer;
+        height.layer = level;
         for (i = 0; i < BATTLE_UNIT_SLOT_COUNT; i++) {
             candidate = &g_battle_units[i];
             if (i != unit_id && candidate->active_battle_unit_id != UNIT_ACTIVE_BATTLE_UNIT_ID_NONE && candidate->x == x
-                && candidate->position.y == y && candidate->position.higher_elevation == level) {
+                && candidate->position.y == y && candidate->position.layer == level) {
                 if (flags & UNIT_HEIGHT_NON_CHOCOBO) {
                     unit = candidate;
                 }
@@ -787,7 +787,7 @@ s32 action_resolve_strike(s32 battle_unit_id, action_strike_work_t* work) {
 }
 
 /* Store the tile a strike lands on in the strike work record: the random-fire
- * tile picked for this strike, else the target unit's tile and level, else the
+ * tile picked for this strike, else the target unit's tile and layer, else the
  * action's target tile. skip_empty_tile_effect is cleared. */
 static void set_strike_coordinates(const battle_unit_t* acting, action_strike_work_t* out) {
     battle_unit_t* target;
@@ -801,7 +801,7 @@ static void set_strike_coordinates(const battle_unit_t* acting, action_strike_wo
         target = &g_battle_units[acting->action_command.target_id];
         out->target_tile.x = target->x;
         out->target_tile.y = target->position.y;
-        out->target_tile.layer = target->position.higher_elevation;
+        out->target_tile.layer = target->position.layer;
     } else {
         out->target_tile.x = acting->action_command.target_position.vx;
         out->target_tile.y = acting->action_command.target_position.vz;
@@ -977,7 +977,7 @@ static void select_random_fire_tile(void) {
     }
     g_map_tile_data[tile].ceiling_depth_and_marks.targeted = 1;
     g_action_work.random_fire_flag = 1;
-    /* A tile index is level * 256 + y * map width + x, and g_map_terrain_width is the width. */
+    /* A tile index is layer * 256 + y * map width + x, and g_map_terrain_width is the width. */
     g_action_work.target_tile.layer = tile / 256;
     g_action_work.target_tile.y = (tile & 0xFF) / g_map_terrain_width;
     g_action_work.target_tile.x = (tile & 0xFF) % g_map_terrain_width;
@@ -1120,7 +1120,7 @@ static s32 check_action_and_spend_mp(battle_unit_t* unit) {
  *
  * A Mime drops the weapons it borrowed for the copied action; any other unit
  * acting in the primary context records its facing for Mimes. Normal actions
- * save X/Y and elevation; reactions restore the action command saved in
+ * save X/Y and layer; reactions restore the action command saved in
  * g_action_saved_command and return to the primary context.
  */
 void action_finish_actor(battle_unit_t* unit) {
@@ -1134,7 +1134,7 @@ void action_finish_actor(battle_unit_t* unit) {
     if (g_action_context == ACTION_CONTEXT_PRIMARY) {
         g_action_actor_x = unit->x;
         g_action_actor_y = unit->position.y;
-        s_action_actor_elevation = unit->position.higher_elevation;
+        s_action_actor_layer = unit->position.layer;
     } else {
         action_command_copy(&g_action_saved_command, &unit->action_command);
         g_action_context = ACTION_CONTEXT_PRIMARY;
@@ -1142,8 +1142,8 @@ void action_finish_actor(battle_unit_t* unit) {
 }
 
 /* The unit on a tile: battle_unit_find_at_tile with no status filter. */
-s32 target_find_unit_at_tile(s32 x, s32 y, s32 level) {
-    return battle_unit_find_at_tile(x, y, level, 0);
+s32 target_find_unit_at_tile(s32 x, s32 y, s32 layer) {
+    return battle_unit_find_at_tile(x, y, layer, 0);
 }
 
 /*
@@ -1155,7 +1155,7 @@ s32 target_find_unit_at_tile(s32 x, s32 y, s32 level) {
  * tile, or -2 for coordinates off the map, a blocked tile, or (with
  * UNIT_TILE_FILTER_DRY_LOW_SLOPE) water or a slope of 3 or more.
  */
-s32 battle_unit_find_at_tile(s32 x, s32 y, u32 level, s32 filters) {
+s32 battle_unit_find_at_tile(s32 x, s32 y, u32 layer, s32 filters) {
     s32 unit_index;
     battle_unit_t* unit;
     map_tile_t* tile;
@@ -1165,11 +1165,11 @@ s32 battle_unit_find_at_tile(s32 x, s32 y, u32 level, s32 filters) {
 
     unit_filters = filters;
 
-    if (x < 0 || x >= g_map_terrain_width || y < 0 || y >= g_map_terrain_depth || level >= MAP_TERRAIN_LAYER_COUNT) {
+    if (x < 0 || x >= g_map_terrain_width || y < 0 || y >= g_map_terrain_depth || layer >= MAP_TERRAIN_LAYER_COUNT) {
         return -2;
     }
 
-    tile = &g_map_tile_data[(level << 8) + y * g_map_terrain_width + x];
+    tile = &g_map_tile_data[(layer << 8) + y * g_map_terrain_width + x];
     if (tile->flags.blocked || tile->flags.untargetable) {
         return -2;
     }
@@ -1203,7 +1203,7 @@ s32 battle_unit_find_at_tile(s32 x, s32 y, u32 level, s32 filters) {
             && battle_unit_get_chocobo_mount_state(unit) == UNIT_CHOCOBO_MOUNT_NONE) {
             continue;
         }
-        if (unit->x != x || unit->position.y != y || unit->position.higher_elevation != level) {
+        if (unit->x != x || unit->position.y != y || unit->position.layer != layer) {
             continue;
         }
 
@@ -1451,7 +1451,7 @@ s32 reaction_prepare_next(s16* out_ability) {
             action->target_id = i;
             action->target_position.vx = unit->x;
             action->target_position.vz = unit->position.y;
-            action->target_position.vy = unit->position.higher_elevation;
+            action->target_position.vy = unit->position.layer;
             result = action_commit_preparation(action);
             outcome = REACTION_OUTCOME_COUNTER;
             unit->action_command.ability_id = ABILITY_ID_REACTION_AUTO_POTION;
@@ -1501,7 +1501,7 @@ s32 reaction_prepare_next(s16* out_ability) {
             }
             action->target_position.vx = unit->x;
             action->target_position.vz = unit->position.y;
-            action->target_position.vy = unit->position.higher_elevation;
+            action->target_position.vy = unit->position.layer;
         }
 
         *out_ability = g_reaction_ability_id;
@@ -1581,7 +1581,7 @@ static s32 store_counter_ability(battle_unit_t* unit, s8 skillset_id, s16 abilit
     action->target_id = g_action_actor_id;
     action->target_position.vx = acting_unit->x;
     action->target_position.vz = acting_unit->position.y;
-    action->target_position.vy = acting_unit->position.higher_elevation;
+    action->target_position.vy = acting_unit->position.layer;
     saved_charged_ability_ct = unit->charged_ability_ct;
     result = action_commit_preparation(action);
     unit->charged_ability_ct = saved_charged_ability_ct;
@@ -1824,7 +1824,7 @@ s32 battle_unit_find_relocation_tile(s32 unit_index, map_tile_coordinates_t* des
     s32 x;
     s32 y;
     s32 side;
-    s32 level;
+    s32 layer;
     s32 index;
     s32 surface;
     u32 depth;
@@ -1887,8 +1887,8 @@ s32 battle_unit_find_relocation_tile(s32 unit_index, map_tile_coordinates_t* des
                 for (y = origin_y - dy; side < 2; side += 2) {
                     if (y >= 0 && y < g_map_terrain_depth) {
                         found_y = y;
-                        for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
-                            index = level * MAP_TILES_PER_LAYER + g_map_terrain_width * y + x;
+                        for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
+                            index = layer * MAP_TILES_PER_LAYER + g_map_terrain_width * y + x;
                             tile = &g_map_tile_data[index];
                             /* Byte access retains the original packed load and field-extraction order. */
                             depth = (*(u8*)&tile->depth_half_height);
@@ -1922,7 +1922,7 @@ s32 battle_unit_find_relocation_tile(s32 unit_index, map_tile_coordinates_t* des
                             destination->x = found_x;
                             g_unit_relocated_coords[s_unit_relocated_count].x = found_x;
                             g_unit_relocated_coords[s_unit_relocated_count].y = destination->y = found_y;
-                            g_unit_relocated_coords[s_unit_relocated_count].layer = destination->layer = level;
+                            g_unit_relocated_coords[s_unit_relocated_count].layer = destination->layer = layer;
                             s_unit_relocated_count++;
                             return 0;
                         }

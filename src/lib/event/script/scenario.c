@@ -16,7 +16,7 @@ static u8 s_scenario_condition_param_lengths[38] = { 0, 2, 2, 2, 1, 2, 2, 2, 2, 
     0, 3, 4, 2, 8, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4 };
 
 static event_scenario_condition_result_e check_condition(
-    event_scenario_condition_e type, s32 id, s32 value, s32 tile_y, s32 elevation);
+    event_scenario_condition_e type, s32 id, s32 value, s32 tile_y, s32 layer);
 
 /* Resolves an event unit id to battle stats for the scenario conditions; returns
  * -1 for none.
@@ -106,7 +106,7 @@ void script_noop_9(void) {
  * scenario_run_conditions.
  *
  * The record's 16-bit values arrive as type (event_scenario_condition_e), id and
- * value; the two tile conditions also read a y and an elevation, with value as
+ * value; the two tile conditions also read a y and an layer, with value as
  * the x. Returns EVENT_SCENARIO_CONDITION_RESULT_PASS when the condition holds,
  * RESULT_RUN_EVENT for type RUN_EVENT after storing id as the current event, and
  * RESULT_FAIL otherwise, including for every type that has no test here.
@@ -121,7 +121,7 @@ void script_noop_9(void) {
  *
  * Keep the two unit-id range comparisons: retail reloads the byte. */
 static event_scenario_condition_result_e check_condition(
-    event_scenario_condition_e type, s32 id, s32 value, s32 tile_y, s32 elevation) {
+    event_scenario_condition_e type, s32 id, s32 value, s32 tile_y, s32 layer) {
     battle_unit_t* unit;
     s32 i;
     s32 j; /* equipment slot, then battle index: one variable (a0 in both loops) */
@@ -220,7 +220,7 @@ static event_scenario_condition_result_e check_condition(
     if (type == EVENT_SCENARIO_CONDITION_UNIT_AT_TILE) {
         unit = get_condition_battle_unit(id);
         if (unit != (battle_unit_t*)-1 && unit->x == value && unit->position.y == tile_y
-            && unit->position.higher_elevation == elevation) {
+            && unit->position.layer == layer) {
             return EVENT_SCENARIO_CONDITION_RESULT_PASS;
         }
     }
@@ -230,7 +230,7 @@ static event_scenario_condition_result_e check_condition(
                 j = map_unit_get_battle_unit_id(i);
                 if (j != -1) {
                     unit = battle_unit_get(j);
-                    if (unit->x == value && unit->position.y == tile_y && unit->position.higher_elevation == elevation
+                    if (unit->x == value && unit->position.y == tile_y && unit->position.layer == layer
                         && unit->sprite_palette == id) {
                         return EVENT_SCENARIO_CONDITION_RESULT_PASS;
                     }

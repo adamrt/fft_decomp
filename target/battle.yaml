@@ -2766,7 +2766,7 @@ data:
   - {addr: 0x80192da0, name: g_action_attacker_action_data}
   - {addr: 0x80192dcc, name: g_action_actor_x}
   - {addr: 0x80192dd0, name: g_action_actor_y}
-  - {addr: 0x80192dd4, name: s_action_actor_elevation}
+  - {addr: 0x80192dd4, name: s_action_actor_layer}
   - {addr: 0x80192dd8, name: g_target_panels}
   - {addr: 0x80193844, name: g_reward_enemy_level_sum}
   - {addr: 0x80193848, name: g_action_saved_command}

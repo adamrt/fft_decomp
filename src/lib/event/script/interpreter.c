@@ -284,7 +284,7 @@ restart_script:
                 copy_destination = battle_unit_get(8);
                 copy_destination->x = unit->x;
                 copy_destination->position.y = unit->position.y;
-                copy_destination->position.higher_elevation = unit->position.higher_elevation;
+                copy_destination->position.layer = unit->position.layer;
                 sprite_start_unit_graphics_load(8, 1U);
                 g_unit_graphics_load_pending = 1;
                 do {
@@ -319,7 +319,7 @@ restart_script:
                 copy_destination = battle_unit_get(7);
                 copy_destination->x = unit->x;
                 copy_destination->position.y = unit->position.y;
-                copy_destination->position.higher_elevation = unit->position.higher_elevation;
+                copy_destination->position.layer = unit->position.layer;
                 copy_destination->position.facing = unit->position.facing;
                 sprite_start_unit_graphics_load(7, 1U);
                 g_unit_graphics_load_pending = 1;
@@ -877,7 +877,7 @@ restart_script:
                 }
             }
             if (ghost_map_unit_id != BATTLE_UNIT_SLOT_COUNT) {
-                script_opcode_add_ghost_unit(ghost->x, ghost->y, ghost->level, ghost->facing, first_operand,
+                script_opcode_add_ghost_unit(ghost->x, ghost->y, ghost->layer, ghost->facing, first_operand,
                     g_script_unit_slots[ghost->slot], ghost->flags);
                 g_unit_graphics_load_pending = 1;
             } else {
@@ -924,7 +924,7 @@ restart_script:
                 = (script_set_battle_unit_position_instruction_t*)((u8*)g_script_event_block + instruction_offset);
             unit->x = position_instruction->placement.x;
             unit->position.y = position_instruction->placement.y;
-            unit->position.higher_elevation = position_instruction->placement.elevation;
+            unit->position.layer = position_instruction->placement.layer;
             unit->position.facing = position_instruction->placement.facing;
         } else if (opcode == SCRIPT_OPCODE_WAIT_ADD_UNIT) {
             do {

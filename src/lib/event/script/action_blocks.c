@@ -43,7 +43,7 @@ void script_opcode_walk_to(const script_walk_to_parameters_t* parameters) {
     if (id != SCRIPT_MAP_UNIT_ID_NONE) {
         coordinates.x = parameters->x;
         coordinates.y = parameters->y;
-        coordinates.layer = parameters->elevation;
+        coordinates.layer = parameters->layer;
         move_start_walk_to(id, &coordinates,
             MOVE_PATHFIND_IGNORE_TERRAIN_COST - parameters->terrain_cost_flag * MOVE_PATHFIND_IGNORE_TERRAIN_COST, 3,
             script_read_s16(parameters->speed_le));

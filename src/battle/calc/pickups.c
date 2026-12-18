@@ -67,8 +67,7 @@ static void clear_action_state(battle_unit_t* unit) {
  *
  * The rare item is chosen with a (100 - Brave)% chance. */
 move_found_item_t* move_find_determine_item(battle_unit_t* unit) {
-    move_find_result_data_t* find_result
-        = move_find_get_result(unit->x, unit->position.y, unit->position.higher_elevation);
+    move_find_result_data_t* find_result = move_find_get_result(unit->x, unit->position.y, unit->position.layer);
     u8 item_id;
 
     if (random_roll_pass_fail(100, 100 - unit->brave) == 0) {
@@ -113,7 +112,7 @@ move_find_result_data_t* move_find_get_result(s32 x, u8 y, u8 layer) {
     }
     for (i = 0; i < MOVE_FIND_ENTRY_COUNT; i++) {
         tile = &g_move_find_current_map_data.entries[i];
-        if (tile->x == (u8)x && tile->y == y && tile->elevation == layer) {
+        if (tile->x == (u8)x && tile->y == y && tile->layer == layer) {
             break;
         }
     }
@@ -187,8 +186,8 @@ crystal_pickup_result_t* crystal_pickup_build_result(battle_unit_t* mover) {
     s32 ability;
     u16 ability_id;
 
-    crystal_index = battle_unit_find_at_tile(mover->x, mover->position.y, mover->position.higher_elevation,
-        UNIT_TILE_FILTER_CRYSTAL | UNIT_TILE_FILTER_TREASURE);
+    crystal_index = battle_unit_find_at_tile(
+        mover->x, mover->position.y, mover->position.layer, UNIT_TILE_FILTER_CRYSTAL | UNIT_TILE_FILTER_TREASURE);
     if (crystal_index < 0) {
         g_crystal_pickup_result.result = CRYSTAL_PICKUP_NONE;
         return &g_crystal_pickup_result;

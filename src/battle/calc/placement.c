@@ -109,7 +109,7 @@ static s32 init_deployed_units(unit_deployment_coordinates_t* formation, s32 is_
                     unit->existence = UNIT_EXISTENCE_OFF_FIELD;
                     unit->active_battle_unit_id = UNIT_ACTIVE_BATTLE_UNIT_ID_NONE;
                 } else {
-                    sprite_queue_unit_graphics_load(unit->x, unit->position.y, unit->position.higher_elevation,
+                    sprite_queue_unit_graphics_load(unit->x, unit->position.y, unit->position.layer,
                         unit->position.facing, sprite, palette, 0xff, unit, 0);
                     battle_unit_init_status_and_rewards(unit, 1);
                     unit->existence = UNIT_EXISTENCE_ACTIVE;
@@ -149,7 +149,7 @@ s32 deploy_init_units(unit_deployment_coordinates_t* formation, s32 unused_1) {
 static s32 set_and_validate_placement(s32 battle_unit_id, unit_deployment_coordinates_t* src) {
     battle_unit_t* unit = &g_battle_units[battle_unit_id];
 
-    unit->position.higher_elevation = src->flags.upper_level;
+    unit->position.layer = src->flags.layer;
     unit->position.y = src->y;
     unit->x = src->x;
     unit->position.facing = src->flags.facing;
@@ -160,19 +160,19 @@ static s32 set_and_validate_placement(s32 battle_unit_id, unit_deployment_coordi
  *
  * Returns -1 when the position is off the map, the tile is unwalkable, too
  * steep or deep for the unit's movement abilities, lava or an obstacle, or
- * already occupied by an earlier unit slot at the same elevation; 0 otherwise. */
+ * already occupied by an earlier unit slot on the same layer; 0 otherwise. */
 static s32 validate_placement(s32 battle_unit_id) {
     battle_unit_t* unit = &g_battle_units[battle_unit_id];
     battle_unit_t* other;
     map_tile_t* tile;
     u8 x;
     u8 y;
-    u8 higher_elevation;
+    u8 layer;
     s32 i;
 
     x = unit->x;
     y = unit->position.y;
-    higher_elevation = unit->position.higher_elevation;
+    layer = unit->position.layer;
     if (x >= g_map_terrain_width) {
         return -1;
     }
@@ -202,7 +202,7 @@ static s32 validate_placement(s32 battle_unit_id) {
     for (i = 0; i < battle_unit_id; i++) {
         other = &g_battle_units[i];
         if (other->active_battle_unit_id != UNIT_ACTIVE_BATTLE_UNIT_ID_NONE && other->x == x && other->position.y == y
-            && other->position.higher_elevation == higher_elevation) {
+            && other->position.layer == layer) {
             return -1;
         }
     }
@@ -322,8 +322,8 @@ void battle_unit_load_entd(const entd_encounter_t* entd_data, s32 unused_mode) {
             status = 0;
             reward_count_enemy_level(unit);
         }
-        sprite_queue_unit_graphics_load(unit->x, unit->position.y, unit->position.higher_elevation,
-            unit->position.facing, spritesheet_id, palette_id, unit_id, unit, status);
+        sprite_queue_unit_graphics_load(unit->x, unit->position.y, unit->position.layer, unit->position.facing,
+            spritesheet_id, palette_id, unit_id, unit, status);
         if (presence != UNIT_TEAM_PRESENCE_MASK) {
             entd_unit_count++;
         }
@@ -465,14 +465,14 @@ s32 battle_unit_set_tile_position(s32 battle_unit_id, u8 x, u8 y, u8 layer, u8 f
 
     unit->position.y = y;
     unit->x = x;
-    unit->position.higher_elevation = layer;
+    unit->position.layer = layer;
     unit->position.facing = facing;
 
     if (mount_info & UNIT_MOUNT_INFO_FLAG_MOUNT) {
         partner = &g_battle_units[mount_info & UNIT_MOUNT_INFO_PARTNER_ID_MASK];
         partner->position.y = y;
         partner->x = x;
-        partner->position.higher_elevation = layer;
+        partner->position.layer = layer;
         partner->position.facing = facing;
     }
     return 0;
@@ -491,8 +491,8 @@ u32 move_resolve_post_events(battle_unit_t* unit) {
 
     /* Synthesize CRYSTAL_OR_TREASURE when the filtered tile search returns a
      * non-negative unit ID. The explicit sign test keeps the target nor/srl. */
-    flags = (~battle_unit_find_at_tile(unit->x, unit->position.y, unit->position.higher_elevation,
-                 UNIT_TILE_FILTER_CRYSTAL | UNIT_TILE_FILTER_TREASURE)
+    flags = (~battle_unit_find_at_tile(
+                 unit->x, unit->position.y, unit->position.layer, UNIT_TILE_FILTER_CRYSTAL | UNIT_TILE_FILTER_TREASURE)
                 >> 31)
         & 1;
     if (!(unit->mount_info & UNIT_MOUNT_INFO_FLAG_RIDER)) {
@@ -512,7 +512,7 @@ u32 move_resolve_post_events(battle_unit_t* unit) {
         }
     }
     find_item = target->ability_flags.movement[2] & UNIT_MOVEMENT_SET_3_MOVE_FIND_ITEM;
-    tile = move_find_get_result(unit->x, unit->position.y, unit->position.higher_elevation);
+    tile = move_find_get_result(unit->x, unit->position.y, unit->position.layer);
     if (find_item && (tile->flags & MOVE_FIND_RESULT_ITEM)) {
         flags |= MOVE_POST_EVENT_ITEM_FOUND;
     } else if (tile->flags & MOVE_FIND_RESULT_TRAP) {

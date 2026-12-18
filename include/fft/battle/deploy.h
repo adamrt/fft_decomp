@@ -13,7 +13,7 @@ typedef struct unit_deployment_flags {
     u8 facing : 4;
     u8 off_field : 1;
     u8 _unused_00_bit5 : 2;
-    u8 upper_level : 1;
+    u8 layer : 1;
 } unit_deployment_flags_t;
 
 typedef struct unit_deployment_coordinates {
@@ -67,7 +67,7 @@ typedef struct deploy_squad {
     u32 valid_tile_bitmap; /* 0x00; 5-by-5 deployment mask */
     s8 center_x;           /* 0x04 */
     s8 center_y;           /* 0x05 */
-    u8 upper_level;        /* 0x06 */
+    u8 layer;              /* 0x06 */
     u8 orientation_flags;  /* 0x07; original and rotated orientations */
     u8 unit_limit;         /* 0x08 */
     u8 map_id;             /* 0x09 */

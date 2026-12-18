@@ -227,10 +227,10 @@ s32 status_init_display_flags(s32 battle_unit_id) {
  * + x, with the layer in bit 15 of the packed position. */
 s32 battle_unit_get_tile_index(const battle_unit_t* unit) {
     u8 y = unit->position.y;
-    u16 elevation = unit->position.higher_elevation;
+    u16 layer = unit->position.layer;
     u8 x = unit->x;
 
-    return (elevation << 8) + (y * g_map_terrain_width) + x;
+    return (layer << 8) + (y * g_map_terrain_width) + x;
 }
 
 /* The battle stats of an occupied unit slot, or 0 for an empty slot or an id past

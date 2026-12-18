@@ -151,7 +151,7 @@ s32 system_set_vsync_interval(s32 speed) {
     return -1;
 }
 
-/* Write the cursor tile to `destination` as (x, map level, y). */
+/* Write the cursor tile to `destination` as (x, map layer, y). */
 void map_store_selected_tile(SVECTOR* destination) {
     vector_set_short(destination, g_cursor_x, g_cursor_layer, g_cursor_y);
 }
@@ -302,7 +302,7 @@ void system_clear_min_vsync_interval(void) {
 }
 
 /* Apply a GNS camera command: aim the camera at the negated integer position (in 20.12) with the
- * rotation masked to 13 bits, put the cursor on the tile below at level 0, and set the camera
+ * rotation masked to 13 bits, put the cursor on the tile below on layer 0, and set the camera
  * height from that tile. */
 void camera_set_position_and_cursor(const SVECTOR* coords, const SVECTOR* rotation) {
     s32 tile_x;

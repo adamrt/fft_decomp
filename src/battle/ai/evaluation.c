@@ -399,7 +399,7 @@ s32 ai_calculate_height_difference(const ai_coords_t* coords, const battle_unit_
     s32 h1;
     s32 h2;
 
-    tile = &g_map_tile_data[unit->position.higher_elevation * MAP_TILES_PER_LAYER
+    tile = &g_map_tile_data[unit->position.layer * MAP_TILES_PER_LAYER
         + unit->position.y * g_ai_workspace_storage.terrain_width + unit->x];
     h1 = tile->height * 2 + tile->depth_half_height.half_height;
     tile = &g_map_tile_data[(coords->fields.layer * MAP_TILES_PER_LAYER)
@@ -493,10 +493,10 @@ static s32 evaluate_reflected_origins(void) {
                 continue;
             if (ai->current_action.coords.fields.y >= ai->terrain_depth)
                 continue;
-            for (ai->reflected_candidate_level = 0; ai->reflected_candidate_level < MAP_TERRAIN_LAYER_COUNT;
-                ai->reflected_candidate_level++) {
-                ai->current_action.coords.fields.layer = ai->reflected_candidate_level;
-                if ((ai->reachable_tiles[ai->movement_scenario][ai->reflected_candidate_level]
+            for (ai->reflected_candidate_layer = 0; ai->reflected_candidate_layer < MAP_TERRAIN_LAYER_COUNT;
+                ai->reflected_candidate_layer++) {
+                ai->current_action.coords.fields.layer = ai->reflected_candidate_layer;
+                if ((ai->reachable_tiles[ai->movement_scenario][ai->reflected_candidate_layer]
                                         [ai->current_action.coords.fields.y]
                         << ai->current_action.coords.fields.x)
                     & 0x8000) {
@@ -645,7 +645,7 @@ static s32 evaluate_reachable_origins(void) {
             goto begin_evaluation;
         if (g_ai_workspace_storage.origin_evaluation_stage == AI_ORIGIN_EVALUATION_RANKED)
             goto evaluate_ranked_origin;
-        row = ai->cast_origin_tiles[g_ai_workspace_storage.map_level_counter][g_ai_workspace_storage.y_counter];
+        row = ai->cast_origin_tiles[g_ai_workspace_storage.map_layer_counter][g_ai_workspace_storage.y_counter];
         goto evaluate_scanned_origin;
     }
     row = ai->targetability.live.unit_targetable[g_ai_workspace_storage.acting_unit_id];
@@ -682,17 +682,17 @@ begin_evaluation:
             }
         }
     } else {
-        ai->map_level_counter = 0;
+        ai->map_layer_counter = 0;
         do {
             for (ai->y_counter = 0; ai->y_counter < ai->terrain_depth; ai->y_counter++) {
-                row = ai->cast_origin_tiles[ai->map_level_counter][ai->y_counter];
+                row = ai->cast_origin_tiles[ai->map_layer_counter][ai->y_counter];
                 if (row != 0) {
                     for (ai->max_possibilities = 0; ai->max_possibilities < ai->terrain_width;
                         ai->max_possibilities++) {
                         if ((row << ai->max_possibilities) & 0x8000) {
                             ai->current_action.coords.fields.x = ai->max_possibilities;
                             ai->current_action.coords.fields.y = ai->y_counter;
-                            ai->current_action.coords.fields.layer = ai->map_level_counter;
+                            ai->current_action.coords.fields.layer = ai->map_layer_counter;
                             finalize_origin_destination();
                         evaluate_scanned_origin:
                             if (evaluate_origin_aim_tiles() == -1) {
@@ -703,8 +703,8 @@ begin_evaluation:
                     }
                 }
             }
-            ai->map_level_counter++;
-        } while (ai->map_level_counter < MAP_TERRAIN_LAYER_COUNT);
+            ai->map_layer_counter++;
+        } while (ai->map_layer_counter < MAP_TERRAIN_LAYER_COUNT);
     }
     ai_place_acting_unit(&ai->acting_unit_coords);
     return 0;
@@ -737,25 +737,25 @@ static void finalize_origin_destination(void) {
 static void take_next_origin(void) {
     ai_workspace_t* ai = &g_ai_workspace_storage;
     s32 best_key = 0x7fffffff;
-    s32 x, y, level;
+    s32 x, y, layer;
     s32 key;
     u16 row;
 
-    for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
+    for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
         for (y = 0; y < ai->terrain_depth; y++) {
-            row = ai->cast_origin_tiles[level][y];
+            row = ai->cast_origin_tiles[layer][y];
             if (row != 0) {
                 for (x = 0; x < ai->terrain_width; x++) {
                     if ((row << x) & 0x8000) {
                         s32 priority_scale = 65536;
-                        key = ai->tile_priority[level][y][x];
+                        key = ai->tile_priority[layer][y][x];
                         key *= priority_scale;
-                        key += ai->tile_foe_proximity[level][y][x];
+                        key += ai->tile_foe_proximity[layer][y][x];
                         if (best_key >= key) {
                             best_key = key;
                             ai->current_action.coords.fields.x = x;
                             ai->current_action.coords.fields.y = y;
-                            ai->current_action.coords.fields.layer = level;
+                            ai->current_action.coords.fields.layer = layer;
                         }
                     }
                 }
@@ -877,7 +877,7 @@ void ai_build_cast_aim_tiles(void) {
                 __asm__("" : "=r"(pos) : "0"(pos));
                 jumping = status & STATUS_BYTE_MASK(STATUS_ID_JUMP);
                 if (ai->current_action.command.targeting_type == TARGET_TYPE_TILE || jumping) {
-                    ai->aim_tiles[pos->position.higher_elevation][pos->position.y] ^= 0x8000 >> pos->x;
+                    ai->aim_tiles[pos->position.layer][pos->position.y] ^= 0x8000 >> pos->x;
                 }
             }
         }
@@ -897,7 +897,7 @@ void ai_build_cast_aim_tiles(void) {
  * The range, area and range-plus-area modes take their radius from the
  * considered ability; AI_TILE_MASK_EXPLICIT uses the radius argument. The
  * diamond is built from row templates centered on column 7 and shifted to the
- * origin's column, then copied to the upper level; a linear ability keeps
+ * origin's column, then copied to the upper layer; a linear ability keeps
  * only the origin's row and column.
  * Radius 16 or greater fills both masks without applying the linear filter.
  * Radii 8 through 15 read the following status-priority weights instead of
@@ -969,7 +969,7 @@ static void build_range_diamond_mask(tile_mask_mode_e mode, s32 radius) {
 /*
  * Build the targetable-tile mask around same-team Monster Skill holders.
  *
- * Only the low map level is visited; the high-level mask remains cleared.
+ * Only the low map layer is visited; the high-layer mask remains cleared.
  * Tile base heights must differ by at most 2; slope and depth are ignored.
  * The offsets are unsigned bytes, so the -1 of the south and west neighbors
  * adds 255 and fails the bounds test: only the north and east neighbors are
@@ -982,12 +982,12 @@ static void build_monster_skill_mask(void) {
     s32 direction;
     s32 x;
     s32 y;
-    s32 level;
+    s32 layer;
     s32 height;
 
-    for (level = 0; level < AI_GRID_ROW_COUNT; level++) {
-        ai->targetable_tiles[0][level] = 0;
-        ai->targetable_tiles[1][level] = 0;
+    for (layer = 0; layer < AI_GRID_ROW_COUNT; layer++) {
+        ai->targetable_tiles[0][layer] = 0;
+        ai->targetable_tiles[1][layer] = 0;
     }
     for (i = 0; i < BATTLE_UNIT_SLOT_COUNT; i++) {
         unit = &g_battle_units[i];
@@ -999,8 +999,8 @@ static void build_monster_skill_mask(void) {
             continue;
         if (status_has_any_in_check_set(unit, STATUS_CHECK_SET_PREVENT_REACTION))
             continue;
-        height = g_map_tile_data[unit->position.higher_elevation * MAP_TILES_PER_LAYER
-            + unit->position.y * ai->terrain_width + unit->x]
+        height = g_map_tile_data[unit->position.layer * MAP_TILES_PER_LAYER + unit->position.y * ai->terrain_width
+            + unit->x]
                      .height;
         for (direction = 0; direction < AI_CARDINAL_DIRECTION_COUNT; direction++) {
             x = unit->x + g_ai_facing_tile_offsets.by_direction[direction][0];
@@ -1009,10 +1009,10 @@ static void build_monster_skill_mask(void) {
             y = unit->position.y + g_ai_facing_tile_offsets.by_direction[direction][1];
             if (y < 0 || y >= ai->terrain_depth)
                 continue;
-            for (level = 0; level <= 0; level++) {
-                s32 rise = g_map_tile_data[(level * MAP_TILES_PER_LAYER) + y * ai->terrain_width + x].height - height;
+            for (layer = 0; layer <= 0; layer++) {
+                s32 rise = g_map_tile_data[(layer * MAP_TILES_PER_LAYER) + y * ai->terrain_width + x].height - height;
                 if (rise >= -2 && rise <= 2) {
-                    ai->targetable_tiles[level][y] |= 0x8000 >> x;
+                    ai->targetable_tiles[layer][y] |= 0x8000 >> x;
                 }
             }
         }
@@ -1028,7 +1028,7 @@ static void build_monster_skill_mask(void) {
  */
 static s32 evaluate_origin_aim_tiles(void) {
     ai_workspace_t* ai = &g_ai_workspace_storage;
-    s32 x, y, level;
+    s32 x, y, layer;
     u16 row;
     ai_coords_t* origin;
     s32 i;
@@ -1038,9 +1038,9 @@ static s32 evaluate_origin_aim_tiles(void) {
 
     if (g_ai_workspace_storage.resume_pending && g_ai_workspace_storage.search_resume_flag) {
         x = (u16)g_ai_workspace_storage.current_action.command.target_position.vx;
-        level = (u16)g_ai_workspace_storage.current_action.command.target_position.vy;
+        layer = (u16)g_ai_workspace_storage.current_action.command.target_position.vy;
         y = (u16)g_ai_workspace_storage.current_action.command.target_position.vz;
-        row = ai->targetable_tiles[level][y];
+        row = ai->targetable_tiles[layer][y];
         goto evaluate_priority;
     }
     if (VSync(1) >= AI_DECISION_SCANLINE_LIMIT) {
@@ -1065,34 +1065,34 @@ static s32 evaluate_origin_aim_tiles(void) {
             .ceiling_depth_and_marks.ability_range = 1;
     }
 
-    for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
+    for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
         for (y = 0; y < ai->terrain_depth; y++) {
-            row = ai->aim_tiles[level][y];
-            ai->targetable_tiles[level][y] = 0;
+            row = ai->aim_tiles[layer][y];
+            ai->targetable_tiles[layer][y] = 0;
             if (row != 0) {
                 for (x = 0; x < ai->terrain_width; x++) {
                     /* Keep the membership test and update in one working mask. */
                     tile_mask = row << x;
                     if (tile_mask & 0x8000) {
-                        if (g_map_tile_data[y * ai->terrain_width + x + (level * MAP_TILES_PER_LAYER)]
+                        if (g_map_tile_data[y * ai->terrain_width + x + (layer * MAP_TILES_PER_LAYER)]
                                 .ceiling_depth_and_marks.ability_range) {
                             tile_mask = 0x8000;
-                            ai->targetable_tiles[level][y] |= tile_mask >> x;
+                            ai->targetable_tiles[layer][y] |= tile_mask >> x;
                         }
                     }
                 }
             }
         }
     }
-    for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
+    for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
         for (y = 0; y < ai->terrain_depth; y++) {
-            row = ai->targetable_tiles[level][y];
+            row = ai->targetable_tiles[layer][y];
             if (row != 0) {
                 for (x = 0; x < ai->terrain_width; x++) {
                     if ((row << x) & 0x8000) {
                         ai->current_action.command.target_position.vx = x;
                         ai->current_action.command.target_position.vz = y;
-                        ai->current_action.command.target_position.vy = level;
+                        ai->current_action.command.target_position.vy = layer;
                         if (ai->current_action.command.targeting_type == TARGET_TYPE_UNIT
                             || (ai->considered_ability.ai_flags.word
                                 & (AI_ABILITY_DIRECT_TRAJECTORY | AI_ABILITY_ARC_TRAJECTORY))) {
@@ -1134,7 +1134,7 @@ static s32 evaluate_origin_aim_tiles(void) {
                         /* Consume the aim tile (CONSUME_EVALUATED_AIM_TILES, or a caster outcome the strike
                          * simulation flagged) so later origins skip it. */
                         if (ai->consume_aim_tile) {
-                            ai->aim_tiles[level][y] ^= 0x8000 >> x;
+                            ai->aim_tiles[layer][y] ^= 0x8000 >> x;
                             ai->aim_tile_count--;
                             if (ai->aim_tile_count == 0)
                                 break;
@@ -1155,7 +1155,7 @@ static s32 find_unit_on_target_panel(void) {
     battle_unit_t* unit;
     u16 x;
     u16 y;
-    u16 elevation;
+    u16 layer;
 
     for (i = 0; i < BATTLE_UNIT_SLOT_COUNT; i++) {
         unit = &g_battle_units[i];
@@ -1170,8 +1170,8 @@ static s32 find_unit_on_target_panel(void) {
         if (unit->position.y != y) {
             continue;
         }
-        elevation = ai->current_action.command.target_position.vy;
-        if (unit->position.higher_elevation == elevation) {
+        layer = ai->current_action.command.target_position.vy;
+        if (unit->position.layer == layer) {
             break;
         }
     }
@@ -1186,7 +1186,7 @@ s32 ai_find_unit_at_tile(const ai_coords_t* coords) {
     for (i = 0; i < BATTLE_UNIT_SLOT_COUNT; i++) {
         unit = &g_battle_units[i];
         if (unit->active_battle_unit_id != UNIT_ACTIVE_BATTLE_UNIT_ID_NONE && unit->x == coords->fields.x
-            && unit->position.y == coords->fields.y && (unit->position.higher_elevation) == coords->fields.layer) {
+            && unit->position.y == coords->fields.y && (unit->position.layer) == coords->fields.layer) {
             break;
         }
     }
@@ -2232,13 +2232,13 @@ static s32 can_unit_move_after_delay(s32 limit, s32 unit_id) {
 void ai_place_acting_unit(const ai_coords_t* coord) {
     g_ai_workspace_storage.acting_unit->x = coord->fields.x;
     g_ai_workspace_storage.acting_unit->position.y = coord->fields.y;
-    g_ai_workspace_storage.acting_unit->position.higher_elevation = coord->fields.layer;
+    g_ai_workspace_storage.acting_unit->position.layer = coord->fields.layer;
 }
 
 /* Pack a unit's tile coordinates and terrain-layer bit (position bit 15). */
 void ai_copy_unit_coordinates(s32 unit_idx, ai_coords_t* dst) {
     dst->fields.x = g_battle_units[unit_idx].x;
     dst->fields.y = g_battle_units[unit_idx].position.y;
-    dst->fields.layer = g_battle_units[unit_idx].position.higher_elevation;
+    dst->fields.layer = g_battle_units[unit_idx].position.layer;
     dst->fields.zero = 0;
 }

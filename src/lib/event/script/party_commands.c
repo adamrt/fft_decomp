@@ -118,7 +118,7 @@ void script_warp_unit_display_to_paired_unit(s32 map_unit_id) {
     map_unit_id = map_unit_get_id_by_battle_unit_id(battle_unit_id);
     if (map_unit_id != -1) {
         s_script_warp_coords.x = unit->x;
-        s_script_warp_coords.layer = unit->position.higher_elevation;
+        s_script_warp_coords.layer = unit->position.layer;
         s_script_warp_coords.y = unit->position.y;
         facing = unit->position.facing << 2;
         state = &g_unit_animation_states[map_unit_id];

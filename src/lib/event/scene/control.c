@@ -75,7 +75,7 @@ void map_unit_set_event_animation(s32 map_unit_id, u32 animation) {
         if (battle_unit_id >= 0 && animation < ANIMATION_SEQUENCE_EVTCHR_SLOT_0) {
             battle_unit = battle_unit_get(battle_unit_id);
             depth = map_get_tile_value(
-                MAP_TILE_DATA_DEPTH, battle_unit->x, battle_unit->position.y, battle_unit->position.higher_elevation);
+                MAP_TILE_DATA_DEPTH, battle_unit->x, battle_unit->position.y, battle_unit->position.layer);
             if ((battle_unit->mount_info & UNIT_MOUNT_INFO_ROLE_MASK) != 0) {
                 g_thread_call_target = (void (*)(void))animation_map_unit_set_status;
             } else if ((depth & 0xFF) >= 2) {

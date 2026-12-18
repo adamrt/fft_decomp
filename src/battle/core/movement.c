@@ -177,7 +177,7 @@ static void set_fly_to_edge_velocity(map_unit_t* unit, const move_path_t* path, 
             end_world_z = (y * MAP_TILE_SIZE) - TILE_EDGE_MARGIN;
             break;
         }
-        end_height = clamp_height_to_headroom(start_height, x, y, current->higher);
+        end_height = clamp_height_to_headroom(start_height, x, y, current->layer);
         if (end_height != start_height) {
             break;
         }
@@ -255,7 +255,7 @@ static void set_fly_to_center_velocity(map_unit_t* unit, const move_path_t* path
             end_world_z = (y * MAP_TILE_SIZE) + MAP_TILE_SIZE;
             break;
         }
-        layer = current->higher;
+        layer = current->layer;
         if (unit->movement_path_offset == path->count) {
             tile = map_get_tile(x, y, layer);
             depth = tile->depth_half_height;
@@ -493,7 +493,7 @@ static void start_float(map_unit_t* unit, const map_tile_t* from, const map_tile
     animation_set_walk(unit);
     set_float_center_edge_delta(unit, step, from, edge_height);
     scale_velocity(unit, unit->walk_speed);
-    unit->movement.destination_layer = step->higher;
+    unit->movement.destination_layer = step->layer;
 }
 
 /* Start a flying unit's next step (the FLY_TO_EDGE phases) with
@@ -551,7 +551,7 @@ static void start_fly(
     }
     set_fly_to_edge_velocity(unit, &unit->path, step);
     scale_velocity(unit, unit->walk_speed);
-    unit->movement.destination_layer = step->higher;
+    unit->movement.destination_layer = step->layer;
 }
 
 /* Start a walking unit's next step (the WALK_TO_EDGE phases) from the current
@@ -604,7 +604,7 @@ static void start_walk(map_unit_t* unit, const map_tile_t* from, const map_tile_
     }
     set_center_edge_delta(unit, step, from, edge_height);
     scale_velocity(unit, unit->walk_speed);
-    unit->movement.destination_layer = step->higher;
+    unit->movement.destination_layer = step->layer;
 }
 
 /* Start the unit's next step at climb speed (the CLIMB_TO_EDGE phases) with
@@ -660,7 +660,7 @@ static void start_climb(map_unit_t* unit, const map_tile_t* from, const map_tile
     }
     set_center_edge_delta(unit, step, from, edge_height);
     scale_velocity(unit, unit->step_speed);
-    unit->movement.destination_layer = step->higher;
+    unit->movement.destination_layer = step->layer;
 }
 
 /* Start a unit's jump step toward the next path tile.
@@ -730,7 +730,7 @@ static void start_jump(map_unit_t* unit, const map_tile_t* unused_from, const ma
         unit->velocity.vz = 3 * ONE;
         break;
     }
-    unit->movement.destination_layer = step->higher;
+    unit->movement.destination_layer = step->layer;
 }
 
 /* Start a unit's jump across one or more tiles onto the destination tile.
@@ -803,7 +803,7 @@ static void start_jump_up(map_unit_t* unit, const map_tile_t* from, const map_ti
         unit->velocity.vx = 0;
         break;
     }
-    unit->movement.destination_layer = step->higher;
+    unit->movement.destination_layer = step->layer;
 }
 
 /* Starts a unit's hop up to a tile at most seven half-steps higher (called from
@@ -882,7 +882,7 @@ static void start_hop_up(map_unit_t* unit, const map_tile_t* from, const map_til
     }
     animation_request(animation, unit->facing, unit);
     unit->movement.alternate_short_hop ^= 1;
-    unit->movement.destination_layer = step->higher;
+    unit->movement.destination_layer = step->layer;
 }
 
 /* Start a floating unit's jump (the FLOAT_JUMP phases) from its current tile onto the higher tile `to`.
@@ -956,7 +956,7 @@ static void start_float_jump(map_unit_t* unit, const map_tile_t* from, const map
         unit->velocity.vz = (MAP_TILE_SIZE * ONE / 2) / frames;
         break;
     }
-    unit->movement.destination_layer = step->higher;
+    unit->movement.destination_layer = step->layer;
 }
 
 /* Advance a moving unit by one frame of its step: add the per-frame velocity to
@@ -2515,7 +2515,7 @@ void move_update_knockback(map_unit_t* unit) {
 }
 
 /* Give a knocked-back unit a one-step path to its destination: a plain step in the travel
- * direction with the destination level as its elevation bit, at four times the
+ * direction with the destination's layer as its layer bit, at four times the
  * usual walk speed, which move_update_knockback then slows. */
 static void init_knockback(map_unit_t* unit) {
     s32 direction;
@@ -2528,7 +2528,7 @@ static void init_knockback(map_unit_t* unit) {
     unit->path.data.steps[0].slow = 0;
     unit->path.data.steps[0].climb = 0;
     unit->path.data.steps[0].mount = 0;
-    unit->path.data.steps[0].higher = unit->movement.destination_layer & 1;
+    unit->path.data.steps[0].layer = unit->movement.destination_layer & 1;
     direction = get_step_direction(unit);
 
     switch (direction) {

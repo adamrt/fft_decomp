@@ -51,7 +51,7 @@ typedef struct move_step {
     u8 slow : 1;      /* start the step at climb speed (move_update_step) */
     u8 climb : 1;     /* continue with a climb-speed step */
     u8 mount : 1;     /* the step ends on another unit */
-    u8 higher : 1;    /* destination on the higher elevation */
+    u8 layer : 1;     /* the destination's layer */
     u8 direction : 2; /* move_step_direction_e */
 } move_step_t;
 typedef char move_step_size_must_be_1[sizeof(move_step_t) == 1 ? 1 : -1];
@@ -73,7 +73,7 @@ typedef char move_height_offsets_size_must_be_1[(sizeof(move_height_offsets_t) =
 typedef struct move_path {
     u8 count; /* 0x00; step count or MOVE_PATH_TELEPORT/TELEPORT_FAILED */
     union {
-        move_step_t steps[0x7c]; /* 0x01; packed direction, elevation and length */
+        move_step_t steps[0x7c]; /* 0x01; packed direction, layer and length */
         move_tile_coordinates_t teleport;
     } data;
     u8 flags;                             /* 0x7d; move_effective_flags_e */
@@ -85,7 +85,7 @@ typedef char move_path_size_must_be_128[sizeof(move_path_t) == 128 ? 1 : -1];
 /* move_path_t.count values that are not a step count
  * (move_path_build_to_tile). */
 enum {
-    MOVE_PATH_TELEPORT = 0xfe, /* the path bytes hold the destination x, y and level */
+    MOVE_PATH_TELEPORT = 0xfe, /* the path bytes hold the destination x, y and layer */
     MOVE_PATH_TELEPORT_FAILED = 0xff
 };
 
@@ -155,8 +155,8 @@ extern move_path_t g_move_path;
 
 s32 move_build_range(s32 unit_id, s32 unused_map_x, s32 unused_map_y, s32 unused_map_layer);
 move_path_t* move_path_calculate_walk_to(
-    s32 flags, s32 jump, s32 x, s32 y, s32 level, s32 target_x, s32 target_y, s32 target_level);
-move_path_t* move_path_build_to_tile(s32 unit_id, s32 x, s32 y, s32 elevation);
+    s32 flags, s32 jump, s32 x, s32 y, s32 layer, s32 target_x, s32 target_y, s32 target_layer);
+move_path_t* move_path_build_to_tile(s32 unit_id, s32 x, s32 y, s32 layer);
 
 /* walks and jumps */
 extern s32 g_move_jump_gravity;
@@ -286,7 +286,7 @@ typedef struct move_find_entry {
     u8 y : 4;
     u8 x : 4;
     u8 flags : 7; /* move_find_entry_flags_e */
-    u8 elevation : 1;
+    u8 layer : 1;
     u8 rare_item_id;
     u8 common_item_id;
 } move_find_entry_t;

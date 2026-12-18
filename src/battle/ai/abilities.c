@@ -163,7 +163,7 @@ void ai_init_unit(s32 battle_unit_id) {
     decision->mp_ability_mod = calculate_ratio_q2(ability_count, mp_count);
     decision->evade_mod = calculate_ratio_q2(ability_count, evade_count);
     /* The five ENTD AI bytes become flags, main target, both targeting flag bytes and
-     * the enemy flag; the stay-near tile's level is the top bit of the first. */
+     * the enemy flag; the stay-near tile's layer is the top bit of the first. */
     ai_mem_copy_bytes(&decision->flags, &unit->ai.fields.flags, 5);
     decision->target.fields.x = unit->ai.fields.target_x;
     decision->target.fields.y = unit->ai.fields.target_y;
@@ -657,13 +657,13 @@ void ai_reset_selected_action(void) {
  * list is full. Equality includes all four bytes; x == AI_KNOWN_TRAP_EMPTY marks an empty slot.
  * The post-move trap path passes x/layer/y; this routine stores x/y/layer.
  */
-void ai_store_triggered_trap_coords(s32 x, s32 y, s32 level) {
+void ai_store_triggered_trap_coords(s32 x, s32 y, s32 layer) {
     ai_workspace_t* ai = &g_ai_workspace_storage;
     s32 i;
 
     g_ai_workspace_storage.considered_unit_coords.fields.x = x;
     g_ai_workspace_storage.considered_unit_coords.fields.y = y;
-    g_ai_workspace_storage.considered_unit_coords.fields.layer = level;
+    g_ai_workspace_storage.considered_unit_coords.fields.layer = layer;
     g_ai_workspace_storage.considered_unit_coords.fields.zero = 0;
     ai_reset_selected_action();
     for (i = 0; i < AI_KNOWN_TRAP_COUNT; i++) {

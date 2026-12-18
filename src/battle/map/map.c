@@ -335,7 +335,7 @@ typedef char map_mesh_file_header_size_must_be_196[(sizeof(map_mesh_file_header_
 typedef struct map_terrain_resource {
     u8 width;                                                       /* 0x0000; map x dimension */
     u8 depth;                                                       /* 0x0001; map y dimension */
-    map_tile_t tiles[MAP_TERRAIN_LAYER_COUNT][MAP_TILES_PER_LAYER]; /* 0x0002; tile levels 0 and 1 */
+    map_tile_t tiles[MAP_TERRAIN_LAYER_COUNT][MAP_TILES_PER_LAYER]; /* 0x0002; layers 0 and 1 */
 } map_terrain_resource_t;
 typedef char map_terrain_resource_size_must_be_4098[sizeof(map_terrain_resource_t) == 4098 ? 1 : -1];
 
@@ -1636,7 +1636,7 @@ void map_draw(MATRIX* camera) {
     if (g_map_tile_mark_modes.move == MAP_TILE_MARK_SHOW_MOVE) {
         for (i = 0; i < g_map_mesh_parts[0].textured_triangle_count; i++) {
             if (g_map_textured_triangle_positions[i].terrain_tile != MAP_POLYGON_TILE_NONE) {
-                /* terrain_tile holds z in bits 1-7, x in bits 8-15 and the upper level in bit 0 (tiles from
+                /* terrain_tile holds z in bits 1-7, x in bits 8-15 and the upper layer in bit 0 (tiles from
                  * MAP_TILES_PER_LAYER on). */
                 g_map_tile_mark_y = (g_map_textured_triangle_positions[i].terrain_tile >> 1) & 0x7f;
                 g_map_tile_mark_x = g_map_textured_triangle_positions[i].terrain_tile >> 8;

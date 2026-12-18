@@ -25,7 +25,7 @@ void cursor_hide(void) {
     g_cursor_visible = 0;
 }
 
-/* Move the map cursor to a unit's tile and elevation; a null unit leaves it where it
+/* Move the map cursor to a unit's tile and layer; a null unit leaves it where it
  * is. */
 void cursor_move_to_unit(const map_unit_t* unit) {
     if (unit != 0) {
@@ -41,7 +41,7 @@ void cursor_move_to_action_target(const map_unit_t* unit) {
     battle_unit_t* battle_unit = unit->battle_unit;
 
     if (battle_unit->action_command.targeting_type == TARGET_TYPE_TILE) {
-        /* The retail code reloads unit->battle_unit for the elevation and y reads. */
+        /* The retail code reloads unit->battle_unit for the layer and y reads. */
         g_cursor_x = battle_unit->action_command.target_position.vx;
         g_cursor_layer = unit->battle_unit->action_command.target_position.vy;
         g_cursor_y = unit->battle_unit->action_command.target_position.vz;

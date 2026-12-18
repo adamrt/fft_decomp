@@ -329,7 +329,7 @@ typedef struct unit_position {
     u16 facing : 4;
     u16 spell_quote_skillsets : 2; /* unit_spell_quote_flags_e */
     u16 stepping_stone : 1;
-    u16 higher_elevation : 1;
+    u16 layer : 1;
 } unit_position_t;
 typedef char unit_position_size_must_be_2[(sizeof(unit_position_t) == 2) ? 1 : -1];
 
@@ -491,7 +491,7 @@ typedef union unit_ai_setup {
     struct {
         u8 target_x;           /* 0x00 */
         u8 target_y;           /* 0x01 */
-        u8 flags;              /* 0x02; ai_decision_flags_e; high bit selects the stay-near tile's upper level */
+        u8 flags;              /* 0x02; ai_decision_flags_e; high bit selects the stay-near tile's upper layer */
         u8 target_unit_id;     /* 0x03 */
         u8 targeting_flags_1;  /* 0x04; initial ai_unit_decision_t targeting flags */
         u8 targeting_flags_2;  /* 0x05; ai_targeting_flags_2_e */
@@ -603,7 +603,7 @@ typedef enum unit_ability_outcome {
 typedef struct unit_graphics_load_descriptor {
     u8 map_x;
     u8 map_y;
-    u8 map_level;
+    u8 map_layer;
     u8 _padding_03; /* aligns facing */
     u16 facing;     /* a quarter turn per unit */
     s16 spritesheet_id;
@@ -674,11 +674,11 @@ battle_unit_t* battle_unit_find_by_unit_id(s32 unit_id, s32* out_battle_unit_id)
 s32 battle_unit_get_id_by_event_unit_id(s32 event_unit_id);
 
 /* tiles and heights */
-/* Seven result bytes; assigning elevation preserves the unassigned high bit. */
+/* Seven result bytes; assigning layer preserves the unassigned high bit. */
 typedef struct unit_height_data {
     u8 x;
     u8 y;
-    u8 elevation : 7;
+    u8 layer : 7;
     u8 _unused_02 : 1; /* not read or assigned */
     u8 unit_flags;
     u8 unit_height;
@@ -707,7 +707,7 @@ typedef enum unit_tile_filter {
 } unit_tile_filter_e;
 
 s32 battle_unit_get_tile_index(const battle_unit_t* unit);
-s32 battle_unit_find_at_tile(s32 x, s32 y, u32 level, s32 filters);
+s32 battle_unit_find_at_tile(s32 x, s32 y, u32 layer, s32 filters);
 unit_height_data_t* battle_unit_calculate_height_data(unit_height_data_t* out, s32 unit_id);
 s32 battle_unit_set_tile_position(s32 battle_unit_id, u8 map_x, u8 map_y, u8 layer, u8 facing);
 s32 battle_unit_find_relocation_tile(s32 unit_index, struct map_tile_coordinates* destination);

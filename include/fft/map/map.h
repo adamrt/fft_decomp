@@ -518,7 +518,7 @@ void map_wait_refresh(void);
 /* mesh polygon queues */
 /* Polygon position and normal records copied from the mesh geometry block.
  * Each XYZ vector occupies eight bytes. The first position's spare 16-bit
- * terrain tile has height level in bit 0, Z in bits 1-7 and X in bits 8-15;
+ * terrain tile has the layer in bit 0, Z in bits 1-7 and X in bits 8-15;
  * 0xfffe marks a polygon without a terrain tile. */
 enum { MAP_POLYGON_TILE_NONE = 0xfffe };
 

@@ -911,7 +911,7 @@ ramza_placed:
                         slots[count].party_id = g_deploy_roster_ids_by_squad[i][row * DEPLOY_GRID_SIZE + column];
                         slots[count].x = g_deploy_current_squad_data->center_x - column + 2;
                         slots[count].y = g_deploy_current_squad_data->center_y + row - 2;
-                        slots[count].flags.upper_level = g_deploy_current_squad_data->upper_level;
+                        slots[count].flags.layer = g_deploy_current_squad_data->layer;
                         slots[count].flags.facing = 0;
                         slots[count].flags.off_field = 0;
                         count++;
@@ -925,7 +925,7 @@ ramza_placed:
                         slots[count].party_id = g_deploy_roster_ids_by_squad[i][row * DEPLOY_GRID_SIZE + column];
                         slots[count].x = g_deploy_current_squad_data->center_x - row + 2;
                         slots[count].y = g_deploy_current_squad_data->center_y - column + 2;
-                        slots[count].flags.upper_level = g_deploy_current_squad_data->upper_level;
+                        slots[count].flags.layer = g_deploy_current_squad_data->layer;
                         slots[count].flags.facing = 3;
                         slots[count].flags.off_field = 0;
                         count++;
@@ -939,7 +939,7 @@ ramza_placed:
                         slots[count].party_id = g_deploy_roster_ids_by_squad[i][row * DEPLOY_GRID_SIZE + column];
                         slots[count].x = g_deploy_current_squad_data->center_x + column - 2;
                         slots[count].y = g_deploy_current_squad_data->center_y - row + 2;
-                        slots[count].flags.upper_level = g_deploy_current_squad_data->upper_level;
+                        slots[count].flags.layer = g_deploy_current_squad_data->layer;
                         slots[count].flags.facing = 2;
                         slots[count].flags.off_field = 0;
                         count++;
@@ -953,7 +953,7 @@ ramza_placed:
                         slots[count].party_id = g_deploy_roster_ids_by_squad[i][row * DEPLOY_GRID_SIZE + column];
                         slots[count].x = g_deploy_current_squad_data->center_x + row - 2;
                         slots[count].y = g_deploy_current_squad_data->center_y + column - 2;
-                        slots[count].flags.upper_level = g_deploy_current_squad_data->upper_level;
+                        slots[count].flags.layer = g_deploy_current_squad_data->layer;
                         slots[count].flags.facing = 1;
                         slots[count].flags.off_field = 0;
                         count++;

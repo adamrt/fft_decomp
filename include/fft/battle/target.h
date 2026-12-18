@@ -82,7 +82,7 @@ s32 target_resolve_rotated_offset_layer(
 /* eligibility */
 extern s32 g_target_sort_nearest_first;
 
-s32 target_find_unit_at_tile(s32 x, s32 y, s32 level);
+s32 target_find_unit_at_tile(s32 x, s32 y, s32 layer);
 s32 target_is_unit_untargetable_and_store_tile(s32 unit_id, s32* tile_index);
 s32 target_set_area_by_trajectory(const action_command_t* source);
 

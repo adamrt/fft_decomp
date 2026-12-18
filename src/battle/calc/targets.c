@@ -50,10 +50,10 @@ static s32 spread_panel_to_neighbors(s32 y, s32 x);
 static s32 validate_height_overlap(
     s32 attacker_id, s32 unused_target_x, s32 unused_target_y, s32 unused_target_elevation, s32 target_id);
 
-static s32 validate_lunge(s32 unit_id, s32 x, s32 y, s32 elevation, s32 target_id);
+static s32 validate_lunge(s32 unit_id, s32 x, s32 y, s32 layer, s32 target_id);
 
 /* Moldball Virus cannot reach water: for that ability only, clear the range of every panel, on
- * both levels, whose tile has depth. */
+ * both layers, whose tile has depth. */
 static void clear_moldball_virus_water_panels(s16 ability_id) {
     map_tile_t* tile;
     target_panel_t* panel;
@@ -77,7 +77,7 @@ static void clear_moldball_virus_water_panels(s16 ability_id) {
 }
 
 /* Clear the range and the mark of each panel whose tile is flagged untargetable.
- * Only the 256 lower-level panels are visited. */
+ * Only the 256 lower-layer panels are visited. */
 static void clear_untargetable_lower_panels(void) {
     /* The bytes require the counter set at its declaration. */
     s32 i = 0;
@@ -184,7 +184,7 @@ void target_clear_panel_marks(void) {
     }
 }
 
-/* Remove the range from every panel, on both levels, within `range` tiles
+/* Remove the range from every panel, on both layers, within `range` tiles
  * (Manhattan distance) of (x, y). */
 static void remove_close_range(s32 x, s32 y, s32 range) {
     s32 i;
@@ -341,7 +341,7 @@ static u8 get_effective_height(const battle_unit_t* unit) {
 /*
  * Mark the longbow (arc) targeting panels: every tile at least three steps
  * away whose distance, less a quarter of the unit's height advantage, is
- * within range. Both elevation levels of each tile are tested.
+ * within range. Both layers of each tile are tested.
  */
 static void calculate_arc_range(const battle_unit_t* unit, u8 range, u8 flags) {
     u8 height = get_effective_height(unit);
@@ -352,7 +352,7 @@ static void calculate_arc_range(const battle_unit_t* unit, u8 range, u8 flags) {
     s32 y;
     s32 dy;
     s32 dist;
-    s32 level;
+    s32 layer;
     s32 index;
     map_tile_t* tile;
 
@@ -371,8 +371,8 @@ static void calculate_arc_range(const battle_unit_t* unit, u8 range, u8 flags) {
                 dist = ux - x + dy;
             }
             if (dist >= 3) {
-                for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
-                    index = (level << 8) + y * g_map_terrain_width + x;
+                for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
+                    index = (layer << 8) + y * g_map_terrain_width + x;
                     tile = &g_map_tile_data[index];
                     tile_height
                         = tile->height * 2 + tile->depth_half_height.half_height + tile->depth_half_height.depth * 2;
@@ -474,12 +474,12 @@ static void calculate_strike_lunge_range(const battle_unit_t* unit, u8 flags) {
     }
 }
 
-/* Give range 1 to the panels of map position (x, y), on either level, whose
+/* Give range 1 to the panels of map position (x, y), on either layer, whose
  * height lies in lo..hi. Heights are in half steps (height * 2 + slope half
  * height + depth * 2); a negative lo counts as 0 and a position off the map is
  * ignored. The strike and lunge weapon ranges are built from it. */
 static void mark_tile_in_height_band(s32 x, s32 y, s32 lo, s32 hi) {
-    s32 level;
+    s32 layer;
     s32 idx;
     s32 height;
     map_tile_t* tile;
@@ -490,8 +490,8 @@ static void mark_tile_in_height_band(s32 x, s32 y, s32 lo, s32 hi) {
         if (lo < 0) {
             lo = 0;
         }
-        for (level = 0; level < MAP_TERRAIN_LAYER_COUNT; level++) {
-            idx = (level << 8) + y * g_map_terrain_width + x;
+        for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
+            idx = (layer << 8) + y * g_map_terrain_width + x;
             tile = &g_map_tile_data[idx];
             panel = &g_target_panels[idx];
             depth = tile->depth_half_height;
@@ -503,7 +503,7 @@ static void mark_tile_in_height_band(s32 x, s32 y, s32 lo, s32 hi) {
     }
 }
 
-/* Remove the range from every panel, on both levels, whose tile is flagged
+/* Remove the range from every panel, on both layers, whose tile is flagged
  * untargetable. */
 static void clear_untargetable_tiles(void) {
     /* The bytes require the counter set at its declaration. */
@@ -1152,7 +1152,7 @@ s32 target_set_area_by_trajectory(const action_command_t* source) {
     u32 weapon_id;
     map_tile_t* tile;
     s16 y;
-    s16 elevation;
+    s16 layer;
     s32 target_id;
     s32 distance_x;
     s32 distance_y;
@@ -1201,14 +1201,14 @@ s32 target_set_area_by_trajectory(const action_command_t* source) {
             target = &g_battle_units[action.target_id];
             action.target_position.vx = target->x;
             action.target_position.vz = target->position.y;
-            action.target_position.vy = target->position.higher_elevation;
+            action.target_position.vy = target->position.layer;
         }
         flags = WEAPON_FLAG_DIRECT;
     }
     x = unit->action_command.target_position.vx;
     y = unit->action_command.target_position.vz;
-    elevation = unit->action_command.target_position.vy;
-    target_id = target_find_unit_at_tile(x, y, elevation);
+    layer = unit->action_command.target_position.vy;
+    target_id = target_find_unit_at_tile(x, y, layer);
     if (target_id < 0) {
         target_id = -1;
     }
@@ -1230,9 +1230,9 @@ s32 target_set_area_by_trajectory(const action_command_t* source) {
             result = projectile_direct_check_to_target(unit_id, &unit->action_command.target_position, target_id);
         }
     } else if (flags & WEAPON_FLAG_LUNGING) {
-        result = validate_lunge(unit_id, x, y, elevation, target_id);
+        result = validate_lunge(unit_id, x, y, layer, target_id);
     } else {
-        result = validate_height_overlap(unit_id, x, y, elevation, target_id);
+        result = validate_height_overlap(unit_id, x, y, layer, target_id);
     }
     target_clear_area_flags();
     if (result >= 0 && result < BATTLE_UNIT_SLOT_COUNT) {
@@ -1250,11 +1250,11 @@ s32 target_set_area_by_trajectory(const action_command_t* source) {
  * layers (surface height, or an occupant's total height) must leave part of
  * the attacker/target height window open; otherwise a unit on the middle tile
  * whose span contains the attacker's mid-height is returned instead.
- * `elevation` is unused. Returns the unit hit, or -1.
+ * `layer` is unused. Returns the unit hit, or -1.
  *
  * `total` doubles as the height swap temporary, and the separate upper_index
  * keeps the target's instruction order for the upper-layer tile address. */
-static s32 validate_lunge(s32 unit_id, s32 x, s32 y, s32 elevation, s32 target_id) {
+static s32 validate_lunge(s32 unit_id, s32 x, s32 y, s32 layer, s32 target_id) {
     unit_height_data_t height;
     battle_unit_t* unit = &g_battle_units[unit_id];
     map_tile_t* lower;
@@ -1571,16 +1571,16 @@ static s32 keep_target_tile(const action_command_t* action) {
     action_command_t action_copy;
     u8 x;
     u8 y;
-    u8 level;
+    u8 layer;
     map_tile_t* tile;
 
     action_command_copy(action, &action_copy);
     /* The byte locals keep only the low byte of each 16-bit coordinate, as retail does. */
     x = action_copy.target_position.vx;
     y = action_copy.target_position.vz;
-    level = action_copy.target_position.vy;
-    if (x < g_map_terrain_width && y < g_map_terrain_depth && level < MAP_TERRAIN_LAYER_COUNT) {
-        tile = &g_map_tile_data[(level << 8) + y * g_map_terrain_width + x];
+    layer = action_copy.target_position.vy;
+    if (x < g_map_terrain_width && y < g_map_terrain_depth && layer < MAP_TERRAIN_LAYER_COUNT) {
+        tile = &g_map_tile_data[(layer << 8) + y * g_map_terrain_width + x];
         if (!tile->flags.blocked) {
             target_clear_area_flags();
             tile->ceiling_depth_and_marks.targeted = 1;
@@ -1597,7 +1597,7 @@ static s32 keep_target_tile(const action_command_t* action) {
  *
  * `location` carries the column into the index sum: the extra copies give the
  * index pseudo the allocation priority the target needs (a2), while keeping the
- * `(elevation * 256 + y * width) + x` operand order.
+ * `(layer * 256 + y * width) + x` operand order.
  */
 static s32 set_ability_area(const action_command_t* action) {
     action_command_t action_copy;
@@ -1611,7 +1611,7 @@ static s32 set_ability_area(const action_command_t* action) {
     target_panel_t* marked;
     s32 x;
     s32 y;
-    s32 elevation;
+    s32 layer;
     s32 index;
     s32 location;
     s32 height;
@@ -1643,28 +1643,28 @@ static s32 set_ability_area(const action_command_t* action) {
     if (flags_2 & (ABILITY_SECONDARY_FLAG_2_THREE_DIRECTIONS | ABILITY_SECONDARY_FLAG_2_LINEAR_ATTACK)) {
         x = unit->x;
         y = unit->position.y;
-        elevation = unit->position.higher_elevation;
+        layer = unit->position.layer;
     } else if (action_copy.targeting_type != TARGET_TYPE_UNIT) {
         x = (u8)action_copy.target_position.vx;
         y = (u8)action_copy.target_position.vz;
-        elevation = (u8)action_copy.target_position.vy;
+        layer = (u8)action_copy.target_position.vy;
     } else {
         target = &g_battle_units[action_copy.target_id];
         x = target->x;
         y = target->position.y;
-        elevation = target->position.higher_elevation;
+        layer = target->position.layer;
     }
 
     if (x >= g_map_terrain_width) {
         return -1;
     }
-    if (y >= g_map_terrain_depth || elevation >= MAP_TERRAIN_LAYER_COUNT) {
+    if (y >= g_map_terrain_depth || layer >= MAP_TERRAIN_LAYER_COUNT) {
         return -1;
     }
 
     location = x;
     index = location;
-    index = elevation * 256 + y * g_map_terrain_width + location;
+    index = layer * 256 + y * g_map_terrain_width + location;
     tile = &g_map_tile_data[index];
     if (tile->flags.blocked) {
         return -1;

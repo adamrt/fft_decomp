@@ -21,7 +21,7 @@ typedef struct cursor_tile_position {
 } cursor_tile_position_t;
 typedef char cursor_tile_position_size_must_be_12[sizeof(cursor_tile_position_t) == 12 ? 1 : -1];
 
-/* Frames the free cursor has rested on its tile, counted toward the automatic hop to the other level. */
+/* Frames the free cursor has rested on its tile, counted toward the automatic hop to the other layer. */
 static u32 s_cursor_rest_frames;
 
 static cursor_tile_position_t s_cursor_previous_tile = { 0 };
@@ -492,7 +492,7 @@ void cursor_move_to_selection(const map_unit_t* unit, const map_unit_t* selected
  * Before reading the direction, the cursor may hop to the other map level:
  * on START when the multi-height cursor option is STOP, otherwise once the
  * cursor has rested longer than the option's delay (30, 60 or 90 frames). A
- * step onto a blocked tile whose other level is also blocked is undone;
+ * step onto a blocked tile whose other layer is also blocked is undone;
  * otherwise the cursor takes the unblocked level, or the one nearer the old
  * tile's height.
  *
@@ -508,7 +508,7 @@ s32 cursor_move_by_input(void) {
     map_tile_t* current;
     map_tile_t* stepped;
     map_tile_t* opposite;
-    map_tile_t* other_level;
+    map_tile_t* other_layer;
     s8 stepped_rise;
     s8 opposite_rise;
 
@@ -531,16 +531,16 @@ s32 cursor_move_by_input(void) {
     current = map_get_tile(g_cursor_x, g_cursor_y, g_cursor_layer);
     if (g_game_options.fields.multi_height_cursor_speed == GAME_MULTI_HEIGHT_CURSOR_SPEED_STOP) {
         if (g_input_pressed_buttons & PSX_PAD_START) {
-            other_level = map_get_tile(g_cursor_x, g_cursor_y, g_cursor_layer ^ 1);
-            if (!other_level->flags.blocked) {
+            other_layer = map_get_tile(g_cursor_x, g_cursor_y, g_cursor_layer ^ 1);
+            if (!other_layer->flags.blocked) {
                 direction = 1;
                 g_cursor_layer ^= 1;
             }
         }
     } else if (s_cursor_rest_frames > delay) {
         s_cursor_rest_frames = 0;
-        other_level = map_get_tile(g_cursor_x, g_cursor_y, g_cursor_layer ^ 1);
-        if (!other_level->flags.blocked) {
+        other_layer = map_get_tile(g_cursor_x, g_cursor_y, g_cursor_layer ^ 1);
+        if (!other_layer->flags.blocked) {
             direction = 1;
             g_cursor_layer ^= 1;
         }
@@ -598,7 +598,7 @@ s32 cursor_move_by_input(void) {
             g_cursor_y = 0;
         }
 
-        /* The tile stepped onto at the cursor's level and the tile on the other level. */
+        /* The tile stepped onto on the cursor's layer and the tile on the other layer. */
         stepped = map_get_tile(g_cursor_x, g_cursor_y, g_cursor_layer);
         opposite = map_get_tile(g_cursor_x, g_cursor_y, g_cursor_layer ^ 1);
         if (stepped->flags.blocked) {

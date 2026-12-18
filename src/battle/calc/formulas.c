@@ -172,7 +172,7 @@ static void calculate_knockback(void) {
     s32 direction;
     s32 x;
     s32 y;
-    s32 level;
+    s32 layer;
 
     if (g_action_work.target_count != 1) {
         return;
@@ -217,11 +217,11 @@ static void calculate_knockback(void) {
             y--;
         }
     }
-    level = check_knockback_destination(direction, x, y);
-    if (level < 0) {
+    layer = check_knockback_destination(direction, x, y);
+    if (layer < 0) {
         return;
     }
-    tile = &g_map_tile_data[(level << 8) + y * g_map_terrain_width + x];
+    tile = &g_map_tile_data[(layer << 8) + y * g_map_terrain_width + x];
     surface = tile->surface.type;
     if (tile->flags.untargetable) {
         return;
@@ -245,7 +245,7 @@ static void calculate_knockback(void) {
     }
     g_action_work.target_tile.x = x;
     g_action_work.target_tile.y = y;
-    g_action_work.target_tile.layer = level;
+    g_action_work.target_tile.layer = layer;
     g_action_target_data->special_effect |= ACTION_SPECIAL_EFFECT_KNOCKBACK;
 }
 
@@ -272,7 +272,7 @@ static s32 check_knockback_destination(s32 direction, s32 x, s32 y) {
     s32 height;
     s32 lower_height;
     s32 upper_height;
-    s32 level;
+    s32 layer;
     s32 fall;
     s32 index;
     s32 upper_index;
@@ -321,31 +321,31 @@ static s32 check_knockback_destination(s32 direction, s32 x, s32 y) {
         if (upper_height < height + 4) {
             return -1;
         }
-        level = 0;
+        layer = 0;
         fall = height - lower_height;
     } else if (height < lower_height && height >= upper_height) {
         lower_height -= lower->ceiling_depth_and_marks.ceiling_depth;
         if (lower_height < height + 4) {
             return -1;
         }
-        level = 1;
+        layer = 1;
         fall = height - upper_height;
     } else if (lower_height >= upper_height) {
-        level = 0;
+        layer = 0;
         fall = height - lower_height;
     } else {
-        level = 1;
+        layer = 1;
         fall = height - upper_height;
     }
     if (fall < 0) {
         return -1;
     }
-    if (target_find_unit_at_tile(x, y, level) != -1) {
+    if (target_find_unit_at_tile(x, y, layer) != -1) {
         return -1;
     }
     g_action_work.knockback_fall_height = fall;
     g_action_work.post_action_target_id = g_action_work.target_id;
-    return level;
+    return layer;
 }
 
 /* Roll an evade with numerator in denominator odds (an evade value against the
@@ -4564,7 +4564,7 @@ void battle_unit_transform_into_morbol(battle_unit_t* unit) {
     u8 formation_index;
     u8 x;
     u8 y;
-    u8 higher_elevation;
+    u8 layer;
     u8 facing;
 
     /* Preserve the unit's encoded name across the reset. */
@@ -4576,14 +4576,14 @@ void battle_unit_transform_into_morbol(battle_unit_t* unit) {
     formation_index = unit->formation_index;
     x = unit->x;
     y = unit->position.y;
-    higher_elevation = unit->position.higher_elevation;
+    layer = unit->position.layer;
     facing = unit->position.facing;
     unit->formation_index = UNIT_FORMATION_INDEX_GENERATED_UNIT;
     battle_unit_init_from_encounter(unit, 0, 0, UNIT_ENTD_INIT_TRANSFORM);
     unit->x = x;
     unit->position.y = y;
     unit->formation_index = formation_index;
-    unit->position.higher_elevation = higher_elevation;
+    unit->position.layer = layer;
     unit->position.facing = facing;
     mem_copy_byte_data_source_first(saved_name, name, sizeof(saved_name));
     unit->unit_id = unit_id;
@@ -5341,7 +5341,7 @@ s32 status_prepare_terrain_poison(battle_unit_t* unit) {
  * Sleep (a miss when they cannot take hold), Steel Needle deals MaxHP/5. Returns the trap id, or
  * MOVE_FIND_TRAP_NONE. */
 s32 move_find_prepare_trap_result(battle_unit_t* unit) {
-    u8 trap = move_find_get_result(unit->x, unit->position.y, unit->position.higher_elevation)->trap_id;
+    u8 trap = move_find_get_result(unit->x, unit->position.y, unit->position.layer)->trap_id;
 
     if (unit->mount_info & UNIT_MOUNT_INFO_FLAG_MOUNT) {
         unit = &g_battle_units[unit->mount_info & UNIT_MOUNT_INFO_PARTNER_ID_MASK];

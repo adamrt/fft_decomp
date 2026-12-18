@@ -20,18 +20,18 @@ enum { MOVE_RECORD_COUNT = 16, MOVE_PANEL_COUNT = MAP_TILE_COUNT + MOVE_RECORD_C
 /* The acting unit's block at the start of the scratchpad (0x1f800000), reached through
  * g_pathfind_work. Only target-proven bytes are named. */
 typedef struct pathfind_work {
-    u16 target_index;  /* 0x00; target tile index: (level << 8) + y * terrain_width + x */
+    u16 target_index;  /* 0x00; target tile index: (layer << 8) + y * terrain_width + x */
     u8 jump_times_two; /* 0x02; 0x3e when flying / ignoring height */
     u8 _unused_03;
-    u8 jump_or_1f;     /* 0x04 */
-    u8 jump_half;      /* 0x05 */
-    u8 move;           /* 0x06 */
-    u8 x;              /* 0x07; battle_unit_t 0x47 */
-    u8 y;              /* 0x08; battle_unit_t 0x48 */
-    u8 high_elevation; /* 0x09 */
-    u8 target_x;       /* 0x0a */
-    u8 target_y;       /* 0x0b */
-    u8 target_level;
+    u8 jump_or_1f; /* 0x04 */
+    u8 jump_half;  /* 0x05 */
+    u8 move;       /* 0x06 */
+    u8 x;          /* 0x07; battle_unit_t 0x47 */
+    u8 y;          /* 0x08; battle_unit_t 0x48 */
+    u8 layer;      /* 0x09 */
+    u8 target_x;   /* 0x0a */
+    u8 target_y;   /* 0x0b */
+    u8 target_layer;
     u8 unit_id;              /* 0x0d; mount id when riding */
     u8 move_type;            /* 0x0e; move_class_e */
     u8 cost_table;           /* 0x0f; terrain_cost_table_e */
@@ -84,12 +84,12 @@ typedef struct spread_work {
     s16 jump_remaining_range;      /* 0x24; source remaining range minus the pass (horizontal jump spread) */
     s16 tile_x;                    /* 0x26 */
     s16 tile_y;                    /* 0x28 */
-    s16 tile_level;                /* 0x2a */
-    u16 level_offset;              /* 0x2c */
+    s16 tile_layer;                /* 0x2a */
+    u16 layer_offset;              /* 0x2c */
     u16 row_offset;                /* 0x2e */
     s16 work_x;                    /* 0x30 */
     s16 work_y;                    /* 0x32 */
-    s16 work_level;                /* 0x34; read signed by init_path_destination_geometry;
+    s16 work_layer;                /* 0x34; read signed by init_path_destination_geometry;
                                     * save_selected_path_candidate copies the low byte */
     /* Signed side differences before water adjustment. Source is exit minus
      * opposite (init_spread_source_panel), reversed in init_path_source_geometry.
@@ -150,7 +150,7 @@ typedef struct spread_work {
     u8 best_extra_span;       /* 0x67 */
     u8 saved_x;               /* 0x68 */
     u8 saved_y;               /* 0x69 */
-    u8 saved_level;           /* 0x6a */
+    u8 saved_layer;           /* 0x6a */
     u8 saved_unit_record_flag;
     u8 saved_unit_record_index;
     u8 saved_remaining_range;
@@ -178,9 +178,9 @@ enum {
  * height includes a rider adjustment, standing height includes terrain/water/Float adjustments,
  * and top height is their sum. */
 typedef struct path_record {
-    u8 x;                    /* 0x00 */
-    u8 y;                    /* 0x01 */
-    u8 higher_elevation : 7; /* 0x02 */
+    u8 x;         /* 0x00 */
+    u8 y;         /* 0x01 */
+    u8 layer : 7; /* 0x02 */
     u8 stepping_stone : 1;
     u8 unit_id_flags;   /* 0x03; MOVE_RECORD_* */
     u8 body_height;     /* 0x04 */
@@ -228,8 +228,8 @@ static s32 s_ai_move_propagation_resume_pass;
 
 static void apply_selected_path_candidate(spread_work_t* state);
 
-static move_path_t* calculate_path(s32 flags, s32 jump, s32 x, s32 y, u32 level, s32 target_x, s32 target_y,
-    u32 target_level, s32 initialize, s32* suspended, s32 check_budget);
+static move_path_t* calculate_path(s32 flags, s32 jump, s32 x, s32 y, u32 layer, s32 target_x, s32 target_y,
+    u32 target_layer, s32 initialize, s32* suspended, s32 check_budget);
 
 static void spread_path_horizontal_jumps(void);
 
@@ -334,7 +334,7 @@ static void init_pathfind_work(s32 unit_id) {
     config->unit_id = unit_id;
     config->x = unit->x;
     config->y = unit->position.y;
-    config->high_elevation = unit->position.higher_elevation;
+    config->layer = unit->position.layer;
     config->terrain_width = g_map_terrain_width;
     config->terrain_depth = g_map_terrain_depth;
     config->cannot_enter_water = 0;
@@ -526,7 +526,7 @@ static void init_pathfind_work(s32 unit_id) {
         current->unit_id_flags = value;
         current->x = other->x;
         current->y = other->position.y;
-        current->higher_elevation = other->position.higher_elevation;
+        current->layer = other->position.layer;
         current->stepping_stone = other->position.stepping_stone;
         value = other->status_sets.current[STATUS_BYTE_INDEX(STATUS_ID_CHICKEN)];
         if (value & (STATUS_BYTE_MASK(STATUS_ID_CHICKEN) | STATUS_BYTE_MASK(STATUS_ID_FROG))) {
@@ -571,14 +571,14 @@ static void init_pathfind_work(s32 unit_id) {
 /*
  * Build the player-side movement range for a unit: reset the pathfinding
  * scratchpad, then spread the movement budget outward one pass per remaining
- * move point, visiting every frontier tile on both levels.  Teleport skips
+ * move point, visiting every frontier tile on both layers.  Teleport skips
  * propagation and marks the whole grid reachable.  Returns -1 for an absent
  * unit, otherwise the reachable tile count.
  *
  * The AI twin ai_propagate_move_from_target (0x80178ca4) does the same
  * with a suspendable time budget and a snapshot of the frontier; this one
  * clears frontier_max_remaining_range up front and visits the live frontier
- * directly, so it needs only one set of nested level/y/x loops.
+ * directly, so it needs only one set of nested layer/y/x loops.
  * The callers also pass map coordinates in a1-a3; the target callee does not
  * read them, but retaining the parameters preserves the original calls.
  */
@@ -605,10 +605,10 @@ s32 move_build_range(s32 unit_id, s32 unused_map_x, s32 unused_map_y, s32 unused
                 break;
             }
             state->frontier_max_remaining_range = 0;
-            for (state->tile_level = 0; state->tile_level < MAP_TERRAIN_LAYER_COUNT; state->tile_level++) {
-                state->level_offset = state->tile_level * MAP_TILES_PER_LAYER;
+            for (state->tile_layer = 0; state->tile_layer < MAP_TERRAIN_LAYER_COUNT; state->tile_layer++) {
+                state->layer_offset = state->tile_layer * MAP_TILES_PER_LAYER;
                 for (state->tile_y = 0; state->tile_y < config->terrain_depth; state->tile_y++) {
-                    state->row_offset = state->level_offset + state->tile_y * config->terrain_width;
+                    state->row_offset = state->layer_offset + state->tile_y * config->terrain_width;
                     for (state->tile_x = 0; state->tile_x < config->terrain_width; state->tile_x++) {
                         state->tile_index = state->row_offset + state->tile_x;
                         state->current_tile = &g_map_tile_data[state->tile_index];
@@ -723,7 +723,7 @@ static void set_spread_frontier_flags(s32 mode) {
             record = &records[i];
             flags = record->unit_id_flags;
             if (flags != MOVE_RECORD_NONE) {
-                index = (record->higher_elevation << 8) + record->y * config->terrain_width + record->x;
+                index = (record->layer << 8) + record->y * config->terrain_width + record->x;
                 if (g_battle_units[flags & MOVE_RECORD_UNIT_ID_MASK].character_identity
                     == CHARACTER_IDENTITY_ALTIMA_SECOND_FORM) {
                     frontier[index] = (frontier[index] | FRONTIER_FLAG_BLOCKED) & ~FRONTIER_FLAG_ENTERABLE;
@@ -757,7 +757,7 @@ static void set_spread_frontier_flags(s32 mode) {
     }
     if (mode & 1) {
         state->reachable_count = 0;
-        index = (config->high_elevation << 8) + config->y * config->terrain_width + config->x;
+        index = (config->layer << 8) + config->y * config->terrain_width + config->x;
     }
     if (mode == MOVE_TILE_FLAGS_MODE_START_SPREAD) {
         panel = &g_target_panels[index];
@@ -790,7 +790,7 @@ static void mark_move_destinations(void) {
     pathfind_work_t* config = s_pathfind_work;
     spread_work_t* spread = s_spread_work;
     u8* flags = s_frontier_flags;
-    s32 self = (config->high_elevation << 8) + config->y * config->terrain_width + config->x;
+    s32 self = (config->layer << 8) + config->y * config->terrain_width + config->x;
     s32 i;
     map_tile_t* tile;
     target_panel_t* panel;
@@ -1031,10 +1031,10 @@ static s32 propagate_spread_destination(s32 candidate, s32 extra_span) {
     u8* terrain_costs = s_terrain_costs;
     u8* destination_flags;
 
-    state->work_level = candidate & 1;
+    state->work_layer = candidate & 1;
     state->destination_unit_record_flag = candidate / 2;
     state->destination_tile = &g_map_tile_data[state->destination_index
-        = state->work_level * MAP_TILES_PER_LAYER + state->work_y * config->terrain_width + state->work_x];
+        = state->work_layer * MAP_TILES_PER_LAYER + state->work_y * config->terrain_width + state->work_x];
     state->destination_panel = &g_target_panels[state->destination_index];
     state->destination_base_height_times_two = state->destination_tile->height * 2;
     state->destination_half_height = state->destination_tile->depth_half_height.half_height;
@@ -1145,7 +1145,7 @@ static s32 propagate_spread_destination(s32 candidate, s32 extra_span) {
  * north, west, south): 0..3 leave from the ground, 4..7 from the top of the
  * unit on the tile, and 8 and up (outer_count 0x24) from that unit's standing
  * height + i / 4 - 2. Each source whose neighbor is on the map tries
- * inner_count destinations: either level, on the ground or on a unit. */
+ * inner_count destinations: either layer, on the ground or on a unit. */
 static void spread_neighbors(void) {
     spread_work_t* state = s_spread_work;
     s32 i;
@@ -1239,20 +1239,20 @@ static void raise_ride_remaining_range(s32 record_index, s32 extra_span) {
 enum { TILE_CEILING_NONE = 0x7f };
 
 /*
- * Returns the lowest ceiling above (x, y) across the two elevation layers, or
+ * Returns the lowest ceiling above (x, y) across the two layers, or
  * TILE_CEILING_NONE when no tile above exit_height forms one.  exit_slope_shift selects the
  * exit side's two slope bits; exit_height is the exit side height (or tile
  * height plus unit size).
  */
 static u8 calculate_spread_tile_ceiling(s32 x, s32 y, s32 exit_slope_shift, u8 exit_height) {
-    s32 elevation;
+    s32 layer;
     map_tile_t* tile;
     map_tile_depth_t depth;
     u8 ceiling = TILE_CEILING_NONE;
     u8 tile_ceiling;
 
-    for (elevation = 0; elevation < MAP_TERRAIN_LAYER_COUNT; elevation++) {
-        tile = &g_map_tile_data[elevation * MAP_TILES_PER_LAYER + y * s_pathfind_work->terrain_width + x];
+    for (layer = 0; layer < MAP_TERRAIN_LAYER_COUNT; layer++) {
+        tile = &g_map_tile_data[layer * MAP_TILES_PER_LAYER + y * s_pathfind_work->terrain_width + x];
         if (!tile->flags.blocked) {
             depth = tile->depth_half_height;
             tile_ceiling = (tile->height << 1) + depth.half_height * ((tile->slope_type >> exit_slope_shift) & 3)
@@ -1270,7 +1270,7 @@ static u8 calculate_spread_tile_ceiling(s32 x, s32 y, s32 exit_slope_shift, u8 e
 
 /* Return 1 when the acting unit cannot jump across tile_index at height.
  *
- * Checks both elevation layers, each for its terrain (a blocked frontier tile
+ * Checks both layers, each for its terrain (a blocked frontier tile
  * or the tile's vertical span from its lower side minus ceiling depth to its
  * higher side plus depth) and for a unit of another team standing on it
  * (MOVE_RECORD_FLAG_OTHER_TEAM); the unit check ignores the mover's own team.
@@ -1411,14 +1411,14 @@ static void spread_horizontal_jump(void) {
  * Returns 0 when the target is not marked reachable, when the unit is not the
  * one the reachable-tile map was computed for, or when an occupied end tile
  * is not a valid destination. Teleport movers get the explicit-destination
- * form (0xfe, x, y, elevation) after the teleport roll, or 0xff on failure.
+ * form (0xfe, x, y, layer) after the teleport roll, or 0xff on failure.
  * Other movers trace remaining-range values back from the target toward the
  * unit before encode_path_steps builds the step list. Either way the result is
  * the path buffer at g_move_path.
  *
  * g_move_path.flags is written through a pointer loaded twice: the
  * target materializes its address in a register in both blocks. */
-move_path_t* move_path_build_to_tile(s32 unit_id, s32 x, s32 y, s32 elevation) {
+move_path_t* move_path_build_to_tile(s32 unit_id, s32 x, s32 y, s32 layer) {
     move_height_offsets_t no_offsets = { 0 };
     pathfind_work_t* config = s_pathfind_work;
     spread_work_t* state = s_spread_work;
@@ -1437,9 +1437,9 @@ move_path_t* move_path_build_to_tile(s32 unit_id, s32 x, s32 y, s32 elevation) {
     config->ai_propagation_mode = 0;
     state->tile_x = config->target_x = x;
     state->tile_y = config->target_y = y;
-    state->tile_level = config->target_level = elevation;
+    state->tile_layer = config->target_layer = layer;
     init_pathfind_work(unit_id);
-    index = (config->target_level << 8) + config->target_y * config->terrain_width + config->target_x;
+    index = (config->target_layer << 8) + config->target_y * config->terrain_width + config->target_x;
     if (!g_map_tile_data[index].ceiling_depth_and_marks.move_destination) {
         return 0;
     }
@@ -1460,7 +1460,7 @@ move_path_t* move_path_build_to_tile(s32 unit_id, s32 x, s32 y, s32 elevation) {
     state->source_unit_record_flag = 0;
     state->source_unit_record_index = 0;
     state->outer_count = 4;
-    index = (config->target_level << 8) + config->target_y * config->terrain_width + config->target_x;
+    index = (config->target_layer << 8) + config->target_y * config->terrain_width + config->target_x;
     flags = frontier[index];
     if (flags & FRONTIER_FLAG_UNIT_ON_TILE) {
         if (!(flags & FRONTIER_FLAG_MOUNTABLE_UNIT)) {
@@ -1472,7 +1472,7 @@ move_path_t* move_path_build_to_tile(s32 unit_id, s32 x, s32 y, s32 elevation) {
             + MOVE_PENDING_MOUNT_SET;
         state->outer_count = 0x1c;
     }
-    index = (config->high_elevation << 8) + config->y * config->terrain_width + config->x;
+    index = (config->layer << 8) + config->y * config->terrain_width + config->x;
     source_flags = frontier[index];
     if (source_flags & FRONTIER_FLAG_UNIT_ON_TILE) {
         if (!(source_flags & FRONTIER_FLAG_MOUNTABLE_UNIT)) {
@@ -1497,7 +1497,7 @@ move_path_t* move_path_build_to_tile(s32 unit_id, s32 x, s32 y, s32 elevation) {
             g_move_path.count = MOVE_PATH_TELEPORT;
             g_move_path.data.teleport.x = x;
             g_move_path.data.teleport.y = y;
-            g_move_path.data.teleport.layer = elevation;
+            g_move_path.data.teleport.layer = layer;
         } else {
             g_move_path.count = MOVE_PATH_TELEPORT_FAILED;
         }
@@ -1516,7 +1516,7 @@ move_path_t* move_path_build_to_tile(s32 unit_id, s32 x, s32 y, s32 elevation) {
         state->previous_source_side_shift = state->selected_source_side_shift;
         pass = state->path_length + 1;
         state->tile_index
-            = state->tile_level * MAP_TILES_PER_LAYER + state->tile_y * config->terrain_width + state->tile_x;
+            = state->tile_layer * MAP_TILES_PER_LAYER + state->tile_y * config->terrain_width + state->tile_x;
         state->current_tile = &g_map_tile_data[state->tile_index];
         state->current_panel = &g_target_panels[state->tile_index];
         state->path_length = pass;
@@ -1539,7 +1539,7 @@ move_path_t* move_path_build_to_tile(s32 unit_id, s32 x, s32 y, s32 elevation) {
             state->current_panel->mark = pass;
         }
         state->candidate_remaining_range = value;
-        if (state->tile_x == config->x && state->tile_y == config->y && state->tile_level == config->high_elevation) {
+        if (state->tile_x == config->x && state->tile_y == config->y && state->tile_layer == config->layer) {
             break;
         }
         spread_path_neighbors();
@@ -1596,7 +1596,7 @@ static s32 roll_teleport(void) {
 /* Encode the traced path as move_step_t bytes in g_move_path,
  * count holding the number of encoded steps. Starting from the unit's tile, step n goes to
  * the tile or unit record the back-trace marked with path_length - n; the byte
- * records the direction, the distance, the level, whether the step ends on a
+ * records the direction, the distance, the layer, whether the step ends on a
  * unit and whether either end is a climb. */
 static void encode_path_steps(void) {
     pathfind_work_t* config = s_pathfind_work;
@@ -1607,7 +1607,7 @@ static void encode_path_steps(void) {
     map_tile_t* tile;
     s32 step;
     s32 path_index;
-    u8 level_bit;
+    u8 layer_bit;
     s32 i;
     u8 target;
     s32 cell;
@@ -1620,7 +1620,7 @@ static void encode_path_steps(void) {
     state->source_unit_record_index = 0;
     for (step = 0; step < state->path_length - 1; step++) {
         state->tile_index
-            = state->tile_level * MAP_TILES_PER_LAYER + state->tile_y * config->terrain_width + state->tile_x;
+            = state->tile_layer * MAP_TILES_PER_LAYER + state->tile_y * config->terrain_width + state->tile_x;
         state->current_tile = &g_map_tile_data[state->tile_index];
         state->current_panel = &g_target_panels[state->tile_index];
         path_index = step + 1;
@@ -1635,7 +1635,7 @@ static void encode_path_steps(void) {
                 if (i < MAP_TILE_COUNT) {
                     state->destination_unit_record_index = 0;
                     /* The bytes require the u8 truncations. */
-                    state->work_level = (u8)(i / MAP_TILES_PER_LAYER);
+                    state->work_layer = (u8)(i / MAP_TILES_PER_LAYER);
                     cell = i % MAP_TILES_PER_LAYER;
                     state->work_y = (u8)(cell / config->terrain_width);
                     state->work_x = (u8)(cell % config->terrain_width);
@@ -1649,7 +1649,7 @@ static void encode_path_steps(void) {
             if (state->destination_unit_record_index || ride) {
                 state->work_x = record->x;
                 state->work_y = record->y;
-                state->work_level = record->higher_elevation;
+                state->work_layer = record->layer;
             }
             /* direction is the step direction already in bits 6-7 of the step byte. */
             if (state->work_x == state->tile_x) {
@@ -1709,7 +1709,7 @@ static void encode_path_steps(void) {
                     state->source_climb = 1;
                 }
             }
-            level_bit = state->work_level * 32;
+            layer_bit = state->work_layer * 32;
             state->source_unit_record_index = state->destination_unit_record_index;
             mount_bit = state->destination_unit_record_index << 4;
             if (step == state->path_length - 2 && g_move_path.height_offsets.source_present) {
@@ -1718,14 +1718,14 @@ static void encode_path_steps(void) {
             source_bit = state->source_climb << 2;
             destination_bit = state->destination_climb << 3;
             /* Pack the complete move_step_t: length (distance - 1), slow (source climb), climb
-             * (destination climb), mount, higher and direction. Individual field stores add
+             * (destination climb), mount, layer and direction. Individual field stores add
              * truncation and change scheduling. The final step also sets the mount bit when
              * the back-trace began on a mount at the target (source height offset present). */
             *(u8*)&g_move_path.data.steps[step]
-                = (state->step_distance - 1) | (source_bit | (destination_bit | (mount_bit | (direction | level_bit))));
+                = (state->step_distance - 1) | (source_bit | (destination_bit | (mount_bit | (direction | layer_bit))));
             state->tile_x = state->work_x;
             state->tile_y = state->work_y;
-            state->tile_level = state->work_level;
+            state->tile_layer = state->work_layer;
             break;
         }
     }
@@ -1803,12 +1803,12 @@ static s32 init_path_destination_geometry(s32 candidate) {
     path_record_t* records = s_path_records;
 
     state->destination_unit_record_flag = candidate >= 2;
-    state->work_level = candidate & 1;
+    state->work_layer = candidate & 1;
     if (state->inner_count >= 5) {
-        state->work_level = config->high_elevation;
+        state->work_layer = config->layer;
     }
     state->destination_index
-        = state->work_level * MAP_TILES_PER_LAYER + state->work_y * config->terrain_width + state->work_x;
+        = state->work_layer * MAP_TILES_PER_LAYER + state->work_y * config->terrain_width + state->work_x;
     state->destination_tile = &g_map_tile_data[state->destination_index];
     state->destination_panel = &g_target_panels[state->destination_index];
     state->destination_base_height_times_two = state->destination_tile->height * 2;
@@ -1986,7 +1986,7 @@ static void apply_selected_path_candidate(spread_work_t* state) {
     state->candidate_remaining_range = state->saved_remaining_range;
     state->tile_x = state->saved_x;
     state->tile_y = state->saved_y;
-    state->tile_level = state->saved_level;
+    state->tile_layer = state->saved_layer;
     if (state->saved_height_offset_flags & MOVE_SAVED_SOURCE_HEIGHT) {
         move_height_offsets_t* offsets = &g_move_path.height_offsets;
         move_height_offsets_t packed = *offsets;
@@ -2117,7 +2117,7 @@ static void save_selected_path_candidate(s32 direction, s32 candidate, s32 extra
     state->saved_height_offset_flags = 0;
     state->saved_x = state->work_x;
     state->saved_y = state->work_y;
-    state->saved_level = state->work_level;
+    state->saved_layer = state->work_layer;
     /* Extended candidates carry source/destination height selectors. */
     if (state->outer_count >= 5) {
         state->saved_height_offset_flags = MOVE_SAVED_SOURCE_HEIGHT;
@@ -2139,26 +2139,26 @@ static void save_selected_path_candidate(s32 direction, s32 candidate, s32 extra
 
 /* calculate_path with the per-call search budget enabled, so a
  * long search can suspend and resume through `suspended`. */
-void move_path_calculate_time_sliced(s32 flags, s32 jump, s32 x, s32 y, s32 level, s32 target_x, s32 target_y,
-    s32 target_level, s32 initialize, s32* suspended) {
-    calculate_path(flags, jump, x, y, level, target_x, target_y, target_level, initialize, suspended, 1);
+void move_path_calculate_time_sliced(s32 flags, s32 jump, s32 x, s32 y, s32 layer, s32 target_x, s32 target_y,
+    s32 target_layer, s32 initialize, s32* suspended) {
+    calculate_path(flags, jump, x, y, layer, target_x, target_y, target_layer, initialize, suspended, 1);
 }
 
 /* Calculate the complete WalkTo path synchronously; return null when no route exists. */
 move_path_t* move_path_calculate_walk_to(
-    s32 flags, s32 jump, s32 x, s32 y, s32 level, s32 target_x, s32 target_y, s32 target_level) {
+    s32 flags, s32 jump, s32 x, s32 y, s32 layer, s32 target_x, s32 target_y, s32 target_layer) {
     s32 suspended;
-    return calculate_path(flags, jump, x, y, level, target_x, target_y, target_level, 1, &suspended, 0);
+    return calculate_path(flags, jump, x, y, layer, target_x, target_y, target_layer, 1, &suspended, 0);
 }
 
-/* Pathfinding pass for a generic unit (MOVE_GENERIC_UNIT_ID) from (x, y, level) to the target
+/* Pathfinding pass for a generic unit (MOVE_GENERIC_UNIT_ID) from (x, y, layer) to the target
  * tile; returns the route buffer, or 0 when either tile is invalid or unreachable.
  *
  * The 0xff record fill is an s32 local: a literal fill becomes a single-set
  * hoisted pseudo that sched1 places after `li s2,0xf`.
  */
-static move_path_t* calculate_path(s32 flags, s32 jump, s32 x, s32 y, u32 level, s32 target_x, s32 target_y,
-    u32 target_level, s32 initialize, s32* suspended, s32 check_budget) {
+static move_path_t* calculate_path(s32 flags, s32 jump, s32 x, s32 y, u32 layer, s32 target_x, s32 target_y,
+    u32 target_layer, s32 initialize, s32* suspended, s32 check_budget) {
     u8 frontier_snapshot[MAP_TILE_COUNT];
     move_height_offsets_t no_offsets = { 0 };
     pathfind_work_t* config = s_pathfind_work;
@@ -2172,27 +2172,27 @@ static move_path_t* calculate_path(s32 flags, s32 jump, s32 x, s32 y, u32 level,
 
     *suspended = 0;
     if (initialize) {
-        if (x < 0 || x >= g_map_terrain_width || y < 0 || y >= g_map_terrain_depth || level >= MAP_TERRAIN_LAYER_COUNT
+        if (x < 0 || x >= g_map_terrain_width || y < 0 || y >= g_map_terrain_depth || layer >= MAP_TERRAIN_LAYER_COUNT
             || target_x < 0 || target_x >= g_map_terrain_width || target_y < 0 || target_y >= g_map_terrain_depth
-            || target_level >= MAP_TERRAIN_LAYER_COUNT) {
+            || target_layer >= MAP_TERRAIN_LAYER_COUNT) {
             return 0;
         }
         config->ai_propagation_mode = 0;
         config->x = x;
         config->y = y;
-        config->high_elevation = level;
+        config->layer = layer;
         config->target_x = target_x;
         config->target_y = target_y;
-        config->target_level = target_level;
+        config->target_layer = target_layer;
         config->terrain_width = g_map_terrain_width;
         config->terrain_depth = g_map_terrain_depth;
-        g_move_path_tile_index = (config->high_elevation << 8) + config->y * config->terrain_width + config->x;
+        g_move_path_tile_index = (config->layer << 8) + config->y * config->terrain_width + config->x;
         if (g_map_tile_data[g_move_path_tile_index].flags.blocked
             || g_map_tile_data[g_move_path_tile_index].flags.untargetable) {
             return 0;
         }
         config->target_index
-            = (config->target_level << 8) + config->target_y * config->terrain_width + config->target_x;
+            = (config->target_layer << 8) + config->target_y * config->terrain_width + config->target_x;
         if (g_map_tile_data[config->target_index].flags.blocked
             || g_map_tile_data[config->target_index].flags.untargetable) {
             return 0;
@@ -2268,10 +2268,10 @@ static move_path_t* calculate_path(s32 flags, s32 jump, s32 x, s32 y, u32 level,
         if (g_target_panels[config->target_index].remaining_range >= state->frontier_max_remaining_range) {
             break;
         }
-        for (state->tile_level = 0; state->tile_level < MAP_TERRAIN_LAYER_COUNT; state->tile_level++) {
-            state->level_offset = state->tile_level * MAP_TILES_PER_LAYER;
+        for (state->tile_layer = 0; state->tile_layer < MAP_TERRAIN_LAYER_COUNT; state->tile_layer++) {
+            state->layer_offset = state->tile_layer * MAP_TILES_PER_LAYER;
             for (state->tile_y = 0; state->tile_y < config->terrain_depth; state->tile_y++) {
-                state->row_offset = state->level_offset + state->tile_y * config->terrain_width;
+                state->row_offset = state->layer_offset + state->tile_y * config->terrain_width;
                 for (state->tile_x = 0; state->tile_x < config->terrain_width; state->tile_x++) {
                     state->tile_index = state->row_offset + state->tile_x;
                     state->current_tile = &g_map_tile_data[state->tile_index];
@@ -2282,10 +2282,10 @@ static move_path_t* calculate_path(s32 flags, s32 jump, s32 x, s32 y, u32 level,
             }
         }
         state->frontier_max_remaining_range = 0;
-        for (state->tile_level = 0; state->tile_level < MAP_TERRAIN_LAYER_COUNT; state->tile_level++) {
-            state->level_offset = state->tile_level * MAP_TILES_PER_LAYER;
+        for (state->tile_layer = 0; state->tile_layer < MAP_TERRAIN_LAYER_COUNT; state->tile_layer++) {
+            state->layer_offset = state->tile_layer * MAP_TILES_PER_LAYER;
             for (state->tile_y = 0; state->tile_y < config->terrain_depth; state->tile_y++) {
-                state->row_offset = state->level_offset + state->tile_y * config->terrain_width;
+                state->row_offset = state->layer_offset + state->tile_y * config->terrain_width;
                 for (state->tile_x = 0; state->tile_x < config->terrain_width; state->tile_x++) {
                     state->tile_index = state->row_offset + state->tile_x;
                     state->current_tile = &g_map_tile_data[state->tile_index];
@@ -2325,9 +2325,9 @@ static move_path_t* calculate_path(s32 flags, s32 jump, s32 x, s32 y, u32 level,
     g_move_range_unit_id = config->unit_id;
     state->tile_x = config->target_x;
     state->tile_y = config->target_y;
-    state->tile_level = config->target_level;
+    state->tile_layer = config->target_layer;
     state->selected_source_side_shift = 0;
-    g_move_path_tile_index = (config->target_level << 8) + config->target_y * config->terrain_width + config->target_x;
+    g_move_path_tile_index = (config->target_layer << 8) + config->target_y * config->terrain_width + config->target_x;
     if (!g_map_tile_data[g_move_path_tile_index].ceiling_depth_and_marks.move_destination) {
         return 0;
     }
@@ -2349,14 +2349,14 @@ static move_path_t* calculate_path(s32 flags, s32 jump, s32 x, s32 y, u32 level,
     while (state->candidate_remaining_range) {
         state->previous_source_side_shift = state->selected_source_side_shift;
         state->tile_index
-            = state->tile_level * MAP_TILES_PER_LAYER + state->tile_y * config->terrain_width + state->tile_x;
+            = state->tile_layer * MAP_TILES_PER_LAYER + state->tile_y * config->terrain_width + state->tile_x;
         state->current_tile = &g_map_tile_data[state->tile_index];
         state->current_panel = &g_target_panels[state->tile_index];
         state->path_length++;
         g_move_path_scratch = state->current_panel->remaining_range;
         state->current_panel->mark = state->path_length;
         state->candidate_remaining_range = g_move_path_scratch;
-        if (state->tile_x == config->x && state->tile_y == config->y && state->tile_level == config->high_elevation) {
+        if (state->tile_x == config->x && state->tile_y == config->y && state->tile_layer == config->layer) {
             break;
         }
         spread_path_neighbors();
@@ -2401,7 +2401,7 @@ s32 ai_propagate_move_from_target(
             records[pass].unit_id_flags = MOVE_RECORD_NONE;
         }
         set_spread_frontier_flags(MOVE_TILE_FLAGS_MODE_START_SPREAD);
-        index = config->high_elevation * MAP_TILES_PER_LAYER + config->y * config->terrain_width + config->x;
+        index = config->layer * MAP_TILES_PER_LAYER + config->y * config->terrain_width + config->x;
         panel = &g_target_panels[index];
         panel->ride_remaining_range = 0;
         panel->remaining_range = 0;
@@ -2441,10 +2441,10 @@ s32 ai_propagate_move_from_target(
             if (!state->frontier_max_remaining_range) {
                 break;
             }
-            for (state->tile_level = 0; state->tile_level < MAP_TERRAIN_LAYER_COUNT; state->tile_level++) {
-                state->level_offset = state->tile_level * MAP_TILES_PER_LAYER;
+            for (state->tile_layer = 0; state->tile_layer < MAP_TERRAIN_LAYER_COUNT; state->tile_layer++) {
+                state->layer_offset = state->tile_layer * MAP_TILES_PER_LAYER;
                 for (state->tile_y = 0; state->tile_y < config->terrain_depth; state->tile_y++) {
-                    state->row_offset = state->level_offset + state->tile_y * config->terrain_width;
+                    state->row_offset = state->layer_offset + state->tile_y * config->terrain_width;
                     for (state->tile_x = 0; state->tile_x < config->terrain_width; state->tile_x++) {
                         state->tile_index = state->row_offset + state->tile_x;
                         state->current_tile = &g_map_tile_data[state->tile_index];
@@ -2455,10 +2455,10 @@ s32 ai_propagate_move_from_target(
                 }
             }
             state->frontier_max_remaining_range = 0;
-            for (state->tile_level = 0; state->tile_level < MAP_TERRAIN_LAYER_COUNT; state->tile_level++) {
-                state->level_offset = state->tile_level * MAP_TILES_PER_LAYER;
+            for (state->tile_layer = 0; state->tile_layer < MAP_TERRAIN_LAYER_COUNT; state->tile_layer++) {
+                state->layer_offset = state->tile_layer * MAP_TILES_PER_LAYER;
                 for (state->tile_y = 0; state->tile_y < config->terrain_depth; state->tile_y++) {
-                    state->row_offset = state->level_offset + state->tile_y * config->terrain_width;
+                    state->row_offset = state->layer_offset + state->tile_y * config->terrain_width;
                     for (state->tile_x = 0; state->tile_x < config->terrain_width; state->tile_x++) {
                         state->tile_index = state->row_offset + state->tile_x;
                         state->current_tile = &g_map_tile_data[state->tile_index];

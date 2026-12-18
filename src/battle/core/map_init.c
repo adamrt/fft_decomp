@@ -59,11 +59,11 @@ static void init_camera_defaults(void) {
  * A spritesheet id of SPRITE_SHEET_ID_COUNT or more is replaced by
  * Ramza's chapter 1 sheet. The count stops at 16, the size of the
  * queue, so a seventeenth call writes the record one past its end. */
-void sprite_queue_unit_graphics_load(s32 map_x, s32 map_y, s32 map_level, s16 facing, s16 spritesheet_id,
+void sprite_queue_unit_graphics_load(s32 map_x, s32 map_y, s32 map_layer, s16 facing, s16 spritesheet_id,
     s16 palette_id, s16 map_unit_id, battle_unit_t* unit, u32 flags) {
     g_unit_graphics_load_queue.descriptors[g_unit_graphics_load_queue.count].map_x = map_x;
     g_unit_graphics_load_queue.descriptors[g_unit_graphics_load_queue.count].map_y = map_y;
-    g_unit_graphics_load_queue.descriptors[g_unit_graphics_load_queue.count].map_level = map_level;
+    g_unit_graphics_load_queue.descriptors[g_unit_graphics_load_queue.count].map_layer = map_layer;
     g_unit_graphics_load_queue.descriptors[g_unit_graphics_load_queue.count].facing = facing;
     g_unit_graphics_load_queue.descriptors[g_unit_graphics_load_queue.count].spritesheet_id = spritesheet_id;
     if (spritesheet_id >= SPRITE_SHEET_ID_COUNT) {

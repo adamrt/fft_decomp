@@ -288,7 +288,7 @@ typedef enum ai_decision_flags {
      * the refresh simulation adds each enemy that ends it alive (or dead with
      * Reraise), unpetrified and without Death Sentence. Target searches skip a
      * unit without it unless the unit is confused. The copy from the ENTD
-     * record leaves the stay-near tile's level here until the first refresh. */
+     * record leaves the stay-near tile's layer here until the first refresh. */
     AI_DECISION_CONSIDERED = 0x80
 } ai_decision_flags_e;
 
@@ -374,9 +374,9 @@ typedef struct ai_workspace {
     ai_action_data_t best_action;                                                              /* 0x0034 */
     ai_action_data_t ranked_actions[AI_RANKED_ACTION_COUNT];                                   /* 0x0054 */
     ai_action_data_t move_baseline_action;                                                     /* 0x0154 */
-    u8 tile_foe_proximity[MAP_TERRAIN_LAYER_COUNT][AI_GRID_ROW_COUNT][AI_GRID_COLUMN_COUNT];   /* 0x0174; level/y/x */
-    u8 tile_target_distance[MAP_TERRAIN_LAYER_COUNT][AI_GRID_ROW_COUNT][AI_GRID_COLUMN_COUNT]; /* 0x03b4; level/y/x */
-    s16 tile_priority[MAP_TERRAIN_LAYER_COUNT][AI_GRID_ROW_COUNT][AI_GRID_COLUMN_COUNT];       /* 0x05f4; level/y/x */
+    u8 tile_foe_proximity[MAP_TERRAIN_LAYER_COUNT][AI_GRID_ROW_COUNT][AI_GRID_COLUMN_COUNT];   /* 0x0174; layer/y/x */
+    u8 tile_target_distance[MAP_TERRAIN_LAYER_COUNT][AI_GRID_ROW_COUNT][AI_GRID_COLUMN_COUNT]; /* 0x03b4; layer/y/x */
+    s16 tile_priority[MAP_TERRAIN_LAYER_COUNT][AI_GRID_ROW_COUNT][AI_GRID_COLUMN_COUNT];       /* 0x05f4; layer/y/x */
     /* Scenario/level/y; row bits 15..0 represent x=0..15. */
     u16 reachable_tiles[AI_MOVEMENT_SCENARIO_COUNT][MAP_TERRAIN_LAYER_COUNT][AI_GRID_ROW_COUNT]; /* 0x0a74 */
     u16 targetable_tiles[MAP_TERRAIN_LAYER_COUNT][AI_GRID_ROW_COUNT];                            /* 0x0b4c */
@@ -428,7 +428,7 @@ typedef struct ai_workspace {
      * Candidate x/y = 2 * reflector position - intended target position. */
     u8 reflector_unit_index;                                         /* 0x0e49 */
     u8 reflected_target_unit_index;                                  /* 0x0e4a */
-    u8 reflected_candidate_level;                                    /* 0x0e4b */
+    u8 reflected_candidate_layer;                                    /* 0x0e4b */
     u8 ability_effect_on_self;                                       /* 0x0e4c; 0 none, 1 usable, 2 adverse */
     u8 ranked_origin_scan;                                           /* 0x0e4d; consume the ranked origin tiles */
     u8 consume_aim_tile;                                             /* 0x0e4e */
@@ -447,7 +447,7 @@ typedef struct ai_workspace {
     u8 max_possibilities;       /* 0x0eda; byte-truncated combination count, then the scan x of
                                  * evaluate_reachable_origins */
     u8 y_counter;               /* 0x0edb */
-    u8 map_level_counter;       /* 0x0edc */
+    u8 map_layer_counter;       /* 0x0edc */
     /* Calculator search counters (evaluate_math_targets) survive suspension. */
     u8 math_ability_id;       /* 0x0edd; low byte of the selected ability entry */
     u8 math_type_index;       /* 0x0ede; 0..3 */
@@ -621,7 +621,7 @@ typedef enum ai_move_retreat_stage {
 
 s32 ai_propagate_move_from_target(
     s32 unit_id, s32 target_x, s32 target_y, s32 target_elevation, s32 initialize, s32* suspended, s32 check_budget);
-void ai_store_triggered_trap_coords(s32 x, s32 y, s32 level);
+void ai_store_triggered_trap_coords(s32 x, s32 y, s32 layer);
 
 /* target geometry */
 void ai_build_cast_aim_tiles(void);

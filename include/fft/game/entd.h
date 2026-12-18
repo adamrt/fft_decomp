@@ -16,7 +16,7 @@ typedef struct entd_unit_position {
     u16 _unused_01 : 2;            /* bits 10-11 */
     u16 spell_quote_skillsets : 2; /* unit_spell_quote_flags_e */
     u16 stepping_stone : 1;
-    u16 higher_elevation : 1;
+    u16 layer : 1;
 } entd_unit_position_t;
 typedef char entd_unit_position_size_must_be_2[(sizeof(entd_unit_position_t) == 2) ? 1 : -1];
 

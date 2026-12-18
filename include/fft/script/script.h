@@ -141,7 +141,7 @@ void script_opcode_blue_remove_unit(s32 unit_id);
 /* AddGhostUnit: when map_unit_id is free, queue the graphics of a sprite with no unit stats at the
  * given tile and facing and return 1; return 0 when the id is taken. */
 s32 script_opcode_add_ghost_unit(
-    s32 map_x, s32 map_y, s32 map_level, s16 facing, s16 spritesheet_id, s32 map_unit_id, s32 flags);
+    s32 map_x, s32 map_y, s32 map_layer, s16 facing, s16 spritesheet_id, s32 map_unit_id, s32 flags);
 
 /* The AddUnit thread body: runs the script instructions through AddUnitEnd, loading each added unit's
  * graphics; BATTLE and WORLD share the body. */

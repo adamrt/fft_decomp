@@ -284,7 +284,7 @@ s32 map_unit_get_tile_center_height_by_battle_unit_id(u32 battle_unit_id, SVECTO
     map_unit_t* unit = map_unit_get_by_battle_unit_id(battle_unit_id);
 
     if (unit != 0) {
-        map_get_tile(unit->battle_unit->x, unit->battle_unit->position.y, unit->battle_unit->position.higher_elevation);
+        map_get_tile(unit->battle_unit->x, unit->battle_unit->position.y, unit->battle_unit->position.layer);
         coords->vx = unit->battle_unit->x * MAP_TILE_SIZE + (MAP_TILE_SIZE / 2);
         coords->vz = unit->battle_unit->position.y * MAP_TILE_SIZE + (MAP_TILE_SIZE / 2);
         coords->vy = map_unit_calculate_height_from_battle_unit_tile(unit);
@@ -375,7 +375,7 @@ s32 move_start_jump(u32 map_unit_id, s32 direction, s32 jump_length) {
         unit->path.data.steps[0].slow = 0;
         unit->path.data.steps[0].climb = 0;
         unit->path.data.steps[0].mount = 0;
-        unit->path.data.steps[0].higher = unit->map_layer;
+        unit->path.data.steps[0].layer = unit->map_layer;
         unit->path.data.steps[0].direction = direction;
         unit->path.flags = 0;
         map_unit_rider_dismount_and_update_display(unit);
@@ -662,7 +662,7 @@ void sprite_map_unit_set_weapon_graphic(u32 item_id, u32 map_unit_id) {
  * descriptor for a sprite with no unit stats at the given tile and facing, and return
  * 1; return 0 when the id is taken. */
 s32 script_opcode_add_ghost_unit(
-    s32 map_x, s32 map_y, s32 map_level, s16 facing, s16 spritesheet_id, s32 map_unit_id, s32 flags) {
+    s32 map_x, s32 map_y, s32 map_layer, s16 facing, s16 spritesheet_id, s32 map_unit_id, s32 flags) {
     s32 ret;
 
     if (map_unit_get(map_unit_id) != 0) {
@@ -673,7 +673,7 @@ s32 script_opcode_add_ghost_unit(
         g_sprite_load_state.phase = SPRITE_LOAD_PHASE_START_READ;
         g_sprite_load_state.index = 0;
         g_sprite_load_state.buffer = 0;
-        sprite_queue_unit_graphics_load(map_x, map_y, map_level, facing, spritesheet_id, 0, map_unit_id, 0, flags);
+        sprite_queue_unit_graphics_load(map_x, map_y, map_layer, facing, spritesheet_id, 0, map_unit_id, 0, flags);
         ret = 1;
     }
     return ret;
@@ -694,7 +694,7 @@ s32 sprite_start_unit_graphics_load(s32 battle_unit_id, s32 flags) {
     g_sprite_load_state.buffer = 0;
     unit = battle_unit_get(battle_unit_id);
     battle_unit_put_on_field(battle_unit_id);
-    sprite_queue_unit_graphics_load(unit->x, unit->position.y, unit->position.higher_elevation, unit->position.facing,
+    sprite_queue_unit_graphics_load(unit->x, unit->position.y, unit->position.layer, unit->position.facing,
         unit->spritesheet_id, unit->job_portrait_palette, MAP_UNIT_ID_NONE, unit, flags);
     return 1;
 }

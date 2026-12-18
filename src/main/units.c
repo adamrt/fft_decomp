@@ -18937,12 +18937,12 @@ s32 item_get_total_quantity(u8 item_id, s32 include_battle) {
     return total;
 }
 
-/* Copy the ENTD unit's map X and Y, elevation, facing and spell-quote bits, war trophy and bonus
+/* Copy the ENTD unit's map X and Y, layer, facing and spell-quote bits, war trophy and bonus
  * money into the battle unit. */
 void battle_unit_init_position_and_rewards(battle_unit_t* unit, const entd_unit_t* entd) {
     unit->x = entd->x;
     unit->position.y = entd->position.y;
-    unit->position.higher_elevation = entd->position.higher_elevation;
+    unit->position.layer = entd->position.layer;
     unit->position.facing = entd->position.facing;
     unit->position.spell_quote_skillsets = entd->position.spell_quote_skillsets;
 

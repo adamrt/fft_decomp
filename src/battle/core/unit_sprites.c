@@ -6039,7 +6039,7 @@ static void copy_other_spr_palettes(const other_spr_file_t* archive) {
  * set up its weapon and effect blocks and link it at the head of the unit list. A job sheet with
  * stats uses the stats' palette; palettes past 5 become 0, and nonzero `flags` starts the unit
  * hidden. */
-static map_unit_t* init_map_unit(s32 map_x, s32 map_y, s32 map_level, s16 facing, s32 spritesheet_id, s16 palette,
+static map_unit_t* init_map_unit(s32 map_x, s32 map_y, s32 map_layer, s16 facing, s32 spritesheet_id, s16 palette,
     s16 requested_map_unit_id, battle_unit_t* battle_unit, u32 flags, const unit_spr_file_t* data) {
     map_unit_t* unit;
     union {
@@ -6087,7 +6087,7 @@ static map_unit_t* init_map_unit(s32 map_x, s32 map_y, s32 map_level, s16 facing
     unit->status_flags_1_4 = 0;
 
     load_vram_sheet(data, slot, map_unit_id, unit, palette);
-    tile = RETAIL_READS_NULL(map_get_tile(map_x, map_y, map_level));
+    tile = RETAIL_READS_NULL(map_get_tile(map_x, map_y, map_layer));
     /* The tint runs before mount_state is reset below (QUIRKS.md). */
     sprite_palette_update(unit, tile->flags.shading, 1);
     map_palette_load_data(&g_sprite_shadow_palette, MAP_CLUT_ROW_UNIT_SHADOWS, map_unit_id, 0);
@@ -6127,7 +6127,7 @@ static map_unit_t* init_map_unit(s32 map_x, s32 map_y, s32 map_level, s16 facing
     tile_y = map_y;
     unit->map_y = tile_y;
     unit->movement.suppress_palette_update = 0;
-    tile_layer = map_level;
+    tile_layer = map_layer;
     unit->map_layer = tile_layer;
     unit->movement.alternate_short_hop = 0;
     unit->movement.floating = 0;
@@ -6675,7 +6675,7 @@ sprite_load_status_e sprite_update_queued_load(void) {
         case SPRITE_LOAD_QUEUED_SPR:
             init_map_unit(g_unit_graphics_load_queue.descriptors[g_sprite_load_state.index].map_x,
                 g_unit_graphics_load_queue.descriptors[g_sprite_load_state.index].map_y,
-                g_unit_graphics_load_queue.descriptors[g_sprite_load_state.index].map_level,
+                g_unit_graphics_load_queue.descriptors[g_sprite_load_state.index].map_layer,
                 g_unit_graphics_load_queue.descriptors[g_sprite_load_state.index].facing,
                 g_unit_graphics_load_queue.descriptors[g_sprite_load_state.index].spritesheet_id,
                 g_unit_graphics_load_queue.descriptors[g_sprite_load_state.index].palette_id,
