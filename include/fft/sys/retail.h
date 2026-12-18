@@ -15,7 +15,8 @@
 #    define RETAIL_READS_NULL(p) (p)
 #endif
 
-/* Declares a local the original never sets: it reads whatever its register held, ps1_value. */
+/* Declares a local the original never sets (or a struct local with a member it never sets): it
+ * reads whatever its register or stack slot held, ps1_value. */
 #ifndef RETAIL_UNSET_LOCAL
 #    define RETAIL_UNSET_LOCAL(type, name, ps1_value) type name
 #endif

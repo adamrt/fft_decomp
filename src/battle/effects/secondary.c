@@ -20,6 +20,7 @@
 #include "fft/map/map_palette.h"
 #include "fft/map/map_unit.h"
 #include "fft/sys/memory.h"
+#include "fft/sys/retail.h"
 #include "fft/sys/sound.h"
 #include "fft/sys/suzuki.h"
 #include "fft/sys/system.h"
@@ -1502,7 +1503,9 @@ s32 effect_secondary_reflect_handler(void) {
     VECTOR position;
     SVECTOR angles;
     VECTOR scale;
-    SVECTOR spin;
+    /* vy is never set: the PS1 finds 0x801b, the high half of a battle return address left in its
+     * stack slot by an earlier call. */
+    RETAIL_UNSET_LOCAL(SVECTOR, spin, ((SVECTOR) { .vy = (s16)0x801b }));
     RECT rect;
     effect_reflect_buffer_t* work;
     SVECTOR* caster;
@@ -1583,7 +1586,8 @@ s32 effect_secondary_reflect_handler(void) {
         scale.vy = 0x140;
         scale.vx = 0x140;
         parameter = g_effect_secondary_animations[g_effect_secondary_current->animation_id].parameter;
-        /* Retail writes z twice and leaves spin.vy unset before RotMatrix reads it. */
+        /* Retail writes z twice and leaves spin.vy unset (see its declaration) before RotMatrix
+         * reads it. */
         spin.vz = 0;
         spin.vx = 0;
         spin_timer = g_effect_secondary_current->timer;
