@@ -79,8 +79,7 @@ void ability_list_scrolling_thread(void) {
     s32 arrow_y;
     s32 repeat;
     s32 span;
-    u16* clut;
-    u16* saved_clut;
+    u16(*saved_clut)[16];
 
     saved_clut = g_menu_scratch_buffer.clut_save;
     row_buffer_live = 0;
@@ -244,13 +243,13 @@ void ability_list_scrolling_thread(void) {
                 column = 0;
                 for (;;) {
                     if (!thread_is_running_asm(g_thread_current_id - 1)) {
-                        LoadImage(&g_menu_ability_list_clut_rect, (u32*)(saved_clut + 48));
+                        LoadImage(&g_menu_ability_list_clut_rect, (u32*)saved_clut[3]);
                         break;
                     }
                     if (column % 30 < 24) {
-                        LoadImage(&g_menu_ability_list_clut_rect, (u32*)(saved_clut + 16));
+                        LoadImage(&g_menu_ability_list_clut_rect, (u32*)saved_clut[1]);
                     } else {
-                        LoadImage(&g_menu_ability_list_clut_rect, (u32*)(saved_clut + 32));
+                        LoadImage(&g_menu_ability_list_clut_rect, (u32*)saved_clut[2]);
                     }
                     column++;
                     thread_yield();
@@ -365,16 +364,15 @@ void ability_list_scrolling_thread(void) {
             /* Derive the blink CLUTs from the saved CLUT 0: CLUT 1 repeats colors 0..3 in 4..7,
              * CLUT 2 blacks out 4..7, CLUT 3 is a plain copy and CLUT 4 repeats 0..7 in 8..15. */
             for (column = 0; column < 16; column++) {
-                clut = &saved_clut[column];
-                clut[16] = clut[0];
-                clut[32] = clut[0];
-                clut[48] = clut[0];
-                clut[64] = clut[0];
+                saved_clut[1][column] = saved_clut[0][column];
+                saved_clut[2][column] = saved_clut[0][column];
+                saved_clut[3][column] = saved_clut[0][column];
+                saved_clut[4][column] = saved_clut[0][column];
                 if (column >= 4 && column < 8) {
-                    clut[32] = 0x8000;
-                    clut[16] = clut[-4];
+                    saved_clut[2][column] = 0x8000;
+                    saved_clut[1][column] = saved_clut[0][column - 4];
                 } else if (column >= 8) {
-                    clut[64] = clut[56];
+                    saved_clut[4][column] = saved_clut[4][column - 8];
                 }
             }
         }
@@ -382,9 +380,9 @@ void ability_list_scrolling_thread(void) {
         /* The outermost list blinks CLUTs 3 and 4 (24 and 6 frames of every 30). */
         if (g_menu_scrolling_list_depth == 1) {
             if (i % 30 < 24) {
-                LoadImage(&g_menu_ability_list_clut_rect, (u32*)(saved_clut + 48));
+                LoadImage(&g_menu_ability_list_clut_rect, (u32*)saved_clut[3]);
             } else {
-                LoadImage(&g_menu_ability_list_clut_rect, (u32*)(saved_clut + 64));
+                LoadImage(&g_menu_ability_list_clut_rect, (u32*)saved_clut[4]);
             }
         }
 

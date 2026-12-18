@@ -9,7 +9,8 @@
 #include "psx/libgpu.h"
 #include "psx/types.h"
 
-static u8 s_unit_panel_portrait_transition_offsets[16] = { 2, 2, 16, 16, 29, 29, 0, 0, 0, 0, 13, 13, 31, 31, 0, 0 };
+static u8 s_unit_panel_portrait_transition_offsets[2][8]
+    = { { 2, 2, 16, 16, 29, 29, 0, 0 }, { 0, 0, 13, 13, 31, 31, 0, 0 } };
 
 /* WORLD keeps its roster-slot builder in its own source. */
 #ifdef FFT_EVENT
@@ -122,17 +123,17 @@ void portrait_build_transition(const RECT* texture_rect, s32* transition, const 
         i = *transition - 4;
         portrait_build_poly(*second_portrait, poly);
         if (direction == 1) {
-            clip_from_right(poly, s_unit_panel_portrait_transition_offsets[i]);
+            clip_from_right(poly, s_unit_panel_portrait_transition_offsets[0][i]);
         } else {
-            clip_from_left(poly, s_unit_panel_portrait_transition_offsets[i]);
+            clip_from_left(poly, s_unit_panel_portrait_transition_offsets[0][i]);
         }
         poly++;
 
         portrait_build_poly(*first_portrait, poly);
         if (direction == 1) {
-            clip_from_left(poly, 0x1f - s_unit_panel_portrait_transition_offsets[i]);
+            clip_from_left(poly, 0x1f - s_unit_panel_portrait_transition_offsets[0][i]);
         } else {
-            clip_from_right(poly, 0x1f - s_unit_panel_portrait_transition_offsets[i]);
+            clip_from_right(poly, 0x1f - s_unit_panel_portrait_transition_offsets[0][i]);
         }
         poly++;
 
@@ -144,9 +145,9 @@ void portrait_build_transition(const RECT* texture_rect, s32* transition, const 
         SetShadeTex(poly, 0);
         SetSemiTrans(poly, 1);
         if (direction == 1) {
-            clip_from_right(poly, s_unit_panel_portrait_transition_offsets[i + 8]);
+            clip_from_right(poly, s_unit_panel_portrait_transition_offsets[1][i]);
         } else {
-            clip_from_left(poly, s_unit_panel_portrait_transition_offsets[i + 8]);
+            clip_from_left(poly, s_unit_panel_portrait_transition_offsets[1][i]);
         }
         poly++;
 
@@ -156,9 +157,9 @@ void portrait_build_transition(const RECT* texture_rect, s32* transition, const 
         SetShadeTex(poly, 0);
         SetSemiTrans(poly, 1);
         if (direction == 1) {
-            clip_from_left(poly, 0x1f - s_unit_panel_portrait_transition_offsets[i + 8]);
+            clip_from_left(poly, 0x1f - s_unit_panel_portrait_transition_offsets[1][i]);
         } else {
-            clip_from_right(poly, 0x1f - s_unit_panel_portrait_transition_offsets[i + 8]);
+            clip_from_right(poly, 0x1f - s_unit_panel_portrait_transition_offsets[1][i]);
         }
         *transition += g_script_event_speed;
     }

@@ -157,7 +157,7 @@ typedef char menu_panel_frame_size_must_be_344[sizeof(menu_panel_frame_t) == 344
 typedef union menu_scratch_buffer {
     menu_sprite_page_t sprite_pages[2];
     menu_panel_frame_t panel_frames[2];
-    u16 clut_save[5 * 16];
+    u16 clut_save[5][16];
 } menu_scratch_buffer_t;
 
 extern menu_window_rect_source_t* g_menu_window_rect_source;

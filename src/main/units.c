@@ -655,7 +655,7 @@ typedef struct ability_human_skillset {
 typedef char ability_human_skillset_size_must_be_25[sizeof(ability_human_skillset_t) == 25 ? 1 : -1];
 
 typedef struct ability_monster_skillset {
-    u8 high_id_bits;
+    u8 high_id_bits[1];
     u8 ability_ids[MONSTER_SKILLSET_ABILITY_COUNT];
 } ability_monster_skillset_t;
 typedef char ability_monster_skillset_size_must_be_5[sizeof(ability_monster_skillset_t) == 5 ? 1 : -1];
@@ -680,7 +680,7 @@ typedef char ability_monster_skillset_size_must_be_5[sizeof(ability_monster_skil
 
 #define MONSTER_SKILLSET(a0, a1, a2, a3)                                                                               \
     {                                                                                                                  \
-        SKILLSET_HIGH_BITS(a0, a1, a2, a3, 0, 0, 0, 0),                                                                \
+        { SKILLSET_HIGH_BITS(a0, a1, a2, a3, 0, 0, 0, 0) },                                                            \
         { (u8)(a0), (u8)(a1), (u8)(a2), (u8)(a3) },                                                                    \
     }
 
@@ -16570,7 +16570,7 @@ s32 skillset_get_ability_id(s32 skillset_id, s32 ability_index) {
         table_base = g_ability_monster_skillset_abilities - SKILLSET_ID_MONSTER_FIRST;
         skillset = table_base + skillset_id;
         flag_byte_index = ability_index / 8;
-        high_id_bit = (&skillset->high_id_bits)[flag_byte_index];
+        high_id_bit = skillset->high_id_bits[flag_byte_index];
         high_id_bit <<= ability_index - flag_byte_index * 8 + 1;
         high_id_bit &= 0x100;
         return skillset->ability_ids[ability_index] | high_id_bit;
