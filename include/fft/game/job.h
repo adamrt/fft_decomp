@@ -23,6 +23,28 @@ typedef struct job_stat_growth {
 } job_stat_growth_t;
 typedef char job_stat_growth_size_must_be_2[(sizeof(job_stat_growth_t) == 2) ? 1 : -1];
 
+/* job_data_t.monster_graphic: the monster families in the order of their sprite sheets, from
+ * SPRITE_SHEET_ID_CHOCOBO, with the three jobs of a family sharing one value; 0 for every other job. */
+typedef enum monster_graphic {
+    MONSTER_GRAPHIC_NONE = 0,
+    MONSTER_GRAPHIC_CHOCOBO = 1,
+    MONSTER_GRAPHIC_GOBLIN = 2,
+    MONSTER_GRAPHIC_BOMB = 3,
+    MONSTER_GRAPHIC_RED_PANTHER = 4,
+    MONSTER_GRAPHIC_PISCO_DEMON = 5,
+    MONSTER_GRAPHIC_SKELETON = 6,
+    MONSTER_GRAPHIC_GHOUL = 7,
+    MONSTER_GRAPHIC_FLOTIBALL = 8,
+    MONSTER_GRAPHIC_JURAVIS = 9,
+    MONSTER_GRAPHIC_URIBO = 10,
+    MONSTER_GRAPHIC_WOODMAN = 11,
+    MONSTER_GRAPHIC_BULL_DEMON = 12,
+    MONSTER_GRAPHIC_MORBOL = 13,
+    MONSTER_GRAPHIC_BEHEMOTH = 14,
+    MONSTER_GRAPHIC_DRAGON = 15, /* also both Holy Dragon jobs */
+    MONSTER_GRAPHIC_HYUDRA = 16
+} monster_graphic_e;
+
 /* Innate abilities a job gives, and battle_unit_t keeps. */
 enum { JOB_INNATE_ABILITY_COUNT = 4 };
 
@@ -43,7 +65,7 @@ typedef struct job_data {
     u8 elemental_affinity[ELEMENTAL_AFFINITY_JOB_COUNT]; /* 0x29 */
     u8 spritesheet_id;                                   /* 0x2d; sprite_sheet_id_e of a monster job, else 0 */
     u8 job_portrait_palette;                             /* 0x2e */
-    u8 monster_graphic;                                  /* 0x2f; copied to battle_unit_t 0x15e */
+    u8 monster_graphic;                                  /* 0x2f; monster_graphic_e, copied to battle_unit_t 0x15e */
 } job_data_t;
 typedef char job_data_size_must_be_48[(sizeof(job_data_t) == 48) ? 1 : -1];
 

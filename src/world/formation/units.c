@@ -167,7 +167,7 @@ void formation_unit_build_sprite_source(s16 formation_index, texture_source_t* d
     } else if (job_id == JOB_ID_ULTIMA_DEMON) {
         index = 81;
     } else if (job_id == JOB_ID_HOLY_DRAGON_REIS) {
-        index = 76;
+        index = 76; /* the dragon's entry: MONSTER_GRAPHIC_DRAGON + 61 */
     } else if (unit->sprite_set == CHARACTER_IDENTITY_MONSTER) {
         index = unit->monster_graphic + 61;
     } else if (unit->sprite_set < CHARACTER_IDENTITY_BOY) {

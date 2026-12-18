@@ -10216,7 +10216,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_INVITE) | STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_HOLY },
-        .spritesheet_id = SPRITE_SHEET_ID_DRAGON, .job_portrait_palette = 3, .monster_graphic = 0x0f,
+        .spritesheet_id = SPRITE_SHEET_ID_DRAGON, .job_portrait_palette = 3, .monster_graphic = MONSTER_GRAPHIC_DRAGON,
     },
     [JOB_ID_ARCH_ANGEL_ALTIMA] = {
         .skillset = SKILLSET_ID_COMPLETE_MAGIC,
@@ -10672,7 +10672,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .status_sets = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
-        .spritesheet_id = SPRITE_SHEET_ID_CHOCOBO, .job_portrait_palette = 0, .monster_graphic = 0x01,
+        .spritesheet_id = SPRITE_SHEET_ID_CHOCOBO, .job_portrait_palette = 0, .monster_graphic = MONSTER_GRAPHIC_CHOCOBO,
     },
     [JOB_ID_BLACK_CHOCOBO] = {
         .skillset = SKILLSET_ID_MONSTER_BLACK_CHOCOBO,
@@ -10693,7 +10693,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .status_sets = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
-        .spritesheet_id = SPRITE_SHEET_ID_CHOCOBO, .job_portrait_palette = 1, .monster_graphic = 0x01,
+        .spritesheet_id = SPRITE_SHEET_ID_CHOCOBO, .job_portrait_palette = 1, .monster_graphic = MONSTER_GRAPHIC_CHOCOBO,
     },
     [JOB_ID_RED_CHOCOBO] = {
         .skillset = SKILLSET_ID_MONSTER_RED_CHOCOBO,
@@ -10714,7 +10714,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .status_sets = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
-        .spritesheet_id = SPRITE_SHEET_ID_CHOCOBO, .job_portrait_palette = 2, .monster_graphic = 0x01,
+        .spritesheet_id = SPRITE_SHEET_ID_CHOCOBO, .job_portrait_palette = 2, .monster_graphic = MONSTER_GRAPHIC_CHOCOBO,
     },
     [JOB_ID_GOBLIN] = {
         .skillset = SKILLSET_ID_MONSTER_GOBLIN,
@@ -10732,7 +10732,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_ICE },
-        .spritesheet_id = SPRITE_SHEET_ID_GOBLIN, .job_portrait_palette = 0, .monster_graphic = 0x02,
+        .spritesheet_id = SPRITE_SHEET_ID_GOBLIN, .job_portrait_palette = 0, .monster_graphic = MONSTER_GRAPHIC_GOBLIN,
     },
     [JOB_ID_BLACK_GOBLIN] = {
         .skillset = SKILLSET_ID_MONSTER_BLACK_GOBLIN,
@@ -10750,7 +10750,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_ICE },
-        .spritesheet_id = SPRITE_SHEET_ID_GOBLIN, .job_portrait_palette = 1, .monster_graphic = 0x02,
+        .spritesheet_id = SPRITE_SHEET_ID_GOBLIN, .job_portrait_palette = 1, .monster_graphic = MONSTER_GRAPHIC_GOBLIN,
     },
     [JOB_ID_GOBBLEDEGUCK] = {
         .skillset = SKILLSET_ID_MONSTER_GOBBLEDEGUCK,
@@ -10768,7 +10768,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_ICE },
-        .spritesheet_id = SPRITE_SHEET_ID_GOBLIN, .job_portrait_palette = 2, .monster_graphic = 0x02,
+        .spritesheet_id = SPRITE_SHEET_ID_GOBLIN, .job_portrait_palette = 2, .monster_graphic = MONSTER_GRAPHIC_GOBLIN,
     },
     [JOB_ID_BOMB] = {
         .skillset = SKILLSET_ID_MONSTER_BOMB,
@@ -10798,7 +10798,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_FIRE, [ELEMENTAL_AFFINITY_NULLIFY] = ELEMENT_EARTH,
             [ELEMENTAL_AFFINITY_HALF] = ELEMENT_ICE, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_WATER,
         },
-        .spritesheet_id = SPRITE_SHEET_ID_BOMB, .job_portrait_palette = 0, .monster_graphic = 0x03,
+        .spritesheet_id = SPRITE_SHEET_ID_BOMB, .job_portrait_palette = 0, .monster_graphic = MONSTER_GRAPHIC_BOMB,
     },
     [JOB_ID_GRENADE] = {
         .skillset = SKILLSET_ID_MONSTER_GRENADE,
@@ -10828,7 +10828,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_FIRE, [ELEMENTAL_AFFINITY_NULLIFY] = ELEMENT_EARTH,
             [ELEMENTAL_AFFINITY_HALF] = ELEMENT_ICE, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_WATER,
         },
-        .spritesheet_id = SPRITE_SHEET_ID_BOMB, .job_portrait_palette = 1, .monster_graphic = 0x03,
+        .spritesheet_id = SPRITE_SHEET_ID_BOMB, .job_portrait_palette = 1, .monster_graphic = MONSTER_GRAPHIC_BOMB,
     },
     [JOB_ID_EXPLOSIVE] = {
         .skillset = SKILLSET_ID_MONSTER_EXPLOSIVE,
@@ -10858,7 +10858,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_FIRE, [ELEMENTAL_AFFINITY_NULLIFY] = ELEMENT_EARTH,
             [ELEMENTAL_AFFINITY_HALF] = ELEMENT_ICE, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_WATER,
         },
-        .spritesheet_id = SPRITE_SHEET_ID_BOMB, .job_portrait_palette = 2, .monster_graphic = 0x03,
+        .spritesheet_id = SPRITE_SHEET_ID_BOMB, .job_portrait_palette = 2, .monster_graphic = MONSTER_GRAPHIC_BOMB,
     },
     [JOB_ID_RED_PANTHER] = {
         .skillset = SKILLSET_ID_MONSTER_RED_PANTHER,
@@ -10880,7 +10880,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_EARTH },
-        .spritesheet_id = SPRITE_SHEET_ID_RED_PANTHER, .job_portrait_palette = 0, .monster_graphic = 0x04,
+        .spritesheet_id = SPRITE_SHEET_ID_RED_PANTHER, .job_portrait_palette = 0, .monster_graphic = MONSTER_GRAPHIC_RED_PANTHER,
     },
     [JOB_ID_CUAR] = {
         .skillset = SKILLSET_ID_MONSTER_CUAR,
@@ -10902,7 +10902,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_EARTH },
-        .spritesheet_id = SPRITE_SHEET_ID_RED_PANTHER, .job_portrait_palette = 1, .monster_graphic = 0x04,
+        .spritesheet_id = SPRITE_SHEET_ID_RED_PANTHER, .job_portrait_palette = 1, .monster_graphic = MONSTER_GRAPHIC_RED_PANTHER,
     },
     [JOB_ID_VAMPIRE] = {
         .skillset = SKILLSET_ID_MONSTER_VAMPIRE,
@@ -10924,7 +10924,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_EARTH },
-        .spritesheet_id = SPRITE_SHEET_ID_RED_PANTHER, .job_portrait_palette = 2, .monster_graphic = 0x04,
+        .spritesheet_id = SPRITE_SHEET_ID_RED_PANTHER, .job_portrait_palette = 2, .monster_graphic = MONSTER_GRAPHIC_RED_PANTHER,
     },
     [JOB_ID_PISCO_DEMON] = {
         .skillset = SKILLSET_ID_MONSTER_PISCO_DEMON,
@@ -10948,7 +10948,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .elemental_affinity = {
             [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_WATER, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_LIGHTNING,
         },
-        .spritesheet_id = SPRITE_SHEET_ID_PISCO_DEMON, .job_portrait_palette = 0, .monster_graphic = 0x05,
+        .spritesheet_id = SPRITE_SHEET_ID_PISCO_DEMON, .job_portrait_palette = 0, .monster_graphic = MONSTER_GRAPHIC_PISCO_DEMON,
     },
     [JOB_ID_SQUIDLARKIN] = {
         .skillset = SKILLSET_ID_MONSTER_SQUIDLARKIN,
@@ -10972,7 +10972,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .elemental_affinity = {
             [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_WATER, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_LIGHTNING,
         },
-        .spritesheet_id = SPRITE_SHEET_ID_PISCO_DEMON, .job_portrait_palette = 1, .monster_graphic = 0x05,
+        .spritesheet_id = SPRITE_SHEET_ID_PISCO_DEMON, .job_portrait_palette = 1, .monster_graphic = MONSTER_GRAPHIC_PISCO_DEMON,
     },
     [JOB_ID_MINDFLARE] = {
         .skillset = SKILLSET_ID_MONSTER_MINDFLARE,
@@ -10996,7 +10996,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .elemental_affinity = {
             [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_WATER, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_LIGHTNING,
         },
-        .spritesheet_id = SPRITE_SHEET_ID_PISCO_DEMON, .job_portrait_palette = 2, .monster_graphic = 0x05,
+        .spritesheet_id = SPRITE_SHEET_ID_PISCO_DEMON, .job_portrait_palette = 2, .monster_graphic = MONSTER_GRAPHIC_PISCO_DEMON,
     },
     [JOB_ID_SKELETON] = {
         .skillset = SKILLSET_ID_MONSTER_SKELETON,
@@ -11023,7 +11023,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .elemental_affinity = {
             [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_DARK, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_FIRE | ELEMENT_HOLY,
         },
-        .spritesheet_id = SPRITE_SHEET_ID_SKELETON, .job_portrait_palette = 0, .monster_graphic = 0x06,
+        .spritesheet_id = SPRITE_SHEET_ID_SKELETON, .job_portrait_palette = 0, .monster_graphic = MONSTER_GRAPHIC_SKELETON,
     },
     [JOB_ID_BONE_SNATCH] = {
         .skillset = SKILLSET_ID_MONSTER_BONE_SNATCH,
@@ -11050,7 +11050,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .elemental_affinity = {
             [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_DARK, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_FIRE | ELEMENT_HOLY,
         },
-        .spritesheet_id = SPRITE_SHEET_ID_SKELETON, .job_portrait_palette = 1, .monster_graphic = 0x06,
+        .spritesheet_id = SPRITE_SHEET_ID_SKELETON, .job_portrait_palette = 1, .monster_graphic = MONSTER_GRAPHIC_SKELETON,
     },
     [JOB_ID_LIVING_BONE] = {
         .skillset = SKILLSET_ID_MONSTER_LIVING_BONE,
@@ -11077,7 +11077,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .elemental_affinity = {
             [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_DARK, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_FIRE | ELEMENT_HOLY,
         },
-        .spritesheet_id = SPRITE_SHEET_ID_SKELETON, .job_portrait_palette = 2, .monster_graphic = 0x06,
+        .spritesheet_id = SPRITE_SHEET_ID_SKELETON, .job_portrait_palette = 2, .monster_graphic = MONSTER_GRAPHIC_SKELETON,
     },
     [JOB_ID_GHOUL] = {
         .skillset = SKILLSET_ID_MONSTER_GHOUL,
@@ -11109,7 +11109,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .elemental_affinity = {
             [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_DARK, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_FIRE | ELEMENT_HOLY,
         },
-        .spritesheet_id = SPRITE_SHEET_ID_GHOUL, .job_portrait_palette = 0, .monster_graphic = 0x07,
+        .spritesheet_id = SPRITE_SHEET_ID_GHOUL, .job_portrait_palette = 0, .monster_graphic = MONSTER_GRAPHIC_GHOUL,
     },
     [JOB_ID_GUST] = {
         .skillset = SKILLSET_ID_MONSTER_GUST,
@@ -11141,7 +11141,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .elemental_affinity = {
             [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_DARK, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_FIRE | ELEMENT_HOLY,
         },
-        .spritesheet_id = SPRITE_SHEET_ID_GHOUL, .job_portrait_palette = 1, .monster_graphic = 0x07,
+        .spritesheet_id = SPRITE_SHEET_ID_GHOUL, .job_portrait_palette = 1, .monster_graphic = MONSTER_GRAPHIC_GHOUL,
     },
     [JOB_ID_REVNANT] = {
         .skillset = SKILLSET_ID_MONSTER_REVNANT,
@@ -11173,7 +11173,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .elemental_affinity = {
             [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_DARK, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_FIRE | ELEMENT_HOLY,
         },
-        .spritesheet_id = SPRITE_SHEET_ID_GHOUL, .job_portrait_palette = 2, .monster_graphic = 0x07,
+        .spritesheet_id = SPRITE_SHEET_ID_GHOUL, .job_portrait_palette = 2, .monster_graphic = MONSTER_GRAPHIC_GHOUL,
     },
     [JOB_ID_FLOTIBALL] = {
         .skillset = SKILLSET_ID_MONSTER_FLOTIBALL,
@@ -11195,7 +11195,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_HALF] = ELEMENT_WIND, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_ICE },
-        .spritesheet_id = SPRITE_SHEET_ID_FLOTIBALL, .job_portrait_palette = 0, .monster_graphic = 0x08,
+        .spritesheet_id = SPRITE_SHEET_ID_FLOTIBALL, .job_portrait_palette = 0, .monster_graphic = MONSTER_GRAPHIC_FLOTIBALL,
     },
     [JOB_ID_AHRIMAN] = {
         .skillset = SKILLSET_ID_MONSTER_AHRIMAN,
@@ -11217,7 +11217,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_HALF] = ELEMENT_WIND, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_ICE },
-        .spritesheet_id = SPRITE_SHEET_ID_FLOTIBALL, .job_portrait_palette = 1, .monster_graphic = 0x08,
+        .spritesheet_id = SPRITE_SHEET_ID_FLOTIBALL, .job_portrait_palette = 1, .monster_graphic = MONSTER_GRAPHIC_FLOTIBALL,
     },
     [JOB_ID_PLAGUE] = {
         .skillset = SKILLSET_ID_MONSTER_PLAGUE,
@@ -11239,7 +11239,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_HALF] = ELEMENT_WIND, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_ICE },
-        .spritesheet_id = SPRITE_SHEET_ID_FLOTIBALL, .job_portrait_palette = 2, .monster_graphic = 0x08,
+        .spritesheet_id = SPRITE_SHEET_ID_FLOTIBALL, .job_portrait_palette = 2, .monster_graphic = MONSTER_GRAPHIC_FLOTIBALL,
     },
     [JOB_ID_JURAVIS] = {
         .skillset = SKILLSET_ID_MONSTER_JURAVIS,
@@ -11261,7 +11261,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_HALF] = ELEMENT_WIND, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_EARTH },
-        .spritesheet_id = SPRITE_SHEET_ID_JURAVIS, .job_portrait_palette = 0, .monster_graphic = 0x09,
+        .spritesheet_id = SPRITE_SHEET_ID_JURAVIS, .job_portrait_palette = 0, .monster_graphic = MONSTER_GRAPHIC_JURAVIS,
     },
     [JOB_ID_STEEL_HAWK] = {
         .skillset = SKILLSET_ID_MONSTER_STEEL_HAWK,
@@ -11283,7 +11283,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_HALF] = ELEMENT_WIND, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_EARTH },
-        .spritesheet_id = SPRITE_SHEET_ID_JURAVIS, .job_portrait_palette = 1, .monster_graphic = 0x09,
+        .spritesheet_id = SPRITE_SHEET_ID_JURAVIS, .job_portrait_palette = 1, .monster_graphic = MONSTER_GRAPHIC_JURAVIS,
     },
     [JOB_ID_COCATORIS] = {
         .skillset = SKILLSET_ID_MONSTER_COCATORIS,
@@ -11305,7 +11305,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_HALF] = ELEMENT_WIND, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_EARTH },
-        .spritesheet_id = SPRITE_SHEET_ID_JURAVIS, .job_portrait_palette = 2, .monster_graphic = 0x09,
+        .spritesheet_id = SPRITE_SHEET_ID_JURAVIS, .job_portrait_palette = 2, .monster_graphic = MONSTER_GRAPHIC_JURAVIS,
     },
     [JOB_ID_URIBO] = {
         .skillset = SKILLSET_ID_MONSTER_URIBO,
@@ -11326,7 +11326,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .status_sets = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
-        .spritesheet_id = SPRITE_SHEET_ID_URIBO, .job_portrait_palette = 0, .monster_graphic = 0x0a,
+        .spritesheet_id = SPRITE_SHEET_ID_URIBO, .job_portrait_palette = 0, .monster_graphic = MONSTER_GRAPHIC_URIBO,
     },
     [JOB_ID_PORKY] = {
         .skillset = SKILLSET_ID_MONSTER_PORKY,
@@ -11347,7 +11347,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .status_sets = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
-        .spritesheet_id = SPRITE_SHEET_ID_URIBO, .job_portrait_palette = 1, .monster_graphic = 0x0a,
+        .spritesheet_id = SPRITE_SHEET_ID_URIBO, .job_portrait_palette = 1, .monster_graphic = MONSTER_GRAPHIC_URIBO,
     },
     [JOB_ID_WILDBOW] = {
         .skillset = SKILLSET_ID_MONSTER_WILDBOW,
@@ -11368,7 +11368,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .status_sets = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), 0, 0, 0 },
         },
-        .spritesheet_id = SPRITE_SHEET_ID_URIBO, .job_portrait_palette = 2, .monster_graphic = 0x0a,
+        .spritesheet_id = SPRITE_SHEET_ID_URIBO, .job_portrait_palette = 2, .monster_graphic = MONSTER_GRAPHIC_URIBO,
     },
     [JOB_ID_WOODMAN] = {
         .skillset = SKILLSET_ID_MONSTER_WOODMAN,
@@ -11390,7 +11390,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_EARTH, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_FIRE },
-        .spritesheet_id = SPRITE_SHEET_ID_WOODMAN, .job_portrait_palette = 0, .monster_graphic = 0x0b,
+        .spritesheet_id = SPRITE_SHEET_ID_WOODMAN, .job_portrait_palette = 0, .monster_graphic = MONSTER_GRAPHIC_WOODMAN,
     },
     [JOB_ID_TRENT] = {
         .skillset = SKILLSET_ID_MONSTER_TRENT,
@@ -11412,7 +11412,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_EARTH, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_FIRE },
-        .spritesheet_id = SPRITE_SHEET_ID_WOODMAN, .job_portrait_palette = 1, .monster_graphic = 0x0b,
+        .spritesheet_id = SPRITE_SHEET_ID_WOODMAN, .job_portrait_palette = 1, .monster_graphic = MONSTER_GRAPHIC_WOODMAN,
     },
     [JOB_ID_TAIJU] = {
         .skillset = SKILLSET_ID_MONSTER_TAIJU,
@@ -11434,7 +11434,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_EARTH, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_FIRE },
-        .spritesheet_id = SPRITE_SHEET_ID_WOODMAN, .job_portrait_palette = 2, .monster_graphic = 0x0b,
+        .spritesheet_id = SPRITE_SHEET_ID_WOODMAN, .job_portrait_palette = 2, .monster_graphic = MONSTER_GRAPHIC_WOODMAN,
     },
     [JOB_ID_BULL_DEMON] = {
         .skillset = SKILLSET_ID_MONSTER_BULL_DEMON,
@@ -11456,7 +11456,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_WATER },
-        .spritesheet_id = SPRITE_SHEET_ID_BULL_DEMON, .job_portrait_palette = 0, .monster_graphic = 0x0c,
+        .spritesheet_id = SPRITE_SHEET_ID_BULL_DEMON, .job_portrait_palette = 0, .monster_graphic = MONSTER_GRAPHIC_BULL_DEMON,
     },
     [JOB_ID_MINITAURUS] = {
         .skillset = SKILLSET_ID_MONSTER_MINITAURUS,
@@ -11478,7 +11478,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_WATER },
-        .spritesheet_id = SPRITE_SHEET_ID_BULL_DEMON, .job_portrait_palette = 1, .monster_graphic = 0x0c,
+        .spritesheet_id = SPRITE_SHEET_ID_BULL_DEMON, .job_portrait_palette = 1, .monster_graphic = MONSTER_GRAPHIC_BULL_DEMON,
     },
     [JOB_ID_SACRED] = {
         .skillset = SKILLSET_ID_MONSTER_SACRED,
@@ -11500,7 +11500,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_WATER },
-        .spritesheet_id = SPRITE_SHEET_ID_BULL_DEMON, .job_portrait_palette = 2, .monster_graphic = 0x0c,
+        .spritesheet_id = SPRITE_SHEET_ID_BULL_DEMON, .job_portrait_palette = 2, .monster_graphic = MONSTER_GRAPHIC_BULL_DEMON,
     },
     [JOB_ID_MORBOL] = {
         .skillset = SKILLSET_ID_MONSTER_MORBOL,
@@ -11522,7 +11522,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_ICE },
-        .spritesheet_id = SPRITE_SHEET_ID_MORBOL, .job_portrait_palette = 0, .monster_graphic = 0x0d,
+        .spritesheet_id = SPRITE_SHEET_ID_MORBOL, .job_portrait_palette = 0, .monster_graphic = MONSTER_GRAPHIC_MORBOL,
     },
     [JOB_ID_OCHU] = {
         .skillset = SKILLSET_ID_MONSTER_OCHU,
@@ -11544,7 +11544,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_ICE },
-        .spritesheet_id = SPRITE_SHEET_ID_MORBOL, .job_portrait_palette = 1, .monster_graphic = 0x0d,
+        .spritesheet_id = SPRITE_SHEET_ID_MORBOL, .job_portrait_palette = 1, .monster_graphic = MONSTER_GRAPHIC_MORBOL,
     },
     [JOB_ID_GREAT_MORBOL] = {
         .skillset = SKILLSET_ID_MONSTER_GREAT_MORBOL,
@@ -11566,7 +11566,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_ICE },
-        .spritesheet_id = SPRITE_SHEET_ID_MORBOL, .job_portrait_palette = 2, .monster_graphic = 0x0d,
+        .spritesheet_id = SPRITE_SHEET_ID_MORBOL, .job_portrait_palette = 2, .monster_graphic = MONSTER_GRAPHIC_MORBOL,
     },
     [JOB_ID_BEHEMOTH] = {
         .skillset = SKILLSET_ID_MONSTER_BEHEMOTH,
@@ -11587,7 +11587,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .status_sets = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
-        .spritesheet_id = SPRITE_SHEET_ID_BEHEMOTH, .job_portrait_palette = 0, .monster_graphic = 0x0e,
+        .spritesheet_id = SPRITE_SHEET_ID_BEHEMOTH, .job_portrait_palette = 0, .monster_graphic = MONSTER_GRAPHIC_BEHEMOTH,
     },
     [JOB_ID_KING_BEHEMOTH] = {
         .skillset = SKILLSET_ID_MONSTER_KING_BEHEMOTH,
@@ -11608,7 +11608,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .status_sets = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
-        .spritesheet_id = SPRITE_SHEET_ID_BEHEMOTH, .job_portrait_palette = 1, .monster_graphic = 0x0e,
+        .spritesheet_id = SPRITE_SHEET_ID_BEHEMOTH, .job_portrait_palette = 1, .monster_graphic = MONSTER_GRAPHIC_BEHEMOTH,
     },
     [JOB_ID_DARK_BEHEMOTH] = {
         .skillset = SKILLSET_ID_MONSTER_DARK_BEHEMOTH,
@@ -11629,7 +11629,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .status_sets = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
-        .spritesheet_id = SPRITE_SHEET_ID_BEHEMOTH, .job_portrait_palette = 2, .monster_graphic = 0x0e,
+        .spritesheet_id = SPRITE_SHEET_ID_BEHEMOTH, .job_portrait_palette = 2, .monster_graphic = MONSTER_GRAPHIC_BEHEMOTH,
     },
     [JOB_ID_DRAGON] = {
         .skillset = SKILLSET_ID_MONSTER_DRAGON,
@@ -11650,7 +11650,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
         .status_sets = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
-        .spritesheet_id = SPRITE_SHEET_ID_DRAGON, .job_portrait_palette = 0, .monster_graphic = 0x0f,
+        .spritesheet_id = SPRITE_SHEET_ID_DRAGON, .job_portrait_palette = 0, .monster_graphic = MONSTER_GRAPHIC_DRAGON,
     },
     [JOB_ID_BLUE_DRAGON] = {
         .skillset = SKILLSET_ID_MONSTER_BLUE_DRAGON,
@@ -11672,7 +11672,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_ICE, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_FIRE },
-        .spritesheet_id = SPRITE_SHEET_ID_DRAGON, .job_portrait_palette = 1, .monster_graphic = 0x0f,
+        .spritesheet_id = SPRITE_SHEET_ID_DRAGON, .job_portrait_palette = 1, .monster_graphic = MONSTER_GRAPHIC_DRAGON,
     },
     [JOB_ID_RED_DRAGON] = {
         .skillset = SKILLSET_ID_MONSTER_RED_DRAGON,
@@ -11694,7 +11694,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_ABSORB] = ELEMENT_FIRE, [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_ICE },
-        .spritesheet_id = SPRITE_SHEET_ID_DRAGON, .job_portrait_palette = 2, .monster_graphic = 0x0f,
+        .spritesheet_id = SPRITE_SHEET_ID_DRAGON, .job_portrait_palette = 2, .monster_graphic = MONSTER_GRAPHIC_DRAGON,
     },
     [JOB_ID_HYUDRA] = {
         .skillset = SKILLSET_ID_MONSTER_HYUDRA,
@@ -11716,7 +11716,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_ICE | ELEMENT_WIND },
-        .spritesheet_id = SPRITE_SHEET_ID_HYUDRA, .job_portrait_palette = 0, .monster_graphic = 0x10,
+        .spritesheet_id = SPRITE_SHEET_ID_HYUDRA, .job_portrait_palette = 0, .monster_graphic = MONSTER_GRAPHIC_HYUDRA,
     },
     [JOB_ID_HYDRA] = {
         .skillset = SKILLSET_ID_MONSTER_HYDRA,
@@ -11738,7 +11738,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_ICE | ELEMENT_WIND },
-        .spritesheet_id = SPRITE_SHEET_ID_HYUDRA, .job_portrait_palette = 1, .monster_graphic = 0x10,
+        .spritesheet_id = SPRITE_SHEET_ID_HYUDRA, .job_portrait_palette = 1, .monster_graphic = MONSTER_GRAPHIC_HYUDRA,
     },
     [JOB_ID_TIAMAT] = {
         .skillset = SKILLSET_ID_MONSTER_TIAMAT,
@@ -11760,7 +11760,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             .immunity = { 0, STATUS_BYTE_MASK(STATUS_ID_BLOOD_SUCK), STATUS_BYTE_MASK(STATUS_ID_FLOAT), 0, 0 },
         },
         .elemental_affinity = { [ELEMENTAL_AFFINITY_WEAK] = ELEMENT_ICE | ELEMENT_WIND },
-        .spritesheet_id = SPRITE_SHEET_ID_HYUDRA, .job_portrait_palette = 2, .monster_graphic = 0x10,
+        .spritesheet_id = SPRITE_SHEET_ID_HYUDRA, .job_portrait_palette = 2, .monster_graphic = MONSTER_GRAPHIC_HYUDRA,
     },
     [142] = {
         .stat_growths = {
@@ -11963,7 +11963,7 @@ job_data_t g_job_data[JOB_ID_COUNT] = {
             [UNIT_RAW_STAT_MAGIC_ATTACK]    = { .growth =  50, .multiplier = 100 },
         },
         .move = 0, .jump =   0, .class_evade =  0,
-        .spritesheet_id = SPRITE_SHEET_ID_DRAGON, .job_portrait_palette = 3, .monster_graphic = 0x0f,
+        .spritesheet_id = SPRITE_SHEET_ID_DRAGON, .job_portrait_palette = 3, .monster_graphic = MONSTER_GRAPHIC_DRAGON,
     },
     [JOB_ID_ARCHAIC_DEMON] = {
         .skillset = SKILLSET_ID_DARK_MAGIC,

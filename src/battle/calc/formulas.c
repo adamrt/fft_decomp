@@ -1720,10 +1720,10 @@ static void use_hp_damage_as_action_hit_percent(void) {
     }
 }
 
-/* Miss unless the target's monster graphic is 0x0F or 0x10 (one unsigned
+/* Miss unless the target's monster graphic is DRAGON or HYUDRA (one unsigned
  * compare tests both): the dragon and hydra jobs and the Holy Dragon. */
 static void force_non_dragon_target_miss(void) {
-    if ((g_action_target->monster_graphic - 0xF) >= 2U) {
+    if ((g_action_target->monster_graphic - MONSTER_GRAPHIC_DRAGON) >= 2U) {
         force_attack_miss();
     }
 }
