@@ -12,6 +12,7 @@
 #include "fft/sys/file.h"
 #include "fft/sys/input.h"
 #include "fft/sys/memory.h"
+#include "fft/sys/retail.h"
 #include "fft/sys/thread.h"
 #include "fft/text/message.h"
 #include "fft/text/text.h"
@@ -170,7 +171,7 @@ s32 tutorial_update(void) {
  *
  * The paths that keep running return nothing (a retail quirk); at -O0 $v0
  * still holds 1 there, from the fade's running result or the stored flag, so
- * tutorial_update passes 1 on. */
+ * tutorial_update passes 1 on and the screen fades out before the tutorial ends. */
 static s32 tutorial_opcode_end(void) {
     if (s_tutorial_command_active != 0) {
         if (fade_menu_update_out() == 0) {
@@ -188,6 +189,7 @@ static s32 tutorial_opcode_end(void) {
         fade_menu_start_out();
         s_tutorial_command_active = 1;
     }
+    RETAIL_UNSET_RETURN(1);
 }
 
 /* TUTORIAL_OPCODE_PRESS_L2 (0x00)
