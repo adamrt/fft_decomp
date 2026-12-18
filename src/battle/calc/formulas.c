@@ -4719,23 +4719,23 @@ static void dispatch_targeted_reactions(void) {
     }
     unit = g_action_target;
     if (unit->ability_flags.reaction[0] & UNIT_REACTION_SET_1_SUNKEN_STATE) {
-        try_attack_flag_reactions(ABILITY_ID_REACTION_SUNKEN_STATE, ABILITY_SECONDARY_FLAG_4_BLADE_GRASP_ELIGIBLE);
+        try_attack_flag_reactions(ABILITY_ID_REACTION_SUNKEN_STATE, ABILITY_SECONDARY_FLAG_4_COUNTER_GRASP);
     } else if (unit->ability_flags.reaction[0] & UNIT_REACTION_SET_1_CAUTION) {
-        try_attack_flag_reactions(ABILITY_ID_REACTION_CAUTION, ABILITY_SECONDARY_FLAG_4_BLADE_GRASP_ELIGIBLE);
+        try_attack_flag_reactions(ABILITY_ID_REACTION_CAUTION, ABILITY_SECONDARY_FLAG_4_COUNTER_GRASP);
     } else if (unit->ability_flags.reaction[0] & UNIT_REACTION_SET_1_DRAGON_SPIRIT) {
-        try_attack_flag_reactions(ABILITY_ID_REACTION_DRAGON_SPIRIT, ABILITY_SECONDARY_FLAG_4_BLADE_GRASP_ELIGIBLE);
+        try_attack_flag_reactions(ABILITY_ID_REACTION_DRAGON_SPIRIT, ABILITY_SECONDARY_FLAG_4_COUNTER_GRASP);
     } else if (unit->ability_flags.reaction[0] & UNIT_REACTION_SET_1_BRAVE_UP) {
-        try_attack_flag_reactions(ABILITY_ID_REACTION_BRAVE_UP, ABILITY_SECONDARY_FLAG_4_BLADE_GRASP_ELIGIBLE);
+        try_attack_flag_reactions(ABILITY_ID_REACTION_BRAVE_UP, ABILITY_SECONDARY_FLAG_4_COUNTER_GRASP);
     } else if (unit->ability_flags.reaction[1] & UNIT_REACTION_SET_2_FAITH_UP) {
         try_mp_cost_reactions(ABILITY_ID_REACTION_FAITH_UP);
     } else if (unit->ability_flags.reaction[1] & UNIT_REACTION_SET_2_COUNTER_TACKLE) {
-        try_attack_flag_reactions(ABILITY_ID_REACTION_COUNTER_TACKLE, ABILITY_SECONDARY_FLAG_4_BLADE_GRASP_ELIGIBLE);
+        try_attack_flag_reactions(ABILITY_ID_REACTION_COUNTER_TACKLE, ABILITY_SECONDARY_FLAG_4_COUNTER_GRASP);
     } else if (unit->ability_flags.reaction[1] & UNIT_REACTION_SET_2_COUNTER_FLOOD) {
         try_attack_flag_reactions(ABILITY_ID_REACTION_COUNTER_FLOOD, ABILITY_SECONDARY_FLAG_4_COUNTER_FLOOD);
     } else if (unit->ability_flags.reaction[2] & UNIT_REACTION_SET_3_ABSORB_USED_MP) {
         try_mp_cost_reactions(ABILITY_ID_REACTION_ABSORB_USED_MP);
     } else if (unit->ability_flags.reaction[2] & UNIT_REACTION_SET_3_COUNTER) {
-        try_attack_flag_reactions(ABILITY_ID_REACTION_COUNTER, ABILITY_SECONDARY_FLAG_4_BLADE_GRASP_ELIGIBLE);
+        try_attack_flag_reactions(ABILITY_ID_REACTION_COUNTER, ABILITY_SECONDARY_FLAG_4_COUNTER_GRASP);
     } else if (unit->ability_flags.reaction[1] & UNIT_REACTION_SET_2_COUNTER_MAGIC) {
         try_attack_flag_reactions(ABILITY_ID_REACTION_COUNTER_MAGIC, ABILITY_SECONDARY_FLAG_4_COUNTER_MAGIC);
     }
@@ -4885,14 +4885,14 @@ static void try_reflect(void) {
     }
 }
 
-/* Blade Grasp. An ability flagged Blade Grasp eligible has its accuracy set to
+/* Blade Grasp. An ability with the COUNTER_GRASP flag has its accuracy set to
  * 100 - Brave of the target; when the target passes its reaction roll during
  * execution the strike becomes a miss and the reaction is recorded. */
 static void try_blade_grasp(void) {
     battle_unit_t* target;
     action_data_t* action;
 
-    if (!(g_action_work.range_data.flags_4 & ABILITY_SECONDARY_FLAG_4_BLADE_GRASP_ELIGIBLE)) {
+    if (!(g_action_work.range_data.flags_4 & ABILITY_SECONDARY_FLAG_4_COUNTER_GRASP)) {
         return;
     }
     target = g_action_target;
