@@ -4054,6 +4054,10 @@ static void shift_seq_forward(map_unit_t* unit, s8 delta) {
  * s_animation_targeted_frame_front or _back frame with a wait of 0. The
  * unpackers resolve a missing sequence to the start of the sequence data,
  * never to -1, so the SYSTEM_ERROR_SEQ_ANIMATION test cannot fire. */
+/* The sequence being run. An event-character slot never unpacked leaves a NULL pointer here,
+ * and the PS1 then runs whatever bytes low kernel RAM holds; one Brave Story scene does. */
+#define SEQ_SCRIPT RETAIL_READS_NULL(seq->sequences[index])
+
 static void run_unit_seq(map_unit_t* unit, animation_state_t* state, s32 advance) {
     sprite_unit_seq_table_t* seq;
     sprite_block_t* block;
@@ -4087,16 +4091,16 @@ static void run_unit_seq(map_unit_t* unit, animation_state_t* state, s32 advance
     if (!advance) {
         pos -= 2;
     }
-    if (seq->sequences[index] == (u8*)-1) {
+    if (SEQ_SCRIPT == (u8*)-1) {
         system_handle_error(SYSTEM_ERROR_SEQ_ANIMATION);
     }
 
     for (;;) {
         u8 op;
 
-        if (seq->sequences[index][pos] == ANIMATION_SEQ_OPCODE_PREFIX) {
+        if (SEQ_SCRIPT[pos] == ANIMATION_SEQ_OPCODE_PREFIX) {
             pos++;
-            op = seq->sequences[index][pos++];
+            op = SEQ_SCRIPT[pos++];
             switch (op) {
             case ANIMATION_SEQ_OPCODE_FLIP_HORIZONTAL:
                 state->flags ^= SPRITE_DISPLAY_HORIZONTAL_FLIP;
@@ -4189,34 +4193,34 @@ static void run_unit_seq(map_unit_t* unit, animation_state_t* state, s32 advance
             case ANIMATION_SEQ_OPCODE_WAIT_FOR_EFFECT:
                 if (g_battle_animation_wait_state != 0) {
                     /* Jump offsets count from the prefix byte, two bytes behind pos. */
-                    offset = (s8)seq->sequences[index][pos];
+                    offset = (s8)SEQ_SCRIPT[pos];
                     pos += offset - 2;
                 } else {
                     pos++;
                 }
                 break;
             case ANIMATION_SEQ_OPCODE_PLAY_SOUND:
-                value = seq->sequences[index][pos++];
+                value = SEQ_SCRIPT[pos++];
                 map_unit_play_sfx(unit, value);
                 break;
             case ANIMATION_SEQ_OPCODE_MOVE_UNIT_RL:
-                shift_seq_lateral(unit, seq->sequences[index][pos++]);
+                shift_seq_lateral(unit, SEQ_SCRIPT[pos++]);
                 break;
             case ANIMATION_SEQ_OPCODE_MOVE_UNIT_DU:
-                shift_seq_height(unit, seq->sequences[index][pos++]);
+                shift_seq_height(unit, SEQ_SCRIPT[pos++]);
                 break;
             case ANIMATION_SEQ_OPCODE_MOVE_UNIT_FB:
-                shift_seq_forward(unit, seq->sequences[index][pos++]);
+                shift_seq_forward(unit, SEQ_SCRIPT[pos++]);
                 break;
             case ANIMATION_SEQ_OPCODE_SET_WAIT_BIAS:
-                state->wait_bias = (s8)seq->sequences[index][pos++];
+                state->wait_bias = (s8)SEQ_SCRIPT[pos++];
                 break;
             case ANIMATION_SEQ_OPCODE_SET_FRAME_BIAS:
-                state->frame_bias = (s8)seq->sequences[index][pos++];
+                state->frame_bias = (s8)SEQ_SCRIPT[pos++];
                 break;
             case ANIMATION_SEQ_OPCODE_CALL_SEQUENCE:
                 state->saved_sequence_id = sequence_id;
-                sequence_id = seq->sequences[index][pos++];
+                sequence_id = SEQ_SCRIPT[pos++];
                 index = sequence_id;
                 if (sequence_id >= ANIMATION_SEQUENCE_EVTCHR_SLOT_0) {
                     if (sequence_id < ANIMATION_SEQUENCE_EVTCHR_SLOT_1) {
@@ -4229,11 +4233,11 @@ static void run_unit_seq(map_unit_t* unit, animation_state_t* state, s32 advance
                 pos = 0;
                 break;
             case ANIMATION_SEQ_OPCODE_SET_LAYER_PRIORITY:
-                unit->layer_priority = seq->sequences[index][pos++];
+                unit->layer_priority = SEQ_SCRIPT[pos++];
                 break;
             case ANIMATION_SEQ_OPCODE_START_BLOCK_SEQUENCE:
-                block_id = seq->sequences[index][pos++];
-                block_sequence = seq->sequences[index][pos++];
+                block_id = SEQ_SCRIPT[pos++];
+                block_sequence = SEQ_SCRIPT[pos++];
                 if (block_id == 0) {
                     system_handle_error(SYSTEM_ERROR_SEQ_OPCODE);
                 }
@@ -4247,8 +4251,8 @@ static void run_unit_seq(map_unit_t* unit, animation_state_t* state, s32 advance
                 block->trigger = 1;
                 break;
             case ANIMATION_SEQ_OPCODE_REPEAT:
-                offset = (s8)seq->sequences[index][pos++];
-                value = seq->sequences[index][pos++];
+                offset = (s8)SEQ_SCRIPT[pos++];
+                value = SEQ_SCRIPT[pos++];
                 /* pos is four bytes past the prefix the offset counts from. */
                 if (state->repeat_count != 0) {
                     if (--state->repeat_count != 0) {
@@ -4260,18 +4264,18 @@ static void run_unit_seq(map_unit_t* unit, animation_state_t* state, s32 advance
                 }
                 break;
             case ANIMATION_SEQ_OPCODE_MOVE_SCREEN_OFFSET:
-                unit->screen_offset.vx += (s8)seq->sequences[index][pos++];
-                unit->screen_offset.vy += (s8)seq->sequences[index][pos++];
+                unit->screen_offset.vx += (s8)SEQ_SCRIPT[pos++];
+                unit->screen_offset.vy += (s8)SEQ_SCRIPT[pos++];
                 break;
             case ANIMATION_SEQ_OPCODE_SET_ROTATION:
-                value = seq->sequences[index][pos++];
-                value |= seq->sequences[index][pos++] << 8;
+                value = SEQ_SCRIPT[pos++];
+                value |= SEQ_SCRIPT[pos++] << 8;
                 state->display->rotation = value;
                 break;
             case ANIMATION_SEQ_OPCODE_MOVE_UNIT:
-                shift_seq_lateral(unit, seq->sequences[index][pos++]);
-                shift_seq_height(unit, seq->sequences[index][pos++]);
-                shift_seq_forward(unit, seq->sequences[index][pos++]);
+                shift_seq_lateral(unit, SEQ_SCRIPT[pos++]);
+                shift_seq_height(unit, SEQ_SCRIPT[pos++]);
+                shift_seq_forward(unit, SEQ_SCRIPT[pos++]);
                 break;
             case ANIMATION_SEQ_OPCODE_UNKNOWN_F7:
                 pos += 3;
@@ -4308,44 +4312,44 @@ static void run_unit_seq(map_unit_t* unit, animation_state_t* state, s32 advance
                 break;
             case ANIMATION_SEQ_OPCODE_WAIT_FOR_INPUT:
                 if (g_battle_window_closed == 0) {
-                    offset = (s8)seq->sequences[index][pos];
+                    offset = (s8)SEQ_SCRIPT[pos];
                     pos += offset - 2;
                 } else {
                     pos++;
                 }
                 break;
             case ANIMATION_SEQ_OPCODE_PLAY_WEAPON_SOUND:
-                action_play_weapon_sfx(unit, seq->sequences[index][pos++]);
+                action_play_weapon_sfx(unit, SEQ_SCRIPT[pos++]);
                 break;
             case ANIMATION_SEQ_OPCODE_WAIT_FOR_EFFECT_LOAD:
                 if (g_battle_animation_wait_state == 1) {
-                    offset = (s8)seq->sequences[index][pos];
+                    offset = (s8)SEQ_SCRIPT[pos];
                     pos += offset - 2;
                 } else {
                     pos++;
                 }
                 break;
             case ANIMATION_SEQ_OPCODE_SET_ITEM_POSITION:
-                unit->item_display_x_offset = seq->sequences[index][pos++];
-                unit->item_display_y_offset = seq->sequences[index][pos++];
+                unit->item_display_x_offset = SEQ_SCRIPT[pos++];
+                unit->item_display_y_offset = SEQ_SCRIPT[pos++];
                 break;
             case ANIMATION_SEQ_OPCODE_START_DISTORTION:
                 /* The operand stores the id less 2, so a script cannot start NONE or the scale pulse. */
-                unit->distortion_animation_id = seq->sequences[index][pos++] + 2;
-                timer = seq->sequences[index][pos++];
+                unit->distortion_animation_id = SEQ_SCRIPT[pos++] + 2;
+                timer = SEQ_SCRIPT[pos++];
                 unit->distortion_phase = 0;
                 unit->distortion_timer = timer;
                 break;
             case ANIMATION_SEQ_OPCODE_WAIT_FOR_DISTORTION:
                 if (unit->distortion_animation_id != ANIMATION_DISTORTION_NONE) {
-                    offset = (s8)seq->sequences[index][pos];
+                    offset = (s8)SEQ_SCRIPT[pos];
                     pos += offset - 2;
                 } else {
                     pos++;
                 }
                 break;
             case ANIMATION_SEQ_OPCODE_JUMP:
-                offset = (s8)seq->sequences[index][pos];
+                offset = (s8)SEQ_SCRIPT[pos];
                 pos += offset - 2;
                 break;
             case ANIMATION_SEQ_OPCODE_START_POSITION_COPIES:
@@ -4373,9 +4377,9 @@ static void run_unit_seq(map_unit_t* unit, animation_state_t* state, s32 advance
             }
         } else {
             /* A frame instruction: the frame, then its wait, which a replay skips. */
-            frame = state->frame_bias + seq->sequences[index][pos++];
+            frame = state->frame_bias + SEQ_SCRIPT[pos++];
             if (advance) {
-                state->wait = seq->sequences[index][pos++] + state->wait_bias;
+                state->wait = SEQ_SCRIPT[pos++] + state->wait_bias;
                 /* A bias below the wait wraps the 16-bit value: wait one frame. */
                 if (state->wait > 0x100) {
                     state->wait = 1;
@@ -4391,6 +4395,7 @@ static void run_unit_seq(map_unit_t* unit, animation_state_t* state, s32 advance
         }
     }
 }
+#undef SEQ_SCRIPT
 
 /* Rebuilds the casting unit's sprite parts for its current animation and frame. */
 static void load_casting_unit_frame(void) {
