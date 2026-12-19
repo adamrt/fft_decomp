@@ -26,6 +26,7 @@
 #include "fft/script/script_variable.h"
 #include "fft/sys/math.h"
 #include "fft/sys/memory.h"
+#include "fft/sys/retail.h"
 #include "psx/libc.h"
 #include "psx/types.h"
 
@@ -5129,7 +5130,10 @@ static void update_attacker_exp(s32 outcome) {
                 base = REWARD_EXP_KILL_BASE / divisor;
             }
         }
-        attacker = g_action_attacker;
+        /* An AI simulation's turn events (a status tick) can resolve here before any action has
+         * set g_action_attacker in the battle: the PS1 then reads its level and support from
+         * kernel RAM. */
+        attacker = RETAIL_READS_NULL(g_action_attacker);
         exp = base + g_action_target->level - attacker->level;
         if (exp <= 0) {
             exp = 1;
