@@ -29,6 +29,7 @@
 #include "fft/party/unit_panel.h"
 #include "fft/script/script.h"
 #include "fft/sys/memory.h"
+#include "fft/sys/retail.h"
 #include "fft/sys/sound.h"
 #include "fft/sys/system.h"
 #include "fft/sys/thread.h"
@@ -767,7 +768,7 @@ static s32 build_action_preview(
     /* A skipped preview leaves the action null, and its accuracy is read
      * (from kernel RAM) before the null test. */
     action = s_unit_view_preview_target_action;
-    g_unit_panel_selected_unit_status.projected_hit_percent = action->attack_accuracy;
+    g_unit_panel_selected_unit_status.projected_hit_percent = RETAIL_READS_NULL(action)->attack_accuracy;
     target_id = g_unit_panel_comparison_unit_data.battle_unit_id;
     if (target_id == 0xff || action == 0) {
         panel[0].kind = 2;
