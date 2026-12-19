@@ -3683,8 +3683,9 @@ static s16 gns_record_matches_state(s32 comparison, s16 record_state, s16 reques
  * weather commands. The three mesh file types walk the file's table of chunk
  * offsets and dispatch each present entry as types 0x10-0x30. */
 static s32 dispatch_gns_resource(u8 resource_type, map_resource_t* data) {
-    /* The LIGHTING case never sets direction.t, which set_light_matrices copies: the PS1's stack
-     * slot holds 0, 1, 0x10 on every map load recorded. */
+    /* The LIGHTING case never sets direction.t, which set_light_matrices copies into
+     * color_matrices[2], which nothing reads: the PS1's stack slot holds 0, 1, 0x10 on most map
+     * loads recorded, and 0, 0, 0x10 on some. */
     RETAIL_UNSET_LOCAL(MATRIX, direction, ((MATRIX){ .t = { 0, 1, 0x10 } }));
     SVECTOR zero_vector;
     VECTOR unit_scale;
