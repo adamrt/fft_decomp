@@ -40,7 +40,8 @@ void effect_start_basic_ability(s32 ability_id) {
  * on a unit that is also its caster. */
 void effect_start_request(s32 ability_id, s32 target_mode, effect_start_target_data_t target) {
     /* math_skill_flag, target_tile and used_weapon_id are never set, and the effect reads all
-     * three: the PS1 finds stale stack, recorded as 0 in each, and once 0x80 in math_skill_flag. */
+     * three: the PS1 finds stale stack that varies by call. math_skill_flag is the top byte of a
+     * stale word, 0x80 at most event effect starts recorded and 0 at others; the rest were 0. */
     RETAIL_UNSET_LOCAL(effect_context_t, effect_data, ((effect_context_t) { 0 }));
 
     effect_data.target_count = 1;
