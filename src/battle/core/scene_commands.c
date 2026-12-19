@@ -39,7 +39,9 @@ void effect_start_basic_ability(s32 ability_id) {
 /* Starts an ability's effect outside an action, on a unit, on a tile or
  * on a unit that is also its caster. */
 void effect_start_request(s32 ability_id, s32 target_mode, effect_start_target_data_t target) {
-    effect_context_t effect_data;
+    /* math_skill_flag, target_tile and used_weapon_id are never set, and the effect reads all
+     * three: the PS1 finds stale stack, recorded as 0 in each, and once 0x80 in math_skill_flag. */
+    RETAIL_UNSET_LOCAL(effect_context_t, effect_data, ((effect_context_t) { 0 }));
 
     effect_data.target_count = 1;
     effect_data.targets[EFFECT_CASTER_ENTRY].target_type = EFFECT_TARGET_TYPE_UNIT;
