@@ -750,7 +750,6 @@ void map_palette_modify(
 static void transition_background(s32 frame_duration, const map_background_gradient_colors_t* colors) {
     color_transition_channels_t* base;
     const CVECTOR* color;
-    map_background_gradient_colors_t current;
     s32 i;
     s32 red;
     s32 green;
@@ -784,6 +783,12 @@ static void transition_background(s32 frame_duration, const map_background_gradi
         s_map_background_transition.tick = 0;
         s_map_background_transition.period = frame_duration;
     } else {
+        /* The colors' cd bytes are never set: the gradient (and, through the LIGHTING
+         * resource, the lightning flash's base colors) takes them from the stack, as 0 and
+         * 0x80 on most calls and other values on some. */
+        RETAIL_UNSET_LOCAL(map_background_gradient_colors_t, current,
+            ((map_background_gradient_colors_t){ .colors = { { .cd = 0 }, { .cd = 0x80 } } }));
+
         s_map_background_transition.active = 0;
         current.colors[MAP_BACKGROUND_GRADIENT_TOP].r = base[MAP_BACKGROUND_GRADIENT_TOP].red / 0x10000;
         current.colors[MAP_BACKGROUND_GRADIENT_TOP].g = base[MAP_BACKGROUND_GRADIENT_TOP].green / 0x10000;
