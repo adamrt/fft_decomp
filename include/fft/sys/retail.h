@@ -22,6 +22,12 @@
 #    define RETAIL_UNSET_LOCAL(type, name, ps1_value) type name
 #endif
 
+/* Marks, where a path starts to fill it, a local that RETAIL_UNSET_LOCAL cannot declare there
+ * because other paths share it: the members the path never sets read ps1_value. */
+#ifndef RETAIL_STALE_LOCAL
+#    define RETAIL_STALE_LOCAL(name, ps1_value) ((void)0)
+#endif
+
 /* Calls function with no argument: the callee reads whatever $a0 held, ps1_value. */
 #ifndef RETAIL_CALL_UNSET_ARG
 #    define RETAIL_CALL_UNSET_ARG(function, ps1_value) ((void (*)(void))(function))()

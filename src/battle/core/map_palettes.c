@@ -787,7 +787,7 @@ static void transition_background(s32 frame_duration, const map_background_gradi
          * resource, the lightning flash's base colors) takes them from the stack, as 0 and
          * 0x80 on most calls and other values on some. */
         RETAIL_UNSET_LOCAL(map_background_gradient_colors_t, current,
-            ((map_background_gradient_colors_t){ .colors = { { .cd = 0 }, { .cd = 0x80 } } }));
+            ((map_background_gradient_colors_t) { .colors = { { .cd = 0 }, { .cd = 0x80 } } }));
 
         s_map_background_transition.active = 0;
         current.colors[MAP_BACKGROUND_GRADIENT_TOP].r = base[MAP_BACKGROUND_GRADIENT_TOP].red / 0x10000;
@@ -814,7 +814,6 @@ void map_light_transition_and_store_background(s32 frame_duration, const map_bac
  * base. */
 static void blend_background_color(s32 mode, s32 frame_duration, s32 red, s32 green, s32 blue) {
     color_transition_channels_t* channels;
-    map_background_gradient_colors_t current;
     s32 target_red;
     s32 target_green;
     s32 target_blue;
@@ -939,6 +938,9 @@ static void blend_background_color(s32 mode, s32 frame_duration, s32 red, s32 gr
             s_map_background_transition.repeat_color.b = blue;
         }
     } else {
+        /* As in transition_background, the colors' cd bytes come from the stack. */
+        RETAIL_UNSET_LOCAL(map_background_gradient_colors_t, current, ((map_background_gradient_colors_t) { 0 }));
+
         s_map_background_transition.active = 0;
         current.colors[MAP_BACKGROUND_GRADIENT_TOP].r = channels[MAP_BACKGROUND_GRADIENT_TOP].red / 0x10000;
         current.colors[MAP_BACKGROUND_GRADIENT_TOP].g = channels[MAP_BACKGROUND_GRADIENT_TOP].green / 0x10000;
@@ -1422,6 +1424,9 @@ void map_palette_update_color_animations(void) {
 
     if (s_map_background_transition.active) {
         color_transition_channels_t* channels;
+
+        /* As in transition_background, the colors' cd bytes come from the stack. */
+        RETAIL_STALE_LOCAL(gradient, ((map_background_gradient_colors_t) { 0 }));
 
         channels = s_map_background_transition.channels;
         for (i = 0; i < MAP_BACKGROUND_GRADIENT_COLOR_COUNT; i++) {
